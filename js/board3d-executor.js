@@ -56,6 +56,7 @@ import { resolveSpheresector3D } from './board3d-spheresector.js';
 import { resolveSphericalwedge3D } from './board3d-sphericalwedge.js';
 import { resolveSphereSphere3D } from './board3d-spheresphere.js';
 import { resolveSectionCylinder3D } from './board3d-sectioncylinder.js';
+import { resolveSectionCone3D } from './board3d-sectioncone.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
 // 下方全部 BOARD3D_*_OPS 历史契约常量与既有 8 条命令分支逐字未动。
@@ -571,6 +572,17 @@ export const BOARD3D_SECTIONCYLINDER_OPS = Object.freeze(['sectioncylinder3d']);
 /** 含全部扩展命令的完整集（50 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
 export const BOARD3D_COMPLETE41_OPS = Object.freeze([
   ...BOARD3D_COMPLETE40_OPS, ...BOARD3D_SECTIONCYLINDER_OPS,
+]);
+
+// 2026-11-29 D51：sectioncone3d 平面截圆锥截面椭圆（圆锥面与截面联立的纯解析椭圆解，
+// a=distance·sinθ·sinα·cosα/(cos²α−cos²θ)、b=distance·sinθ·sinα/√(cos²α−cos²θ)、S=πab，
+// 椭圆点恒在锥面且在截面内；θ≤α 抛物线/双曲线原子拒绝）。
+// 同样单独成组、不并入历史契约常量（BOARD3D_OPS 7 / … / COMPLETE40 49 / COMPLETE41 50 条），
+// 历史常量逐字不变。
+export const BOARD3D_SECTIONCONE_OPS = Object.freeze(['sectioncone3d']);
+/** 含全部扩展命令的完整集（51 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
+export const BOARD3D_COMPLETE42_OPS = Object.freeze([
+  ...BOARD3D_COMPLETE41_OPS, ...BOARD3D_SECTIONCONE_OPS,
 ]);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
@@ -2099,6 +2111,37 @@ export function applyBoard3DCommands(commands, api, options = {}) {
             op, ok: sciFailed.length === 0 && sciCreated.length > 0,
             count: scir.items.length, created: sciCreated, meta: scir.meta,
             ...(sciFailed.length ? { failed: sciFailed } : {}),
+          });
+          break;
+        }
+        case 'sectioncone3d': {
+          // 2026-11-29 D51：平面截圆锥截面椭圆（圆锥底圈 + 侧母线 + 截面椭圆环 +
+          // 辐条 + 锥轴/法向 + 长短轴半径 + 直角符号 + α/θ/a/b/S 标注，
+          // a=distance·sinθ·sinα·cosα/(cos²α−cos²θ)、b=distance·sinθ·sinα/√(cos²α−cos²θ)、
+          // S=πab，椭圆点恒在锥面且恒在截面内；θ≤α 抛物线/双曲线拒绝）。
+          // getState 仅供 id 避让、缺失/抛错降级为空场景整批不中断；id 冲突分项失败、
+          // api.add 返回 null/false 分项回报；2D 命令仍由 default 拒绝。
+          let scnState = {};
+          try { scnState = (a.getState ? a.getState() : {}) || {}; } catch (_) { scnState = {}; }
+          const scnr = resolveSectionCone3D(cmd, scnState);
+          if (!scnr.ok) {
+            results.push({ op, ok: false, error: scnr.error });
+            break;
+          }
+          const scnCreated = [];
+          const scnFailed = [];
+          for (const item of scnr.items) {
+            if (known.has(item.id)) { scnFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { scnFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            scnCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: scnFailed.length === 0 && scnCreated.length > 0,
+            count: scnr.items.length, created: scnCreated, meta: scnr.meta,
+            ...(scnFailed.length ? { failed: scnFailed } : {}),
           });
           break;
         }

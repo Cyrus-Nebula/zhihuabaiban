@@ -601,6 +601,13 @@ async function send() {
         const seg = m.segmentCount != null ? m.segmentCount : '?';
         appendLog('ai', `已生成平面截圆柱截面椭圆（r=${m.radius != null ? m.radius : '?'}，θ=${m.angleDeg != null ? m.angleDeg : '?'}°，a=r/sinθ=${m.semiMajor != null ? m.semiMajor : '?'}，b=r=${m.semiMinor != null ? m.semiMinor : '?'}，S=πab=${m.area != null ? m.area : '?'}）：${seg} 段。`);
       }
+      // 2026-11-29 D51：sectioncone3d 展示平面截圆锥截面椭圆读数（数值以画板返回为准）。
+      for (const scn of results) {
+        if (!scn.ok || scn.op !== 'sectioncone3d') continue;
+        const m = scn.meta || {};
+        const seg = m.segmentCount != null ? m.segmentCount : '?';
+        appendLog('ai', `已生成平面截圆锥截面椭圆（α=${m.halfAngleDeg != null ? m.halfAngleDeg : '?'}°，θ=${m.angleDeg != null ? m.angleDeg : '?'}°，a=${m.semiMajor != null ? m.semiMajor : '?'}，b=${m.semiMinor != null ? m.semiMinor : '?'}，S=πab=${m.area != null ? m.area : '?'}）：${seg} 段。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

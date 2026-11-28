@@ -4469,3 +4469,33 @@ export const BOARD3D_SECTIONCYLINDER_INTENT_RE = /(圆柱.{0,12}(截|截面|斜�
 export function isSectioncylinder3DIntent(text) {
   return BOARD3D_SECTIONCYLINDER_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+// 2026-11-29 D51 追加（仅在文件最末尾追加，上方 D1~D50 一切内容逐字未动）：平面截圆锥截面椭圆。
+export const BOARD3D_SECTIONCONE_PROMPT = `
++- 命令 sectioncone3d（平面截圆锥截面椭圆 · D51）：给一个圆锥（顶点 apex + 轴 axis + 半顶角 halfAngle（度，母线与轴夹角）+ 锥高 height）与截面相对锥轴的夹角 angle（度，halfAngle<angle≤90），一次画出圆锥底圈 + 侧母线 + 斜截面椭圆环 + 椭圆辐条 + 锥轴与截面法向 + 椭圆长/短轴半径 + 直角符号，并标出 α/θ/a/b/S 与 a=distance·sinθ·sinα·cosα/(cos²α−cos²θ)、b=distance·sinθ·sinα/√(cos²α−cos²θ)、S=πab。直接服务「平面截圆锥得椭圆 / 圆锥曲线（椭圆截面）来源 / 截面长轴短轴」高考核心用例。sectioncylinder3d 截的是圆柱（a=radius/sinθ）、sectionsphere3d 截的是球（截面永远是圆）、cone3d/conefrustum3d 只画圆锥圆台本身、plane3d 只画矩形面片，都画不出「平面截圆锥的椭圆截面」。
++- 命令格式：{"op":"sectioncone3d","id":"scn","apex":[0,0,0],"axis":[0,0,1],"halfAngle":30,"angle":60,"distance":4,"height":8,"segments":48,"ellipseSegments":64,"spokes":8,"meridians":12,"rightAngleSize":0.2,"vertexSize":0.1,"asCone":true,"asSection":true,"asAxes":true,"asRadii":true,"asPoints":false,"labelHalfAngle":true,"labelAngle":true,"labelSemiMajor":true,"labelSemiMinor":true,"labelArea":true,"labelRelation":true,"color":"#2b7fd4"}
++  · α=halfAngle 是半顶角（母线与锥轴夹角，1≤α≤89）；θ=angle 是截面与锥轴的夹角（必须 α<θ≤90，θ≤α 会截得抛物线/双曲线，本命令只做椭圆、原子拒绝）；distance 是截面与轴交点到锥顶的距离、height 是圆锥总高（必须 height>distance 截面才落在锥内）。
++  · 正交标架 n=unit(axis)、h0=unit(helper−(helper·n)n)、g0=unit(n×h0)；截面法向 m=sinθ·n+cosθ·h0、长轴方向 e1=cosθ·n−sinθ·h0、短轴方向 e2=unit(m×e1)，两两正交且单位，n·m=sinθ、n·e1=cosθ。截面与轴交点 O′=apex+distance·n。
++  · 令 A=cos²α−cos²θ>0，则长半轴 a=distance·sinθ·sinα·cosα/A、短半轴 b=distance·sinθ·sinα/√A、中心偏移 u0=distance·cosθ·sin²α/A、椭圆中心 Oc=O′+u0·e1，椭圆点 P(t)=Oc+a·cos t·e1+b·sin t·e2，面积 S=πab。恒等式 a/b=cosα/√A>1；θ=90° 时 a=b=distance·tanα 退化为垂直锥轴的正截圆。椭圆点恒满足「在锥面 (P−apex)·n/|P−apex|=cosα」「在截面内 (P−O′)·m=0」，且整条椭圆须落在 0<(P−apex)·n≤height，否则整条拒绝。
++  · 开关：asCone(底圈+侧母线)/asSection(椭圆环+辐条)/asAxes(锥轴+截面法向)/asRadii(长短轴半径+直角符号)/asPoints(小球)，前四项至少开一个；labelHalfAngle/labelAngle/labelSemiMajor/labelSemiMinor/labelArea/labelRelation 为读数开关；segments/ellipseSegments/spokes/meridians/rightAngleSize/vertexSize 控制采样与标注密度；helper 可在轴近平行 z 时换基。
++  · 示例：
++  · 默认斜截圆锥（α=30°、θ=60°、d=4、h=8 → a=3、b=√6、S=3√6π≈23.086）：{"op":"sectioncone3d"}
++  · 垂直截得正截圆（θ=90° → a=b=d·tanα）：{"op":"sectioncone3d","angle":90}
++  · 半顶角 45°、截面下移、斜轴取向、加密采样：{"op":"sectioncone3d","halfAngle":45,"angle":70,"apex":[1,2,0],"axis":[1,1,1],"distance":5,"height":12,"segments":96,"ellipseSegments":96,"asPoints":true}
++  · 只留椭圆截面轮廓、不画圆锥与标注：{"op":"sectioncone3d","asCone":false,"asAxes":false,"asRadii":false,"labelHalfAngle":false,"labelAngle":false,"labelSemiMajor":false,"labelSemiMinor":false,"labelArea":false,"labelRelation":false}
++- 约束：apex/axis 非三元组 / 轴零向量 / halfAngle·angle·distance·height 越界 / angle≤halfAngle（抛物线双曲线）/ height≤distance / 截面超出圆锥高度 / segments·ellipseSegments·spokes·meridians 越界非整数 / rightAngleSize·vertexSize 越界 / 开关非布尔 / 四输出开关全关 / id 非法 / 椭圆点不在锥面或不在截面（守恒失败）—— 整条原子拒绝、零副作用。
++- 铁律：sectioncone3d 是 3D 命令；2D 的「圆锥曲线 / 椭圆方程 / 椭圆面积公式」在本分支依旧不认识，只有明确提到「圆锥 / 锥面 + 截 / 截面 / 斜截 / 截得椭圆」或「平面截圆锥」且带立体词才用本命令。`;
+
+export const BOARD3D_SECTIONCONE_PROMPT_OPS = Object.freeze(['sectioncone3d']);
+
+/**
+ * D51 立体专属词意图识别扩展（纯追加，不改 D1~D50 的任何意图正则）：
+ * 必须带「圆锥 / 锥面」+「截 / 截面 / 斜截 / 椭圆截面 / 平面截圆锥」，
+ * 避免把 2D 的「圆锥曲线 / 椭圆面积 / 椭圆方程」误切到 3D 分支。
+ */
+export const BOARD3D_SECTIONCONE_INTENT_RE = /(圆锥.{0,12}(截|截面|斜截|切)|(截|斜截|截得|平面截).{0,8}圆锥|锥面.{0,6}(截|截面)|平面截圆锥)/i;
+
+/** 判断自然语言是否含 D51 新增的立体专属意图（截断到前 500 字，防超长输入） */
+export function isSectioncone3DIntent(text) {
+  return BOARD3D_SECTIONCONE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
