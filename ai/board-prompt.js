@@ -4499,3 +4499,33 @@ export const BOARD3D_SECTIONCONE_INTENT_RE = /(圆锥.{0,12}(截|截面|斜截|�
 export function isSectioncone3DIntent(text) {
   return BOARD3D_SECTIONCONE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+// 2026-11-29 D52 追加（仅在文件最末尾追加，上方 D1~D51 一切内容逐字未动）：棱锥平行截面。
+export const BOARD3D_SECTIONPYRAMID_PROMPT = `
++- 命令 sectionpyramid3d（棱锥平行截面 · D52）：给一个棱锥（顶点 apex + 底面顶点环 base，按多边形顺序 3~64 点）与相似比 k=ratio（0<k<1），一次画出棱锥底面环 + 侧棱 + 平行于底面的截面环 + 锥轴（顶点→底面中心）与截面中心 + 相似比/面积/体积读数，并标出 k/S截/V台 与 S截=k²S底、V小=k³V、V台=(1−k³)V。直接服务「棱锥平行于底面的截面 / 截面相似比 / 面积比等于相似比平方 / 体积比等于相似比立方 / 棱台体积」高考核心用例。sectioncone3d/sectioncylinder3d 截的是圆锥圆柱（截面是椭圆）、sectionsphere3d 截的是球（截面永远是圆）、pyramid3d/frustum3d 只画棱锥棱台本身、plane3d 只画矩形面片，都画不出「棱锥平行截面 + k/k²/k³ 读数」。
++- 命令格式：{"op":"sectionpyramid3d","id":"spy","apex":[0,0,6],"base":[[1.732,0,0],[-0.866,1.5,0],[-0.866,-1.5,0]],"ratio":0.5,"vertexSize":0.1,"asPyramid":true,"asSection":true,"asEdges":true,"asAxes":true,"asPoints":false,"labelRatio":true,"labelArea":true,"labelVolume":true,"labelRelation":true,"color":"#2b7fd4"}
++  · ratio 是无量纲相似比 k（0<k<1），截面点 Qi=apex+k(Pi−apex)，k→0 截面趋近顶点、k→1 截面趋近底面；不要是通过顶点沿轴的距离（那是 sectioncone3d 的 distance）。
++  · 底面用 Newell 面积向量 Nv=Σcross(Pi,Pi+1)/2 求面积 S底=|Nv| 与法向 n=unit(Nv)，底面中心 C0=底面顶点均值，锥高 h=|(apex−P0)·n|；要求底面共面、顶点不在底面平面内，否则整条拒绝。
++  · 恒等式：截面点恒在棱锥侧棱上（AQi=k·APi）、截面环恒与底面平行（(Qi−Q0)·n=0）、截面面积 S截=k²·S底、截面周长 L截=k·L底、总体积 V=S底·h/3、截得小棱锥 V小=k³·V、棱台 V台=(1−k³)·V，且 V小+V台=V。采样/取整后逐项守恒校验，任一失真整条拒绝。
++  · 开关：asPyramid(底面环)/asEdges(侧棱)/asSection(平行截面环)/asAxes(锥轴+截面中心)/asPoints(小球)，前三项至少开一个；labelRatio/labelArea/labelVolume/labelRelation 为读数开关；vertexSize 控制小球大小；颜色 color/pyramidColor/sectionColor/axisColor/labelColor 与 opacity 可选。
++  · 示例：
++  · 默认三棱锥平行截面（k=0.5 → S截=0.25S底、V小=0.125V、V台=0.875V）：{"op":"sectionpyramid3d"}
++  · 四棱锥 k=0.3 截出小四棱锥与棱台：{"op":"sectionpyramid3d","apex":[0,0,6],"base":[[2,2,0],[-2,2,0],[-2,-2,0],[2,-2,0]],"ratio":0.3}
++  · 斜棱锥 + 数字字符串 + 只留截面：{"op":"sectionpyramid3d","apex":[1,2,7],"base":[[2,0,0],[-1,2,0],[-1,-2,0]],"ratio":"0.4","asPyramid":false,"asEdges":false}
++  · 只留轮廓、不标注：{"op":"sectionpyramid3d","asPoints":false,"labelRatio":false,"labelArea":false,"labelVolume":false,"labelRelation":false}
++- 约束：apex/base 非三元组 / base 点数不在 3~64 / 底面不共面或退化 / 顶点落在底面平面内 / ratio 越界 / vertexSize 越界 / 开关非布尔 / asPyramid·asSection·asAxes 全关 / 颜色或 opacity 非法 / id 非法 / 相似比·面积比·体积守恒失败 —— 整条原子拒绝、零副作用。
++- 铁律：sectionpyramid3d 是 3D 命令；2D 的「相似三角形面积比 / 平行线分线段成比例」在本分支依旧不认识，只有明确提到「棱锥 / 三棱锥 / 四棱锥 / 金字塔 + 截面 / 平行 / 相似比 / 体积比」或「平行于棱锥底面的截面」且带立体词才用本命令。`;
+
+export const BOARD3D_SECTIONPYRAMID_PROMPT_OPS = Object.freeze(['sectionpyramid3d']);
+
+/**
+ * D52 立体专属词意图识别扩展（纯追加，不改 D1~D51 的任何意图正则）：
+ * 必须带「棱锥 / 三棱锥 / 四棱锥 / 金字塔」+「截 / 截面 / 平行 / 相似比 / 体积比」，
+ * 避免把 2D 的「相似三角形 / 面积比 / 平行线分线段成比例」误切到 3D 分支。
+ */
+export const BOARD3D_SECTIONPYRAMID_INTENT_RE = /(棱锥|金字塔).{0,16}(截|平行|相似|面积比|体积比)|((截|平行|相似).{0,10}(棱锥|金字塔))/i;
+
+/** 判断自然语言是否含 D52 新增的立体专属意图（截断到前 500 字，防超长输入） */
+export function isSectionpyramid3DIntent(text) {
+  return BOARD3D_SECTIONPYRAMID_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

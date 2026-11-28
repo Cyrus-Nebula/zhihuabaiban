@@ -608,6 +608,13 @@ async function send() {
         const seg = m.segmentCount != null ? m.segmentCount : '?';
         appendLog('ai', `已生成平面截圆锥截面椭圆（α=${m.halfAngleDeg != null ? m.halfAngleDeg : '?'}°，θ=${m.angleDeg != null ? m.angleDeg : '?'}°，a=${m.semiMajor != null ? m.semiMajor : '?'}，b=${m.semiMinor != null ? m.semiMinor : '?'}，S=πab=${m.area != null ? m.area : '?'}）：${seg} 段。`);
       }
+      // 2026-11-29 D52：sectionpyramid3d 展示棱锥平行截面读数（数值以画板返回为准）。
+      for (const spy of results) {
+        if (!spy.ok || spy.op !== 'sectionpyramid3d') continue;
+        const m = spy.meta || {};
+        const seg = m.segmentCount != null ? m.segmentCount : '?';
+        appendLog('ai', `已生成棱锥平行截面（k=${m.ratio != null ? m.ratio : '?'}，S截=k²S底=${m.sectionArea != null ? m.sectionArea : '?'}，V小=k³V=${m.smallVolume != null ? m.smallVolume : '?'}，V台=(1−k³)V=${m.frustumVolume != null ? m.frustumVolume : '?'}）：${seg} 段。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
