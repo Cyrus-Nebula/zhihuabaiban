@@ -58,6 +58,7 @@ import { resolveSphereSphere3D } from './board3d-spheresphere.js';
 import { resolveSectionCylinder3D } from './board3d-sectioncylinder.js';
 import { resolveSectionCone3D } from './board3d-sectioncone.js';
 import { resolveSectionPyramid3D } from './board3d-sectionpyramid.js';
+import { resolveSectionPrism3D } from './board3d-sectionprism.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
 // 下方全部 BOARD3D_*_OPS 历史契约常量与既有 8 条命令分支逐字未动。
@@ -594,6 +595,16 @@ export const BOARD3D_SECTIONPYRAMID_OPS = Object.freeze(['sectionpyramid3d']);
 /** 含全部扩展命令的完整集（52 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
 export const BOARD3D_COMPLETE43_OPS = Object.freeze([
   ...BOARD3D_COMPLETE42_OPS, ...BOARD3D_SECTIONPYRAMID_OPS,
+]);
+
+// 2026-11-29 D53：sectionprism3d 棱柱平行截面（比例 k → 截面与底面全等 S截=S底、
+// 体积按高线性分割 V下=kV、V上=(1−k)V，截面点 = Pi+k·vector，祖暅原理）。
+// 同样单独成组、不并入历史契约常量（BOARD3D_OPS 7 / … / COMPLETE42 51 / COMPLETE43 52 条），
+// 历史常量逐字不变。
+export const BOARD3D_SECTIONPRISM_OPS = Object.freeze(['sectionprism3d']);
+/** 含全部扩展命令的完整集（53 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
+export const BOARD3D_COMPLETE44_OPS = Object.freeze([
+  ...BOARD3D_COMPLETE43_OPS, ...BOARD3D_SECTIONPRISM_OPS,
 ]);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
@@ -2183,6 +2194,36 @@ export function applyBoard3DCommands(commands, api, options = {}) {
             op, ok: spyFailed.length === 0 && spyCreated.length > 0,
             count: spyr.items.length, created: spyCreated, meta: spyr.meta,
             ...(spyFailed.length ? { failed: spyFailed } : {}),
+          });
+          break;
+        }
+        case 'sectionprism3d': {
+          // 2026-11-29 D53：棱柱平行截面（底面顶点环 base + 拉伸向量 vector + 比例 ratio，
+          // 截面点=Pi+k·vector，底面环 + 顶面环 + 侧棱 + 平行截面环 + 柱轴/截面中心 +
+          // k/S/V 标注，S截=S底、V下=kV、V上=(1−k)V，底面不共面/向量落底面/守恒失败整条拒绝）。
+          // getState 仅供 id 避让、缺失/抛错降级为空场景整批不中断；id 冲突分项失败、
+          // api.add 返回 null/false 分项回报；2D 命令仍由 default 拒绝。
+          let sprState = {};
+          try { sprState = (a.getState ? a.getState() : {}) || {}; } catch (_) { sprState = {}; }
+          const sprr = resolveSectionPrism3D(cmd, sprState);
+          if (!sprr.ok) {
+            results.push({ op, ok: false, error: sprr.error });
+            break;
+          }
+          const sprCreated = [];
+          const sprFailed = [];
+          for (const item of sprr.items) {
+            if (known.has(item.id)) { sprFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { sprFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            sprCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: sprFailed.length === 0 && sprCreated.length > 0,
+            count: sprr.items.length, created: sprCreated, meta: sprr.meta,
+            ...(sprFailed.length ? { failed: sprFailed } : {}),
           });
           break;
         }

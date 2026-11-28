@@ -615,6 +615,13 @@ async function send() {
         const seg = m.segmentCount != null ? m.segmentCount : '?';
         appendLog('ai', `已生成棱锥平行截面（k=${m.ratio != null ? m.ratio : '?'}，S截=k²S底=${m.sectionArea != null ? m.sectionArea : '?'}，V小=k³V=${m.smallVolume != null ? m.smallVolume : '?'}，V台=(1−k³)V=${m.frustumVolume != null ? m.frustumVolume : '?'}）：${seg} 段。`);
       }
+      // 2026-11-29 D53：sectionprism3d 展示棱柱平行截面读数（数值以画板返回为准）。
+      for (const spr of results) {
+        if (!spr.ok || spr.op !== 'sectionprism3d') continue;
+        const m = spr.meta || {};
+        const seg = m.segmentCount != null ? m.segmentCount : '?';
+        appendLog('ai', `已生成棱柱平行截面（k=${m.ratio != null ? m.ratio : '?'}，S截=S底=${m.sectionArea != null ? m.sectionArea : '?'}，V下=kV=${m.lowerVolume != null ? m.lowerVolume : '?'}，V上=(1−k)V=${m.upperVolume != null ? m.upperVolume : '?'}）：${seg} 段。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

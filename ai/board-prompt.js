@@ -4529,3 +4529,33 @@ export const BOARD3D_SECTIONPYRAMID_INTENT_RE = /(棱锥|金字塔).{0,16}(截|�
 export function isSectionpyramid3DIntent(text) {
   return BOARD3D_SECTIONPYRAMID_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+// 2026-11-29 D53 追加（仅在文件最末尾追加，上方 D1~D52 一切内容逐字未动）：棱柱平行截面。
+export const BOARD3D_SECTIONPRISM_PROMPT = `
++- 命令 sectionprism3d（棱柱平行截面 · D53）：给一个棱柱（底面顶点环 base，按多边形顺序 3~64 点 + 拉伸向量 vector）与比例 k=ratio（0<k<1），一次画出棱柱底面环 + 顶面环 + 侧棱 + 平行于底面的截面环 + 柱轴（底面中心→顶面中心）与截面中心 + k/S/V 读数，并标出 k/S截/V下 与 S截=S底（平行截面全等）、V下=k·V、V上=(1−k)V、V下+V上=V（祖暅原理：柱体体积按高线性分割）。直接服务「棱柱平行于底面的截面 / 柱体截面与底全等 / 体积比等于高度比 / 祖暅原理」高考核心用例，并与 sectionpyramid3d 棱锥（面积比 k²、体积比 k³）形成教学对照。sectionpyramid3d 截的是棱锥（相似缩放）、sectioncone3d/sectioncylinder3d 截的是圆锥圆柱（斜截椭圆）、sectionsphere3d 截的是球、prism3d/frustum3d 只画棱柱棱台本身、plane3d 只画矩形面片，都画不出「棱柱平行截面 + k/S/V 读数」。
++- 命令格式：{"op":"sectionprism3d","id":"spr","base":[[1.732,0,0],[-0.866,1.5,0],[-0.866,-1.5,0]],"vector":[0,0,5],"ratio":0.5,"vertexSize":0.1,"asBase":true,"asTop":true,"asSides":true,"asSection":true,"asAxes":true,"asPoints":false,"labelRatio":true,"labelArea":true,"labelVolume":true,"labelRelation":true,"color":"#2b7fd4"}
++  · ratio 是无量纲比例 k（0<k<1），截面点 Qi=Pi+k·vector，k→0 截面趋近底面、k→1 截面趋近顶面；也可用 axis+height（height>0）代替 vector，vector=unit(axis)·height。
++  · 底面用 Newell 面积向量 Nv=Σcross(Pi,Pi+1)/2 求面积 S底=|Nv| 与法向 n=unit(Nv)，底面中心 C0=底面顶点均值，柱高 h=|vector·n|；要求底面共面、拉伸向量不落在底面平面内，否则整条拒绝。
++  · 恒等式：截面点恒在侧棱 Pi→Ti 上（PiQi=k·PiTi）、截面环恒与底面平行（(Qi−Q0)·n=0）、截面与底面全等 S截=S底、L截=L底、总体积 V=S底·h、下段柱体 V下=k·V、上段柱体 V上=(1−k)·V，且 V下+V上=V、截面到基面有向距离=k·h。采样/取整后逐项守恒校验，任一失真整条拒绝。
++  · 开关：asBase(底面环)/asTop(顶面环)/asSides(侧棱)/asSection(平行截面环)/asAxes(柱轴+截面中心)/asPoints(小球)，前四项至少开一个；labelRatio/labelArea/labelVolume/labelRelation 为读数开关；vertexSize 控制小球大小；颜色 color/baseColor/topColor/sectionColor/axisColor/labelColor 与 opacity 可选。
++  · 示例：
++  · 默认三棱柱平行截面（k=0.5 → S截=S底、V下=0.5V、V上=0.5V）：{"op":"sectionprism3d"}
++  · 四棱柱 k=0.3 截出下柱体与上柱体：{"op":"sectionprism3d","base":[[2,2,0],[-2,2,0],[-2,-2,0],[2,-2,0]],"vector":[0,0,6],"ratio":0.3}
++  · 斜棱柱 + axis+height + 数字字符串：{"op":"sectionprism3d","base":[[2,0,0],[-1,2,0],[-1,-2,0]],"axis":[1,0,2],"height":5,"ratio":"0.4"}
++  · 只留剖面与底面、不标注：{"op":"sectionprism3d","asTop":false,"asSides":false,"labelRatio":false,"labelArea":false,"labelVolume":false,"labelRelation":false}
++- 约束：base/vector/axis 非三元组 / base 点数不在 3~64 / 底面不共面或退化 / 拉伸向量落在底面平面内 / ratio 越界 / vertexSize 越界 / 开关非布尔 / asBase·asTop·asSection·asAxes 全关 / 颜色或 opacity 非法 / id 非法 / 全等·体积线性守恒失败 —— 整条原子拒绝、零副作用。
++- 铁律：sectionprism3d 是 3D 命令；2D 的「平行四边形面积 / 相似三角形面积比 / 平行线分线段成比例」在本分支依旧不认识，只有明确提到「棱柱 / 三棱柱 / 四棱柱 / 柱体 + 截面 / 平行 / 相似比 / 体积比 / 祖暅」或「平行于棱柱底面的截面」且带立体词才用本命令。`;
+
+export const BOARD3D_SECTIONPRISM_PROMPT_OPS = Object.freeze(['sectionprism3d']);
+
+/**
+ * D53 立体专属词意图识别扩展（纯追加，不改 D1~D52 的任何意图正则）：
+ * 必须带「棱柱 / 三棱柱 / 四棱柱 / 柱体」+「截 / 截面 / 平行 / 相似 / 体积 / 祖暅」，
+ * 避免把 2D 的「平行四边形面积 / 相似三角形 / 平行线分线段成比例」误切到 3D 分支。
+ */
+export const BOARD3D_SECTIONPRISM_INTENT_RE = /(三棱柱|四棱柱|五棱柱|六棱柱|棱柱|直棱柱|斜棱柱).{0,16}(截|平行|相似|面积|体积|祖暅)|((截|平行).{0,10}(三棱柱|四棱柱|棱柱))/i;
+
+/** 判断自然语言是否含 D53 新增的立体专属意图（截断到前 500 字，防超长输入） */
+export function isSectionprism3DIntent(text) {
+  return BOARD3D_SECTIONPRISM_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
