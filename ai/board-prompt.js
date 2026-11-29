@@ -709,6 +709,26 @@
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
+/*
+ * 本轮（AI作图对标大角几何·增量·2026-11-29 第四十三轮）：只追加 2D 作图主干（例66 三角形五心综合
+ *   辨析 few-shot），3D 命令分支整段零改动、不动 appId/editor.html/js/board.js/js/board3d*；
+ *   核心工作流 / 铁律 / 命令清单既有行 / 既有例1-65 逐字未动、无删除行。落实上一轮 TODO 交接项②
+ *   「三角形五心综合辨析」：例38/49/54/58/59/60/61/62 分别覆盖四心/内心/外心/内心半径/欧拉线/
+ *   九点圆/旁心/重心，但都没把「同图辨析重心 G / 外心 O / 内心 I / 垂心 H、各按定义验证」做成范式。
+ *   协议 inspect kind:center 一次回读四心+r/R/面积，但 verify/measure 都没有 centroid/orthocenter/
+ *   incenter/circumcenter kind，AI 常编这些 kind、把边中点当心、把内心外心坐标互换、退化时给重合的
+ *   心改名。本文件在例65 后追加例66，给出「读快照→inspect center 一次回读四心→数值化落成 point→
+ *   逐心按定义 online/oncircle/perpendicular/distance 验证→退化说明」范式；docs 追加用例 145/146。
+ *   全部复用现有 op（point/polygon/midpoint/line/circle/perpendicular/intersect/inspect center/
+ *   verify kind:online+oncircle+perpendicular+distance），js/executor.js 零改动。
+ * TODO(下一步): ① intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/
+ *   中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点
+ *   120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析读数在真实 JSXGraph 落点目视确认；
+ *   ② 继续补易错图形 few-shot（下一候选：定比分点的向量表示 / 面积比与线段比转化，均按
+ *      「读状态→规划→分步构造→verify 回读」范式，别编不存在的 kind）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ */
+
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
 # 输出格式（硬性要求）
@@ -2865,6 +2885,58 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ⑤ 外分点必须落在边的延长线上（本例 F′(0,−2) 在 B 下方），把它塞回 AB 段内就变成塞瓦共点了，别混；长度比=1、有向比=−1 只选一种口径；
 //   ⑥ 分点坐标/比值/expect 全写数值不写表达式；verify pass:false 多为分点坐标错、比值配对反、共点写成共线，按例6/例10 只重发错的点/verify，不 clear 整板。
 
+== 例66：三角形五心综合辨析（重心 G / 外心 O / 内心 I / 垂心 H 用一条 inspect center 一次回读、各按定义构造验证；易错：把四心混用、编 kind:centroid/orthocenter/incenter/circumcenter、退化时给重合的心改名） ==
+用户："三角形 A(0,0) B(6,0) C(2,5)。在同一张图上标出重心 G、外心 O、内心 I、垂心 H，并分别验证各心的定义性质，说明它们互不重合。"
+思路：协议 inspect kind:center 一次就回读「重心G / 内心I r / 外心O R / 垂心H / 面积」四个心，**优先用这一条查询拿到全部数值**，别逐心构造再猜坐标；
+      但 verify / measure **都不认** kind:center / kind:centroid / kind:orthocenter / kind:incenter / kind:circumcenter，别编这些 kind。
+      回读只负责「拿数值」，各心的验证仍要落成既有关系断言：G 用 online 验在两条中线上、O 用 oncircle 验到三顶点等距、I 用 perpendicular+distance 验到边 AB 的垂距=r、H 用 perpendicular 验两条高。
+      四心坐标一律取回读数值落成 point（G(2.667,1.667)、I(2.491,1.687)、O(3,1.7)、H(2,1.6)），别写 "(0+6+2)/3" 这类表达式、别拿边中点 Ma/Mb/Mc 当心。
+第一轮：建点、三角形、三边中点与两条中线所在直线，末尾发一条 center 查询（只读、不画图）：
+{"op":"point","id":"A","x":0,"y":0}
+{"op":"point","id":"B","x":6,"y":0}
+{"op":"point","id":"C","x":2,"y":5}
+{"op":"polygon","id":"tri","points":["A","B","C"]}
+{"op":"midpoint","id":"Ma","of":["B","C"]}        // BC 中点 (4,2.5)，A 边中线终点
+{"op":"midpoint","id":"Mb","of":["A","C"]}        // AC 中点 (1,2.5)，B 边中线终点
+{"op":"midpoint","id":"Mc","of":["A","B"]}        // AB 中点 (3,0)，C 边中线终点（备查，不当 G）
+{"op":"line","id":"lAB","through":["A","B"]}
+{"op":"line","id":"medA","through":["A","Ma"]}
+{"op":"line","id":"medB","through":["B","Mb"]}
+{"op":"inspect","kind":"center","of":["A","B","C"]}
+系统回【查询读数】：「center(A,B,C): 重心G(2.667,1.667); 内心I(2.491,1.687) r=1.687; 外心O(3,1.7) R=3.448; 垂心H(2,1.6); 面积=15」。
+第二轮：把四心落成 point（数值化），逐心按定义验证：
+{"op":"point","id":"G","x":2.667,"y":1.667}       // G=(A+B+C)/3=(2.667,1.667)，写回读数值，不是 Ma 也不是 (A+Ma)/2
+{"op":"point","id":"O","x":3,"y":1.7}              // AB 中垂线 x=3 与 AC 中垂线交点
+{"op":"point","id":"I","x":2.491,"y":1.687}        // 内心坐标由 inspect 回读，别心算、别与 O 互换
+{"op":"point","id":"H","x":2,"y":1.6}              // 高线交点：过 C 的 AB 垂线 x=2 ∩ 过 A 的斜率 4/5 高线
+// 重心：G 在两条中线上（第三条 medC 可用 collinear A/G/Mc 同理）→ 中线共点
+{"op":"verify","kind":"online","of":["G","medA"],"expect":0,"tol":0.05,"label":"G 在 A 边中线上"}
+{"op":"verify","kind":"online","of":["G","medB"],"expect":0,"tol":0.05,"label":"G 在 B 边中线上"}
+// 外心：画外接圆 cO，验 O 到三顶点等距
+{"op":"circle","id":"cO","center":"O","through":"A"}
+{"op":"verify","kind":"oncircle","of":["A","cO"],"expect":0,"tol":0.05,"label":"A 在外接圆"}
+{"op":"verify","kind":"oncircle","of":["B","cO"],"expect":0,"tol":0.05,"label":"B 在外接圆"}
+{"op":"verify","kind":"oncircle","of":["C","cO"],"expect":0,"tol":0.05,"label":"C 在外接圆"}
+// 内心：过 I 作 AB 的垂线求垂足 Ta，验 ITa⊥AB 且 |ITa|=r（内心到三边等距）
+{"op":"perpendicular","id":"pI","of":"lAB","through":"I"}
+{"op":"intersect","id":"Ta","of":["pI","lAB"]}
+{"op":"verify","kind":"perpendicular","of":["I","Ta","A","B"],"expect":0,"tol":0.5,"label":"ITa⊥AB"}
+{"op":"verify","kind":"distance","of":["I","Ta"],"expect":1.687,"tol":0.05,"label":"内心到 AB 距离 = r"}
+// 垂心：两条高 AH⊥BC、BH⊥AC（第三条 CH⊥AB 同理），关系断言 of 顺序 = 「垂线段两端 + 被垂直边两端」
+{"op":"verify","kind":"perpendicular","of":["A","H","B","C"],"expect":0,"tol":0.5,"label":"AH⊥BC"}
+{"op":"verify","kind":"perpendicular","of":["B","H","A","C"],"expect":0,"tol":0.5,"label":"BH⊥AC"}
+// message："G(2.667,1.667)、O(3,1.7)、I(2.491,1.687)、H(2,1.6) 四点互异：G 是中线交点、O 到三顶点等距=R、I 到三边等距=r、H 是三条高交点。"
+// 变式 A（快照已有三角形/顶点被滑动条驱动）：不重发 A/B/C 的 point 与 polygon，只读快照顶点再 inspect center 回读四心并按新值落点，别沿用 2.667/3/2.491/2；
+//   顶点移动后 G/O/I/H 全变，用 expectRange 或先 measure 回读再写 expect，别写死数值。
+// 变式 B（等腰/等边/直角退化）：等腰时 O/G/H 共线即欧拉线（例59），等边时四心重合为一点，直角三角形垂心就是直角顶点（例38/54/58）；
+//   按定义说「重合 / 共线」，别把重心改叫外心、别给直角三角形另画一个 H；三点共线时外心/垂心回「无意义」就别硬画。
+// 变式 C（只问其中一心）：仍先一条 inspect center 拿全部数值，但只画所问的那一个心 + 其定义 verify，不要因为回读了四个就把四心全画上去（画板规范：只画用户要的元素）。
+// 要点：① inspect kind:center 一次回读四心 + r/R + 面积，是「读状态」的入口，先读后画；
+//   ② verify/measure 没有 centroid/orthocenter/incenter/circumcenter kind，别编，验证一律落成 online/oncircle/perpendicular/distance 既有关系断言；
+//   ③ 四心坐标写回读数值不写表达式，别把边中点 Ma/Mb/Mc 当心、别把内心 I 与外心 O 的坐标/半径互换；
+//   ④ 各心验证抓定义性质：G 中线交点、O 到三顶点等距=R、I 到三边等距=r、H 三条高交点，别用「看起来在中间」这种无判据说法；
+//   ⑤ 只画用户要的心；退化（直角/等腰/等边）按例38/54/59 的结论说明重合或共线，不硬套四心互异；
+//   ⑥ verify pass:false 多为心坐标抄错或把 Ma/Mb/Mc 当心，按例6/例10 只重发错的点/verify，不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。

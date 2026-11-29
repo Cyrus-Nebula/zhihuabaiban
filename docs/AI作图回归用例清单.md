@@ -1296,3 +1296,31 @@
 - 比值 (BD/DC)(CE/EA)(AF/FB) 按顶点所在边的两段配对：长度口径乘积=1，有向口径（一外分取负）乘积=−1，两种口径只选一种；`evaluate expect` 须与所选口径一致。
 - 分点坐标一律数值化：D(3,0)、E(6,2)、F(0,1.2)、F′(0,−2)；CE/EA 用坐标差精确值 √13/(2√13)=1/2，`evaluate` 写 "1/2" 不写浮点近似。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+
+## 第四十三轮增量：三角形五心综合辨析（inspect center 一次回读四心、各按定义验证，别编 kind:centroid/orthocenter/incenter/circumcenter）few-shot（2026-11-29）
+> 承接第四十二轮 TODO②「下一候选：三角形五心综合辨析 / 定比分点的向量表示 / 面积比与线段比转化」的五心辨析项。
+> 例38/49/54/58/59/60/61/62 分别覆盖四心/内心/外心/内心半径/欧拉线/九点圆/旁心/重心，均未把「同图辨析
+> 重心 G / 外心 O / 内心 I / 垂心 H、各按定义验证」做成范式。协议 `inspect kind:center` 一次回读四心+r/R/面积，
+> 但 `verify`/`measure` 都没有 centroid/orthocenter/incenter/circumcenter kind，AI 常编这些 kind、把边中点当心、
+> 把内心外心坐标互换、退化时给重合的心改名。本轮仅在 `ai/board-prompt.js` 例65 后纯追加例66，复用既有 op
+> （point/polygon/midpoint/line/circle/perpendicular/intersect/inspect center/verify kind:online+oncircle+
+> perpendicular+distance），`js/executor.js` 执行分支 / 3D 分支 / 前端 / appId 零改动。
+
+| # | 自然语言描述 | 期望命令序列（要点） | 状态 | 易错点 |
+|---|------|-----------|------|------|
+| 145 | 三角形 A(0,0) B(6,0) C(2,5)，同图标识重心 G / 外心 O / 内心 I / 垂心 H，分别验证各心定义性质并说明互不重合 | 读快照 → `point` A/B/C → `polygon` tri → `midpoint` Ma/Mb/Mc → `line` lAB/medA/medB → `inspect kind:center of:[A,B,C]` 回读 G(2.667,1.667)/I(2.491,1.687) r=1.687/O(3,1.7) R=3.448/H(2,1.6)/面积15 → 第二轮 `point` G/O/I/H 数值化 → `verify online` G∈medA、G∈medB → `circle` cO center:O through:A + `verify oncircle` A/B/C → `perpendicular` pI of:lAB through:I + `intersect` Ta of:[pI,lAB] + `verify perpendicular` ITa⊥AB + `verify distance` \|ITa\|=1.687 → `verify perpendicular` AH⊥BC、BH⊥AC → message 说明四心互异 | ✅ | 编 `verify kind:centroid/orthocenter/incenter/circumcenter`；把 Ma/Mb/Mc 边中点当心；把内心 I 与外心 O 坐标或 r/R 互换；四心坐标写 "(0+6+2)/3" 表达式；内心垂距写成 \|IA\|；垂心用 `point` 心算不按高线交点 |
+| 146 | 变式：快照已有三角形或顶点被滑动条驱动 / 等腰等边直角退化 / 只问其中一心 | 不重发 A/B/C 的 point 与 polygon，只读快照顶点再 `inspect center` 回读四心、按新值落点，别沿用 2.667/3/2.491/2；顶点移动用 expectRange 或先 `measure` 回读再写 expect；等腰 O/G/H 共线（例59）、等边四心重合、直角 H=直角顶点（例38/54/58），按定义说明不硬套互异；只问一心时仍先一条 `inspect center` 拿数值但只画所问之心 + 其定义 verify，不画另外三个 | ✅ | 沿用旧坐标/expect；退化时另画一个 H 或编 kind；把共线说成重合；把未要求的心也画上去；共线时外心/垂心回「无意义」还硬画 |
+
+## TODO 交接更新（2026-11-29 第四十三轮）
+1. [本轮已完成] 例66 三角形五心综合辨析 few-shot + docs 用例 145/146（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选：定比分点的向量表示 / 面积比与线段比转化（继续纯提示词 few-shot，按「读状态→规划→分步构造→verify 回读」范式，别编不存在的 kind）。
+3. [待办] intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析读数在真实 JSXGraph 上落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第四十三轮追加）
+- 例66（用例 145/146）：协议无 `verify kind:centroid/orthocenter/incenter/circumcenter`，四心只由 `inspect kind:center` 回读数值，验证一律落成既有 online/oncircle/perpendicular/distance 断言。
+- `inspect kind:center` 一次回读重心 G / 内心 I+r / 外心 O+R / 垂心 H / 面积（例38 引入）；三点共线时外心/垂心回「无意义」，不要硬画。
+- 四心坐标取回读数值落成 point，不写表达式；等边时四心重合、等腰时 O/G/H 共线（欧拉线，例59）、直角时垂心=直角顶点（例38/54/58），退化按定义说明，不硬套四心互异。
+- 内心验证用「过 I 作 AB 垂线求垂足 Ta → distance \|ITa\|=r」，不是 \|IA\|；外心验证用 oncircle 核到三顶点等距，不是量 O 到边中点。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
