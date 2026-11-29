@@ -1324,3 +1324,28 @@
 - 四心坐标取回读数值落成 point，不写表达式；等边时四心重合、等腰时 O/G/H 共线（欧拉线，例59）、直角时垂心=直角顶点（例38/54/58），退化按定义说明，不硬套四心互异。
 - 内心验证用「过 I 作 AB 垂线求垂足 Ta → distance \|ITa\|=r」，不是 \|IA\|；外心验证用 oncircle 核到三顶点等距，不是量 O 到边中点。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 第四十四轮增量：定比分点的向量表示（内分 P=(A+λB)/(1+λ)、外分 λ<0、t=AP/AB=λ/(1+λ)，别编 kind:divide/ratio/section/vector、别混内外分分母）few-shot（2026-11-29）
+> 承接第四十三轮 TODO②「下一候选：定比分点的向量表示 / 面积比与线段比转化」的定比分点项。
+> 例62 覆盖重心 2:1、例64/65 覆盖梅涅劳斯·塞瓦分线段比，均未把「内分 P=(A+λB)/(1+λ)、外分有向比 λ<0、
+> 向量式 OP=OA+t·AB、λ=AP/PB 与 t=AP/AB 口径隔离」做成范式。协议无 divide/ratio/section/vector 这类 op 或
+> verify kind，AI 常编这些 kind、把坐标写成表达式、内外分分母混用。本轮仅在 `ai/board-prompt.js` 例66 后
+> 纯追加例67，复用既有 op（point/segment/verify kind:collinear+distance+evaluate），`js/executor.js` 执行分支 /
+> 3D 分支 / 前端 / appId 零改动。
+
+| # | 自然语言描述 | 期望命令序列（要点） | 状态 | 易错点 |
+|---|------|-----------|------|------|
+| 147 | 线段 A(0,0) B(6,0)，取内分点 P 使 AP:PB=2:1、外分点 Q 使 AQ:QB=2:1（Q 在 B 侧延长线上），用向量表示求 P、Q 坐标并验证比值 | 读快照 → `point` A/B → `segment` AB → 内分 λ=2、t=2/3 → `point` P(4,0) → 外分 λ=−2、t=2 → `point` Q(12,0) → `verify collinear` of:[A,P,B] 与 [A,B,Q] → `verify distance` AP=4/PB=2/AQ=12/QB=6 → `verify evaluate` "4/2"=2、"12/6"=2、"4+2-6"=0、"12-6-6"=0 → message 附向量式 OP=OA+(2/3)AB、OQ=OA+2AB | ✅ | 编 `kind:divide/ratio/section/vector`；P/Q 坐标写 "(A+2B)/3" "2B−A" 表达式；内分分母写 m−n 或外分分母写 m+n；把 λ=AP/PB 当 t=AP/AB 或反之；外分点塞回 AB 段内；加权系数靠 A 大（应靠 B 大）；外分 λ 取正号 |
+| 148 | 变式：快照已有 A/B 或端点被滑动条驱动 / 中点与三等分点 / 外分点在 A 侧 / 题目给 AP:AB 口径 | 不重发 A/B 的 point，按快照或 `inspect` 回读 A/B 当前坐标再按 λ 重算 P/Q 落点，别沿用 4/12、用 expectRange 或先 `measure` 回读；m=n=1 用 `midpoint` 更省，三等分点 m:n=1:2→t=1/3、2:1→t=2/3 别写反；AQ:QB=1:2 时 Q 在 A 侧 t=−1、Q(−6,0) 别塞回段内；AP:AB=k 时 t=k 直接代入别再除 (1+k) | ✅ | 端点移动后沿用旧坐标/expect；中点硬套向量公式不用 midpoint；两个三等分点坐标写反；外分方向判反（AQ<QB 却放 B 侧）；AP:AB 口径又除 (1+k)；分母写成 1−λ |
+
+## TODO 交接更新（2026-11-29 第四十四轮）
+1. [本轮已完成] 例67 定比分点的向量表示 few-shot + docs 用例 147/148（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选：面积比与线段比转化（继续纯提示词 few-shot，按「读状态→规划→分步构造→verify 回读」范式，别编不存在的 kind）。
+3. [待办] intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点读数在真实 JSXGraph 上落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第四十四轮追加）
+- 例67（用例 147/148）：协议无 `verify kind:divide/ratio/section/vector`，定比分点由 `point` 数值化坐标 + collinear/distance/evaluate 既有断言验证，不提供机器判定「分比定理」的专用 kind。
+- 内分分母 m+n、外分分母 |1+λ|（λ 取有向负值）；λ=AP/PB 与 t=AP/AB 换算 t=λ/(1+λ)，二者不可混用，坐标一律数值化不写表达式。
+- 中点特例优先用 `midpoint` 命令；题目明确要「向量表示」时才按 OP=(OA+λ·OB)/(1+λ) 算并落点。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。

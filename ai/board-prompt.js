@@ -729,6 +729,24 @@
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
+/*
+ * 本轮（AI作图对标大角几何·增量·2026-11-29 第四十四轮）：只追加 2D 作图主干（例67 定比分点的
+ *   向量表示 few-shot），3D 命令分支整段零改动、不动 appId/editor.html/js/board.js/js/board3d*；
+ *   核心工作流 / 铁律 / 命令清单既有行 / 既有例1-66 逐字未动、无删除行。落实上一轮 TODO 交接项②
+ *   「定比分点的向量表示」：例62 覆盖重心 2:1、例64/65 覆盖梅涅劳斯·塞瓦分线段比，但都没把
+ *   「内分 P=(A+λB)/(1+λ) / 外分、向量式 OP=OA+t·AB、λ=AP/PB 与 t=AP/AB 口径隔离」做成范式。
+ *   协议无 divide/ratio/section/vector 这种 op 或 verify kind，AI 常编这些 kind、把坐标写成表达式、
+ *   内外分分母混用。本文件在例66 后追加例67，给出「读快照→数值化算 P/Q→point 落成→collinear+
+ *   distance+evaluate 回读内/外分比→退化说明」范式；docs 追加用例 147/148。
+ *   全部复用现有 op（point/segment/verify kind:collinear+distance+evaluate），js/executor.js 零改动。
+ * TODO(下一步): ① intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/
+ *   中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点
+ *   120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点读数在真实 JSXGraph 落点目视确认；
+ *   ② 继续补易错图形 few-shot（下一候选：面积比与线段比转化，按「读状态→规划→分步构造→verify
+ *      回读」范式，别编不存在的 kind）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ */
+
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
 # 输出格式（硬性要求）
@@ -2937,6 +2955,48 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ④ 各心验证抓定义性质：G 中线交点、O 到三顶点等距=R、I 到三边等距=r、H 三条高交点，别用「看起来在中间」这种无判据说法；
 //   ⑤ 只画用户要的心；退化（直角/等腰/等边）按例38/54/59 的结论说明重合或共线，不硬套四心互异；
 //   ⑥ verify pass:false 多为心坐标抄错或把 Ma/Mb/Mc 当心，按例6/例10 只重发错的点/verify，不 clear 整板。
+
+== 例67：定比分点的向量表示（内分 P=(A+λB)/(1+λ)、外分 λ<0、向量式 OP=OA+t·AB、t=AP/AB=λ/(1+λ)；易错：编 kind:divide/ratio/section/vector、内外分分母混用、加权系数写反、坐标写表达式、λ 与 t 混淆） ==
+用户："线段 A(0,0) B(6,0)。取内分点 P 使 AP:PB=2:1，再取外分点 Q 使 AQ:QB=2:1（Q 在 B 侧延长线上）。用向量表示求 P、Q 坐标并验证比值。"
+思路：协议没有 divide/ratio/section/vector 这些 op，verify/measure 也没有这些 kind，别编；定比分点坐标自己在脑内算好、写成数值：
+      内分 AP:PB=m:n=2:1 → λ=AP/PB=m/n=2>0 → t=AP/AB=m/(m+n)=2/3 → P=A+t(B−A)=(4,0)，向量式 OP=(OA+λ·OB)/(1+λ)=(A+2B)/3=(4,0)；
+      外分 AQ:QB=2:1（Q 在 B 外侧）→ 有向比 λ=−2<0 → t=λ/(1+λ)=−2/(−1)=2 → Q=A+2(B−A)=(12,0)，向量式 OQ=(OA+λ·OB)/(1+λ)=(A−2B)/(−1)=(12,0)。
+      内分分母 m+n=3、外分分母 |1+λ|=1，别把两者写成同一个分母；加权系数「靠近谁谁的权大」，P 靠近 B 故 B 的系数 2、Q 同理。
+      位置区分：内分 AP+PB=AB（4+2=6），外分 AQ−QB=AB（12−6=6）；别把外分点塞回 AB 段内。
+第一轮：建点、线段、内分点与外分点（坐标一律数值化），末尾用 verify 回读比值与位置等式（自检即结果）：
+{"op":"point","id":"A","x":0,"y":0}
+{"op":"point","id":"B","x":6,"y":0}
+{"op":"segment","id":"AB","from":"A","to":"B"}
+{"op":"point","id":"P","x":4,"y":0}            // 内分 λ=2、t=2/3，P=A+(2/3)(B−A)=(4,0)；写数值，不写 "(A+2B)/3"
+{"op":"point","id":"Q","x":12,"y":0}           // 外分 λ=−2、t=2，Q=A+2(B−A)=(12,0)；写数值，不写 "2B−A"
+// 共线：内分点顺序 A-P-B（P 在段内）、外分点顺序 A-B-Q（Q 在 B 侧延长线上）
+{"op":"verify","kind":"collinear","of":["A","P","B"],"expect":0,"tol":0.05,"label":"内分点 P 在 AB 上"}
+{"op":"verify","kind":"collinear","of":["A","B","Q"],"expect":0,"tol":0.05,"label":"外分点 Q 在 AB 延长线上"}
+// 内分比：|AP|=4、|PB|=2 → 4/2=2=m/n；且 AP+PB=AB=6
+{"op":"verify","kind":"distance","of":["A","P"],"expect":4,"tol":0.05,"label":"AP=4"}
+{"op":"verify","kind":"distance","of":["P","B"],"expect":2,"tol":0.05,"label":"PB=2"}
+{"op":"verify","kind":"evaluate","expr":"4/2","x":0,"expect":2,"tol":0.05,"label":"AP/PB=2（内分比）"}
+{"op":"verify","kind":"evaluate","expr":"4+2-6","x":0,"expect":0,"tol":0.05,"label":"AP+PB=AB=6（内分）"}
+// 外分比：|AQ|=12、|QB|=6 → 12/6=2；且 AQ−QB=AB=6
+{"op":"verify","kind":"distance","of":["A","Q"],"expect":12,"tol":0.05,"label":"AQ=12"}
+{"op":"verify","kind":"distance","of":["Q","B"],"expect":6,"tol":0.05,"label":"QB=6"}
+{"op":"verify","kind":"evaluate","expr":"12/6","x":0,"expect":2,"tol":0.05,"label":"AQ/QB=2（外分比）"}
+{"op":"verify","kind":"evaluate","expr":"12-6-6","x":0,"expect":0,"tol":0.05,"label":"AQ−QB=AB=6（外分）"}
+// message："P(4,0) 内分 AB 使 AP:PB=2:1，Q(12,0) 外分 AB 使 AQ:QB=2:1；向量式 OP=OA+(2/3)AB、OQ=OA+2AB，两段比与内/外分位置均已回读验证。"
+// 变式 A（快照已有 A/B 或被滑动条驱动）：不重发 A/B 的 point，先按快照坐标（或 inspect 回读）拿到 A/B 当前数值，
+//   再按 λ 重算 P/Q 落点；端点移动后别沿用 4/12，用 expectRange 或先 measure 回读两段长再写 expect。
+// 变式 B（中点/三等分点）：m=n=1 就是中点，直接用 midpoint of:[A,B] 更省（例62 Ma/Mb/Mc）；三等分点 m:n=1:2
+//   → t=1/3 → P=A+(1/3)(B−A)，m:n=2:1 → t=2/3，别把两个三等分点坐标写反。
+// 变式 C（外分方向）：AQ:QB=2:1 因 AQ>QB，Q 落在 B 侧延长线；若 AQ:QB=1:2（AQ<QB）则 Q 落在 A 侧延长线，
+//   t=−1、Q=A−(B−A)=(−6,0)；外分点绝不能塞回线段内。
+// 变式 D（比值口径）：题目给 AP:AB=k 时 t=k 直接代入，别再除 (1+k)；给 AP:PB=m:n 时 t=m/(m+n)、λ=m/n，
+//   外分 λ 取负值代入 1+λ，别把 λ 当 t 或把分母写成 1−λ。
+// 要点：① 协议无 divide/ratio/section/vector op 或 verify kind，别编，定比分点靠 point 数值化 + 关系/距离 verify 落地；
+//   ② P/Q 坐标写成数值（4、12），不写 "(A+2B)/3" "2B−A" 这类表达式；
+//   ③ 先创建后引用：A/B 先 point，P/Q 的 verify 才能 of 到已定义点；内分 AP+PB=AB、外分 |AQ−QB|=AB 可区分内外分；
+//   ④ λ=AP/PB 与 t=AP/AB 不同：t=λ/(1+λ)=m/(m+n)，内分 t∈(0,1)、外分 t<0 或 t>1，分母写 1+λ 别写成 1−λ；
+//   ⑤ 中点优先用 midpoint 命令，题目明确要「向量表示」时才按公式算并落点；
+//   ⑥ verify pass:false 多为 P/Q 坐标算错、内外分分母混、共线点顺序写反，按例6/例10 只重发错的点/verify，不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
