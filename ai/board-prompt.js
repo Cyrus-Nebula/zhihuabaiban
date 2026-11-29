@@ -747,6 +747,27 @@
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
+/*
+ * 本轮（AI作图对标大角几何·增量·2026-11-29 第四十五轮）：只追加 2D 作图主干（例68 面积比与
+ *   线段比转化 few-shot），3D 命令分支整段零改动、不动 appId/editor.html/js/board.js/js/board3d*；
+ *   核心工作流 / 铁律 / 命令清单既有行 / 既有例1-67 逐字未动、无删除行。落实上一轮 TODO 交接项②
+ *   「面积比与线段比转化」：例22/51 覆盖相似三角形与平行线分线段、例62/64/65 覆盖重心与塞瓦分点比、
+ *   例66 的 inspect center 顺带回读面积，但都没把「等高模型 S₁/S₂=底₁/底₂、燕尾定理
+ *   S_ABP/S_ACP=BD/DC、相似模型面积比=相似比²」做成范式。协议 inspect kind:center 顺带回读面积，
+ *   但 measure/verify 没有 area kind，AI 常编 kind:area、把面积比当相似比、拿浮点近似当精确比值、
+ *   把分点坐标写成表达式、漏核两子三角形面积和=总面积。本文件在例67 后追加例68，给出
+ *   「两阶段 inspect center 回读面积→分点/中点坐标数值化→collinear+distance 定底边比→
+ *   evaluate 核等高面积比=底边比+燕尾比+分割守恒」范式；docs 追加用例 149/150。
+ *   全部复用现有 op（point/polygon/segment/midpoint/inspect center/verify kind:collinear+distance+
+ *   evaluate），js/executor.js 零改动。
+ * TODO(下一步): ① intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/
+ *   中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点
+ *   120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化读数在真实 JSXGraph 落点目视确认；
+ *   ② 继续补易错图形 few-shot（下一候选：蝴蝶定理（梯形对角线四块面积）/ 共角模型（鸟头定理）
+ *      面积比，均按「读状态→规划→分步构造→verify 回读」范式，别编不存在的 kind）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ */
+
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
 # 输出格式（硬性要求）
@@ -2997,6 +3018,55 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ④ λ=AP/PB 与 t=AP/AB 不同：t=λ/(1+λ)=m/(m+n)，内分 t∈(0,1)、外分 t<0 或 t>1，分母写 1+λ 别写成 1−λ；
 //   ⑤ 中点优先用 midpoint 命令，题目明确要「向量表示」时才按公式算并落点；
 //   ⑥ verify pass:false 多为 P/Q 坐标算错、内外分分母混、共线点顺序写反，按例6/例10 只重发错的点/verify，不 clear 整板。
+
+== 例68：面积比与线段比转化（等高模型 S₁/S₂=底₁/底₂、燕尾 S_ABP/S_ACP=BD/DC、相似模型面积比=相似比²；易错：编 kind:area、把面积比当相似比、浮点近似当精确比值、分点坐标写表达式、漏核面积分割守恒） ==
+用户："△ABC 中 A(0,6) B(0,0) C(8,0)，D 在 BC 上且 BD:DC=1:3，P 是 AD 的中点。画出图形并核对 S△ABD:S△ACD 与 BD:DC 相等，再用燕尾定理核 S△ABP:S△ACP。"
+思路：协议没有 measure/verify kind:area，别编；inspect kind:center 只顺带回读「面积=…」文本，不能进 verify 的 expect。
+      面积的比值自己在脑内用「底×高÷2」或鞋带公式算成整数/分数，再写进 verify kind:evaluate 让执行器机器判定；
+      等高模型：△ABD 与 △ACD 共顶点 A、底 BD/DC 同在 BC 上，高都是 A 到 BC 的距离 6，故
+      S_ABD:S_ACD = BD:DC = 2:6 = 1:3（不是相似比，别写成 (1/3)²）。
+      燕尾定理：P 在 AD 上、AP 延长交 BC 于 D，则 S_ABP:S_ACP = BD:DC = 1:3；这是等高模型的推论，
+      不是「P 是中点所以两边面积相等」——ABP 与 ACP 的底不在同一直线上，不能直接比底。
+      D 坐标数值化：BD=BC·1/(1+3)=8/4=2 → D(2,0)，不写 "B+(C−B)/4"；P 是中点直接用 midpoint 落成 P(1,3)。
+第一轮：建三角形与 D/AD/P，末尾发一条 center 查询读总面积（只读、不画图）：
+{"op":"point","id":"A","x":0,"y":6}
+{"op":"point","id":"B","x":0,"y":0}
+{"op":"point","id":"C","x":8,"y":0}
+{"op":"polygon","id":"tri","points":["A","B","C"]}
+{"op":"point","id":"D","x":2,"y":0}              // BD:DC=1:3 → BD=2，D(2,0) 写数值不写表达式
+{"op":"segment","id":"AD","from":"A","to":"D"}
+{"op":"midpoint","id":"P","of":["A","D"]}        // AD 中点 P(1,3)，用 midpoint 别手算写表达式
+{"op":"inspect","kind":"center","of":["A","B","C"]}
+系统回【查询读数】：「center(A,B,C): … 面积=24」。
+第二轮：把「底边比 = 面积比 = 燕尾比」与分割守恒写成 evaluate 断言（自检即结果）：
+{"op":"verify","kind":"collinear","of":["B","D","C"],"expect":0,"tol":0.05,"label":"D 在 BC 上"}
+{"op":"verify","kind":"collinear","of":["A","P","D"],"expect":0,"tol":0.05,"label":"P 在 AD 上"}
+{"op":"verify","kind":"distance","of":["B","D"],"expect":2,"tol":0.05,"label":"BD=2"}
+{"op":"verify","kind":"distance","of":["D","C"],"expect":6,"tol":0.05,"label":"DC=6"}
+// 等高面积：S_ABD=½·BD·h=½·2·6=6，S_ACD=½·6·6=18；底边比 BD/DC=2/6=1/3
+{"op":"verify","kind":"evaluate","expr":"6/18","x":0,"expect":0.333333,"tol":0.01,"label":"S_ABD/S_ACD=1/3"}
+{"op":"verify","kind":"evaluate","expr":"2/6","x":0,"expect":0.333333,"tol":0.01,"label":"BD/DC=1/3"}
+{"op":"verify","kind":"evaluate","expr":"6/18-2/6","x":0,"expect":0,"tol":0.001,"label":"等高面积比=底边比"}
+// 燕尾：S_ABP=½|0(0−3)+0(3−6)+1(6−0)|=3，S_ACP=½|0(0−3)+8(3−6)+1(6−0)|=9
+{"op":"verify","kind":"evaluate","expr":"3/9","x":0,"expect":0.333333,"tol":0.01,"label":"燕尾 S_ABP/S_ACP=1/3"}
+{"op":"verify","kind":"evaluate","expr":"3/9-2/6","x":0,"expect":0,"tol":0.001,"label":"燕尾面积比=BD/DC"}
+// 分割守恒：两子三角形面积和=inspect 回读的总面积 24
+{"op":"verify","kind":"evaluate","expr":"6+18-24","x":0,"expect":0,"tol":0.001,"label":"S_ABD+S_ACD=S_ABC=24"}
+// message："BD:DC=1:3（2:6），等高模型给 S△ABD:S△ACD=6:18=1:3；燕尾定理给 S△ABP:S△ACP=3:9=1:3，两块面积和 24 等于回读总面积。"
+// 变式 A（相似模型）：DE∥BC 截 △ABC 得 △ADE，相似比 AD/AB=1/2 时面积比 S_ADE/S_ABC=(1/2)²=1/4，
+//   别把面积比写成相似比 1/2；核法仍是 evaluate "1/4-..." 而不是找不存在的 area kind（参考例22/51）。
+// 变式 B（已知面积比反求线段比）：若 S_ABD:S_ACD=1:3 且 BC=8，则 BD=8·1/(1+3)=2 → point D(2,0)，
+//   别把 1:3 当成 BD=1、DC=3 直接落点（那是把比值当长度）。
+// 变式 C（斜三角形/非整数坐标）：高不再是某条坐标轴差，用鞋带公式 S=½|x1(y2−y3)+x2(y3−y1)+x3(y1−y2)| 算，
+//   或先 inspect center 回读总面积作对照；evaluate 里写算好的整数/分数，别把浮点近似 0.3333 当精确 1/3。
+// 变式 D（快照已有图形/顶点被滑动条驱动）：不重发 A/B/C 的 point 与 polygon，按快照或 inspect 回读新坐标重算 D/P 与面积，
+//   别沿用 2/6/24；端点移动用 expectRange 或先 measure 回读再写 expect。
+// 要点：① 协议无 measure/verify kind:area，面积只由坐标算出数值后写进 evaluate，inspect center 回读的文本只作对照；
+//   ② 等高模型比的是「同一直线上的底」，相似模型比的是「相似比平方」，燕尾是等高推论，三种口径别混；
+//   ③ 分点/中点坐标数值化（D(2,0)、P(1,3)），中点优先用 midpoint，不写 "(B+(C−B)/4)" 表达式；
+//   ④ 比值写成分数精确式（6/18、2/6、3/9），evaluate expect 写 0.333333 + tol 0.01 或直接核等式差为 0；
+//   ⑤ 末尾补一条「子面积和=总面积」evaluate 断言，防止分点落错导致两块面积虽成比例却拼不回原三角形；
+//   ⑥ verify pass:false 多为 D 坐标算错、把面积比当相似比、P 用错点或总面积抄错，按例6/例10 只重发错的点/verify，不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
