@@ -59,6 +59,7 @@ import { resolveSectionCylinder3D } from './board3d-sectioncylinder.js';
 import { resolveSectionCone3D } from './board3d-sectioncone.js';
 import { resolveSectionPyramid3D } from './board3d-sectionpyramid.js';
 import { resolveSectionPrism3D } from './board3d-sectionprism.js';
+import { resolveSectionCuboid3D } from './board3d-sectioncuboid.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
 // 下方全部 BOARD3D_*_OPS 历史契约常量与既有 8 条命令分支逐字未动。
@@ -605,6 +606,16 @@ export const BOARD3D_SECTIONPRISM_OPS = Object.freeze(['sectionprism3d']);
 /** 含全部扩展命令的完整集（53 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
 export const BOARD3D_COMPLETE44_OPS = Object.freeze([
   ...BOARD3D_COMPLETE43_OPS, ...BOARD3D_SECTIONPRISM_OPS,
+]);
+
+// 2026-11-29 D54：sectioncuboid3d 平面截正方体 / 长方体截面（平面与 12 条棱求交、
+// 排序成 3~6 边凸多边形，S=Newell 面积、L=周长，恒在截平面且恒在棱上）。
+// 单独成组、不并入历史契约常量（BOARD3D_OPS 7 / … / COMPLETE43 52 / COMPLETE44 53 条），
+// 历史常量逐字不变。
+export const BOARD3D_SECTIONCUBOID_OPS = Object.freeze(['sectioncuboid3d']);
+/** 含全部扩展命令的完整集（54 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
+export const BOARD3D_COMPLETE45_OPS = Object.freeze([
+  ...BOARD3D_COMPLETE44_OPS, ...BOARD3D_SECTIONCUBOID_OPS,
 ]);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
@@ -2224,6 +2235,37 @@ export function applyBoard3DCommands(commands, api, options = {}) {
             op, ok: sprFailed.length === 0 && sprCreated.length > 0,
             count: sprr.items.length, created: sprCreated, meta: sprr.meta,
             ...(sprFailed.length ? { failed: sprFailed } : {}),
+          });
+          break;
+        }
+        case 'sectioncuboid3d': {
+          // 2026-11-29 D54：平面截正方体 / 长方体截面（center+size 长方体 +
+          // 法向 normal + 有向距离 height 的截平面，求平面与 12 棱交点、排序成
+          // 3~6 边凸多边形，S=Newell 面积、L=周长，交点恒在截平面且恒在棱上，
+          // 不相交 / 面重合 / 面积双算不一致 / 顶点不在棱上整条拒绝）。
+          // getState 仅供 id 避让、缺失/抛错降级为空场景整批不中断；id 冲突分项失败、
+          // api.add 返回 null/false 分项回报；2D 命令仍由 default 拒绝。
+          let scbState = {};
+          try { scbState = (a.getState ? a.getState() : {}) || {}; } catch (_) { scbState = {}; }
+          const scbr = resolveSectionCuboid3D(cmd, scbState);
+          if (!scbr.ok) {
+            results.push({ op, ok: false, error: scbr.error });
+            break;
+          }
+          const scbCreated = [];
+          const scbFailed = [];
+          for (const item of scbr.items) {
+            if (known.has(item.id)) { scbFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { scbFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            scbCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: scbFailed.length === 0 && scbCreated.length > 0,
+            count: scbr.items.length, created: scbCreated, meta: scbr.meta,
+            ...(scbFailed.length ? { failed: scbFailed } : {}),
           });
           break;
         }

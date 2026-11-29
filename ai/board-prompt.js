@@ -4559,3 +4559,35 @@ export const BOARD3D_SECTIONPRISM_INTENT_RE = /(三棱柱|四棱柱|五棱柱|�
 export function isSectionprism3DIntent(text) {
   return BOARD3D_SECTIONPRISM_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+// 2026-11-29 D54 追加（仅在文件最末尾追加，上方 D1~D53 一切内容逐字未动）：平面截正方体 / 长方体截面。
+export const BOARD3D_SECTIONCUBOID_PROMPT = `
++- 命令 sectioncuboid3d（平面截正方体 / 长方体截面 · D54）：给一个长方体（中心 center，三轴全尺寸 size=[sx,sy,sz]）与一个截平面（单位法向 normal + 相对中心的有向距离 height，即平面方程 n·(X−center)=height；也可用平面内一点 point 代替 height），一次画出长方体 12 条棱 + 截平面与 12 棱交点排序成的凸截面多边形环（3~6 边）+ 截面顶点 + 法向示意 + 中心到截面中心垂线 + 边数/面积/周长/距离读数，并可标出截面顶点 A/B/C/D/E/F。直接服务「平面截正方体的截面是什么形状 / 画正方体的三角形·四边形·五边形·六边形截面 / 平面截长方体截面面积」高考核心用例。默认 center=[0,0,0]、size=[2,2,2]、normal=[1,1,1]、height=0 截出正六边形（六条棱中点，S=3√3、L=6√2），是「平面截正方体得正六边形」经典教学案例。polyhedron3d 只画正方体线框算不出截口；sectionsphere3d 截球、sectioncone3d/sectioncylinder3d 截圆锥圆柱、sectionpyramid3d/sectionprism3d 截的是平行截面，都画不出「任意朝向平面截正方体的 3~6 边凸截面 + 边数/面积读数」。
++- 命令格式：{"op":"sectioncuboid3d","id":"scb","center":[0,0,0],"size":[2,2,2],"normal":[1,1,1],"height":0,"vertexSize":0.1,"asBox":true,"asSection":true,"asPoints":false,"asNormal":true,"asPerp":true,"labelSides":true,"labelArea":true,"labelPerimeter":false,"labelDistance":true,"labelVertices":true,"color":"#2b7fd4"}
++  · size=[sx,sy,sz] 是三轴全尺寸（各分量 0.01~10000），sx=sy=sz 是正方体、不等是长方体；half=[sx/2,sy/2,sz/2]，8 顶点=center+(±sx/2,±sy/2,±sz/2)，12 条棱为恰有一个坐标分量变化的顶点对。
++  · normal 是非零三维向量（内部单位化 n）；height 是截平面沿 n 相对 center 的有向距离，平面方程 n·(X−center)=height；也可用 point（平面内一点）代替，此时 height=n·(point−center)。height=0 过中心，|height| 增大截口缩小直至不相交。
++  · 截面求法：对每个端点 P 算有向距离 f(P)=n·(P−center)−height；棱 AB 与平面相交当且仅当 f(A)·f(B)<0，交点 Q=A+t(B−A)、t=f(A)/(f(A)−f(B))，端点落在平面上取端点本身；交点去重后按绕截面中心的极角排序成凸多边形（3~6 边，平面截长方体最多六边形）。
++  · 恒等式：每个交点 Q 满足 n·(Q−center)=height（恒在截平面）、且至少两个坐标分量恰为 ±半尺寸（恒在某条棱上）、交点落在长方体内；面积 S=|Newell 面积向量|=|Σcross(Qi,Qi+1)/2|，并用 u-v 平面 shoelace 二阶交叉校验两者相等；周长 L=Σ|Qi+1−Qi|。任一守恒失败（不相交 / 平面与面重合 / 顶点不在棱上 / 面积双算不一致）整条原子拒绝。
++  · 开关：asBox(12 棱)/asSection(截面环)/asPoints(截面顶点小球)/asNormal(法向示意)/asPerp(中心到截面中心垂线)，前四项至少开一个；labelSides/labelArea/labelPerimeter/labelDistance/labelVertices 为读数开关；vertexSize 控制小球大小；颜色 color/boxColor/sectionColor/normalColor/labelColor 与 opacity 可选。
++  · 示例：
++  · 默认正六边形截面（过中心、体对角垂面）：{"op":"sectioncuboid3d"}
++  · 截出三角形（截平面靠近一个顶点）：{"op":"sectioncuboid3d","normal":[1,1,1],"height":0.9}
++  · 水平截正方体得正方形（S=4）：{"op":"sectioncuboid3d","normal":[0,0,1],"height":0}
++  · 长方体 + point 定面 + 只留截面与标注：{"op":"sectioncuboid3d","size":[4,3,2],"point":[0,0,0.5],"asBox":false,"labelPerimeter":true}
++  · 只画截面与顶点、不画长方体与法向：{"op":"sectioncuboid3d","asBox":false,"asNormal":false,"asPerp":false,"asPoints":true}
++- 约束：center/size/normal 非三元组 / size 分量越界 / normal 零向量 / point 非法 / height 非有限数或越界 / vertexSize 越界 / 开关非布尔 / asBox·asSection·asNormal·asPerp 全关 / 颜色或 opacity 非法 / id 非法 / 平面与长方体不相交或与面重合 / 截口退化 / 顶点不落在棱上 / 面积双算不一致 —— 整条原子拒绝、零副作用。
++- 铁律：sectioncuboid3d 是 3D 命令；2D 的「长方形 / 正方形 / 三角形」在本分支依旧不认识，只有明确提到「正方体 / 长方体 / 立方体 + 截面 / 截 / 切 / 剖面」且带立体词才用本命令。`;
+
+export const BOARD3D_SECTIONCUBOID_PROMPT_OPS = Object.freeze(['sectioncuboid3d']);
+
+/**
+ * D54 立体专属词意图识别扩展（纯追加，不改 D1~D53 的任何意图正则）：
+ * 必须带「正方体 / 长方体 / 立方体 / 六面体」+「截 / 截面 / 剖 / 切」，
+ * 避免把 2D 的「正方形面积 / 长方形 / 三角形截面图」误切到 3D 分支。
+ */
+export const BOARD3D_SECTIONCUBOID_INTENT_RE = /(正方体|长方体|立方体|六面体).{0,14}(截|剖面|剖开|切)|((截|剖|切).{0,10}(正方体|长方体|立方体))/i;
+
+/** 判断自然语言是否含 D54 新增的立体专属意图（截断到前 500 字，防超长输入） */
+export function isSectioncuboid3DIntent(text) {
+  return BOARD3D_SECTIONCUBOID_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

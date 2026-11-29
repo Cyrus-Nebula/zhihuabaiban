@@ -622,6 +622,13 @@ async function send() {
         const seg = m.segmentCount != null ? m.segmentCount : '?';
         appendLog('ai', `已生成棱柱平行截面（k=${m.ratio != null ? m.ratio : '?'}，S截=S底=${m.sectionArea != null ? m.sectionArea : '?'}，V下=kV=${m.lowerVolume != null ? m.lowerVolume : '?'}，V上=(1−k)V=${m.upperVolume != null ? m.upperVolume : '?'}）：${seg} 段。`);
       }
+      // 2026-11-29 D54：sectioncuboid3d 展示平面截正方体/长方体截面读数（数值以画板返回为准）。
+      for (const scb of results) {
+        if (!scb.ok || scb.op !== 'sectioncuboid3d') continue;
+        const m = scb.meta || {};
+        const seg = m.segmentCount != null ? m.segmentCount : '?';
+        appendLog('ai', `已生成${m.sidesName != null ? m.sidesName : '截面'}（截平面 d=${m.height != null ? m.height : '?'}，S截=${m.area != null ? m.area : '?'}，L截=${m.perimeter != null ? m.perimeter : '?'}）：${seg} 段。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
