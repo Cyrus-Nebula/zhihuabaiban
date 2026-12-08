@@ -4793,3 +4793,36 @@ export const BOARD3D_SECTIONCUBOID_INTENT_RE = /(正方体|长方体|立方体|�
 export function isSectioncuboid3DIntent(text) {
   return BOARD3D_SECTIONCUBOID_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+
+/** D55 立体专属命令：平面截正八面体截面（纯追加，不改上方任何内容）。 */
+export const BOARD3D_SECTIONOCTAHEDRON_PROMPT = `
++- 命令 sectionoctahedron3d（平面截正八面体截面 · D55）：给一个正八面体（中心 center + 顶点到中心距离 radius）与一个截平面（单位法向 normal + 相对 center 的有向距离 height，即 n·(X−center)=height；也可用平面内一点 point 代替 height），一次画出八面体 12 棱 + 截平面与 12 棱交点排序成的 3~6 边凸截面多边形环 + 截面顶点 + 法向示意 + 中心到截面中心垂线 + 边数/面积/周长/距离读数，并可标出截面顶点 A/B/C/D/E/F。直接服务「平面截正八面体的截面形状 / 画正八面体的三角形·四边形·五边形·六边形截面 / 正八面体截面面积」高考与竞赛核心用例。默认 center=[0,0,0]、radius=1、normal=[1,1,1]、height=0 截出正六边形（六条棱中点，边长 radius/√2、面积 3√3·radius²/4、周长 3√2·radius）；normal=[0,0,1]、height=0 截出过四个赤道顶点的正方形（面积 2·radius²）；height=radius/√3 时截平面与八面体的一个面重合得正三角形（面积 √3·radius²/2）；|height| 增大截口缩小直至不相交。sectioncuboid3d 截正方体长方体；sectionsphere3d 截球得圆；sectioncone3d/sectioncylinder3d 截圆锥圆柱得椭圆；sectionpyramid3d/sectionprism3d 截平行截面；polyhedron3d 只画正多面体线框，都画不出平面截正八面体的截面与读数。
++- 命令格式：{"op":"sectionoctahedron3d","id":"soo","center":[0,0,0],"radius":1,"normal":[1,1,1],"height":0,"vertexSize":0.1,"asOcta":true,"asSection":true,"asPoints":false,"asNormal":true,"asPerp":true,"labelSides":true,"labelArea":true,"labelPerimeter":false,"labelDistance":true,"labelVertices":true,"color":"#2b7fd4"}
++  · center 为三维坐标；radius 是顶点到中心的距离（0.01~10000），6 顶点=center±radius·e_x/e_y/e_z，12 棱为不同坐标轴上的顶点对。
++  · normal 是非零三维向量（内部单位化 n）；height 是截平面沿 n 相对 center 的有向距离，平面方程 n·(X−center)=height；也可用 point（平面内一点）代替，此时 height=n·(point−center)。height=0 过中心，|height| 增大截口缩小直至不相交。
++  · 截面求法：对每个端点 P 算有向距离 f(P)=n·(P−center)−height；棱 AB 与平面相交当且仅当 f(A)、f(B) 异号，交点 Q=A+t(B−A)、t=f(A)/(f(A)−f(B))，端点落在平面上取端点本身；整条棱落在平面内（如 z=0 过赤道、平面与八面体某面重合）时保留两端点；交点去重后按截面中心的极角排序成凸多边形（3~6 边，平面截正八面体最多六边形）。
++  · 恒等式：每个交点 Q 满足 n·(Q−center)=height（恒在截平面）、恰有一个坐标为 0 且 |x|+|y|+|z|=radius（恒在某条棱上）、Q 落在八面体内；面积 S=|Newell 面积向量|=|Σcross(Qi,Qi+1)/2|，并用 u-v 平面 shoelace 二阶交叉校验两者相等；周长 L=Σ|Qi+1−Qi|；八面体体积 V=4radius³/3。任一守恒失败（不相交 / 顶点不在棱上 / 面积双算不一致）整条原子拒绝。
++  · 开关：asOcta(12 棱)/asSection(截面环)/asPoints(截面顶点小球)/asNormal(法向示意)/asPerp(中心到截面中心垂线)，前四项至少开一个；labelSides/labelArea/labelPerimeter/labelDistance/labelVertices 为读数开关；vertexSize 控制小球大小；颜色 color/octaColor/sectionColor/normalColor/labelColor 与 opacity 可选。
++  · 示例：
++  · 默认正六边形截面（过中心、体对角垂面）：{"op":"sectionoctahedron3d"}
++  · 水平截得正方形（面积 2）：{"op":"sectionoctahedron3d","normal":[0,0,1]}
++  · 截平面与八面体一个面重合得正三角形：{"op":"sectionoctahedron3d","normal":[1,1,1],"height":0.57735}
++  · 放大半径 + 斜轴 + 数字字符串 + point 定面：{"op":"sectionoctahedron3d","radius":"2","normal":[1,2,3],"point":[1,2,3]}
++  · 只画截面与顶点、不画八面体与法向：{"op":"sectionoctahedron3d","asOcta":false,"asNormal":false,"asPerp":false,"asPoints":true}
++- 约束：center/normal 非三元组 / radius 或 height 越界 / normal 零向量 / point 非法 / vertexSize 越界 / 开关非布尔 / asOcta·asSection·asNormal·asPerp 全关 / 颜色或 opacity 非法 / id 非法 / 平面与八面体不相交 / 截口退化 / 顶点不在棱上 / 面积双算不一致 —— 整条原子拒绝、零副作用。
++- 铁律：sectionoctahedron3d 是 3D 命令；2D 的「八面体体积公式 / 正方形面积」在本分支依旧不认识，只有明确提到「正八面体 / 八面体 + 截 / 截面 / 剖 / 切」且带立体词才用本命令。`;
+
+export const BOARD3D_SECTIONOCTAHEDRON_PROMPT_OPS = Object.freeze(['sectionoctahedron3d']);
+
+/**
+ * D55 立体专属词意图识别（纯追加，不改 D1~D54 的任何意图正则）：
+ * 必须带「正八面体 / 八面体」+「截 / 剖 / 切」，避免把「八面体体积公式」
+ * 或 2D 的「正方形面积」误切到 3D 分支。
+ */
+export const BOARD3D_SECTIONOCTAHEDRON_INTENT_RE = /(正八面体|八面体).{0,14}(截|剖面|剖开|切)|((截|剖|切).{0,10}(正八面体|八面体))/i;
+
+/** 判断自然语言是否含 D55 新增的立体专属意图（截断到前 500 字，防超长输入） */
+export function isSectionoctahedron3DIntent(text) {
+  return BOARD3D_SECTIONOCTAHEDRON_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

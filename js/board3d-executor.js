@@ -60,6 +60,7 @@ import { resolveSectionCone3D } from './board3d-sectioncone.js';
 import { resolveSectionPyramid3D } from './board3d-sectionpyramid.js';
 import { resolveSectionPrism3D } from './board3d-sectionprism.js';
 import { resolveSectionCuboid3D } from './board3d-sectioncuboid.js';
+import { resolveSectionOctahedron3D } from './board3d-sectionoctahedron.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -338,6 +339,7 @@ export const BOARD3D_SECTIONPRISM_OPS = Object.freeze(['sectionprism3d']);
 // 单独成组、不并入历史契约常量（BOARD3D_OPS 7 / … / COMPLETE43 52 / COMPLETE44 53 条），
 // 历史常量逐字不变。
 export const BOARD3D_SECTIONCUBOID_OPS = Object.freeze(['sectioncuboid3d']);
+export const BOARD3D_SECTIONOCTAHEDRON_OPS = Object.freeze(['sectionoctahedron3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -1970,6 +1972,36 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'sectionoctahedron3d': {
+          // 平面截正八面体截面：center + radius + 截平面（法向 normal +
+          // 有向距离 height 或 point），求平面与 12 棱交点、极角排序成 3~6 边
+          // 凸多边形，S=Newell 面积并与 shoelace 双算、L=周长；交点恒在截平面
+          // 且恒在八面体棱上。getState 仅供 id 避让、缺失/抛错降级为空场景；
+          // id 冲突分项失败、api.add 返回 null/false 分项回报；2D 命令仍由 default 拒绝。
+          let sooState = {};
+          try { sooState = (a.getState ? a.getState() : {}) || {}; } catch (_) { sooState = {}; }
+          const soor = resolveSectionOctahedron3D(cmd, sooState);
+          if (!soor.ok) {
+            results.push({ op, ok: false, error: soor.error });
+            break;
+          }
+          const sooCreated = [];
+          const sooFailed = [];
+          for (const item of soor.items) {
+            if (known.has(item.id)) { sooFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { sooFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            sooCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: sooFailed.length === 0 && sooCreated.length > 0,
+            count: soor.items.length, created: sooCreated, meta: soor.meta,
+            ...(sooFailed.length ? { failed: sooFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -2037,6 +2069,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'sectionpyramid3d',
   'sectionprism3d',
   'sectioncuboid3d',
+  'sectionoctahedron3d',
 ]);
 
 /**
