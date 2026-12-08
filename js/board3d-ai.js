@@ -636,6 +636,13 @@ async function send() {
         const seg = m.segmentCount != null ? m.segmentCount : '?';
         appendLog('ai', `已生成${m.sidesName != null ? m.sidesName : '截面'}（截平面 d=${m.height != null ? m.height : '?'}，S截=${m.area != null ? m.area : '?'}，L截=${m.perimeter != null ? m.perimeter : '?'}，体积=${m.volume != null ? m.volume : '?'}）：${seg} 段。`);
       }
+      // 平面截正四面体截面读数（数值以画板返回为准）。
+      for (const sot of results) {
+        if (!sot.ok || sot.op !== 'sectiontetrahedron3d') continue;
+        const m = sot.meta || {};
+        const seg = m.segmentCount != null ? m.segmentCount : '?';
+        appendLog('ai', `已生成${m.sidesName != null ? m.sidesName : '截面'}（截平面 d=${m.height != null ? m.height : '?'}，S截=${m.area != null ? m.area : '?'}，L截=${m.perimeter != null ? m.perimeter : '?'}，棱长=${m.edge != null ? m.edge : '?'}，体积=${m.volume != null ? m.volume : '?'}）：${seg} 段。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

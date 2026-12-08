@@ -4826,3 +4826,36 @@ export const BOARD3D_SECTIONOCTAHEDRON_INTENT_RE = /(正八面体|八面体).{0,
 export function isSectionoctahedron3DIntent(text) {
   return BOARD3D_SECTIONOCTAHEDRON_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+
+/** D56 立体专属命令：平面截正四面体截面（纯追加，不改上方任何内容）。 */
+export const BOARD3D_SECTIONTETRAHEDRON_PROMPT = `
++- 命令 sectiontetrahedron3d（平面截正四面体截面 · D56）：给一个正四面体（中心 center + 顶点到中心距离 radius）与一个截平面（单位法向 normal + 相对 center 的有向距离 height，即 n·(X−center)=height；也可用平面内一点 point 代替 height），一次画出四面体 6 棱 + 截平面与 6 棱交点排序成的 3~4 边凸截面多边形环 + 截面顶点 + 法向示意 + 中心到截面中心垂线 + 边数/面积/周长/有向距离读数，并可标出截面顶点 A/B/C/D。直接服务「平面截正四面体的截面形状 / 画正四面体的中截面 / 正四面体截面面积」高考与竞赛核心用例。默认 center=[0,0,0]、radius=1、normal=[1,1,1]、height=0 截得过中心且平行于一面的三角形（面积 3√3·radius²/8）；normal=[1,0,0]、height=0 截得过中心且平行于一组对棱的正方形中截面（四棱中点，边长 √6·radius/3、面积 2·radius²/3，是正四面体最大截面）；正四面体棱长 a=2√6·radius/3、体积 8√3·radius³/27。sectionoctahedron3d 截正八面体（3~6 边）；sectioncuboid3d 截正方体长方体；sectionsphere3d 截球得圆；sectioncone3d/sectioncylinder3d 截圆锥圆柱得椭圆；sectionpyramid3d/sectionprism3d 截平行截面；polyhedron3d 只画正多面体线框，都画不出平面截正四面体的截面与读数。
++- 命令格式：{"op":"sectiontetrahedron3d","id":"sot","center":[0,0,0],"radius":1,"normal":[1,1,1],"height":0,"vertexSize":0.1,"asTetra":true,"asSection":true,"asPoints":false,"asNormal":true,"asPerp":true,"labelSides":true,"labelArea":true,"labelPerimeter":false,"labelDistance":true,"labelVertices":true,"color":"#2b7fd4"}
++  · center 为三维坐标；radius 是顶点到中心的距离（0.01~10000），4 顶点=center+radius·(±1,±1,±1)/√3（内接立方体四交错顶点），6 棱为 4 顶点两两连线。
++  · normal 是非零三维向量（内部单位化 n）；height 是截平面沿 n 相对 center 的有向距离，平面方程 n·(X−center)=height；也可用 point（平面内一点）代替，此时 height=n·(point−center)。height=0 过中心，|height| 增大截口缩小直至不相交。
++  · 截面求法：对每个端点 P 算有向距离 f(P)=n·(P−center)−height；棱 AB 与平面相交当且仅当 f(A)、f(B) 异号，交点 Q=A+t(B−A)、t=f(A)/(f(A)−f(B))，端点落在平面上取端点本身；整条棱落在平面内（如平面过一条棱与中心）时保留两端点；交点去重后按截面中心的极角排序成凸多边形（3~4 边，平面截正四面体最多四边形）。
++  · 恒等式：每个交点 Q 满足 n·(Q−center)=height（恒在截平面）、落在某条棱线段上（点到该棱距离≈0）；面积 S=|Newell 面积向量|=|Σcross(Qi,Qi+1)/2|，并用 u-v 平面 shoelace 二阶交叉校验两者相等；周长 L=Σ|Qi+1−Qi|；正四面体棱长 a=2√6·radius/3、体积 V=8√3·radius³/27。任一守恒失败（不相交 / 顶点不在棱上 / 面积双算不一致）整条原子拒绝。
++  · 开关：asTetra(6 棱)/asSection(截面环)/asPoints(截面顶点小球)/asNormal(法向示意)/asPerp(中心到截面中心垂线)，前四项至少开一个；labelSides/labelArea/labelPerimeter/labelDistance/labelVertices 为读数开关；vertexSize 控制小球大小；颜色 color/tetraColor/sectionColor/normalColor/labelColor 与 opacity 可选。
++  · 示例：
++  · 默认过中心三角形截面：{"op":"sectiontetrahedron3d"}
++  · 经典正方形中截面（最大截面）：{"op":"sectiontetrahedron3d","normal":[1,0,0]}
++  · 平移截面 + 半径放大 + 数字字符串：{"op":"sectiontetrahedron3d","normal":[0,0,1],"height":0.2,"radius":"2"}
++  · 斜轴 + point 定面：{"op":"sectiontetrahedron3d","normal":[1,2,3],"point":[0,0,0]}
++  · 只画截面与顶点、不画四面体与法向：{"op":"sectiontetrahedron3d","asTetra":false,"asNormal":false,"asPerp":false,"asPoints":true}
++- 约束：center/normal 非三元组 / radius 或 height 越界 / normal 零向量 / point 非法 / vertexSize 越界 / 开关非布尔 / asTetra·asSection·asNormal·asPerp 全关 / 颜色或 opacity 非法 / id 非法 / 平面与四面体不相交 / 截口退化 / 顶点不在棱上 / 面积双算不一致 —— 整条原子拒绝、零副作用。
++- 铁律：sectiontetrahedron3d 是 3D 命令；2D 的「三角形面积 / 正三角形」在本分支依旧不认识，只有明确提到「正四面体 / 四面体 + 截 / 截面 / 剖 / 中截面」且带立体词才用本命令。`;
+
+export const BOARD3D_SECTIONTETRAHEDRON_PROMPT_OPS = Object.freeze(['sectiontetrahedron3d']);
+
+/**
+ * D56 立体专属词意图识别（纯追加，不改 D1~D55 的任何意图正则）：
+ * 必须带「正四面体 / 四面体」+「截 / 剖 / 切 / 中截面」，避免把 2D 的
+ * 「三角形面积 / 正三角形」误切到 3D 分支。
+ */
+export const BOARD3D_SECTIONTETRAHEDRON_INTENT_RE = /(正四面体|四面体).{0,14}(截|剖面|剖开|切|中截面)|((截|剖|切|中截面).{0,10}(正四面体|四面体))/i;
+
+/** 判断自然语言是否含 D56 新增的立体专属意图（截断到前 500 字，防超长输入） */
+export function isSectiontetrahedron3DIntent(text) {
+  return BOARD3D_SECTIONTETRAHEDRON_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

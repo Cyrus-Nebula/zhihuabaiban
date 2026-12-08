@@ -58,7 +58,7 @@ const isSubseq = (subArr, arr) => {
 section('一、常量与历史契约（7~54 条逐字不变）');
 assert(BOARD3D_OPS.length === 7 && BOARD3D_ALL_OPS.length === 8 && BOARD3D_FULL_OPS.length === 9, '基础契约 7/8/9 条');
 assert(COMPLETE_PREFIXES.length === 46 && COMPLETE_PREFIXES[0].length === 10 && COMPLETE_PREFIXES[45].length === 54, 'COMPLETE_PREFIXES 冻结快照 10~54 条不变');
-assert(BOARD3D_ALL_CMDS.length === 55 && BOARD3D_ALL_CMDS[54] === 'sectionoctahedron3d', 'canonical 注册表追加第 55 条');
+assert(BOARD3D_ALL_CMDS.length >= 55 && BOARD3D_ALL_CMDS[54] === 'sectionoctahedron3d', 'canonical 注册表第 55 条为 sectionoctahedron3d（允许后续追加，绝对计数由 architecture 单点维护）');
 assert(BOARD3D_SECTIONOCTAHEDRON_OPS.length === 1 && BOARD3D_SECTIONOCTAHEDRON_OPS[0] === 'sectionoctahedron3d', '新命令独立成组');
 assert(!COMPLETE_PREFIXES.some((ops) => ops.includes('sectionoctahedron3d')), '新命令未并入任何历史冻结前缀');
 assert(SECTIONOCTAHEDRON3D_SIDES_MIN === 3 && SECTIONOCTAHEDRON3D_SIDES_MAX === 6 && OCTA_EDGES.length === 12, '截面边数边界与八面体 12 棱');
