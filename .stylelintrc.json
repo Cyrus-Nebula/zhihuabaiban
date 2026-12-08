@@ -1,0 +1,14 @@
+{
+  "extends": "stylelint-config-standard",
+  "rules": {
+    "declaration-no-important": null,
+    "no-descending-specificity": null,
+    "selector-class-pattern": null,
+    "custom-property-pattern": null,
+    "alpha-value-notation": null,
+    "color-function-notation": null,
+    "declaration-block-no-duplicate-properties": true,
+    "block-no-empty": true
+  },
+  "ignoreFiles": ["libs/**", "vendor/**"]
+}

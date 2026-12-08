@@ -1,3 +1,5 @@
+import { COORD_LIMIT, num, isId, clamp, r4, color, opacity } from './board3d-common.js';
+export { num } from './board3d-common.js';
 /**
  * 立体画板「两异面直线的公垂线与距离（skewline3d）」参数化生成命令的纯函数语义层（2026-11-25 D35 增量）
  *
@@ -57,8 +59,6 @@ export const SKEWLINE3D_DEFAULT_TO1 = Object.freeze([2, 0, 0]);
 export const SKEWLINE3D_DEFAULT_FROM2 = Object.freeze([1, 1, -1]);
 export const SKEWLINE3D_DEFAULT_TO2 = Object.freeze([1, 1, 2]);
 
-/** 坐标钳制上限（与 geometry / pointplane 一致） */
-const COORD_LIMIT = 10000;
 /** 方向向量退化阈值 */
 const DIR_EPS = 1e-9;
 
@@ -66,29 +66,9 @@ const DIR_EPS = 1e-9;
 const DEFAULT_COLOR = '#4f6bed';
 const DEFAULT_LABEL_COLOR = '#e04040';
 
-/** 严格取有限数值；数字字符串容错，其余（表达式/null/''/数组/Infinity/NaN）一律拒绝 */
-export function num(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
 
-function isId(v) {
-  return typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
-}
 
-function clamp(x) {
-  return Math.min(COORD_LIMIT, Math.max(-COORD_LIMIT, x));
-}
 
-/** 四位小数取整并归一 -0，便于稳定序列化 / 断言 */
-function r4(x) {
-  const n = Math.round(x * 1e4) / 1e4;
-  return n === 0 ? 0 : n;
-}
 
 function r4Vec(p) {
   return p.map((x) => r4(clamp(x)));
@@ -101,15 +81,7 @@ function parsePoint3(v) {
   return out.every((x) => x !== null) ? r4Vec(out) : null;
 }
 
-function color(v, def) {
-  return typeof v === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim()) ? v.trim() : def;
-}
 
-function opacity(v) {
-  const n = num(v);
-  if (n === null) return 1;
-  return Math.min(1, Math.max(0.1, n));
-}
 
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

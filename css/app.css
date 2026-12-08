@@ -14,6 +14,16 @@
   --app-soft: #eaf2ff;
   --app-radius: 16px;
   --app-shadow: 0 10px 30px rgba(22, 119, 255, .10);
+
+  /* 语义令牌层：统一命名，值全部引用上面的基础令牌（不引入新颜色，避免视觉漂移）。
+   * 新代码一律使用这一组；下面 css/*.css 的历史令牌为兼容别名，逐步收敛到此处。 */
+  --brand: var(--app-brand);
+  --surface: var(--app-surface);
+  --text: var(--app-ink);
+  --muted: var(--app-muted);
+  --line: var(--app-line);
+  --radius-marketing: var(--app-radius);
+  --radius-app: var(--app-radius);
 }
 
 /* 读屏专用：视觉隐藏但保留可访问性 */

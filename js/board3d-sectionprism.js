@@ -1,3 +1,5 @@
+import { COORD_LIMIT, num, isId, clamp, r4, color, opacity } from './board3d-common.js';
+export { num } from './board3d-common.js';
 /**
  * 立体画板「棱柱平行截面（sectionprism3d）」纯函数语义层（2026-11-29 D53 增量）
  *
@@ -29,8 +31,6 @@
  *   体积不守恒）整条拒绝，绝不画假截面。
  */
 
-/** 坐标钳制上限 / 默认颜色 */
-const COORD_LIMIT = 10000;
 const DEFAULT_COLOR = '#2b7fd4';
 const DEFAULT_PRISM_COLOR = '#9fb2ce';
 const DEFAULT_TOP_COLOR = '#7f97b8';
@@ -54,27 +54,9 @@ export const SECTIONPRISM3D_DEFAULT_VECTOR = Object.freeze([0, 0, 5]);
 
 const REL_TOL = 0.02;
 
-export function num(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
 
-function isId(v) {
-  return typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
-}
 
-function clamp(x) {
-  return Math.min(COORD_LIMIT, Math.max(-COORD_LIMIT, x));
-}
 
-function r4(x) {
-  const n = Math.round(x * 1e4) / 1e4;
-  return n === 0 ? 0 : n;
-}
 
 function r4Vec(p) {
   return p.map((x) => r4(clamp(x)));
@@ -92,15 +74,7 @@ export function parsePrismPoint(v) {
   return out;
 }
 
-function color(v, def) {
-  return typeof v === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim()) ? v.trim() : def;
-}
 
-function opacity(v) {
-  const n = num(v);
-  if (n === null) return 1;
-  return Math.min(1, Math.max(0.1, n));
-}
 
 const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

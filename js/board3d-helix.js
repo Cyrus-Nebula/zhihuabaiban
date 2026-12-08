@@ -1,3 +1,5 @@
+import { COORD_LIMIT, num, isId, clamp, r4, color, opacity } from './board3d-common.js';
+export { num } from './board3d-common.js';
 /**
  * 立体画板「空间螺旋线 / 弹簧」参数化生成命令的纯函数语义层（2026-11-17 D14 增量）
  *
@@ -34,32 +36,10 @@ export const HELIX3D_MAX_SEGMENTS = 512;
 /** 可选轴白名单（与世界坐标 X/Y/Z 一一对应） */
 export const HELIX3D_AXES = Object.freeze(['x', 'y', 'z']);
 
-/** 坐标钳制上限（与 geometry COORD_LIMIT 一致） */
-const COORD_LIMIT = 10000;
 
-/** 严格取有限数值；数字字符串容错，其余（表达式/null/''/数组/Infinity/NaN）一律拒绝 */
-export function num(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
 
-function isId(v) {
-  return typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
-}
 
-function clamp(x) {
-  return Math.min(COORD_LIMIT, Math.max(-COORD_LIMIT, x));
-}
 
-/** 四位小数取整并归一 -0，便于稳定序列化 / 断言 */
-function r4(x) {
-  const n = Math.round(x * 1e4) / 1e4;
-  return n === 0 ? 0 : n;
-}
 
 /** 三元组数值向量；非法回落 def，元素钳制到 ±COORD_LIMIT */
 function vec3Clamped(v, def) {
@@ -69,15 +49,7 @@ function vec3Clamped(v, def) {
   return out.map(clamp);
 }
 
-function color(v, def) {
-  return typeof v === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim()) ? v.trim() : def;
-}
 
-function opacity(v) {
-  const n = num(v);
-  if (n === null) return 1;
-  return Math.min(1, Math.max(0.1, n));
-}
 
 /**
  * 按参数方程计算第 i 个采样点（i = 0..totalSegments），返回绝对坐标三元组。

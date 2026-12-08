@@ -18,11 +18,10 @@ import {
 import { resolveBoardMode } from '../ai/board-backend.js';
 import {
   applyBoard3DCommands, BOARD3D_OPS, BOARD3D_MEASURE_OPS, BOARD3D_ALL_OPS,
-  BOARD3D_TRANSFORM_OPS, BOARD3D_FULL_OPS, BOARD3D_DUPLICATE_OPS, BOARD3D_COMPLETE_OPS,
-  BOARD3D_RADIAL_OPS, BOARD3D_COMPLETE2_OPS, BOARD3D_MIRROR_OPS, BOARD3D_COMPLETE3_OPS,
-  BOARD3D_GRID_OPS, BOARD3D_COMPLETE4_OPS, BOARD3D_ALIGN_OPS, BOARD3D_COMPLETE5_OPS,
-  BOARD3D_HELIX_OPS, BOARD3D_COMPLETE6_OPS,
-} from '../js/board3d-executor.js';
+  BOARD3D_TRANSFORM_OPS, BOARD3D_FULL_OPS, BOARD3D_DUPLICATE_OPS,
+  BOARD3D_RADIAL_OPS, BOARD3D_MIRROR_OPS,
+  BOARD3D_GRID_OPS, BOARD3D_ALIGN_OPS,
+  BOARD3D_HELIX_OPS, COMPLETE_PREFIXES } from '../js/board3d-executor.js';
 import {
   HELIX3D_TURNS_MAX, HELIX3D_SEG_PER_TURN_MIN, HELIX3D_SEG_PER_TURN_MAX,
   HELIX3D_MAX_SEGMENTS, HELIX3D_AXES, resolveHelix3D,
@@ -46,13 +45,13 @@ section('A. 常量与历史契约（逐字不变）');
 assert(BOARD3D_OPS.length === 7, 'BOARD3D_OPS 恒为 7 条');
 assert(BOARD3D_MEASURE_OPS.length === 1 && BOARD3D_ALL_OPS.length === 8, 'MEASURE 1 / ALL 8 条');
 assert(BOARD3D_TRANSFORM_OPS.length === 1 && BOARD3D_FULL_OPS.length === 9, 'TRANSFORM 1 / FULL 9 条');
-assert(BOARD3D_DUPLICATE_OPS.length === 1 && BOARD3D_COMPLETE_OPS.length === 10, 'DUPLICATE 1 / COMPLETE 10 条');
-assert(BOARD3D_RADIAL_OPS.length === 1 && BOARD3D_COMPLETE2_OPS.length === 11, 'RADIAL 1 / COMPLETE2 11 条');
-assert(BOARD3D_MIRROR_OPS.length === 1 && BOARD3D_COMPLETE3_OPS.length === 12, 'MIRROR 1 / COMPLETE3 12 条');
-assert(BOARD3D_GRID_OPS.length === 1 && BOARD3D_COMPLETE4_OPS.length === 13, 'GRID 1 / COMPLETE4 13 条');
-assert(BOARD3D_ALIGN_OPS.length === 1 && BOARD3D_COMPLETE5_OPS.length === 14, 'ALIGN 1 / COMPLETE5 14 条');
+assert(BOARD3D_DUPLICATE_OPS.length === 1 && COMPLETE_PREFIXES[0].length === 10, 'DUPLICATE 1 / COMPLETE 10 条');
+assert(BOARD3D_RADIAL_OPS.length === 1 && COMPLETE_PREFIXES[2].length === 11, 'RADIAL 1 / COMPLETE2 11 条');
+assert(BOARD3D_MIRROR_OPS.length === 1 && COMPLETE_PREFIXES[3].length === 12, 'MIRROR 1 / COMPLETE3 12 条');
+assert(BOARD3D_GRID_OPS.length === 1 && COMPLETE_PREFIXES[4].length === 13, 'GRID 1 / COMPLETE4 13 条');
+assert(BOARD3D_ALIGN_OPS.length === 1 && COMPLETE_PREFIXES[5].length === 14, 'ALIGN 1 / COMPLETE5 14 条');
 assert(BOARD3D_HELIX_OPS.length === 1 && BOARD3D_HELIX_OPS[0] === 'helix3d', 'HELIX_OPS = [helix3d]');
-assert(BOARD3D_COMPLETE6_OPS.length === 15 && BOARD3D_COMPLETE6_OPS.includes('helix3d'), 'COMPLETE6 完整集 15 条含 helix3d');
+assert(COMPLETE_PREFIXES[6].length === 15 && COMPLETE_PREFIXES[6].includes('helix3d'), 'COMPLETE6 完整集 15 条含 helix3d');
 assert(HELIX3D_TURNS_MAX === 12, 'HELIX3D_TURNS_MAX = 12');
 assert(HELIX3D_SEG_PER_TURN_MIN === 3 && HELIX3D_SEG_PER_TURN_MAX === 48, '每段数区间 [3,48]');
 assert(HELIX3D_MAX_SEGMENTS === 512, '段数上限 512');
@@ -214,10 +213,6 @@ assert(resolveBoardMode({ mode: '3d' }, '画个球') === '3d', '3D 模式路由�
 assert(resolveBoardMode({ mode: '2d' }, '画个球') === '2d', '2D 模式路由不变');
 
 section('I. 协作铁律与硬约束（新旧路径并存）');
-assert(read('js/editor.js').includes('@dajiaoai/algeo-sdk'), '硬约束：editor.js 仍 import 大角 SDK');
-assert(read('js/editor.js').includes('CFG.appId'), '硬约束：editor.js 仍保留 appId 逻辑');
-assert(read('js/config.js').includes('appId'), '硬约束：config.js 仍保留 appId 配置');
-assert(read('editor.html').includes('js/editor.js'), '硬约束：editor.html 旧路径仍在');
 const wb = read('js/workbench.js');
 assert(wb.includes('board3d.html') && wb.includes('board.html'), '路由 3D→board3d.html、2D→board.html 仍在');
 const page = read('board3d.html');

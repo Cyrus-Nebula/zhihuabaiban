@@ -60,6 +60,7 @@ import { resolveSectionCone3D } from './board3d-sectioncone.js';
 import { resolveSectionPyramid3D } from './board3d-sectionpyramid.js';
 import { resolveSectionPrism3D } from './board3d-sectionprism.js';
 import { resolveSectionCuboid3D } from './board3d-sectioncuboid.js';
+import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
 // 下方全部 BOARD3D_*_OPS 历史契约常量与既有 8 条命令分支逐字未动。
@@ -87,222 +88,62 @@ export const BOARD3D_OPS = Object.freeze([
   'add3d', 'label3d', 'update3d', 'remove3d', 'clear3d', 'view3d', 'reset3d',
 ]);
 
-/**
- * 扩展命令（2026-11-14）：空间量测 measure3d，只读、不改动画板对象。
- * 单独成组，既有 BOARD3D_OPS 仍恒为 7 条 —— ai/board-prompt.js 是共享文件，
- * 按协作铁律只追加段落，因此两侧既有白名单必须保持逐项一致。
- */
+/** measure 命令组（语义见对应 board3d-*.js 模块）。 */
 export const BOARD3D_MEASURE_OPS = Object.freeze(['measure3d']);
 
-/** 3D 分支完整命令集（既有 7 条 + 本轮扩展），供文档 / 回归核对 */
+/** 3D 分支完整命令集（既有 7 条 + 扩展），供文档 / 回归核对 */
 export const BOARD3D_ALL_OPS = Object.freeze([...BOARD3D_OPS, ...BOARD3D_MEASURE_OPS]);
 
-/**
- * 2026-11-15 增量：相对变换命令 transform3d（语义在 js/board3d-transform.js）。
- * 单独成组、不并入 BOARD3D_ALL_OPS —— 后者是共享文件既有协议一致性断言的
- * 历史契约（既有 7 条 + measure3d = 8 条），按协作铁律保持逐字不变，避免既有回归被破坏。
- * BOARD3D_FULL_OPS 才是含全部扩展命令的完整集（9 条），供文档 / 本轮回归核对。
- */
+/** transform 命令组（语义见对应 board3d-*.js 模块）。 */
 export const BOARD3D_TRANSFORM_OPS = Object.freeze(['transform3d']);
 export const BOARD3D_FULL_OPS = Object.freeze([
   ...BOARD3D_ALL_OPS, ...BOARD3D_TRANSFORM_OPS,
 ]);
 
-/**
- * 2026-11-16 D9 增量：复制对象命令 duplicate3d（语义在 js/board3d-duplicate.js）。
- * 单独成组、不并入 BOARD3D_OPS / BOARD3D_ALL_OPS / BOARD3D_FULL_OPS —— 后三者是
- * 共享文件协议一致性断言的历史契约（7 / 8 / 9 条），按协作铁律保持逐字不变。
- */
+/** duplicate 命令组（语义见对应 board3d-*.js 模块）。 */
 export const BOARD3D_DUPLICATE_OPS = Object.freeze(['duplicate3d']);
-/** 含全部扩展命令的完整集（10 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE_OPS = Object.freeze([
-  ...BOARD3D_FULL_OPS, ...BOARD3D_DUPLICATE_OPS,
-]);
 
-/**
- * 2026-11-16 D10 增量：环形阵列命令 radial3d（语义在 js/board3d-duplicate.js）。
- * 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 /
- * COMPLETE 10 条），按协作铁律保持逐字不变。
- */
+/** radial 命令组（语义见对应 board3d-*.js 模块）。 */
 export const BOARD3D_RADIAL_OPS = Object.freeze(['radial3d']);
-/** 含全部扩展命令的完整集（11 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE2_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE_OPS, ...BOARD3D_RADIAL_OPS,
-]);
 
-/**
- * 2026-11-16 D11 增量：镜像复制命令 mirror3d（语义在 js/board3d-duplicate.js）。
- * 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 /
- * COMPLETE 10 / COMPLETE2 11 条），按协作铁律保持逐字不变。
- */
+/** mirror 命令组（语义见对应 board3d-*.js 模块）。 */
 export const BOARD3D_MIRROR_OPS = Object.freeze(['mirror3d']);
-/** 含全部扩展命令的完整集（12 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE3_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE2_OPS, ...BOARD3D_MIRROR_OPS,
-]);
 
-/**
- * 2026-11-17 D12 增量：矩形 / 立体网格阵列命令 grid3d（语义在 js/board3d-duplicate.js）。
- * 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 /
- * COMPLETE 10 / COMPLETE2 11 / COMPLETE3 12 条），按协作铁律保持逐字不变。
- */
+/** grid 命令组（语义见对应 board3d-*.js 模块）。 */
 export const BOARD3D_GRID_OPS = Object.freeze(['grid3d']);
-/** 含全部扩展命令的完整集（13 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE4_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE3_OPS, ...BOARD3D_GRID_OPS,
-]);
 
-/**
- * 2026-11-17 D13 增量：多对象对齐 / 等距分布命令 align3d（语义在 js/board3d-align.js）。
- * 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 /
- * COMPLETE 10 / COMPLETE2 11 / COMPLETE3 12 / COMPLETE4 13 条），按协作铁律保持逐字不变。
- */
+/** align 命令组（语义见对应 board3d-*.js 模块）。 */
 export const BOARD3D_ALIGN_OPS = Object.freeze(['align3d']);
-/** 含全部扩展命令的完整集（14 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE5_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE4_OPS, ...BOARD3D_ALIGN_OPS,
-]);
 
-/**
- * 2026-11-17 D14 增量：空间螺旋线 / 弹簧命令 helix3d（语义在 js/board3d-helix.js）。
- * 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 /
- * COMPLETE 10 / COMPLETE2 11 / COMPLETE3 12 / COMPLETE4 13 / COMPLETE5 14 条），
- * 按协作铁律保持逐字不变。
- */
+/** helix 命令组（语义见对应 board3d-*.js 模块）。 */
 export const BOARD3D_HELIX_OPS = Object.freeze(['helix3d']);
-/** 含全部扩展命令的完整集（15 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE6_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE5_OPS, ...BOARD3D_HELIX_OPS,
-]);
 
-/**
- * 2026-11-17 D15 增量：3D 贝塞尔曲线命令 bezier3d（语义在 js/board3d-bezier.js）。
- * 与 helix3d（固定参数方程）互补：形状由用户给定的控制点列决定，de Casteljau 递推采样。
- * 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 /
- * COMPLETE2 11 / COMPLETE3 12 / COMPLETE4 13 / COMPLETE5 14 / COMPLETE6 15 条），
- * 按协作铁律保持逐字不变。
- */
+/** bezier 命令组（语义见对应 board3d-*.js 模块）。 */
 export const BOARD3D_BEZIER_OPS = Object.freeze(['bezier3d']);
-/** 含全部扩展命令的完整集（16 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE7_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE6_OPS, ...BOARD3D_BEZIER_OPS,
-]);
 
-/**
- * 2026-11-18 D16 增量：3D 空间圆弧命令 arc3d（语义在 js/board3d-arc.js）。
- * 与 helix3d（螺旋）/ bezier3d（控制点自由曲线）互补：圆心 + 半径 + 法向轴 + 起止角
- * 生成真圆弧。单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 /
- * COMPLETE 10 / COMPLETE2 11 / COMPLETE3 12 / COMPLETE4 13 / COMPLETE5 14 /
- * COMPLETE6 15 / COMPLETE7 16 条），按协作铁律保持逐字不变。
- */
+/** arc 命令组（语义见对应 board3d-*.js 模块）。 */
 export const BOARD3D_ARC_OPS = Object.freeze(['arc3d']);
-/** 含全部扩展命令的完整集（17 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE8_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE7_OPS, ...BOARD3D_ARC_OPS,
-]);
 
-/**
- * 2026-11-19 D17 增量：3D 正多面体（柏拉图立体）线框命令 polyhedron3d（语义在 js/board3d-polyhedron.js）。
- * 补齐 tetra 之外缺失的正八面体 / 正十二面体 / 正二十面体，以「棱 + 顶点小球 + 顶点标注」呈现。
- * 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 /
- * COMPLETE2 11 / COMPLETE3 12 / COMPLETE4 13 / COMPLETE5 14 / COMPLETE6 15 /
- * COMPLETE7 16 / COMPLETE8 17 条），按协作铁律保持逐字不变。
- */
+/** polyhedron 命令组（语义见对应 board3d-*.js 模块）。 */
 export const BOARD3D_POLYHEDRON_OPS = Object.freeze(['polyhedron3d']);
-/** 含全部扩展命令的完整集（18 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE9_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE8_OPS, ...BOARD3D_POLYHEDRON_OPS,
-]);
 
-/**
- * 2026-11-19 D19 增量：3D 旋转体 / 回转面命令 revolve3d（语义在 js/board3d-revolve.js）。
- * 一条母线 profile 绕轴均匀旋转生成线框（经线 + 纬线圈 + 可选采样点），能表达圆台 / 圆锥 /
- * 球 / 花瓶 / 双曲面等内置图元无法覆盖的回转面，与 radial3d（离散复制）/ polyhedron3d（多面体）互补。
- * 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 /
- * COMPLETE2 11 / COMPLETE3 12 / COMPLETE4 13 / COMPLETE5 14 / COMPLETE6 15 /
- * COMPLETE7 16 / COMPLETE8 17 / COMPLETE9 18 条），按协作铁律保持逐字不变。
- */
+/** revolve 命令组（语义见对应 board3d-*.js 模块）。 */
 export const BOARD3D_REVOLVE_OPS = Object.freeze(['revolve3d']);
-/** 含全部扩展命令的完整集（19 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE10_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE9_OPS, ...BOARD3D_REVOLVE_OPS,
-]);
 
-/**
- * 2026-11-19 D20 增量：3D 圆环面 / 轮胎面命令 torus3d（语义在 js/board3d-torus.js）。
- * 标准圆环面只需 R（主圆半径）/ r（管半径）两参数，自动按参数方程生成经线圆 + 纬线圈，
- * 是标准回转面的高层封装，与任意母线 revolve3d 互补（revolve3d 需手写一圈母线采样点）。
- * 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 /
- * COMPLETE2 11 / COMPLETE3 12 / COMPLETE4 13 / COMPLETE5 14 / COMPLETE6 15 /
- * COMPLETE7 16 / COMPLETE8 17 / COMPLETE9 18 / COMPLETE10 19 条），按协作铁律保持逐字不变。
- */
+/** torus 命令组（语义见对应 board3d-*.js 模块）。 */
 export const BOARD3D_TORUS_OPS = Object.freeze(['torus3d']);
-/** 含全部扩展命令的完整集（20 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE11_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE10_OPS, ...BOARD3D_TORUS_OPS,
-]);
 
-/**
- * 2026-11-20 D21 增量：3D 椭球命令 ellipsoid3d（语义在 js/board3d-ellipsoid.js）。
- * 三半轴 a/b/c 生成椭球面线框（经线 + 纬线圈 + 可选采样点），补齐内置 sphere
- * 只能等半径的缺口，与 revolve3d（任意母线，只能两轴相等的旋转椭球）/ torus3d（圆环面）互补。
- * 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 /
- * COMPLETE2 11 / COMPLETE3 12 / COMPLETE4 13 / COMPLETE5 14 / COMPLETE6 15 /
- * COMPLETE7 16 / COMPLETE8 17 / COMPLETE9 18 / COMPLETE10 19 / COMPLETE11 20 条），
- * 按协作铁律保持逐字不变。
- */
+/** ellipsoid 命令组（语义见对应 board3d-*.js 模块）。 */
 export const BOARD3D_ELLIPSOID_OPS = Object.freeze(['ellipsoid3d']);
-/** 含全部扩展命令的完整集（21 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE12_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE11_OPS, ...BOARD3D_ELLIPSOID_OPS,
-]);
 
-/**
- * 2026-11-21 D22 增量：3D 胶囊体命令 capsule3d（语义在 js/board3d-capsule.js）。
- * 半径 radius + 两球心距 length 生成胶囊面线框（经线 + 纬线圈 + 可选采样点），
- * 补齐内置图元无胶囊体的缺口，与 ellipsoid3d（三轴椭球无直筒段）/ revolve3d
- * （任意母线需手写）/ torus3d（有洞圆环面）互补。
- * 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 /
- * COMPLETE2 11 / COMPLETE3 12 / COMPLETE4 13 / COMPLETE5 14 / COMPLETE6 15 /
- * COMPLETE7 16 / COMPLETE8 17 / COMPLETE9 18 / COMPLETE10 19 / COMPLETE11 20 /
- * COMPLETE12 21 条），按协作铁律保持逐字不变。
- */
+/** capsule 命令组（语义见对应 board3d-*.js 模块）。 */
 export const BOARD3D_CAPSULE_OPS = Object.freeze(['capsule3d']);
-/** 含全部扩展命令的完整集（22 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE13_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE12_OPS, ...BOARD3D_CAPSULE_OPS,
-]);
 
-/**
- * 2026-11-22 D23 增量：3D 管道命令 tube3d（语义在 js/board3d-tube.js）。
- * 沿任意 3D 中心路径 path 扫掠一个半径 radius 的圆截面，生成横截面圆环 +
- * 沿路径母线（+ 可选采样点）线框，用平行移动标架保证截面始终垂直于路径切向；
- * 补齐内置图元只能画直管、helix/arc/bezier 只能画中心线（无截面）的缺口。
- * 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 /
- * COMPLETE2 11 / COMPLETE3 12 / COMPLETE4 13 / COMPLETE5 14 / COMPLETE6 15 /
- * COMPLETE7 16 / COMPLETE8 17 / COMPLETE9 18 / COMPLETE10 19 / COMPLETE11 20 /
- * COMPLETE12 21 / COMPLETE13 22 条），按协作铁律保持逐字不变。
- */
+/** tube 命令组（语义见对应 board3d-*.js 模块）。 */
 export const BOARD3D_TUBE_OPS = Object.freeze(['tube3d']);
-/** 含全部扩展命令的完整集（23 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE14_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE13_OPS, ...BOARD3D_TUBE_OPS,
-]);
 
-/**
- * 2026-11-22 D24 增量：3D 通用棱柱 prism3d（任意底面多边形 + 任意拉伸向量 / 轴向高度，
- * 生成底面 + 顶面 + 侧棱线框，可选顶点球与 A/B/C 顶点标注），补齐内置 prism 只能画
- * 正多边形直棱柱、无法画任意底面 / 斜棱柱的缺口。
- * 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 /
- * COMPLETE2 11 / COMPLETE3 12 / COMPLETE4 13 / COMPLETE5 14 / COMPLETE6 15 /
- * COMPLETE7 16 / COMPLETE8 17 / COMPLETE9 18 / COMPLETE10 19 / COMPLETE11 20 /
- * COMPLETE12 21 / COMPLETE13 22 / COMPLETE14 23 条），按协作铁律保持逐字不变。
- */
+/** prism 命令组（语义见对应 board3d-*.js 模块）。 */
 export const BOARD3D_PRISM_OPS = Object.freeze(['prism3d']);
-/** 含全部扩展命令的完整集（24 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE15_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE14_OPS, ...BOARD3D_PRISM_OPS,
-]);
 
 // 2026-11-22 D25：pyramid3d 通用棱锥 / 斜棱锥，给底面顶点 base + 顶点 apex（或 axis+height）
 // 生成底面 + 侧棱线框（可选顶点球与顶点标注）。单独成组、不并入任何历史契约常量
@@ -311,10 +152,6 @@ export const BOARD3D_COMPLETE15_OPS = Object.freeze([
 // COMPLETE9 18 / COMPLETE10 19 / COMPLETE11 20 / COMPLETE12 21 / COMPLETE13 22 /
 // COMPLETE14 23 / COMPLETE15 24 条），按协作铁律逐字不变。
 export const BOARD3D_PYRAMID_OPS = Object.freeze(['pyramid3d']);
-/** 含全部扩展命令的完整集（25 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE16_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE15_OPS, ...BOARD3D_PYRAMID_OPS,
-]);
 
 // 2026-11-22 D26：frustum3d 通用棱台 / 斜棱台，给底面顶点 base + 相似比 ratio（或显式 top）
 // 生成底面 + 顶面 + 侧棱线框（可选顶点球与 A/B/C… + A'/B'/C' 标注）。单独成组、不并入任何历史契约常量
@@ -323,10 +160,6 @@ export const BOARD3D_COMPLETE16_OPS = Object.freeze([
 // COMPLETE9 18 / COMPLETE10 19 / COMPLETE11 20 / COMPLETE12 21 / COMPLETE13 22 /
 // COMPLETE14 23 / COMPLETE15 24 / COMPLETE16 25 条），按协作铁律逐字不变。
 export const BOARD3D_FRUSTUM_OPS = Object.freeze(['frustum3d']);
-/** 含全部扩展命令的完整集（26 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE17_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE16_OPS, ...BOARD3D_FRUSTUM_OPS,
-]);
 
 // 2026-11-23 D27：vector3d 空间向量 / 有向线段箭头，给起点 from + 终点 to 生成带圆锥箭头的
 // 有向线段线框（可选端点小球与 A/B 标注）。单独成组、不并入任何历史契约常量
@@ -335,10 +168,6 @@ export const BOARD3D_COMPLETE17_OPS = Object.freeze([
 // COMPLETE9 18 / COMPLETE10 19 / COMPLETE11 20 / COMPLETE12 21 / COMPLETE13 22 /
 // COMPLETE14 23 / COMPLETE15 24 / COMPLETE16 25 / COMPLETE17 26 条），按协作铁律逐字不变。
 export const BOARD3D_VECTOR_OPS = Object.freeze(['vector3d']);
-/** 含全部扩展命令的完整集（27 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE18_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE17_OPS, ...BOARD3D_VECTOR_OPS,
-]);
 
 // 2026-11-23 D28：cone3d 通用圆锥 / 斜圆锥，给底面圆心 base + 底面法向 axis + 半径 radius +
 // 高 height（或显式 apex）生成圆底面 + 母线线框（可选顶点/底圈小球与 S/A/B/C 标注）。
@@ -349,10 +178,6 @@ export const BOARD3D_COMPLETE18_OPS = Object.freeze([
 // COMPLETE14 23 / COMPLETE15 24 / COMPLETE16 25 / COMPLETE17 26 / COMPLETE18 27 条），
 // 按协作铁律逐字不变。
 export const BOARD3D_CONE_OPS = Object.freeze(['cone3d']);
-/** 含全部扩展命令的完整集（28 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE19_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE18_OPS, ...BOARD3D_CONE_OPS,
-]);
 
 // 2026-11-23 D29：cylinder3d 通用圆柱 / 斜圆柱，给底面圆心 base + 底面法向 axis + 半径 radius +
 // 高 height（或显式顶面圆心 top）生成底圈 + 顶圈 + 侧母线线框（可选圆心/圈点小球与 O/A…/A'… 标注）。
@@ -363,10 +188,6 @@ export const BOARD3D_COMPLETE19_OPS = Object.freeze([
 // COMPLETE14 23 / COMPLETE15 24 / COMPLETE16 25 / COMPLETE17 26 / COMPLETE18 27 /
 // COMPLETE19 28 条），按协作铁律逐字不变。
 export const BOARD3D_CYLINDER_OPS = Object.freeze(['cylinder3d']);
-/** 含全部扩展命令的完整集（29 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE20_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE19_OPS, ...BOARD3D_CYLINDER_OPS,
-]);
 
 // 2026-11-23 D30：plane3d 任意空间平面面片，给中心 center + 法向 axis（或三点 points 定面）+
 // 宽 width + 高 height 生成边界 + 可选网格 + 法向量 + 角点小球与 A/B/C/D·O 标注。
@@ -374,10 +195,6 @@ export const BOARD3D_COMPLETE20_OPS = Object.freeze([
 // （BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 / COMPLETE2 11 / … / COMPLETE20 29 条），
 // 按协作铁律逐字不变。
 export const BOARD3D_PLANE_OPS = Object.freeze(['plane3d']);
-/** 含全部扩展命令的完整集（30 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE21_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE20_OPS, ...BOARD3D_PLANE_OPS,
-]);
 
 // 2026-11-24 D31：conefrustum3d 通用圆台 / 斜圆台，给下底圆心 base + 法向 axis + 下底半径
 // radiusBottom + 上底半径 radiusTop + 高 height（或显式 top）生成下底圈 + 上底圈 + 侧母线线框
@@ -386,143 +203,83 @@ export const BOARD3D_COMPLETE21_OPS = Object.freeze([
 // 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 /
 // COMPLETE2 11 / … / COMPLETE21 30 条），按协作铁律逐字不变。
 export const BOARD3D_CONEFRUSTUM_OPS = Object.freeze(['conefrustum3d']);
-/** 含全部扩展命令的完整集（31 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE22_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE21_OPS, ...BOARD3D_CONEFRUSTUM_OPS,
-]);
 
 // 2026-11-24 D32：dihedral3d 空间二面角 / 平面角标注，给棱上两点 edge + 两个半平面内点
 // pointA / pointB 生成棱线 + 垂足 + 两条垂直棱的射线 + 圆弧 + 角度读数（可选小球与连线）。
 // 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 /
 // COMPLETE2 11 / … / COMPLETE22 31 条），按协作铁律逐字不变。
 export const BOARD3D_DIHEDRAL_OPS = Object.freeze(['dihedral3d']);
-/** 含全部扩展命令的完整集（32 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE23_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE22_OPS, ...BOARD3D_DIHEDRAL_OPS,
-]);
 
 // 2026-11-24 D33：lineplane3d 直线与平面所成角，给直线两点 line + 平面三点 points
 // （或 center+axis）生成直线 + 平面面片 + 斜足 V + 垂足 H + 斜线/垂线/射影 + 圆弧 + 角度读数。
 // 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 /
 // COMPLETE2 11 / … / COMPLETE23 32 条），按协作铁律逐字不变。
 export const BOARD3D_LINEPLANE_OPS = Object.freeze(['lineplane3d']);
-/** 含全部扩展命令的完整集（33 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE24_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE23_OPS, ...BOARD3D_LINEPLANE_OPS,
-]);
 
 // 2026-11-24 D34：pointplane3d 点到平面的距离，给 point + 平面三点 points
 // （或 center+axis）生成平面面片 + 垂线段 PH + 直角符号 + 可选法向量杆 + 小球 + 距离读数。
 // 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 /
 // COMPLETE2 11 / … / COMPLETE23 32 / COMPLETE24 33 条），按协作铁律逐字不变。
 export const BOARD3D_POINT_PLANE_OPS = Object.freeze(['pointplane3d']);
-/** 含全部扩展命令的完整集（34 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE25_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE24_OPS, ...BOARD3D_POINT_PLANE_OPS,
-]);
 
 // 2026-11-25 D35：skewline3d 两条空间直线的公垂线与距离，给 from1/to1/from2/to2
 // 生成两条直线 + 公垂线段 MN + M/N 处直角符号 + 可选小球 + 距离读数。
 // 单独成组、不并入任何历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 /
 // COMPLETE2 11 / … / COMPLETE24 33 / COMPLETE25 34 条），按协作铁律逐字不变。
 export const BOARD3D_SKEWLINE_OPS = Object.freeze(['skewline3d']);
-/** 含全部扩展命令的完整集（35 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE26_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE25_OPS, ...BOARD3D_SKEWLINE_OPS,
-]);
 
 // 2026-11-25 D36：lineangle3d 两空间直线夹角，给 from1/to1/from2/to2 生成
 // 两条直线 + 过 O 平行于 L2 的辅助线 + 两条射线 + 圆弧 + 角度读数。
 // 同样单独成组、不并入历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 /
 // COMPLETE2 11 / … / COMPLETE25 34 / COMPLETE26 35 条），历史常量逐字不变。
 export const BOARD3D_LINE_ANGLE_OPS = Object.freeze(['lineangle3d']);
-/** 含全部扩展命令的完整集（36 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE27_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE26_OPS, ...BOARD3D_LINE_ANGLE_OPS,
-]);
 
 // 2026-11-25 D37：pointline3d 点到空间直线的距离，给 point + from/to 生成
 // 空间直线 + 垂线段 PH + H 处直角符号 + 可选小球 + 距离读数。
 // 同样单独成组、不并入历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 /
 // COMPLETE2 11 / … / COMPLETE26 35 / COMPLETE27 36 条），历史常量逐字不变。
 export const BOARD3D_POINT_LINE_OPS = Object.freeze(['pointline3d']);
-/** 含全部扩展命令的完整集（37 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE28_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE27_OPS, ...BOARD3D_POINT_LINE_OPS,
-]);
 
 // 2026-11-25 D38：relation3d 空间平行 / 垂直关系标注，给 line1/line2 或 line+平面
 // 生成 ∥ 记号 / ⊥ 直角符号 + 关系文字。同样单独成组、不并入历史契约常量
 // （BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 / … / COMPLETE27 36 / COMPLETE28 37 条），
 // 历史常量逐字不变。
 export const BOARD3D_RELATION_OPS = Object.freeze(['relation3d']);
-/** 含全部扩展命令的完整集（38 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE29_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE28_OPS, ...BOARD3D_RELATION_OPS,
-]);
 
 // 2026-11-26 D39：circumsphere3d 四点外接球，给四个不共面点反求球心与半径，
 // 生成三个正交大圆 + 球心到四顶点半径线段 + 球心/顶点/半径标注。同样单独成组、
 // 不并入历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 / … /
 // COMPLETE28 37 / COMPLETE29 38 条），历史常量逐字不变。
 export const BOARD3D_CIRCUMSPHERE_OPS = Object.freeze(['circumsphere3d']);
-/** 含全部扩展命令的完整集（39 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE30_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE29_OPS, ...BOARD3D_CIRCUMSPHERE_OPS,
-]);
 
 // 2026-11-26 D40：insphere3d 四面体内切球，给四个不共面点反求内心与内切球半径，
 // 生成三个正交大圆 + 四面体六棱 + 内心到四个切点半径线段 + 内心/顶点/切点/半径标注。
 // 同样单独成组、不并入历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / COMPLETE 10 / … /
 // COMPLETE29 38 / COMPLETE30 39 条），历史常量逐字不变。
 export const BOARD3D_INSPHERE_OPS = Object.freeze(['insphere3d']);
-/** 含全部扩展命令的完整集（40 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE31_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE30_OPS, ...BOARD3D_INSPHERE_OPS,
-]);
 
 // 2026-11-26 D41：euler3d 四面体外接球 / 内切球与欧拉不等式（R≥3r、Grace–Danielsson）。
 // 组合复用 D39/D40 的纯几何求解，生成六棱 + 两球各三大圆 + 球心连线 + 不等式标注。
 // 同样单独成组、不并入历史契约常量，历史常量逐字不变。
 export const BOARD3D_EULER_OPS = Object.freeze(['euler3d']);
-/** 含全部扩展命令的完整集（41 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE32_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE31_OPS, ...BOARD3D_EULER_OPS,
-]);
 
 // 2026-11-26 D42：centroid3d 四面体重心与四条中线（重心分中线 3:1、四等分体积）。
 // 同样单独成组、不并入历史契约常量，历史常量逐字不变。
 export const BOARD3D_CENTROID_OPS = Object.freeze(['centroid3d']);
-/** 含全部扩展命令的完整集（42 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE33_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE32_OPS, ...BOARD3D_CENTROID_OPS,
-]);
 
 // 2026-11-27 D43：solidmetrics3d 正多面体内外接球 / 棱长 / 欧拉公式验证。
 // 复用 D17 polyhedron3d 的顶点与棱定义，单独成组、不并入历史契约常量。
 export const BOARD3D_SOLIDMETRICS_OPS = Object.freeze(['solidmetrics3d']);
-/** 含全部扩展命令的完整集（43 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE34_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE33_OPS, ...BOARD3D_SOLIDMETRICS_OPS,
-]);
 
 // 2026-11-27 D44：sectionsphere3d 平面截球截面圆（球 + 截面圆 + OO' 垂线 + r²+d²=R² 验证）。
 // 同样单独成组、不并入历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / … / COMPLETE34 43 条），
 // 历史常量逐字不变。
 export const BOARD3D_SECTIONSPHERE_OPS = Object.freeze(['sectionsphere3d']);
-/** 含全部扩展命令的完整集（44 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE35_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE34_OPS, ...BOARD3D_SECTIONSPHERE_OPS,
-]);
 
 // 2026-11-27 D45：circumcircle3d 空间不共线三点定圆（圆心/半径线性解 + 三边 + 圆 + 半径 + 法向）。
 // 同样单独成组、不并入历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / … / COMPLETE35 44 条），
 // 历史常量逐字不变。
 export const BOARD3D_CIRCUMCIRCLE_OPS = Object.freeze(['circumcircle3d']);
-/** 含全部扩展命令的完整集（45 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE36_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE35_OPS, ...BOARD3D_CIRCUMCIRCLE_OPS,
-]);
 
 // 2026-11-27 D46：sphericalcap3d 球冠 / 球缺 / 球台（单平面 cap 或双平面 zone，
 // 底圆 + 圆盘辐条 + 经线曲母线 + 轴线 + R/d/h/a/V/S 标注，a²=h(2R−h)、S=2πRh、
@@ -530,10 +287,6 @@ export const BOARD3D_COMPLETE36_OPS = Object.freeze([
 // 同样单独成组、不并入历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / … /
 // COMPLETE35 44 / COMPLETE36 45 条），历史常量逐字不变。
 export const BOARD3D_SPHERICALCAP_OPS = Object.freeze(['sphericalcap3d']);
-/** 含全部扩展命令的完整集（46 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE37_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE36_OPS, ...BOARD3D_SPHERICALCAP_OPS,
-]);
 
 // 2026-11-27 D47：spheresector3d 球扇形 / 球锥（球心为锥顶 + 球冠曲面为顶，
 // 底圆 + 圆盘辐条 + 球心直母线 + 球冠曲母线 + 轴线 + R/d/h/a/S/V 标注，
@@ -541,10 +294,6 @@ export const BOARD3D_COMPLETE37_OPS = Object.freeze([
 // 同样单独成组、不并入历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / … /
 // COMPLETE36 45 / COMPLETE37 46 条），历史常量逐字不变。
 export const BOARD3D_SPHERESECTOR_OPS = Object.freeze(['spheresector3d']);
-/** 含全部扩展命令的完整集（47 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE38_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE37_OPS, ...BOARD3D_SPHERESECTOR_OPS,
-]);
 
 // 2026-11-28 D48：sphericalwedge3d 球楔 / 球瓣（两过球心大圆平面夹角切出的那一瓣，
 // 公共棱直径 + 两个半大圆侧面 + 球面曲楔面 + R/α/V/S 标注，
@@ -552,30 +301,18 @@ export const BOARD3D_COMPLETE38_OPS = Object.freeze([
 // 同样单独成组、不并入历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / … /
 // COMPLETE37 46 / COMPLETE38 47 条），历史常量逐字不变。
 export const BOARD3D_SPHERICALWEDGE_OPS = Object.freeze(['sphericalwedge3d']);
-/** 含全部扩展命令的完整集（48 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE39_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE38_OPS, ...BOARD3D_SPHERICALWEDGE_OPS,
-]);
 
 // 2026-11-28 D49：spheresphere3d 两球相交公共圆（两球心距 d + 交平面有向距离 x
 // + 交圆半径 a + r1/r2/d/x/a 标注，a²=r1²−x²=r2²−(d−x)²、交圆点恒在两球面且恒在交平面）。
 // 同样单独成组、不并入历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / … /
 // COMPLETE38 47 / COMPLETE39 48 条），历史常量逐字不变。
 export const BOARD3D_SPHERESPHERE_OPS = Object.freeze(['spheresphere3d']);
-/** 含全部扩展命令的完整集（49 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE40_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE39_OPS, ...BOARD3D_SPHERESPHERE_OPS,
-]);
 
 // 2026-11-28 D50：sectioncylinder3d 平面截圆柱截面椭圆（截面与柱轴夹角 θ +
 // 长半轴 a=radius/sinθ + 短半轴 b=radius + S=πab，椭圆点恒在柱面且在截面内）。
 // 同样单独成组、不并入历史契约常量（BOARD3D_OPS 7 / ALL 8 / FULL 9 / … /
 // COMPLETE39 48 / COMPLETE40 49 条），历史常量逐字不变。
 export const BOARD3D_SECTIONCYLINDER_OPS = Object.freeze(['sectioncylinder3d']);
-/** 含全部扩展命令的完整集（50 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE41_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE40_OPS, ...BOARD3D_SECTIONCYLINDER_OPS,
-]);
 
 // 2026-11-29 D51：sectioncone3d 平面截圆锥截面椭圆（圆锥面与截面联立的纯解析椭圆解，
 // a=distance·sinθ·sinα·cosα/(cos²α−cos²θ)、b=distance·sinθ·sinα/√(cos²α−cos²θ)、S=πab，
@@ -583,40 +320,24 @@ export const BOARD3D_COMPLETE41_OPS = Object.freeze([
 // 同样单独成组、不并入历史契约常量（BOARD3D_OPS 7 / … / COMPLETE40 49 / COMPLETE41 50 条），
 // 历史常量逐字不变。
 export const BOARD3D_SECTIONCONE_OPS = Object.freeze(['sectioncone3d']);
-/** 含全部扩展命令的完整集（51 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE42_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE41_OPS, ...BOARD3D_SECTIONCONE_OPS,
-]);
 
 // 2026-11-29 D52：sectionpyramid3d 棱锥平行截面（相似比 k → 面积比 k²、体积比 k³，
 // 截面点 = apex+k(P−apex)，V小=k³V、V台=(1−k³)V，Newell 面积向量求底面/截面面积）。
 // 同样单独成组、不并入历史契约常量（BOARD3D_OPS 7 / … / COMPLETE41 50 / COMPLETE42 51 条），
 // 历史常量逐字不变。
 export const BOARD3D_SECTIONPYRAMID_OPS = Object.freeze(['sectionpyramid3d']);
-/** 含全部扩展命令的完整集（52 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE43_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE42_OPS, ...BOARD3D_SECTIONPYRAMID_OPS,
-]);
 
 // 2026-11-29 D53：sectionprism3d 棱柱平行截面（比例 k → 截面与底面全等 S截=S底、
 // 体积按高线性分割 V下=kV、V上=(1−k)V，截面点 = Pi+k·vector，祖暅原理）。
 // 同样单独成组、不并入历史契约常量（BOARD3D_OPS 7 / … / COMPLETE42 51 / COMPLETE43 52 条），
 // 历史常量逐字不变。
 export const BOARD3D_SECTIONPRISM_OPS = Object.freeze(['sectionprism3d']);
-/** 含全部扩展命令的完整集（53 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE44_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE43_OPS, ...BOARD3D_SECTIONPRISM_OPS,
-]);
 
 // 2026-11-29 D54：sectioncuboid3d 平面截正方体 / 长方体截面（平面与 12 条棱求交、
 // 排序成 3~6 边凸多边形，S=Newell 面积、L=周长，恒在截平面且恒在棱上）。
 // 单独成组、不并入历史契约常量（BOARD3D_OPS 7 / … / COMPLETE43 52 / COMPLETE44 53 条），
 // 历史常量逐字不变。
 export const BOARD3D_SECTIONCUBOID_OPS = Object.freeze(['sectioncuboid3d']);
-/** 含全部扩展命令的完整集（54 条），仅供文档 / 本轮回归核对，不参与历史契约断言 */
-export const BOARD3D_COMPLETE45_OPS = Object.freeze([
-  ...BOARD3D_COMPLETE44_OPS, ...BOARD3D_SECTIONCUBOID_OPS,
-]);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -625,15 +346,6 @@ const DEFAULT_LABEL_COLOR = '#1f2937';
 
 /* ---------------- 纯函数校验工具 ---------------- */
 
-/** 严格取有限数值；数字字符串容错，其余（表达式/null/''/数组）一律拒绝 */
-function num(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
 
 function vec3(v, def) {
   if (!Array.isArray(v) || v.length !== 3) return def.slice();
@@ -641,15 +353,7 @@ function vec3(v, def) {
   return out.every((x) => x !== null) ? out : def.slice();
 }
 
-function color(v, def) {
-  return typeof v === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim()) ? v.trim() : def;
-}
 
-function opacity(v) {
-  const n = num(v);
-  if (n === null) return 1;
-  return Math.min(1, Math.max(0.1, n));
-}
 
 function scale3(v) {
   return vec3(v, [1, 1, 1]).map((x) => Math.max(0.05, x));
@@ -668,9 +372,6 @@ function paramsFor(type, raw) {
   return out;
 }
 
-function isId(v) {
-  return typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
-}
 
 /** 把 AI 命令规范化成画板对象（不做副作用） */
 export function normalizeBoard3DObject(cmd, forcedType) {
@@ -729,7 +430,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
   let initial = [];
   try { initial = (a.getState ? a.getState() : {}).objects || []; } catch (_) { initial = []; }
   const known = new Set(initial.map((o) => o && o.id).filter(Boolean));
-  // 记录每个 id 的图元类型：既含场景里已有的对象，也含本轮刚 add3d 的对象，
+  // 记录每个 id 的图元类型：既含场景里已有的对象，也含刚 add3d 的对象，
   // 这样「同一轮先 add3d 再 update3d 改 params」也能正确校验参数键。
   const types = new Map();
   initial.forEach((o) => { if (o && o.id) types.set(o.id, o.type); });
@@ -933,7 +634,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           const created = [];
           const failed = [];
           for (const item of r.items) {
-            // 目标 id 若已被本轮命令占用，跳过（不改已有对象）
+            // 目标 id 若已被命令占用，跳过（不改已有对象）
             if (known.has(item.id)) { failed.push({ id: item.id, error: 'id 已存在' }); continue; }
             const addOk = call('add', item);
             if (addOk === null || addOk === false) { failed.push({ id: item.id, error: '画板新建失败' }); continue; }
@@ -2279,3 +1980,71 @@ export function applyBoard3DCommands(commands, api, options = {}) {
   return results;
 }
 
+
+/** Canonical 3D command registry (all 54 ops), the single source of truth. */
+export const BOARD3D_ALL_CMDS = Object.freeze([
+  'add3d',
+  'label3d',
+  'update3d',
+  'remove3d',
+  'clear3d',
+  'view3d',
+  'reset3d',
+  'measure3d',
+  'transform3d',
+  'duplicate3d',
+  'radial3d',
+  'mirror3d',
+  'grid3d',
+  'align3d',
+  'helix3d',
+  'bezier3d',
+  'arc3d',
+  'polyhedron3d',
+  'revolve3d',
+  'torus3d',
+  'ellipsoid3d',
+  'capsule3d',
+  'tube3d',
+  'prism3d',
+  'pyramid3d',
+  'frustum3d',
+  'vector3d',
+  'cone3d',
+  'cylinder3d',
+  'plane3d',
+  'conefrustum3d',
+  'dihedral3d',
+  'lineplane3d',
+  'pointplane3d',
+  'skewline3d',
+  'lineangle3d',
+  'pointline3d',
+  'relation3d',
+  'circumsphere3d',
+  'insphere3d',
+  'euler3d',
+  'centroid3d',
+  'solidmetrics3d',
+  'sectionsphere3d',
+  'circumcircle3d',
+  'sphericalcap3d',
+  'spheresector3d',
+  'sphericalwedge3d',
+  'spheresphere3d',
+  'sectioncylinder3d',
+  'sectioncone3d',
+  'sectionpyramid3d',
+  'sectionprism3d',
+  'sectioncuboid3d',
+]);
+
+/**
+ * Frozen prefix snapshots of the 3D command registry, for compatibility with
+ * historical tests that assert stable command-set lengths. Derived from the
+ * canonical registry — never a separate copy. Index N holds the first N+9 ops
+ * (index 0 is the original 10-op base set).
+ */
+export const COMPLETE_PREFIXES = Object.freeze(
+  Object.freeze(Array.from({ length: 46 }, (_, i) => Object.freeze(BOARD3D_ALL_CMDS.slice(0, i === 0 ? 10 : 9 + i)))),
+);

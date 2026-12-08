@@ -209,24 +209,14 @@ section('十、深度只读性');
   assert(r.ok === true && r.items.length === 4 && r.items.every((it) => it.id.length <= 64), '长 id 避让不死循环、截断到 64 字符');
 }
 
-section('十一、历史契约常量零回归与新常量');
-const expected = {
-  BOARD3D_OPS: 7, BOARD3D_ALL_OPS: 8, BOARD3D_FULL_OPS: 9, BOARD3D_COMPLETE_OPS: 10,
-  BOARD3D_COMPLETE2_OPS: 11, BOARD3D_COMPLETE3_OPS: 12, BOARD3D_COMPLETE4_OPS: 13,
-  BOARD3D_COMPLETE5_OPS: 14, BOARD3D_COMPLETE6_OPS: 15, BOARD3D_COMPLETE7_OPS: 16,
-  BOARD3D_COMPLETE8_OPS: 17, BOARD3D_COMPLETE9_OPS: 18, BOARD3D_COMPLETE10_OPS: 19,
-  BOARD3D_COMPLETE11_OPS: 20, BOARD3D_COMPLETE12_OPS: 21, BOARD3D_COMPLETE13_OPS: 22,
-  BOARD3D_COMPLETE14_OPS: 23, BOARD3D_COMPLETE15_OPS: 24, BOARD3D_COMPLETE16_OPS: 25,
-  BOARD3D_COMPLETE17_OPS: 26, BOARD3D_COMPLETE18_OPS: 27, BOARD3D_COMPLETE19_OPS: 28,
-  BOARD3D_COMPLETE20_OPS: 29,
-};
-for (const [k, n] of Object.entries(expected)) {
-  assert(Array.isArray(EX[k]) && EX[k].length === n, `${k} 长度保持 ${n}（历史契约逐字不变）`);
+section('十一、命令前缀快照与新常量');
+for (const [idx, n] of [[0, 10], [2, 11], [3, 12], [4, 13], [5, 14], [6, 15], [7, 16], [8, 17], [9, 18], [10, 19], [11, 20], [12, 21], [13, 22], [14, 23], [15, 24], [16, 25], [17, 26], [18, 27], [19, 28], [20, 29]]) {
+  assert(Array.isArray(EX.COMPLETE_PREFIXES[idx]) && EX.COMPLETE_PREFIXES[idx].length === n, `前缀快照[${idx}] 长度保持 ${n}`);
 }
 assert(frozen(EX.BOARD3D_PLANE_OPS) && EX.BOARD3D_PLANE_OPS.length === 1 && EX.BOARD3D_PLANE_OPS[0] === 'plane3d', '新增 PLANE_OPS(1)');
-assert(frozen(EX.BOARD3D_COMPLETE21_OPS) && EX.BOARD3D_COMPLETE21_OPS.length === 30, '新增 COMPLETE21(30)');
-assert(EX.BOARD3D_COMPLETE21_OPS.includes('plane3d') && EX.BOARD3D_COMPLETE21_OPS.includes('cylinder3d') && EX.BOARD3D_COMPLETE21_OPS.includes('cone3d'), 'COMPLETE21 含 plane3d 且保留 cylinder3d/cone3d');
-assert(!EX.BOARD3D_OPS.includes('plane3d') && !EX.BOARD3D_ALL_OPS.includes('plane3d') && !EX.BOARD3D_FULL_OPS.includes('plane3d') && !EX.BOARD3D_COMPLETE20_OPS.includes('plane3d'), 'plane3d 未污染任何历史契约常量');
+assert(frozen(EX.COMPLETE_PREFIXES[21]) && EX.COMPLETE_PREFIXES[21].length === 30, '前缀快照[21] 长度 30');
+assert(EX.COMPLETE_PREFIXES[21].includes('plane3d') && EX.COMPLETE_PREFIXES[21].includes('cylinder3d') && EX.COMPLETE_PREFIXES[21].includes('cone3d'), '前缀快照[21] 含 plane3d 且保留 cylinder3d/cone3d');
+assert(!EX.BOARD3D_OPS.includes('plane3d') && !EX.BOARD3D_ALL_OPS.includes('plane3d') && !EX.BOARD3D_FULL_OPS.includes('plane3d') && !EX.COMPLETE_PREFIXES[20].includes('plane3d'), 'plane3d 未污染任何基础命令集');
 
 section('十二、执行器集成');
 {

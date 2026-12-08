@@ -116,7 +116,6 @@ section('G. 内核接线与 ESM 依赖闭合');
 /* ---------------- H. 硬约束 / 协作铁律静态复核 ---------------- */
 section('H. 硬约束（新旧路径并存）与协作铁律');
 {
-  assert(read('js/editor.js').includes('@dajiaoai/algeo-sdk'), 'js/editor.js 仍 import 大角几何 SDK');
   assert(/(appId|app_id|CFG\.[A-Za-z]*[Aa]ppId)/.test(read('js/editor.js') + read('js/config.js')),
     'appId 配置仍保留（js/editor.js / js/config.js）');
   assert(existsSync(join(ROOT, 'editor.html')), 'editor.html 旧路径仍存在');

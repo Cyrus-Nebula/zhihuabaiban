@@ -1,7 +1,7 @@
 /**
  * 路线B · 多步作图工具引擎（原生交互体验核心）
  *
- * 设计目标：对标大角几何的"原生态"手感——
+ * 设计目标：的"原生态"手感——
  *  - 点在已有对象上时自动吸附（复用该点，而不是新建一个）
  *  - 交点自动选取离点击位置近的那个
  *  - 多步工具有进度提示；Esc 取消并清理半成品；回车结束多边形
@@ -55,7 +55,7 @@ export function createTools(ctx) {
   let created = [];   // 本次作图新建的点 id（取消时清理）
   let lastClick = [0, 0];
 
-  /* ---------- 多边形绘制预览（对标大角几何：折线预览 + 到鼠标的虚线） ---------- */
+  /* ---------- 多边形绘制预览（：折线预览 + 到鼠标的虚线） ---------- */
   const PREVIEW_STYLE = { strokeColor: '#1677ff', strokeWidth: 1.5, dash: 2, withLabel: false, highlight: false, name: '__preview__' };
   let previewChain = null; // 已选顶点折线
   let previewSeg = null;   // 最后顶点 -> 鼠标
@@ -211,7 +211,7 @@ export function createTools(ctx) {
       id = createPoint(x, y);
       if (!id) return true;
     }
-    // 多边形：点击已选顶点 = 闭合图形（对标大角几何的交互）
+    // 多边形：点击已选顶点 = 闭合图形（的交互）
     if (def.open && pending.length >= 3 && pending.some((p) => p.id === id)) { finish(); return true; }
     pending.push({ kind: 'point', id, x, y });
     afterStep(def);
@@ -322,7 +322,7 @@ export function createTools(ctx) {
       case 'parallel': cmd = { op: 'parallel', of: ids[0], through: ids[1] }; break;
       case 'angle': cmd = { op: 'angle', points: [ids[0], ids[1], ids[2]] }; break;
       case 'intersect': {
-        // 交点筛选（对标大角几何 2D 工具「交点筛选」）：
+        // 交点筛选（2D 交点筛选）：
         // 先把有效候选算出来——只有一个就直接画（保持原有的顺手）；
         // 有多个则弹候选浮层让用户按方位明确指定，写进命令的 select 字段，
         // 这样之后拖动画图、保存重开、回放都稳定指向同一个分支。
@@ -355,7 +355,7 @@ export function createTools(ctx) {
         break;
       }
       case 'trim': {
-        // 分段裁剪（对标大角几何：一个圆裁半边、一条线取一段，无需重画）：
+        // 分段裁剪（：一个圆裁半边、一条线取一段，无需重画）：
         // 两个裁剪点是放在原对象上的动点，所以裁剪结果会随原对象动态变化。
         const target = ids[0];
         const el = executor.registry.get(target);

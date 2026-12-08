@@ -1,3 +1,5 @@
+import { COORD_LIMIT, num, isId, clamp, r4, color, opacity } from './board3d-common.js';
+export { num } from './board3d-common.js';
 /**
  * 立体画板「四面体 / 任意四点的重心与四条中线（centroid3d）」参数化生成命令的纯函数语义层（2026-11-26 D42 增量）
  *
@@ -51,37 +53,15 @@ export const CENTROID3D_FACE_INDEX = Object.freeze([
   Object.freeze([0, 1, 2]),
 ]);
 
-/** 坐标钳制上限（与 geometry / circumsphere 一致） */
-const COORD_LIMIT = 10000;
 
 /** 线框 / 面内中线 / 顶点 / 标注默认颜色 */
 const DEFAULT_COLOR = '#2b7fd4';
 const DEFAULT_FACE_COLOR = '#9aa7b8';
 const DEFAULT_LABEL_COLOR = '#e04040';
 
-/** 严格取有限数值；数字字符串容错，其余（表达式/null/''/数组/Infinity/NaN）一律拒绝 */
-export function num(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
 
-function isId(v) {
-  return typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
-}
 
-function clamp(x) {
-  return Math.min(COORD_LIMIT, Math.max(-COORD_LIMIT, x));
-}
 
-/** 四位小数取整并归一 -0，便于稳定序列化 / 断言 */
-function r4(x) {
-  const n = Math.round(x * 1e4) / 1e4;
-  return n === 0 ? 0 : n;
-}
 
 function r4Vec(p) {
   return p.map((x) => r4(clamp(x)));
@@ -94,15 +74,7 @@ function parsePoint3(v) {
   return out.every((x) => x !== null) ? r4Vec(out) : null;
 }
 
-function color(v, def) {
-  return typeof v === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim()) ? v.trim() : def;
-}
 
-function opacity(v) {
-  const n = num(v);
-  if (n === null) return 1;
-  return Math.min(1, Math.max(0.1, n));
-}
 
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

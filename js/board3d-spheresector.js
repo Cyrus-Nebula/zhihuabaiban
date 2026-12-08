@@ -1,3 +1,5 @@
+import { COORD_LIMIT, num, isId, clamp, r4, color, opacity } from './board3d-common.js';
+export { num } from './board3d-common.js';
 /**
  * 立体画板「球扇形 / 球锥（spheresector3d）」纯函数语义层（2026-11-27 D47 增量）
  *
@@ -30,8 +32,6 @@
  *   V≠R·S_cap/3）整条拒绝，绝不画假球扇形。
  */
 
-/** 坐标钳制上限 / 默认颜色 */
-const COORD_LIMIT = 10000;
 const DEFAULT_COLOR = '#2b7fd4';
 const DEFAULT_DISC_COLOR = '#e0a020';
 const DEFAULT_CONE_COLOR = '#3aa675';
@@ -69,28 +69,9 @@ export const SPHERESECTOR3D_DEFAULT_AXIS = Object.freeze([0, 0, 1]);
 /** 相对容差（守恒守护） */
 const REL_TOL = 0.02;
 
-/** 严格取有限数值；数字字符串容错，其余（表达式/null/''/数组/Infinity/NaN）一律拒绝 */
-export function num(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
 
-function isId(v) {
-  return typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
-}
 
-function clamp(x) {
-  return Math.min(COORD_LIMIT, Math.max(-COORD_LIMIT, x));
-}
 
-function r4(x) {
-  const n = Math.round(x * 1e4) / 1e4;
-  return n === 0 ? 0 : n;
-}
 
 function r4Vec(p) {
   return p.map((x) => r4(clamp(x)));
@@ -108,15 +89,7 @@ export function parseSectorPoint(v) {
   return out;
 }
 
-function color(v, def) {
-  return typeof v === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim()) ? v.trim() : def;
-}
 
-function opacity(v) {
-  const n = num(v);
-  if (n === null) return 1;
-  return Math.min(1, Math.max(0.1, n));
-}
 
 const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

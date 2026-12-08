@@ -1,3 +1,5 @@
+import { COORD_LIMIT, num, isId, clamp, r4, color, opacity } from './board3d-common.js';
+export { num } from './board3d-common.js';
 /**
  * 立体画板「3D 贝塞尔曲线」参数化生成命令的纯函数语义层（2026-11-17 D15 增量）
  *
@@ -39,36 +41,14 @@ export const BEZIER3D_MAX_SEGMENTS = 512;
 /** 缺省采样段数（不指定 segments 时使用） */
 export const BEZIER3D_SEGMENTS_DEFAULT = 24;
 
-/** 坐标钳制上限（与 geometry COORD_LIMIT / helix3d 一致） */
-const COORD_LIMIT = 10000;
 
 /** 曲线默认颜色 / 采样点球半径（与 helix3d 一致） */
 const DEFAULT_COLOR = '#4f6bed';
 const POINT_MARKER_SIZE = 0.12;
 
-/** 严格取有限数值；数字字符串容错，其余（表达式/null/''/数组/Infinity/NaN）一律拒绝 */
-export function num(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
 
-function isId(v) {
-  return typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
-}
 
-function clamp(x) {
-  return Math.min(COORD_LIMIT, Math.max(-COORD_LIMIT, x));
-}
 
-/** 四位小数取整并归一 -0，便于稳定序列化 / 断言 */
-function r4(x) {
-  const n = Math.round(x * 1e4) / 1e4;
-  return n === 0 ? 0 : n;
-}
 
 /** 严格解析一个控制点 [x,y,z]；非法返回 null（控制点是曲线定义本身，绝不静默回落） */
 function parsePoint(v) {
@@ -78,15 +58,7 @@ function parsePoint(v) {
   return out.map(clamp);
 }
 
-function color(v, def) {
-  return typeof v === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim()) ? v.trim() : def;
-}
 
-function opacity(v) {
-  const n = num(v);
-  if (n === null) return 1;
-  return Math.min(1, Math.max(0.1, n));
-}
 
 /**
  * de Casteljau 求值：给定控制点列（每个为 [x,y,z]）与参数 t∈[0,1]，

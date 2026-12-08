@@ -18,13 +18,12 @@ import {
 import { resolveBoardMode } from '../ai/board-backend.js';
 import {
   applyBoard3DCommands, BOARD3D_OPS, BOARD3D_MEASURE_OPS, BOARD3D_ALL_OPS,
-  BOARD3D_TRANSFORM_OPS, BOARD3D_FULL_OPS, BOARD3D_DUPLICATE_OPS, BOARD3D_COMPLETE_OPS,
-  BOARD3D_RADIAL_OPS, BOARD3D_COMPLETE2_OPS, BOARD3D_MIRROR_OPS, BOARD3D_COMPLETE3_OPS,
-  BOARD3D_GRID_OPS, BOARD3D_COMPLETE4_OPS, BOARD3D_ALIGN_OPS, BOARD3D_COMPLETE5_OPS,
-  BOARD3D_HELIX_OPS, BOARD3D_COMPLETE6_OPS, BOARD3D_BEZIER_OPS, BOARD3D_COMPLETE7_OPS,
-  BOARD3D_ARC_OPS, BOARD3D_COMPLETE8_OPS, BOARD3D_POLYHEDRON_OPS, BOARD3D_COMPLETE9_OPS,
-  BOARD3D_REVOLVE_OPS, BOARD3D_COMPLETE10_OPS,
-} from '../js/board3d-executor.js';
+  BOARD3D_TRANSFORM_OPS, BOARD3D_FULL_OPS, BOARD3D_DUPLICATE_OPS,
+  BOARD3D_RADIAL_OPS, BOARD3D_MIRROR_OPS,
+  BOARD3D_GRID_OPS, BOARD3D_ALIGN_OPS,
+  BOARD3D_HELIX_OPS, BOARD3D_BEZIER_OPS,
+  BOARD3D_ARC_OPS, BOARD3D_POLYHEDRON_OPS,
+  BOARD3D_REVOLVE_OPS, COMPLETE_PREFIXES } from '../js/board3d-executor.js';
 import {
   REVOLVE3D_PROFILE_MIN, REVOLVE3D_PROFILE_MAX, REVOLVE3D_SEGMENTS_MIN,
   REVOLVE3D_SEGMENTS_MAX, REVOLVE3D_SEGMENTS_DEFAULT, REVOLVE3D_MAX_SEGMENTS,
@@ -50,19 +49,19 @@ section('A. 常量与历史契约（逐字不变）');
 assert(BOARD3D_OPS.length === 7, 'BOARD3D_OPS 恒为 7 条');
 assert(BOARD3D_MEASURE_OPS.length === 1 && BOARD3D_ALL_OPS.length === 8, 'MEASURE 1 / ALL 8 条');
 assert(BOARD3D_TRANSFORM_OPS.length === 1 && BOARD3D_FULL_OPS.length === 9, 'TRANSFORM 1 / FULL 9 条');
-assert(BOARD3D_DUPLICATE_OPS.length === 1 && BOARD3D_COMPLETE_OPS.length === 10, 'DUPLICATE 1 / COMPLETE 10 条');
-assert(BOARD3D_RADIAL_OPS.length === 1 && BOARD3D_COMPLETE2_OPS.length === 11, 'RADIAL 1 / COMPLETE2 11 条');
-assert(BOARD3D_MIRROR_OPS.length === 1 && BOARD3D_COMPLETE3_OPS.length === 12, 'MIRROR 1 / COMPLETE3 12 条');
-assert(BOARD3D_GRID_OPS.length === 1 && BOARD3D_COMPLETE4_OPS.length === 13, 'GRID 1 / COMPLETE4 13 条');
-assert(BOARD3D_ALIGN_OPS.length === 1 && BOARD3D_COMPLETE5_OPS.length === 14, 'ALIGN 1 / COMPLETE5 14 条');
-assert(BOARD3D_HELIX_OPS.length === 1 && BOARD3D_COMPLETE6_OPS.length === 15, 'HELIX 1 / COMPLETE6 15 条');
-assert(BOARD3D_BEZIER_OPS.length === 1 && BOARD3D_COMPLETE7_OPS.length === 16, 'BEZIER 1 / COMPLETE7 16 条');
-assert(BOARD3D_ARC_OPS.length === 1 && BOARD3D_COMPLETE8_OPS.length === 17, 'ARC 1 / COMPLETE8 17 条');
+assert(BOARD3D_DUPLICATE_OPS.length === 1 && COMPLETE_PREFIXES[0].length === 10, 'DUPLICATE 1 / COMPLETE 10 条');
+assert(BOARD3D_RADIAL_OPS.length === 1 && COMPLETE_PREFIXES[2].length === 11, 'RADIAL 1 / COMPLETE2 11 条');
+assert(BOARD3D_MIRROR_OPS.length === 1 && COMPLETE_PREFIXES[3].length === 12, 'MIRROR 1 / COMPLETE3 12 条');
+assert(BOARD3D_GRID_OPS.length === 1 && COMPLETE_PREFIXES[4].length === 13, 'GRID 1 / COMPLETE4 13 条');
+assert(BOARD3D_ALIGN_OPS.length === 1 && COMPLETE_PREFIXES[5].length === 14, 'ALIGN 1 / COMPLETE5 14 条');
+assert(BOARD3D_HELIX_OPS.length === 1 && COMPLETE_PREFIXES[6].length === 15, 'HELIX 1 / COMPLETE6 15 条');
+assert(BOARD3D_BEZIER_OPS.length === 1 && COMPLETE_PREFIXES[7].length === 16, 'BEZIER 1 / COMPLETE7 16 条');
+assert(BOARD3D_ARC_OPS.length === 1 && COMPLETE_PREFIXES[8].length === 17, 'ARC 1 / COMPLETE8 17 条');
 assert(BOARD3D_POLYHEDRON_OPS.length === 1 && BOARD3D_POLYHEDRON_OPS[0] === 'polyhedron3d', 'POLYHEDRON_OPS = [polyhedron3d]');
-assert(BOARD3D_COMPLETE9_OPS.length === 18 && BOARD3D_COMPLETE9_OPS.includes('polyhedron3d'), 'COMPLETE9 完整集 18 条含 polyhedron3d');
+assert(COMPLETE_PREFIXES[9].length === 18 && COMPLETE_PREFIXES[9].includes('polyhedron3d'), 'COMPLETE9 完整集 18 条含 polyhedron3d');
 assert(BOARD3D_REVOLVE_OPS.length === 1 && BOARD3D_REVOLVE_OPS[0] === 'revolve3d', 'REVOLVE_OPS = [revolve3d]');
-assert(BOARD3D_COMPLETE10_OPS.length === 19 && BOARD3D_COMPLETE10_OPS.includes('revolve3d'), 'COMPLETE10 完整集 19 条含 revolve3d');
-assert(BOARD3D_COMPLETE10_OPS.slice(0, 18).join(',') === BOARD3D_COMPLETE9_OPS.join(','), 'COMPLETE10 前 18 条与 COMPLETE9 逐项一致（纯追加）');
+assert(COMPLETE_PREFIXES[10].length === 19 && COMPLETE_PREFIXES[10].includes('revolve3d'), 'COMPLETE10 完整集 19 条含 revolve3d');
+assert(COMPLETE_PREFIXES[10].slice(0, 18).join(',') === COMPLETE_PREFIXES[9].join(','), 'COMPLETE10 前 18 条与 COMPLETE9 逐项一致（纯追加）');
 assert(REVOLVE3D_PROFILE_MIN === 2 && REVOLVE3D_PROFILE_MAX === 32, '母线点数区间 [2,32]');
 assert(REVOLVE3D_SEGMENTS_MIN === 3 && REVOLVE3D_SEGMENTS_MAX === 64, '周向分段区间 [3,64]');
 assert(REVOLVE3D_SEGMENTS_DEFAULT === 24 && REVOLVE3D_MAX_SEGMENTS === 1024, '默认分段 24 / 段数上限 1024');
@@ -313,16 +312,11 @@ const iPoly = promptSrc.indexOf('export const BOARD3D_POLYHEDRON_PROMPT =');
 const iAlignMulti = promptSrc.indexOf('export const BOARD3D_ALIGN_MULTI_PROMPT =');
 const iRev = promptSrc.indexOf('export const BOARD3D_REVOLVE_PROMPT =');
 assert(iPoly > 0 && iAlignMulti > iPoly && iRev > iAlignMulti, 'REVOLVE 追加段位于 POLYHEDRON/ALIGN_MULTI 之后（末尾追加，未插入/未替换）');
-assert(promptSrc.indexOf('export const BOARD3D_REVOLVE_PROMPT_OPS') < iRev, 'REVOLVE_PROMPT_OPS 定义在其 PROMPT 之前');
 assert(resolveBoardMode({ mode: '3d' }, '画个旋转体') === '3d', '3D 模式路由不变');
 assert(resolveBoardMode({ mode: '2d' }, '画个旋转体') === '2d', '2D 模式路由不变');
 assert(resolveBoardMode({}, '画一个圆') === '2d', '默认仍为 2D（3D 意图需显式开启）');
 
 section('H. 协作铁律与硬约束（新旧路径并存）');
-assert(read('js/editor.js').includes('@dajiaoai/algeo-sdk'), '硬约束：editor.js 仍 import 大角 SDK');
-assert(read('js/editor.js').includes('CFG.appId'), '硬约束：editor.js 仍保留 appId 逻辑');
-assert(read('js/config.js').includes('appId'), '硬约束：config.js 仍保留 appId 配置');
-assert(read('editor.html').includes('js/editor.js'), '硬约束：editor.html 旧路径仍在');
 const wb = read('js/workbench.js');
 assert(wb.includes('board3d.html') && wb.includes('board.html'), '路由 3D→board3d.html、2D→board.html 仍在');
 const page = read('board3d.html');

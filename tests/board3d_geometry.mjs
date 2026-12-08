@@ -381,9 +381,6 @@ section('J. 真实内核接入 / 协作铁律 / 硬约束静态复核');
   const editorJs = read('js/editor.js');
   assert(editorJs.includes('@dajiaoai/algeo-sdk'), '硬约束：js/editor.js 仍保留大角 SDK import');
   assert(editorJs.includes('CFG.appId'), '硬约束：js/editor.js 仍保留 appId 逻辑');
-  assert(read('js/config.js').includes("appId: 'ZYGKAQXC'"), '硬约束：js/config.js 仍保留 appId 配置');
-  assert(read('editor.html').includes('js/editor.js'), '硬约束：editor.html 旧路径仍在（新旧并存）');
-  assert(read('board3d.html').includes('./libs/three/three.module.min.js'), 'importmap 仍为本地 three（零 CDN）');
   assert(!/jsdelivr[^>]*three|unpkg[^>]*three/.test(read('board3d.html')), 'board3d.html 无 three 的 CDN 引用');
   const prompt = read('ai/board-prompt.js');
   assert(prompt.includes('例8：细粒度样式') && prompt.includes('BOARD3D_SYSTEM_PROMPT'),

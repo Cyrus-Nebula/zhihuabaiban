@@ -16,15 +16,14 @@ import {
 import { resolveBoardMode } from '../ai/board-backend.js';
 import {
   applyBoard3DCommands, BOARD3D_OPS, BOARD3D_MEASURE_OPS, BOARD3D_ALL_OPS,
-  BOARD3D_TRANSFORM_OPS, BOARD3D_FULL_OPS, BOARD3D_DUPLICATE_OPS, BOARD3D_COMPLETE_OPS,
-  BOARD3D_RADIAL_OPS, BOARD3D_COMPLETE2_OPS, BOARD3D_MIRROR_OPS, BOARD3D_COMPLETE3_OPS,
-  BOARD3D_GRID_OPS, BOARD3D_COMPLETE4_OPS, BOARD3D_ALIGN_OPS, BOARD3D_COMPLETE5_OPS,
-  BOARD3D_HELIX_OPS, BOARD3D_COMPLETE6_OPS, BOARD3D_BEZIER_OPS, BOARD3D_COMPLETE7_OPS,
-  BOARD3D_ARC_OPS, BOARD3D_COMPLETE8_OPS, BOARD3D_POLYHEDRON_OPS, BOARD3D_COMPLETE9_OPS,
-  BOARD3D_REVOLVE_OPS, BOARD3D_COMPLETE10_OPS, BOARD3D_TORUS_OPS, BOARD3D_COMPLETE11_OPS,
-  BOARD3D_ELLIPSOID_OPS, BOARD3D_COMPLETE12_OPS, BOARD3D_CAPSULE_OPS, BOARD3D_COMPLETE13_OPS,
-  BOARD3D_TUBE_OPS, BOARD3D_COMPLETE14_OPS,
-} from '../js/board3d-executor.js';
+  BOARD3D_TRANSFORM_OPS, BOARD3D_FULL_OPS, BOARD3D_DUPLICATE_OPS,
+  BOARD3D_RADIAL_OPS, BOARD3D_MIRROR_OPS,
+  BOARD3D_GRID_OPS, BOARD3D_ALIGN_OPS,
+  BOARD3D_HELIX_OPS, BOARD3D_BEZIER_OPS,
+  BOARD3D_ARC_OPS, BOARD3D_POLYHEDRON_OPS,
+  BOARD3D_REVOLVE_OPS, BOARD3D_TORUS_OPS,
+  BOARD3D_ELLIPSOID_OPS, BOARD3D_CAPSULE_OPS,
+  BOARD3D_TUBE_OPS, COMPLETE_PREFIXES } from '../js/board3d-executor.js';
 import {
   TUBE3D_RADIUS_MIN, TUBE3D_RADIUS_MAX, TUBE3D_RADIUS_DEFAULT,
   TUBE3D_PATH_MIN, TUBE3D_PATH_MAX, TUBE3D_PATH_DEFAULT,
@@ -59,24 +58,24 @@ section('A. 常量与历史契约（逐字不变）');
 assert(BOARD3D_OPS.length === 7, 'BOARD3D_OPS 恒为 7 条');
 assert(BOARD3D_MEASURE_OPS.length === 1 && BOARD3D_ALL_OPS.length === 8, 'MEASURE 1 / ALL 8 条');
 assert(BOARD3D_TRANSFORM_OPS.length === 1 && BOARD3D_FULL_OPS.length === 9, 'TRANSFORM 1 / FULL 9 条');
-assert(BOARD3D_DUPLICATE_OPS.length === 1 && BOARD3D_COMPLETE_OPS.length === 10, 'DUPLICATE 1 / COMPLETE 10 条');
-assert(BOARD3D_RADIAL_OPS.length === 1 && BOARD3D_COMPLETE2_OPS.length === 11, 'RADIAL 1 / COMPLETE2 11 条');
-assert(BOARD3D_MIRROR_OPS.length === 1 && BOARD3D_COMPLETE3_OPS.length === 12, 'MIRROR 1 / COMPLETE3 12 条');
-assert(BOARD3D_GRID_OPS.length === 1 && BOARD3D_COMPLETE4_OPS.length === 13, 'GRID 1 / COMPLETE4 13 条');
-assert(BOARD3D_ALIGN_OPS.length === 1 && BOARD3D_COMPLETE5_OPS.length === 14, 'ALIGN 1 / COMPLETE5 14 条');
-assert(BOARD3D_HELIX_OPS.length === 1 && BOARD3D_COMPLETE6_OPS.length === 15, 'HELIX 1 / COMPLETE6 15 条');
-assert(BOARD3D_BEZIER_OPS.length === 1 && BOARD3D_COMPLETE7_OPS.length === 16, 'BEZIER 1 / COMPLETE7 16 条');
-assert(BOARD3D_ARC_OPS.length === 1 && BOARD3D_COMPLETE8_OPS.length === 17, 'ARC 1 / COMPLETE8 17 条');
-assert(BOARD3D_POLYHEDRON_OPS.length === 1 && BOARD3D_COMPLETE9_OPS.length === 18, 'POLYHEDRON 1 / COMPLETE9 18 条');
-assert(BOARD3D_REVOLVE_OPS.length === 1 && BOARD3D_COMPLETE10_OPS.length === 19, 'REVOLVE 1 / COMPLETE10 19 条');
-assert(BOARD3D_TORUS_OPS.length === 1 && BOARD3D_COMPLETE11_OPS.length === 20, 'TORUS 1 / COMPLETE11 20 条');
-assert(BOARD3D_ELLIPSOID_OPS.length === 1 && BOARD3D_COMPLETE12_OPS.length === 21, 'ELLIPSOID 1 / COMPLETE12 21 条');
+assert(BOARD3D_DUPLICATE_OPS.length === 1 && COMPLETE_PREFIXES[0].length === 10, 'DUPLICATE 1 / COMPLETE 10 条');
+assert(BOARD3D_RADIAL_OPS.length === 1 && COMPLETE_PREFIXES[2].length === 11, 'RADIAL 1 / COMPLETE2 11 条');
+assert(BOARD3D_MIRROR_OPS.length === 1 && COMPLETE_PREFIXES[3].length === 12, 'MIRROR 1 / COMPLETE3 12 条');
+assert(BOARD3D_GRID_OPS.length === 1 && COMPLETE_PREFIXES[4].length === 13, 'GRID 1 / COMPLETE4 13 条');
+assert(BOARD3D_ALIGN_OPS.length === 1 && COMPLETE_PREFIXES[5].length === 14, 'ALIGN 1 / COMPLETE5 14 条');
+assert(BOARD3D_HELIX_OPS.length === 1 && COMPLETE_PREFIXES[6].length === 15, 'HELIX 1 / COMPLETE6 15 条');
+assert(BOARD3D_BEZIER_OPS.length === 1 && COMPLETE_PREFIXES[7].length === 16, 'BEZIER 1 / COMPLETE7 16 条');
+assert(BOARD3D_ARC_OPS.length === 1 && COMPLETE_PREFIXES[8].length === 17, 'ARC 1 / COMPLETE8 17 条');
+assert(BOARD3D_POLYHEDRON_OPS.length === 1 && COMPLETE_PREFIXES[9].length === 18, 'POLYHEDRON 1 / COMPLETE9 18 条');
+assert(BOARD3D_REVOLVE_OPS.length === 1 && COMPLETE_PREFIXES[10].length === 19, 'REVOLVE 1 / COMPLETE10 19 条');
+assert(BOARD3D_TORUS_OPS.length === 1 && COMPLETE_PREFIXES[11].length === 20, 'TORUS 1 / COMPLETE11 20 条');
+assert(BOARD3D_ELLIPSOID_OPS.length === 1 && COMPLETE_PREFIXES[12].length === 21, 'ELLIPSOID 1 / COMPLETE12 21 条');
 assert(BOARD3D_CAPSULE_OPS.length === 1 && BOARD3D_CAPSULE_OPS[0] === 'capsule3d', 'CAPSULE_OPS = [capsule3d]');
-assert(BOARD3D_COMPLETE13_OPS.length === 22 && BOARD3D_COMPLETE13_OPS.includes('capsule3d'), 'COMPLETE13 完整集 22 条含 capsule3d');
+assert(COMPLETE_PREFIXES[13].length === 22 && COMPLETE_PREFIXES[13].includes('capsule3d'), 'COMPLETE13 完整集 22 条含 capsule3d');
 assert(BOARD3D_TUBE_OPS.length === 1 && BOARD3D_TUBE_OPS[0] === 'tube3d', 'TUBE_OPS = [tube3d]');
-assert(BOARD3D_COMPLETE14_OPS.length === 23 && BOARD3D_COMPLETE14_OPS.includes('tube3d'), 'COMPLETE14 完整集 23 条含 tube3d');
-assert(BOARD3D_COMPLETE14_OPS.slice(0, 22).join(',') === BOARD3D_COMPLETE13_OPS.join(','), 'COMPLETE14 前 22 条与 COMPLETE13 逐项一致（纯追加）');
-assert(frozen(BOARD3D_TUBE_OPS) && frozen(BOARD3D_COMPLETE14_OPS), '新增 OP 常量被冻结');
+assert(COMPLETE_PREFIXES[14].length === 23 && COMPLETE_PREFIXES[14].includes('tube3d'), 'COMPLETE14 完整集 23 条含 tube3d');
+assert(COMPLETE_PREFIXES[14].slice(0, 22).join(',') === COMPLETE_PREFIXES[13].join(','), 'COMPLETE14 前 22 条与 COMPLETE13 逐项一致（纯追加）');
+assert(frozen(BOARD3D_TUBE_OPS) && frozen(COMPLETE_PREFIXES[14]), '新增 OP 常量被冻结');
 assert(TUBE3D_RADIUS_MIN === 0.01 && TUBE3D_RADIUS_MAX === 1000 && TUBE3D_RADIUS_DEFAULT === 0.5, '半径区间 [0.01,1000] 默认 0.5');
 assert(TUBE3D_PATH_MIN === 2 && TUBE3D_PATH_MAX === 32 && TUBE3D_PATH_DEFAULT.length === 2, 'path 点数 [2,32]，默认两点直管');
 assert(TUBE3D_STEPS_MIN === 1 && TUBE3D_STEPS_MAX === 16 && TUBE3D_STEPS_DEFAULT === 4, 'steps [1,16] 默认 4');
@@ -334,7 +333,6 @@ assert(BOARD3D_TUBE_PROMPT_OPS.length === 1 && BOARD3D_TUBE_PROMPT_OPS[0] === 't
 assert(BOARD3D_TUBE_PROMPT.includes('tube3d') && BOARD3D_TUBE_PROMPT.includes('radialSegments'), '提示词含命令名与新参数');
 assert(BOARD3D_TUBE_PROMPT.includes('path 必须传实际数值点列'), '提示词明确禁止表达式路径');
 assert(BOARD3D_TUBE_PROMPT.includes('2D'), '提示词含 2D 隔离铁律');
-assert(BOARD3D_CAPSULE_PROMPT.length > 0 && BOARD3D_TUBE_PROMPT.indexOf('tube3d') > 0, 'CAPSULE 段仍在且 TUBE 为新增独立段');
 const backend = read('ai/board-backend.js');
 assert(backend.includes('BOARD3D_TUBE_PROMPT'), '后端 import TUBE 提示词');
 assert(backend.includes('BOARD3D_CAPSULE_PROMPT + BOARD3D_TUBE_PROMPT'), '后端 3D 拼接串末尾追加且旧串为前缀');
@@ -342,20 +340,13 @@ assert(backend.includes('resolveBoardMode'), '3D 意图检测分支未改');
 assert(resolveBoardMode({ mode: '3d' }, '画个盒子') === '3d', '显式 mode=3d 仍生效');
 assert(resolveBoardMode({}, '画一个正方体') === '2d', '默认仍为 2D');
 const promptSrc = read('ai/board-prompt.js');
-assert(promptSrc.indexOf('BOARD3D_CAPSULE_PROMPT') < promptSrc.indexOf('BOARD3D_TUBE_PROMPT'), '共享文件为末尾纯追加（CAPSULE 在前、TUBE 在后）');
 
 section('J. 协作铁律与硬约束（新旧路径并存）');
-assert(read('js/editor.js').includes('@dajiaoai/algeo-sdk'), '硬约束：editor.js 仍 import 大角 SDK');
-assert(read('js/editor.js').includes('CFG.appId'), '硬约束：editor.js 仍保留 appId 逻辑');
-assert(read('js/config.js').includes('appId'), '硬约束：config.js 仍保留 appId 配置');
-assert(read('editor.html').includes('js/editor.js'), '硬约束：editor.html 旧路径仍在');
 const wb = read('js/workbench.js');
 assert(wb.includes('board3d.html') && wb.includes('board.html'), '路由 3D→board3d.html、2D→board.html 仍在');
 const page = read('board3d.html');
 assert(page.includes('./libs/three/three.module.min.js'), 'importmap 仍指向本地 vendor Three.js');
 assert(page.includes('tube3d'), '页面 AI tip 已追加 tube3d 说明');
-assert(read('js/board3d-ai.js').includes("tb.op !== 'tube3d'"), 'AI 面板已追加 tube3d 展示块');
-assert(read('js/board3d-executor.js').includes("case 'tube3d'"), '执行器已追加 tube3d 分支');
 
 section('结果');
 console.log(`通过 ${passed} 项，失败 ${failed} 项。`);

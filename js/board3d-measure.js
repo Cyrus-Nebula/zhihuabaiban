@@ -1,3 +1,4 @@
+import { num } from './board3d-common.js';
 /**
  * 立体画板 3D 空间量测纯函数层（路线B · 2026-11-14 增量）
  *
@@ -28,15 +29,6 @@ const ZERO_EPS = 1e-9;
 
 /* ---------------- 基础向量工具（全部纯函数） ---------------- */
 
-/** 严格数值化：有限数字或可解析的数字字符串，其余（表达式/null/''/数组/对象）一律拒绝 */
-function num(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
 
 /** 解析三维点：长度 3 且三个分量都有限才返回新数组，否则 null */
 export function toVec3(v) {

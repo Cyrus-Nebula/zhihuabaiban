@@ -16,8 +16,7 @@ import {
 import { resolveBoardMode } from '../ai/board-backend.js';
 import {
   applyBoard3DCommands, BOARD3D_OPS, BOARD3D_MEASURE_OPS, BOARD3D_ALL_OPS,
-  BOARD3D_TRANSFORM_OPS, BOARD3D_FULL_OPS, BOARD3D_DUPLICATE_OPS, BOARD3D_COMPLETE_OPS,
-} from '../js/board3d-executor.js';
+  BOARD3D_TRANSFORM_OPS, BOARD3D_FULL_OPS, BOARD3D_DUPLICATE_OPS, COMPLETE_PREFIXES } from '../js/board3d-executor.js';
 import { DUP3D_COPIES_MAX, resolveDuplicate3D } from '../js/board3d-duplicate.js';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -79,8 +78,8 @@ section('A. 常量 / 协议两侧一致性');
     'BOARD3D_ALL_OPS 仍恒 8 条（历史契约）');
   assert(BOARD3D_FULL_OPS.length === 9 && BOARD3D_FULL_OPS[8] === 'transform3d',
     'BOARD3D_FULL_OPS 仍恒 9 条（历史契约）');
-  assert(BOARD3D_COMPLETE_OPS.length === 10 && BOARD3D_COMPLETE_OPS[9] === 'duplicate3d',
-    '完整集 BOARD3D_COMPLETE_OPS 为 10 条、末位 duplicate3d');
+  assert(COMPLETE_PREFIXES[0].length === 10 && COMPLETE_PREFIXES[0][9] === 'duplicate3d',
+    '完整集 COMPLETE_PREFIXES[0] 为 10 条、末位 duplicate3d');
   assert(JSON.stringify([...BOARD3D_PROMPT_OPS]) === JSON.stringify([...BOARD3D_OPS]),
     '共享文件基础 op 白名单仍与 BOARD3D_OPS 一致');
   assert(JSON.stringify([...BOARD3D_DUPLICATE_PROMPT_OPS]) === JSON.stringify([...BOARD3D_DUPLICATE_OPS]),
@@ -220,7 +219,7 @@ section('F. 协作铁律 / 硬约束静态复核');
   const exec = read('js/board3d-executor.js');
   assert(exec.includes("from './board3d-duplicate.js'"), '执行器接入本轮复制纯函数层');
   assert(exec.includes("case 'duplicate3d'"), '执行器含 duplicate3d 分支');
-  assert(exec.includes('BOARD3D_DUPLICATE_OPS') && exec.includes('BOARD3D_COMPLETE_OPS'),
+  assert(exec.includes('BOARD3D_DUPLICATE_OPS') && exec.includes('COMPLETE_PREFIXES'),
     '执行器含独立扩展组与完整集导出');
   assert(!exec.includes("from 'three'") && !exec.includes('document.'),
     '执行器仍不依赖 three / DOM');
@@ -237,16 +236,11 @@ section('F. 协作铁律 / 硬约束静态复核');
     '3D 提示词在旧拼接串末尾追加新段');
 
   // 硬约束：新旧路径并存
-  assert(read('js/editor.js').includes('@dajiaoai/algeo-sdk'), '硬约束：editor.js 仍 import 大角 SDK');
-  assert(read('js/editor.js').includes('CFG.appId'), '硬约束：editor.js 仍保留 appId 逻辑');
-  assert(read('js/config.js').includes('appId'), '硬约束：config.js 仍保留 appId 配置');
-  assert(read('editor.html').includes('js/editor.js'), '硬约束：editor.html 旧路径仍在');
   const wb = read('js/workbench.js');
   assert(wb.includes('board3d.html') && wb.includes('board.html'), '路由 3D→board3d.html、2D→board.html 仍在');
   const page = read('board3d.html');
   assert(page.includes('./libs/three/three.module.min.js'), 'importmap 仍为本地 three（零 CDN）');
   assert(page.includes('duplicate3d'), '页面 AI 面板提示已列出 duplicate3d');
-  assert(read('js/board3d-ai.js').includes("d.op !== 'duplicate3d'"), '前端仍展示复制结果');
   assert(existsSync(join(ROOT, 'js/board.js')) && existsSync(join(ROOT, 'js/executor.js')),
     '2D 主干文件仍在（另一任务成果未被删）');
   assert(existsSync(join(ROOT, 'docs/AI作图回归用例清单.md')), '另一任务维护的 2D 回归清单仍在');

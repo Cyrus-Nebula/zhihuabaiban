@@ -1,3 +1,5 @@
+import { COORD_LIMIT, num, isId, clamp, r4, color, opacity, parseCenter } from './board3d-common.js';
+export { num } from './board3d-common.js';
 /**
  * 立体画板「正多面体（柏拉图立体）」线框生成命令的纯函数语义层（2026-11-19 D17 增量）
  *
@@ -55,8 +57,6 @@ export const POLYHEDRON3D_VERTEX_SIZE_MIN = 0.01;
 export const POLYHEDRON3D_VERTEX_SIZE_MAX = 1;
 export const POLYHEDRON3D_VERTEX_SIZE_DEFAULT = 0.14;
 
-/** 坐标钳制上限 / 默认颜色 / 棱等长判定的相对容差 */
-const COORD_LIMIT = 10000;
 const DEFAULT_COLOR = '#4f6bed';
 const DEFAULT_LABEL_COLOR = '#f2c14e';
 const EDGE_REL_TOL = 1e-2;
@@ -64,39 +64,11 @@ const LABEL_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 const PHI = (1 + Math.sqrt(5)) / 2;
 
-/** 严格取有限数值；数字字符串容错，其余一律拒绝 */
-export function num(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
 
-function isId(v) {
-  return typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
-}
 
-function clamp(x) {
-  return Math.min(COORD_LIMIT, Math.max(-COORD_LIMIT, x));
-}
 
-/** 四位小数取整并归一 -0，便于稳定序列化 / 断言 */
-function r4(x) {
-  const n = Math.round(x * 1e4) / 1e4;
-  return n === 0 ? 0 : n;
-}
 
-function color(v, def) {
-  return typeof v === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim()) ? v.trim() : def;
-}
 
-function opacity(v) {
-  const n = num(v);
-  if (n === null) return 1;
-  return Math.min(1, Math.max(0.1, n));
-}
 
 /** kind 归一化：别名 → 规范名，非法返回 null */
 export function normalizeKind(v) {
@@ -186,11 +158,6 @@ export function polyhedronEdges(vertices) {
 }
 
 /** 严格解析 center [x,y,z]：非三元组 / 含非有限数一律拒绝 */
-function parseCenter(v) {
-  if (!Array.isArray(v) || v.length !== 3) return null;
-  const out = v.map(num);
-  return out.every((x) => x !== null) ? out.map(clamp) : null;
-}
 
 /**
  * 解析一条 polyhedron3d 命令（只读）。

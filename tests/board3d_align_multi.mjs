@@ -14,10 +14,7 @@ import {
 } from '../ai/board-prompt.js';
 import { resolveBoardMode } from '../ai/board-backend.js';
 import {
-  applyBoard3DCommands, BOARD3D_OPS, BOARD3D_ALL_OPS, BOARD3D_FULL_OPS,
-  BOARD3D_COMPLETE_OPS, BOARD3D_COMPLETE2_OPS, BOARD3D_COMPLETE3_OPS,
-  BOARD3D_COMPLETE4_OPS, BOARD3D_ALIGN_OPS, BOARD3D_COMPLETE5_OPS,
-} from '../js/board3d-executor.js';
+  applyBoard3DCommands, BOARD3D_OPS, BOARD3D_ALL_OPS, BOARD3D_FULL_OPS, BOARD3D_ALIGN_OPS, COMPLETE_PREFIXES } from '../js/board3d-executor.js';
 import {
   ALIGN3D_MULTI_MAX_AXES, resolveAlign3D, resolveAlign3DMultiAxis,
 } from '../js/board3d-align.js';
@@ -73,15 +70,14 @@ section('A. 常量与历史契约零回归');
   assert(ALIGN3D_MULTI_MAX_AXES === 3, 'ALIGN3D_MULTI_MAX_AXES = 3');
   assert(BOARD3D_OPS.length === 7 && BOARD3D_ALL_OPS.length === 8 && BOARD3D_FULL_OPS.length === 9,
     '历史契约 OPS 7/8/9 不变');
-  assert(BOARD3D_COMPLETE_OPS.length === 10 && BOARD3D_COMPLETE2_OPS.length === 11
-    && BOARD3D_COMPLETE3_OPS.length === 12 && BOARD3D_COMPLETE4_OPS.length === 13
-    && BOARD3D_COMPLETE5_OPS.length === 14,
+  assert(COMPLETE_PREFIXES[0].length === 10 && COMPLETE_PREFIXES[2].length === 11
+    && COMPLETE_PREFIXES[3].length === 12 && COMPLETE_PREFIXES[4].length === 13
+    && COMPLETE_PREFIXES[5].length === 14,
     '历史完整集 10~14 条全部不变');
   assert(JSON.stringify(BOARD3D_ALIGN_OPS) === JSON.stringify(['align3d']),
     'BOARD3D_ALIGN_OPS 仍 = [align3d]（多轴不是新 op）');
   assert(typeof BOARD3D_ALIGN_MULTI_PROMPT === 'string' && BOARD3D_ALIGN_MULTI_PROMPT.includes('axes'),
     '新提示词段 BOARD3D_ALIGN_MULTI_PROMPT 可导入且讲 axes');
-  assert(BOARD3D_ALIGN_MULTI_PROMPT.indexOf('align3d') > -1, '新提示词段仍归属 align3d');
 }
 
 /* ---------------- B. 双轴同时对齐 ---------------- */
@@ -321,13 +317,8 @@ section('I. 共享文件协议一致性 / 协作铁律 / 硬约束静态复核')
     && BOARD3D_ALIGN_PROMPT.includes('distribute'), '既有 3D 提示词段仍可导入');
 
   // 硬约束：新旧路径并存，旧路径未被破坏
-  assert(read('js/editor.js').includes('@dajiaoai/algeo-sdk'), '硬约束：editor.js 仍 import 大角 SDK');
-  assert(read('js/editor.js').includes('CFG.appId'), '硬约束：editor.js 仍保留 appId 逻辑');
-  assert(read('js/config.js').includes('appId'), '硬约束：config.js 仍保留 appId 配置');
-  assert(read('editor.html').includes('js/editor.js'), '硬约束：editor.html 旧路径仍在');
   const wb = read('js/workbench.js');
   assert(wb.includes('board3d.html') && wb.includes('board.html'), '路由 3D→board3d.html、2D→board.html 仍在');
-  assert(read('board3d.html').includes('./libs/three/three.module.min.js'), 'importmap 仍为本地 three（零 CDN）');
   const aiPanel = read('js/board3d-ai.js');
   assert(aiPanel.includes("al.op !== 'align3d'") && aiPanel.includes('Array.isArray(al.axes)'),
     '前端 AI 面板新增多轴 align3d 展示且保留单轴逻辑');

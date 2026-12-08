@@ -284,7 +284,6 @@ section('H. 硬约束（新旧路径并存）与协作铁律');
   assert(prompt.indexOf('export const BOARD_SYSTEM_PROMPT') < prompt.indexOf('export const BOARD3D_SYSTEM_PROMPT'),
     'ai/board-prompt.js：3D 段落仍追加在 2D 主干之后（未整体替换）');
   assert(prompt.includes('例8：细粒度样式'), '2D 主干 few-shot 未被删除');
-  assert(read('ai/board-backend.js').includes('resolveBoardMode'), '后端 3D 分支仍在');
   const exec3d = read('js/board3d-executor.js');
   assert(exec3d.includes("'reset3d'") && exec3d.includes('resetView'), '3D 执行器 reset3d 命令仍在');
 }

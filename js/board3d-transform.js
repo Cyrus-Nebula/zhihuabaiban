@@ -1,3 +1,4 @@
+import { num } from './board3d-common.js';
 /**
  * 立体画板 3D 相对变换纯函数层（路线B · 2026-11-15 增量）
  *
@@ -38,15 +39,6 @@ const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 /* ---------------- 基础工具（全部纯函数） ---------------- */
 
-/** 严格取有限数值；数字字符串容错，其余（表达式/null/''/数组/对象）一律拒绝 */
-function num(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
 
 /** 解析三元组：长度必须为 3 且三个分量都是有限数值，否则 null（返回全新数组） */
 function vec3(v) {

@@ -1,0 +1,22 @@
+{
+  "name": "geora",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "智绘几何：静态动态几何画板（无构建步骤，直接部署仓库根目录）",
+  "scripts": {
+    "test": "node tools/run-tests.mjs",
+    "check:smells": "node tools/check-ai-smells.mjs .",
+    "check:shell": "node tools/check-shell.mjs",
+    "lint:js": "eslint js ai tests tools",
+    "format:check": "prettier --check \"**/*.{js,mjs,css,html,json,md}\"",
+    "format:write": "prettier --write \"**/*.{js,mjs,css,html,json,md}\"",
+    "lint:css": "stylelint \"css/*.css\""
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "prettier": "^3.3.0",
+    "stylelint": "^16.0.0",
+    "stylelint-config-standard": "^36.0.0"
+  }
+}

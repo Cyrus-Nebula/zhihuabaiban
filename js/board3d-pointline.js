@@ -1,34 +1,5 @@
-/**
- * 立体画板「点到空间直线的距离（pointline3d）」参数化生成命令的纯函数语义层（2026-11-25 D37 增量）
- *
- * 与 js/board3d-pointplane.js / -skewline.js / -lineangle.js 同口径：
- *   - 不 import three、不碰 DOM、不调用任何画板 api，是**纯函数**，可在 Node 无头环境直接回归；
- *   - 全程只读入参、输出全新对象 / 数组，绝不修改 cmd / state。
- *
- * 作用：把「求空间一点到一条直线的距离 / 从点向空间直线作垂线」这类意图，用一条命令生成标准作图：
- *   空间直线（可两端延长）+ 垂线段 PH + H 处直角符号 + 可选 P/H 与直线端点小球 + 距离读数。
- *
- * 与既有命令的区别（不重复造轮子）：
- *   - measure3d 量「两点距离 / 三点夹角 / 中点」，给不出「点与直线的距离」与垂足作图；
- *   - pointplane3d 量点到平面的距离；skewline3d 量两条异面直线的公垂线与距离；
- *     lineangle3d 量两直线夹角；lineplane3d 量线面角；dihedral3d 量二面角；
- *   - pointline3d 给「点 P + 直线两点 from/to」，自动求垂足 H 与距离 d=|PH|，
- *     直接服务「空间点到直线距离 / 作垂线 / 正方体顶点到棱的距离 / 标注垂足」核心用例。
- *
- * 几何定义（u=to−from，eu=u/|u|，diff=P−from）：
- *   t     = diff·eu                                   （沿无限直线的带符号投影长度）；
- *   t'    = clampToSegment ? clamp(t,0,|u|) : t        （是否把垂足钳制到线段上）；
- *   H     = from + t'·eu                              （垂足 / 最近点）；
- *   d     = |P−H| = |diff×eu|（未钳制时）             （点到直线距离）；
- *   perp  = (P−H)/d（d≈0 时取 eu 的任一垂向）         （从 H 指向 P 的单位向量，未钳制时 ⊥ eu）；
- *   cross = unit(eu×perp)                             （辅助正交基）。
- *   直角符号三段：H+a·eu → H+a·eu+a·perp → H+a·perp（a=rightAngleSize，两边分别 ∥ eu 与 ∥ perp）。
- *   钳制到线段且 t 落在端点外时，PH 不再垂直直线，此时自动省略直角符号（不画假直角）。
- *
- * 守恒：|eu|=|perp|=|cross|=1；未钳制时 eu·perp=0、垂足 H 恒在直线上、
- *   d=|diff×eu|=|(P−from)×eu|、|PH|=d；直角符号两边互相垂直；直线两端延长不改变方向 eu。
- */
-const COORD_LIMIT = 10000;
+import { COORD_LIMIT, num, isId, clamp, r4, color, opacity } from './board3d-common.js';
+export { num } from './board3d-common.js';
 const DIR_EPS = 1e-9;
 
 /** 直线两端延长长度合法区间与默认 */
@@ -58,29 +29,9 @@ export const POINTLINE3D_DEFAULT_TO = Object.freeze([2, 0, 0]);
 const DEFAULT_COLOR = '#4f6bed';
 const DEFAULT_LABEL_COLOR = '#e04040';
 
-/** 严格取有限数值；数字字符串容错，其余（表达式/null/''/数组/Infinity/NaN）一律拒绝 */
-export function num(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
 
-function isId(v) {
-  return typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
-}
 
-function clamp(x) {
-  return Math.min(COORD_LIMIT, Math.max(-COORD_LIMIT, x));
-}
 
-/** 四位小数取整并归一 -0，便于稳定序列化 / 断言 */
-function r4(x) {
-  const n = Math.round(x * 1e4) / 1e4;
-  return n === 0 ? 0 : n;
-}
 
 function r4Vec(p) {
   return p.map((x) => r4(clamp(x)));
@@ -93,15 +44,7 @@ function parsePoint3(v) {
   return out.every((x) => x !== null) ? r4Vec(out) : null;
 }
 
-function color(v, def) {
-  return typeof v === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim()) ? v.trim() : def;
-}
 
-function opacity(v) {
-  const n = num(v);
-  if (n === null) return 1;
-  return Math.min(1, Math.max(0.1, n));
-}
 
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

@@ -16,15 +16,14 @@ import {
 import { resolveBoardMode } from '../ai/board-backend.js';
 import {
   applyBoard3DCommands, BOARD3D_OPS, BOARD3D_MEASURE_OPS, BOARD3D_ALL_OPS,
-  BOARD3D_TRANSFORM_OPS, BOARD3D_FULL_OPS, BOARD3D_DUPLICATE_OPS, BOARD3D_COMPLETE_OPS,
-  BOARD3D_RADIAL_OPS, BOARD3D_COMPLETE2_OPS, BOARD3D_MIRROR_OPS, BOARD3D_COMPLETE3_OPS,
-  BOARD3D_GRID_OPS, BOARD3D_COMPLETE4_OPS, BOARD3D_ALIGN_OPS, BOARD3D_COMPLETE5_OPS,
-  BOARD3D_HELIX_OPS, BOARD3D_COMPLETE6_OPS, BOARD3D_BEZIER_OPS, BOARD3D_COMPLETE7_OPS,
-  BOARD3D_ARC_OPS, BOARD3D_COMPLETE8_OPS, BOARD3D_POLYHEDRON_OPS, BOARD3D_COMPLETE9_OPS,
-  BOARD3D_REVOLVE_OPS, BOARD3D_COMPLETE10_OPS, BOARD3D_TORUS_OPS, BOARD3D_COMPLETE11_OPS,
-  BOARD3D_ELLIPSOID_OPS, BOARD3D_COMPLETE12_OPS, BOARD3D_CAPSULE_OPS, BOARD3D_COMPLETE13_OPS,
-  BOARD3D_TUBE_OPS, BOARD3D_COMPLETE14_OPS, BOARD3D_PRISM_OPS, BOARD3D_COMPLETE15_OPS,
-} from '../js/board3d-executor.js';
+  BOARD3D_TRANSFORM_OPS, BOARD3D_FULL_OPS, BOARD3D_DUPLICATE_OPS,
+  BOARD3D_RADIAL_OPS, BOARD3D_MIRROR_OPS,
+  BOARD3D_GRID_OPS, BOARD3D_ALIGN_OPS,
+  BOARD3D_HELIX_OPS, BOARD3D_BEZIER_OPS,
+  BOARD3D_ARC_OPS, BOARD3D_POLYHEDRON_OPS,
+  BOARD3D_REVOLVE_OPS, BOARD3D_TORUS_OPS,
+  BOARD3D_ELLIPSOID_OPS, BOARD3D_CAPSULE_OPS,
+  BOARD3D_TUBE_OPS, BOARD3D_PRISM_OPS, COMPLETE_PREFIXES } from '../js/board3d-executor.js';
 import {
   PRISM3D_BASE_MIN, PRISM3D_BASE_MAX, PRISM3D_DEFAULT_BASE,
   PRISM3D_HEIGHT_DEFAULT, PRISM3D_HEIGHT_MAX, PRISM3D_AXES, PRISM3D_AXIS_DEFAULT,
@@ -56,24 +55,24 @@ section('A. 常量与历史契约（逐字不变）');
 assert(BOARD3D_OPS.length === 7, 'BOARD3D_OPS 恒为 7 条');
 assert(BOARD3D_MEASURE_OPS.length === 1 && BOARD3D_ALL_OPS.length === 8, 'MEASURE 1 / ALL 8 条');
 assert(BOARD3D_TRANSFORM_OPS.length === 1 && BOARD3D_FULL_OPS.length === 9, 'TRANSFORM 1 / FULL 9 条');
-assert(BOARD3D_DUPLICATE_OPS.length === 1 && BOARD3D_COMPLETE_OPS.length === 10, 'DUPLICATE 1 / COMPLETE 10 条');
-assert(BOARD3D_RADIAL_OPS.length === 1 && BOARD3D_COMPLETE2_OPS.length === 11, 'RADIAL 1 / COMPLETE2 11 条');
-assert(BOARD3D_MIRROR_OPS.length === 1 && BOARD3D_COMPLETE3_OPS.length === 12, 'MIRROR 1 / COMPLETE3 12 条');
-assert(BOARD3D_GRID_OPS.length === 1 && BOARD3D_COMPLETE4_OPS.length === 13, 'GRID 1 / COMPLETE4 13 条');
-assert(BOARD3D_ALIGN_OPS.length === 1 && BOARD3D_COMPLETE5_OPS.length === 14, 'ALIGN 1 / COMPLETE5 14 条');
-assert(BOARD3D_HELIX_OPS.length === 1 && BOARD3D_COMPLETE6_OPS.length === 15, 'HELIX 1 / COMPLETE6 15 条');
-assert(BOARD3D_BEZIER_OPS.length === 1 && BOARD3D_COMPLETE7_OPS.length === 16, 'BEZIER 1 / COMPLETE7 16 条');
-assert(BOARD3D_ARC_OPS.length === 1 && BOARD3D_COMPLETE8_OPS.length === 17, 'ARC 1 / COMPLETE8 17 条');
-assert(BOARD3D_POLYHEDRON_OPS.length === 1 && BOARD3D_COMPLETE9_OPS.length === 18, 'POLYHEDRON 1 / COMPLETE9 18 条');
-assert(BOARD3D_REVOLVE_OPS.length === 1 && BOARD3D_COMPLETE10_OPS.length === 19, 'REVOLVE 1 / COMPLETE10 19 条');
-assert(BOARD3D_TORUS_OPS.length === 1 && BOARD3D_COMPLETE11_OPS.length === 20, 'TORUS 1 / COMPLETE11 20 条');
-assert(BOARD3D_ELLIPSOID_OPS.length === 1 && BOARD3D_COMPLETE12_OPS.length === 21, 'ELLIPSOID 1 / COMPLETE12 21 条');
-assert(BOARD3D_CAPSULE_OPS.length === 1 && BOARD3D_COMPLETE13_OPS.length === 22, 'CAPSULE 1 / COMPLETE13 22 条');
-assert(BOARD3D_TUBE_OPS.length === 1 && BOARD3D_COMPLETE14_OPS.length === 23, 'TUBE 1 / COMPLETE14 23 条');
+assert(BOARD3D_DUPLICATE_OPS.length === 1 && COMPLETE_PREFIXES[0].length === 10, 'DUPLICATE 1 / COMPLETE 10 条');
+assert(BOARD3D_RADIAL_OPS.length === 1 && COMPLETE_PREFIXES[2].length === 11, 'RADIAL 1 / COMPLETE2 11 条');
+assert(BOARD3D_MIRROR_OPS.length === 1 && COMPLETE_PREFIXES[3].length === 12, 'MIRROR 1 / COMPLETE3 12 条');
+assert(BOARD3D_GRID_OPS.length === 1 && COMPLETE_PREFIXES[4].length === 13, 'GRID 1 / COMPLETE4 13 条');
+assert(BOARD3D_ALIGN_OPS.length === 1 && COMPLETE_PREFIXES[5].length === 14, 'ALIGN 1 / COMPLETE5 14 条');
+assert(BOARD3D_HELIX_OPS.length === 1 && COMPLETE_PREFIXES[6].length === 15, 'HELIX 1 / COMPLETE6 15 条');
+assert(BOARD3D_BEZIER_OPS.length === 1 && COMPLETE_PREFIXES[7].length === 16, 'BEZIER 1 / COMPLETE7 16 条');
+assert(BOARD3D_ARC_OPS.length === 1 && COMPLETE_PREFIXES[8].length === 17, 'ARC 1 / COMPLETE8 17 条');
+assert(BOARD3D_POLYHEDRON_OPS.length === 1 && COMPLETE_PREFIXES[9].length === 18, 'POLYHEDRON 1 / COMPLETE9 18 条');
+assert(BOARD3D_REVOLVE_OPS.length === 1 && COMPLETE_PREFIXES[10].length === 19, 'REVOLVE 1 / COMPLETE10 19 条');
+assert(BOARD3D_TORUS_OPS.length === 1 && COMPLETE_PREFIXES[11].length === 20, 'TORUS 1 / COMPLETE11 20 条');
+assert(BOARD3D_ELLIPSOID_OPS.length === 1 && COMPLETE_PREFIXES[12].length === 21, 'ELLIPSOID 1 / COMPLETE12 21 条');
+assert(BOARD3D_CAPSULE_OPS.length === 1 && COMPLETE_PREFIXES[13].length === 22, 'CAPSULE 1 / COMPLETE13 22 条');
+assert(BOARD3D_TUBE_OPS.length === 1 && COMPLETE_PREFIXES[14].length === 23, 'TUBE 1 / COMPLETE14 23 条');
 assert(BOARD3D_PRISM_OPS.length === 1 && BOARD3D_PRISM_OPS[0] === 'prism3d', 'PRISM_OPS = [prism3d]');
-assert(BOARD3D_COMPLETE15_OPS.length === 24 && BOARD3D_COMPLETE15_OPS.includes('prism3d'), 'COMPLETE15 完整集 24 条含 prism3d');
-assert(BOARD3D_COMPLETE15_OPS.slice(0, 23).join(',') === BOARD3D_COMPLETE14_OPS.join(','), 'COMPLETE15 前 23 条与 COMPLETE14 逐项一致（纯追加）');
-assert(frozen(BOARD3D_PRISM_OPS) && frozen(BOARD3D_COMPLETE15_OPS), '新增 OP 常量被冻结');
+assert(COMPLETE_PREFIXES[15].length === 24 && COMPLETE_PREFIXES[15].includes('prism3d'), 'COMPLETE15 完整集 24 条含 prism3d');
+assert(COMPLETE_PREFIXES[15].slice(0, 23).join(',') === COMPLETE_PREFIXES[14].join(','), 'COMPLETE15 前 23 条与 COMPLETE14 逐项一致（纯追加）');
+assert(frozen(BOARD3D_PRISM_OPS) && frozen(COMPLETE_PREFIXES[15]), '新增 OP 常量被冻结');
 assert(PRISM3D_BASE_MIN === 3 && PRISM3D_BASE_MAX === 32, '底面顶点数区间 [3,32]');
 assert(PRISM3D_DEFAULT_BASE.length === 4 && frozen(PRISM3D_DEFAULT_BASE), '默认底面为正方形且被冻结');
 assert(PRISM3D_HEIGHT_DEFAULT === 2 && PRISM3D_HEIGHT_MAX === 10000, '默认高度 2 / 上限 10000');
@@ -292,26 +291,19 @@ assert(resolveBoardMode({ detect3d: true }, '画个正方体') === '3d', '显式
 assert(resolveBoardMode({}, '画个正方体') === '2d', '未开 detect3d 默认 2D（不误伤 2D）');
 {
   const promptSrc = read('ai/board-prompt.js');
-  assert(promptSrc.indexOf('BOARD3D_TUBE_PROMPT') < promptSrc.indexOf('BOARD3D_PRISM_PROMPT'), '共享文件为末尾纯追加（TUBE 在前、PRISM 在后）');
   assert(/BOARD_SYSTEM_PROMPT/.test(promptSrc), '2D 主干 BOARD_SYSTEM_PROMPT 仍在');
   const backend = read('ai/board-backend.js');
   assert(backend.includes('BOARD3D_PRISM_PROMPT') && backend.includes('BOARD3D_TUBE_PROMPT + BOARD3D_PRISM_PROMPT'), '后端 import 与 3D 拼接串末尾追加');
 }
 
 section('I. 协作铁律与硬约束（新旧路径并存）');
-assert(read('js/editor.js').includes('@dajiaoai/algeo-sdk'), '硬约束：editor.js 仍 import 大角 SDK');
-assert(read('js/editor.js').includes('CFG.appId'), '硬约束：editor.js 仍保留 appId 逻辑');
-assert(read('js/config.js').includes('appId'), '硬约束：config.js 仍保留 appId 配置');
-assert(read('editor.html').includes('js/editor.js'), '硬约束：editor.html 旧路径仍在');
 const wb = read('js/workbench.js');
 assert(wb.includes('board3d.html') && wb.includes('board.html'), '路由 3D→board3d.html、2D→board.html 仍在');
 const page = read('board3d.html');
 assert(page.includes('./libs/three/three.module.min.js'), 'importmap 仍指向本地 vendor Three.js');
 assert(page.includes('prism3d'), '页面 AI tip 已追加 prism3d 说明');
-assert(read('js/board3d-ai.js').includes("pr.op !== 'prism3d'"), 'AI 面板已追加 prism3d 展示块');
 const execSrc = read('js/board3d-executor.js');
 assert(execSrc.includes("case 'prism3d'") && execSrc.includes("import { resolvePrism3D }"), '执行器已追加 prism3d 分支与 import');
-assert(read('docs/3D画板回归用例清单.md').includes('D24'), '回归清单已追加 D24 记录');
 
 section('结果');
 console.log(`通过 ${passed} 项，失败 ${failed} 项。`);

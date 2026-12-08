@@ -1,34 +1,5 @@
-/**
- * 立体画板「空间平行 / 垂直关系标注（relation3d）」参数化生成命令的纯函数语义层（2026-11-25 D38 增量）
- *
- * 与 js/board3d-pointline.js / -lineangle.js / -skewline.js 同口径：
- *   - 不 import three、不碰 DOM、不调用任何画板 api，是**纯函数**，可在 Node 无头环境直接回归；
- *   - 全程只读入参、输出全新对象 / 数组，绝不修改 cmd / state。
- *
- * 作用：把「标注两条棱平行 / 相邻棱垂直 / 棱与底面垂直」这类意图，用一条命令生成标准关系作图：
- *   line-line：两条直线 + 平行记号（各一条短杠）或垂直记号（交点处直角符号，异面时补平行辅助线）+ 关系文字；
- *   line-plane：直线 + 平面面片 + 平行记号（线上一杠 + 面内一杠）或垂直记号（交点处直角符号）+ 关系文字。
- *
- * 与既有命令的区别（不重复造轮子）：
- *   - measure3d 量两点距离 / 三点夹角 / 中点，不判定也不标注平行 / 垂直关系；
- *   - lineangle3d 画两线方向夹角（含 90° 直角符号），但不画平行记号、不处理线面关系；
- *   - dihedral3d 画二面角、lineplane3d 画线面角、pointplane3d 量点面距、skewline3d 量两线距离、
- *     pointline3d 量点线距 —— 都不能给「∥ / ⊥」关系标注；
- *   - relation3d 直接服务「正方体对棱平行 / 相邻棱垂直 / 侧棱⊥底面 / 空间关系标注」核心用例。
- *
- * 几何定义：
- *   line-line：eu=(q1−p1)/|·|，ev=(q2−p2)/|·|，c=|eu·ev|；
- *     c ≥ 1−tol → parallel；c ≤ tol → perpendicular；其余拒绝（不画假关系）。
- *     垂直相交时 O 为两线真实交点（t=(d·c−e·b)/(a·c−b²)，s=(t·b−e)/c）；
- *     垂直异面时 O 取 p1，并补一条过 O 且平行 L2 的辅助线后再画直角符号。
- *   line-plane：eu=(q−p)/|·|，nh=normalize((v1−v0)×(v2−v0)) 或 axis 单位向量，c=|eu·nh|；
- *     c ≤ tol → parallel（直线∥平面）；c ≥ 1−tol → perpendicular（直线⊥平面）；其余拒绝。
- *     垂直时 O = p + (((center−p)·nh)/(eu·nh))·eu，为直线与平面的真实交点。
- *
- * 守恒：|eu|=|ev|=|nh|=|e1|=|e2|=1；平行记号恒垂直对应直线、两记号方向一致；
- *   直角符号两边分别 ∥ 两垂直方向且互相垂直；平面面片四角恒共面、对边平行等长、对角中点为 center。
- */
-const COORD_LIMIT = 10000;
+import { COORD_LIMIT, num, isId, clamp, r4, color, opacity } from './board3d-common.js';
+export { num } from './board3d-common.js';
 const DIR_EPS = 1e-9;
 const INTERSECT_EPS = 1e-6;
 
@@ -80,29 +51,9 @@ export const RELATION3D_RELATIONS = Object.freeze(['auto', 'parallel', 'perpendi
 const DEFAULT_COLOR = '#4f6bed';
 const DEFAULT_LABEL_COLOR = '#e04040';
 
-/** 严格取有限数值；数字字符串容错，其余（表达式/null/''/数组/Infinity/NaN）一律拒绝 */
-export function num(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
 
-function isId(v) {
-  return typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
-}
 
-function clamp(x) {
-  return Math.min(COORD_LIMIT, Math.max(-COORD_LIMIT, x));
-}
 
-/** 四位小数取整并归一 -0，便于稳定序列化 / 断言 */
-function r4(x) {
-  const n = Math.round(x * 1e4) / 1e4;
-  return n === 0 ? 0 : n;
-}
 
 function r4Vec(p) {
   return p.map((x) => r4(clamp(x)));
@@ -115,15 +66,7 @@ function parsePoint3(v) {
   return out.every((x) => x !== null) ? r4Vec(out) : null;
 }
 
-function color(v, def) {
-  return typeof v === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim()) ? v.trim() : def;
-}
 
-function opacity(v) {
-  const n = num(v);
-  if (n === null) return 1;
-  return Math.min(1, Math.max(0.1, n));
-}
 
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

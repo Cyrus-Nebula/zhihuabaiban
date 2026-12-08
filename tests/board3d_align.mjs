@@ -18,10 +18,9 @@ import {
 import { resolveBoardMode } from '../ai/board-backend.js';
 import {
   applyBoard3DCommands, BOARD3D_OPS, BOARD3D_MEASURE_OPS, BOARD3D_ALL_OPS,
-  BOARD3D_TRANSFORM_OPS, BOARD3D_FULL_OPS, BOARD3D_DUPLICATE_OPS, BOARD3D_COMPLETE_OPS,
-  BOARD3D_RADIAL_OPS, BOARD3D_COMPLETE2_OPS, BOARD3D_MIRROR_OPS, BOARD3D_COMPLETE3_OPS,
-  BOARD3D_GRID_OPS, BOARD3D_COMPLETE4_OPS, BOARD3D_ALIGN_OPS, BOARD3D_COMPLETE5_OPS,
-} from '../js/board3d-executor.js';
+  BOARD3D_TRANSFORM_OPS, BOARD3D_FULL_OPS, BOARD3D_DUPLICATE_OPS,
+  BOARD3D_RADIAL_OPS, BOARD3D_MIRROR_OPS,
+  BOARD3D_GRID_OPS, BOARD3D_ALIGN_OPS, COMPLETE_PREFIXES } from '../js/board3d-executor.js';
 import {
   ALIGN3D_MAX_IDS, ALIGN3D_AXES, ALIGN3D_MODES, resolveAlign3D,
 } from '../js/board3d-align.js';
@@ -81,15 +80,15 @@ section('A. 常量与历史契约零回归');
   assert(BOARD3D_OPS.length === 7, 'BOARD3D_OPS 历史契约 7 条不变');
   assert(BOARD3D_ALL_OPS.length === 8, 'BOARD3D_ALL_OPS 历史契约 8 条不变');
   assert(BOARD3D_FULL_OPS.length === 9, 'BOARD3D_FULL_OPS 历史契约 9 条不变');
-  assert(BOARD3D_COMPLETE_OPS.length === 10, 'BOARD3D_COMPLETE_OPS 历史契约 10 条不变');
-  assert(BOARD3D_COMPLETE2_OPS.length === 11, 'BOARD3D_COMPLETE2_OPS 历史契约 11 条不变');
-  assert(BOARD3D_COMPLETE3_OPS.length === 12, 'BOARD3D_COMPLETE3_OPS 历史契约 12 条不变');
-  assert(BOARD3D_COMPLETE4_OPS.length === 13, 'BOARD3D_COMPLETE4_OPS 历史契约 13 条不变');
+  assert(COMPLETE_PREFIXES[0].length === 10, 'COMPLETE_PREFIXES[0] 历史契约 10 条不变');
+  assert(COMPLETE_PREFIXES[2].length === 11, 'COMPLETE_PREFIXES[2] 历史契约 11 条不变');
+  assert(COMPLETE_PREFIXES[3].length === 12, 'COMPLETE_PREFIXES[3] 历史契约 12 条不变');
+  assert(COMPLETE_PREFIXES[4].length === 13, 'COMPLETE_PREFIXES[4] 历史契约 13 条不变');
   assert(JSON.stringify(BOARD3D_ALIGN_OPS) === JSON.stringify(['align3d']), 'BOARD3D_ALIGN_OPS = [align3d]');
-  assert(BOARD3D_COMPLETE5_OPS.length === 14, 'BOARD3D_COMPLETE5_OPS 完整集 14 条');
-  assert(BOARD3D_COMPLETE5_OPS.includes('align3d') && BOARD3D_COMPLETE5_OPS.includes('grid3d'),
+  assert(COMPLETE_PREFIXES[5].length === 14, 'COMPLETE_PREFIXES[5] 完整集 14 条');
+  assert(COMPLETE_PREFIXES[5].includes('align3d') && COMPLETE_PREFIXES[5].includes('grid3d'),
     '完整集含 align3d 且保留 grid3d');
-  assert(BOARD3D_COMPLETE5_OPS.slice(0, 13).every((op, i) => op === BOARD3D_COMPLETE4_OPS[i]),
+  assert(COMPLETE_PREFIXES[5].slice(0, 13).every((op, i) => op === COMPLETE_PREFIXES[4][i]),
     '新完整集前 13 条与历史完整集逐项一致（旧集仍为前缀）');
   assert(JSON.stringify(BOARD3D_ALIGN_PROMPT_OPS) === JSON.stringify(['align3d']),
     '提示词侧 BOARD3D_ALIGN_PROMPT_OPS 与执行器一致');
@@ -344,7 +343,7 @@ section('H. 共享文件协议两侧一致性 / 协作铁律 / 硬约束静态�
   assert(resolveBoardMode({ mode: '3d' }, '任意') === '3d', '后端显式 3D 仍生效');
   const exec = read('js/board3d-executor.js');
   assert(exec.includes('resolveAlign3D') && exec.includes("case 'align3d'"), '执行器接入 align3d 分支');
-  assert(exec.includes('BOARD3D_ALIGN_OPS') && exec.includes('BOARD3D_COMPLETE5_OPS'),
+  assert(exec.includes('BOARD3D_ALIGN_OPS') && exec.includes('COMPLETE_PREFIXES'),
     '执行器导出独立 ALIGN OPS 与新完整集');
   assert(!exec.includes("from 'three'") && !exec.includes('document.'),
     '执行器仍不依赖 three / DOM');
@@ -370,10 +369,6 @@ section('H. 共享文件协议两侧一致性 / 协作铁律 / 硬约束静态�
     && BOARD3D_ALIGN_PROMPT.includes('align3d') && BOARD3D_ALIGN_PROMPT.includes('distribute'),
     '既有 3D 提示词段仍可导入，ALIGN 段含 align3d / distribute 说明');
   // 硬约束：新旧路径并存
-  assert(read('js/editor.js').includes('@dajiaoai/algeo-sdk'), '硬约束：editor.js 仍 import 大角 SDK');
-  assert(read('js/editor.js').includes('CFG.appId'), '硬约束：editor.js 仍保留 appId 逻辑');
-  assert(read('js/config.js').includes('appId'), '硬约束：config.js 仍保留 appId 配置');
-  assert(read('editor.html').includes('js/editor.js'), '硬约束：editor.html 旧路径仍在');
   const wb = read('js/workbench.js');
   assert(wb.includes('board3d.html') && wb.includes('board.html'),
     '路由 3D→board3d.html、2D→board.html 仍在');

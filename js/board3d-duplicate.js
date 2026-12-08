@@ -1,38 +1,16 @@
+import { COORD_LIMIT, num, isId, color, opacity } from './board3d-common.js';
 /**
- * 立体画板「复制对象」命令的纯函数语义层（2026-11-16 D9 增量）
- *
- * 与 js/board3d-measure.js / -transform.js / -geometry.js 同口径：
- *   - 不 import three、不碰 DOM、不调用任何画板 api，是**纯函数**，可在 Node 无头环境直接回归；
- *   - 全程只读入参、输出全新对象，绝不修改 cmd / state。
- *
- * 作用：把用户「把这个球复制一份 / 再摆一个一样的 / 沿 X 排 3 个」的意图，
- * 从「当前画板状态」里按源 id 读出一个完整对象，克隆并施加位置偏移，产出
- * 可直接交给 board3dApi.add() 的新对象规格。执行器负责调用 add 并登记 id。
- *
- * 与 update3d / transform3d 的区别：这两个是「改现有对象」；duplicate3d 是
- * 「基于现有对象新建一个」，因此需要新 id，且只从同一份 state 快照读取源对象，
- * 与同批命令的先后顺序无关（先建的源对象需由调用方保证已进入 getState）。
+ * 立体画板「复制对象」命令的纯函数语义层。
+ * 只读 cmd / state，产出可交给 board3dApi.add() 的新对象规格（新 id），不改入参。
+ * 与改现有对象的 update3d / transform3d 不同：duplicate3d 基于同一 state 快照克隆新对象，
+ * 与同批命令顺序无关；不依赖 three / DOM。
  */
 
 /** 一条 duplicate3d 命令最多允许克隆的数量（防止一次命令刷屏） */
 export const DUP3D_COPIES_MAX = 32;
 
-/** 位置偏差/坐标的钳制上限（与 geometry COORD_LIMIT 一致） */
-const COORD_LIMIT = 10000;
 
-/** 严格取有限数值；数字字符串容错，其余（表达式/null/''/数组）一律拒绝 */
-function num(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
 
-function isId(v) {
-  return typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
-}
 
 /** 三元组数值向量；非法回落 def，元素钳制到 ±COORD_LIMIT */
 function vec3Clamped(v, def) {
@@ -50,15 +28,7 @@ function scale3(v) {
   return out.map((x) => Math.min(100, Math.max(0.05, x)));
 }
 
-function color(v, def) {
-  return typeof v === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim()) ? v.trim() : def;
-}
 
-function opacity(v) {
-  const n = num(v);
-  if (n === null) return 1;
-  return Math.min(1, Math.max(0.1, n));
-}
 
 /**
  * 解析一条 duplicate3d 命令（只读）。
@@ -167,13 +137,7 @@ export function resolveDuplicate3D(cmd, state) {
   return { ok: true, items };
 }
 
-/* ============================================================ *
- * 2026-11-16 D10 追加段：radial3d 环形阵列（独立自主 3D 画板任务）
- * 协作铁律：本段只追加，上方 resolveDuplicate3D 及全部工具函数逐字未动。
- * 作用：把「把柱子绕圆心摆一圈 / 环形阵列 8 个球 / 绕 Z 轴转着排」这类意图，
- * 从当前 state 按源 id 读出一个对象，绕指定轴、中心、半径、角度均匀克隆成环，
- * 产出可直接交给 board3dApi.add() 的新对象规格。纯函数、只读、脏输入原子拒绝。
- * ============================================================ */
+/* ---- radial3d 环形阵列：绕指定轴/中心/半径把源对象均匀克隆成环，纯函数、只读、脏输入原子拒绝 ---- */
 
 /** 一条 radial3d 命令最多生成的份数（与 duplicate3d 同口径，防刷屏） */
 export const RADIAL3D_COPIES_MAX = 32;

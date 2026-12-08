@@ -47,7 +47,7 @@ const board = JXG.JSXGraph.initBoard('box', {
 
 const executor = createExecutor(board);
 
-/* ---------- 画板设置（坐标轴/网格/背景/吸附，对标大角几何） ---------- */
+/* ---------- 画板设置（坐标轴/网格/背景/吸附，） ---------- */
 const SETTINGS_KEY = 'dajiao-board-settings';
 const boardSettings = Object.assign(
   { axis: true, grid: true, bg: 'white', snap: false },
@@ -114,7 +114,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleSettingsPop(false); });
 
 /* ---------- 滑动条动画（自动播放）：课堂动态演示 ----------
- * 对标大角几何「滑动条 + 自动播放」：选中滑动条后按给定速度连续改变它的值，
+ * 滑动条自动播放：选中滑动条后按给定速度连续改变它的值，
  * 依赖它的点 / 圆 / 曲线随之实时重算，形成可讲解的动态演示。
  * 纯前端（requestAnimationFrame + JXGraph slider.setValue），不联网、不改存档：
  * 动画只作用于画面上的当前值，不动 doc.commands / doc.moves，刷新后回到保存值。
@@ -742,7 +742,7 @@ function refreshProps() {
   } else {
     rangeRow.classList.add('hidden');
   }
-  // 交点筛选（对标大角几何 2D 工具）：多交点的对象可以在候选之间来回切换，
+  // 交点筛选（ 2D 工具）：多交点的对象可以在候选之间来回切换，
   // 切换只改命令里的 select / index，不重画整个图形之外的东西（重放保持一致）。
   const pickRow = $('obj-pick-row');
   const choices = intersectChoices(id);
@@ -965,7 +965,7 @@ $('obj-delete').addEventListener('click', () => {
 
 /* ---------- 作图记录 / 回放（Construction Protocol，对标 GeoGebra/大角几何） ---------- *
  * 把 doc.commands 变成可读的步骤列表；进入回放后逐步重演作图过程：
- *   - 上一步/下一步/点击任一步骤跳转/自动播放（可调速度）
+ *   - 上一步/后续/点击任一步骤跳转/自动播放（可调速度）
  *   - 回放中禁止编辑（撤销/删除/AI/保存等），退出（Esc 或■退出）后恢复完整图形
  *   - 对象面板「构造」行显示每个对象是由哪条命令造出来的
  */
@@ -1493,7 +1493,7 @@ $('btn-export-png').addEventListener('click', () => {
 /**
  * 把画板栅格化为 JPEG Blob：与 PNG 同源（SVG→canvas 栅格化），区别仅为编码为 JPEG。
  * JPG 不支持透明通道，故画布先铺白底再绘制，保证深色模式 / 透明区域也得到白底。
- * 全程离线、不依赖服务器与账号，对标大角几何「导出 JPG」。
+ * 全程离线、不依赖服务器与账号，导出 JPG。
  * 返回 Promise<Blob>，按钮与自测共用。抽出为纯函数便于自测（window.__exportBoardJpg）。
  */
 function exportBoardJpgBlob() {
@@ -1546,7 +1546,7 @@ $('btn-export-jpg').addEventListener('click', () => {
 
 /* 导出 SVG 矢量图：直接序列化画板当前的 SVG 根（含内部渲染的文本标签），
  * 加好 xmlns / 尺寸并垫一张背景矩形，得到单文件、可无限缩放的矢量图。
- * 全程离线、不依赖服务器与账号，对标大角几何「导出 SVG 矢量图」。 */
+ * 全程离线、不依赖服务器与账号，导出 SVG 矢量图。 */
 /** 构造可独立打开的 SVG 字符串；出错返回 null。抽出便于自测（window.__exportBoardSvg）。 */
 function exportBoardSvg() {
   try {
@@ -1717,7 +1717,7 @@ $('btn-export-bw-svg').addEventListener('click', () => {
   } catch (e) { toast('黑白试题图导出失败：' + e.message); }
 });
 
-/* ---------- 导出：LaTeX / TikZ 代码（对标大角几何「导出 LaTeX / TikZ 代码」） ----------
+/* ---------- 导出：LaTeX / TikZ 代码（导出 LaTeX / TikZ 代码） ----------
  * 把画板上的几何对象翻译成 TikZ 画图语句，产出可直接编译的 .tex（或供粘贴的 tikzpicture 片段），
  * 用于把图形插到论文、讲义、试卷里，矢量无损缩放。
  * 全程在本地浏览器计算：不联网、不上传、不引入账号与云端依赖，契合开源/离线可用定位。
@@ -2327,7 +2327,7 @@ async function exportOfflineHtml() {
 }
 
 /* ---------- 导出：嵌入到第三方网页 / 笔记 / 课件 ----------
- * 对标大角几何「iframe / SDK 嵌入第三方网页，保持动态可交互」与「一键嵌入自媒体或笔记软件」。
+ * iframe / SDK 嵌入第三方网页，保持动态可交互与「一键嵌入自媒体或笔记软件」。
  * 本站做法依旧是零账号、零云端：
  *   - iframe 方式：下载一份自包含 HTML（与「导出离线 HTML」同一份文件），代码里 <iframe src> 指向它；
  *     放到自己的站点 / 内网 / 本地目录都能跑，图形可拖拽、滑动条可动，全程不联网。
@@ -2663,11 +2663,11 @@ async function runAiQuery(text, model, image) {
   appendLog('ai', answer);
   chatHistory.push({ role: 'assistant', content: answer });
   setModelStatus('可用', '');
-  // 查询面板提供“用于下一步构造”入口：把读数写回输入框并切回作图模式
+  // 查询面板提供“用于后续构造”入口：把读数写回输入框并切回作图模式
   const btn = document.createElement('button');
   btn.className = 'btn small ghost';
   btn.type = 'button';
-  btn.textContent = '用于下一步构造';
+  btn.textContent = '用于后续构造';
   btn.addEventListener('click', () => {
     const drawBtn = document.querySelector('#aiMode button[data-mode="draw"]');
     if (drawBtn) drawBtn.click();
@@ -2755,7 +2755,7 @@ async function aiSend() {
       saveNow();
       refreshObjects();
 
-      // ---- 主动查询 · 两阶段回读（对标大角几何 MCP 式「读画板状态 → 再构造」）----
+      // ---- 主动查询 · 两阶段回读（「读画板状态 → 再构造」）----
       // AI 首轮可先只发 inspect 查询派生对象（交点/中点/圆心半径/滑动条值）的精确数值；
       // 系统把读数以【查询读数】回填，AI 第二轮据此输出真正的构造命令。
       // 只回读一轮：二次调用里禁止再发 inspect / measure / clear（前端也过滤），避免无限循环；
@@ -2814,7 +2814,7 @@ async function aiSend() {
         }
       }
 
-      // ---- 自检回读闭环 · 多轮收敛（对标大角几何：读画板状态 → 判定 → 自动修正 → 复判）----
+      // ---- 自检回读闭环 · 多轮收敛（：读画板状态 → 判定 → 自动修正 → 复判）----
       // 恢复并升级 b79292af 的多轮修正（曾被 84815b71 重写 aiSend 时简化成一轮修正）：
       //   1) 每轮修正后静默复跑「首轮原始 verify」(executor.probeVerify)，机器判定是否真收敛，
       //      不再"改完就算完"；复跑只求值不画读数、不落文档，避免每轮堆一叠 ✔/✘ 文本。

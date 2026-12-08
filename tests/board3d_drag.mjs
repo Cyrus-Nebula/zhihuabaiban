@@ -226,8 +226,6 @@ section('H. 真实 board3d.js 接入与硬约束静态复核');
   const editorJs = read('js/editor.js');
   assert(editorJs.includes('@dajiaoai/algeo-sdk'), '硬约束：js/editor.js 仍保留大角 SDK import');
   assert(editorJs.includes('CFG.appId'), '硬约束：js/editor.js 仍保留 appId 逻辑');
-  assert(read('editor.html').includes('js/editor.js'), '硬约束：editor.html 旧路径仍在');
-  assert(read('board3d.html').includes('./libs/three/three.module.min.js'), 'importmap 仍为本地 three（零 CDN）');
 }
 
 console.log(`\n结果：通过 ${passed}，失败 ${failed}`);

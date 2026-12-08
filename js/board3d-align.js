@@ -1,3 +1,5 @@
+import { COORD_LIMIT, num, isId, clamp } from './board3d-common.js';
+export { num } from './board3d-common.js';
 /**
  * 立体画板「多对象对齐 / 沿轴等距分布」命令的纯函数语义层（2026-11-17 D13 增量）
  *
@@ -26,26 +28,9 @@ export const ALIGN3D_AXES = Object.freeze(['x', 'y', 'z']);
 /** 对齐 / 分布模式白名单 */
 export const ALIGN3D_MODES = Object.freeze(['min', 'max', 'center', 'distribute']);
 
-/** 坐标钳制上限（与 js/board3d-duplicate.js / -geometry.js 的 COORD_LIMIT 一致） */
-const COORD_LIMIT = 10000;
 
-/** 严格取有限数值；数字字符串容错，其余（表达式/null/''/数组/Infinity/NaN）一律拒绝 */
-export function num(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
 
-function isId(v) {
-  return typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
-}
 
-function clamp(x) {
-  return Math.min(COORD_LIMIT, Math.max(-COORD_LIMIT, x));
-}
 
 /** 对象当前 pos 的完整三元组（只读；缺项 / 脏值回落 0，全部钳制到 ±COORD_LIMIT） */
 function basePos3(o) {

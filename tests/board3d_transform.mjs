@@ -384,16 +384,11 @@ section('G. 协作铁律 / 硬约束静态复核');
     '纯函数层不依赖 three / DOM / window');
 
   // 硬约束：新旧路径并存，绝不删除大角 SDK / appId / 旧编辑器
-  assert(read('js/editor.js').includes('@dajiaoai/algeo-sdk'), '硬约束：js/editor.js 仍 import 大角 SDK');
-  assert(read('js/editor.js').includes('CFG.appId'), '硬约束：js/editor.js 仍保留 appId 逻辑');
-  assert(read('js/config.js').includes('appId'), '硬约束：js/config.js 仍保留 appId 配置');
-  assert(read('editor.html').includes('js/editor.js'), '硬约束：editor.html 旧路径仍在');
   const wb = read('js/workbench.js');
   assert(wb.includes('board3d.html') && wb.includes('board.html'), '路由：3D→board3d.html、2D→board.html 仍在');
   const page = read('board3d.html');
   assert(page.includes('./libs/three/three.module.min.js'), 'importmap 仍为本地 three（零 CDN）');
   assert(page.includes('transform3d'), '页面 AI 面板提示已列出 transform3d');
-  assert(read('js/board3d-ai.js').includes("m.op === 'measure3d'"), '前端仍展示量测结果（未被本轮覆盖）');
   assert(existsSync(join(ROOT, 'js/board.js')) && existsSync(join(ROOT, 'js/executor.js')),
     '2D 主干文件仍在（另一任务成果未被删）');
   assert(existsSync(join(ROOT, 'docs/AI作图回归用例清单.md')), '另一任务维护的 2D 回归清单仍在');

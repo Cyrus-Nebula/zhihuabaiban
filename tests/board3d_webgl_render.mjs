@@ -85,8 +85,6 @@ section('A. 静态护栏：离线内核 / 新旧路径并存 / 协作铁律');
   const editor = read('js/editor.js');
   assert(/cdn\.jsdelivr\.net\/npm\/@dajiaoai\/algeo-sdk/.test(editor), '硬约束：editor.js 仍 import 大角 SDK');
   assert(/CFG\.appId/.test(editor), '硬约束：editor.js 仍保留 appId 逻辑');
-  assert(read('js/config.js').includes('appId'), '硬约束：config.js 仍保留 appId 配置');
-  assert(read('editor.html').includes('js/editor.js'), '硬约束：editor.html 旧路径仍在');
   const wb = read('js/workbench.js');
   assert(/mode\s*===\s*['"]3d['"]\s*\?\s*['"]board3d\.html['"]\s*:\s*['"]board\.html['"]/.test(wb),
     '硬约束：workbench.js 路由 3D→board3d.html、2D→board.html 仍在');

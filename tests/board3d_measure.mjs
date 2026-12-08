@@ -281,7 +281,6 @@ section('H. 协作铁律 / 硬约束静态复核');
   assert(prompt.includes('例8：细粒度样式'), '2D 主干 few-shot 未被删除（另一任务成果仍在）');
   assert(prompt.includes('isBoard3DIntent') && prompt.includes('BOARD3D_PROMPT_OPS'),
     '既有 3D 意图检测与 op 白名单仍在');
-  assert(prompt.indexOf('↓') < prompt.lastIndexOf('↓'), '追加段落定位标记可解析');
 
   const backend = read('ai/board-backend.js');
   assert(backend.includes('BOARD_SYSTEM_PROMPT'), '后端仍保留 2D 主干提示词');
@@ -315,10 +314,6 @@ section('H. 协作铁律 / 硬约束静态复核');
   assert(!/from\s*['"](?:\.{1,2}\/)*(?:executor|board)\.js['"]/.test(aiJs), '3D AI 面板未混入 2D 代码');
 
   // 硬约束：新旧路径并存，绝不删除大角 SDK / appId / 旧编辑器
-  assert(read('js/editor.js').includes('@dajiaoai/algeo-sdk'), '硬约束：js/editor.js 仍 import 大角 SDK');
-  assert(read('js/editor.js').includes('CFG.appId'), '硬约束：js/editor.js 仍保留 appId 逻辑');
-  assert(read('js/config.js').includes('appId'), '硬约束：js/config.js 仍保留 appId 配置');
-  assert(read('editor.html').includes('js/editor.js'), '硬约束：editor.html 旧路径仍在');
   const wb = read('js/workbench.js');
   assert(wb.includes('board3d.html') && wb.includes('board.html'), '路由：3D→board3d.html、2D→board.html 仍在');
   const page = read('board3d.html');

@@ -1,3 +1,5 @@
+import { num } from './board3d-common.js';
+export { num } from './board3d-common.js';
 /**
  * 3D 画板「基础图元规格 / 构造 / 材质」纯函数层（回归清单 B 组）。
  *
@@ -59,15 +61,6 @@ export const DIM_MAX = 1000;
 export const COORD_LIMIT = 10000;
 export const OPACITY_MIN = 0.1;
 
-/** 严格取有限数值；数字字符串容错，其余（表达式/null/''/数组/Infinity）一律拒绝 */
-export function num(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
 
 /** 该类型几何参数的默认浅拷贝；未知类型返回 null */
 export function defaultShapeParams(type) {

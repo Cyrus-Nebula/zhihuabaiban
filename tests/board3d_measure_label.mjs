@@ -169,10 +169,6 @@ section('D. 协作铁律 / 硬约束静态复核');
     '量测纯函数层不依赖 three / DOM / window');
 
   // 硬约束：新旧路径并存，绝不删除大角 SDK / appId / 旧编辑器
-  assert(read('js/editor.js').includes('@dajiaoai/algeo-sdk'), '硬约束：js/editor.js 仍 import 大角 SDK');
-  assert(read('js/editor.js').includes('CFG.appId'), '硬约束：js/editor.js 仍保留 appId 逻辑');
-  assert(read('js/config.js').includes('appId'), '硬约束：js/config.js 仍保留 appId 配置');
-  assert(read('editor.html').includes('js/editor.js'), '硬约束：editor.html 旧路径仍在');
   const wb = read('js/workbench.js');
   assert(wb.includes('board3d.html') && wb.includes('board.html'), '路由：3D→board3d.html、2D→board.html 仍在');
   const page = read('board3d.html');

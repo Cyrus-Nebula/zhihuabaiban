@@ -1,0 +1,54 @@
+/**
+ * 集中式架构约束回归。
+ *
+ * 静态站没有 include/构建期强校验，这里用少量断言守住“不可漂移”的架构底线：
+ * 本地 Three.js、零 CDN、旧 SDK/appId 路径保留、2D 主干存在、3D 命令面板已登记。
+ * 不再把这些约束散落在 72 个几何行为测试里——那些文件只测“算得对不对”。
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const ROOT = new URL('..', import.meta.url).pathname;
+const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+let passed = 0, failed = 0;
+function ok(cond, msg) {
+  if (cond) passed++;
+  else { failed++; console.error('  ✗ ' + msg); }
+}
+
+// 1. 3D 画板必须引用本地 Three.js，不得走 CDN
+const board3d = read('board3d.html');
+ok(board3d.includes('"three": "./libs/three/three.module.min.js"'), 'board3d.html 使用本地 Three.js importmap');
+ok(!/https?:\/\/[^"']*three(\.module)?(\.min)?\.js/.test(board3d), 'board3d.html 无 CDN three 引用');
+
+// 2. 导航/页脚一致性由 tools/check-shell.mjs 负责；这里只守住核心链接集合
+for (const p of ['index.html', 'quickstart.html', 'templates.html', 'files.html', 'about.html']) {
+  const html = read(p);
+  ok(html.includes('/quickstart.html') && html.includes('/templates.html') && html.includes('/about.html'), `${p} 含核心导航链接`);
+}
+
+// 3. 旧 SDK / appId 路径保留（硬约束，绝不删除）
+ok(read('js/editor.js').includes('@dajiaoai/algeo-sdk'), 'editor.js 仍 import 大角 SDK');
+ok(read('js/editor.js').includes('CFG.appId'), 'editor.js 保留 appId 逻辑');
+ok(read('js/config.js').includes('appId'), 'config.js 保留 appId 配置');
+ok(read('editor.html').includes('js/editor.js'), 'editor.html 旧路径仍在');
+
+// 4. 2D 主干存在
+ok(read('js/board.js').includes('aiSend'), 'board.js 保留 aiSend');
+ok(read('js/executor.js').includes('export function createExecutor'), 'executor.js 导出 createExecutor');
+ok(read('ai/board-backend.js').includes('BOARD_SYSTEM_PROMPT') && read('ai/board-backend.js').includes('resolveBoardMode'), '后端 2D 主干与模式分派仍在');
+
+// 5. 3D 命令面板已登记（核心命令在册）
+ok(board3d.includes('b3dCmdPalette'), 'board3d.html 含命令面板');
+for (const op of ['add3d', 'sectioncuboid3d', 'skewline3d', 'transform3d', 'centroid3d']) {
+  ok(board3d.includes(`n:'${op}'`), `命令面板登记 ${op}`);
+}
+
+// 6. 3D 命令注册表（行为层）包含全部 54 条且冻结
+const { BOARD3D_ALL_CMDS, COMPLETE_PREFIXES } = await import('../js/board3d-executor.js');
+ok(Object.isFrozen(BOARD3D_ALL_CMDS) && BOARD3D_ALL_CMDS.length === 54, 'BOARD3D_ALL_CMDS 冻结且 54 条');
+ok(COMPLETE_PREFIXES.length === 46 && COMPLETE_PREFIXES.every(Object.isFrozen), 'COMPLETE_PREFIXES 46 个快照均冻结');
+ok(new Set(BOARD3D_ALL_CMDS).size === BOARD3D_ALL_CMDS.length, '命令注册表无重复');
+
+console.log(`\n架构约束：通过 ${passed}，失败 ${failed}`);
+if (failed > 0) process.exit(1);

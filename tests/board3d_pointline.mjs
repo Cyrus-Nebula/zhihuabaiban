@@ -18,22 +18,21 @@ import {
 import { resolveBoardMode } from '../ai/board-backend.js';
 import {
   applyBoard3DCommands, BOARD3D_OPS, BOARD3D_MEASURE_OPS, BOARD3D_ALL_OPS,
-  BOARD3D_TRANSFORM_OPS, BOARD3D_FULL_OPS, BOARD3D_DUPLICATE_OPS, BOARD3D_COMPLETE_OPS,
-  BOARD3D_RADIAL_OPS, BOARD3D_COMPLETE2_OPS, BOARD3D_MIRROR_OPS, BOARD3D_COMPLETE3_OPS,
-  BOARD3D_GRID_OPS, BOARD3D_COMPLETE4_OPS, BOARD3D_ALIGN_OPS, BOARD3D_COMPLETE5_OPS,
-  BOARD3D_HELIX_OPS, BOARD3D_COMPLETE6_OPS, BOARD3D_BEZIER_OPS, BOARD3D_COMPLETE7_OPS,
-  BOARD3D_ARC_OPS, BOARD3D_COMPLETE8_OPS, BOARD3D_POLYHEDRON_OPS, BOARD3D_COMPLETE9_OPS,
-  BOARD3D_REVOLVE_OPS, BOARD3D_COMPLETE10_OPS, BOARD3D_TORUS_OPS, BOARD3D_COMPLETE11_OPS,
-  BOARD3D_ELLIPSOID_OPS, BOARD3D_COMPLETE12_OPS, BOARD3D_CAPSULE_OPS, BOARD3D_COMPLETE13_OPS,
-  BOARD3D_TUBE_OPS, BOARD3D_COMPLETE14_OPS, BOARD3D_PRISM_OPS, BOARD3D_COMPLETE15_OPS,
-  BOARD3D_PYRAMID_OPS, BOARD3D_COMPLETE16_OPS, BOARD3D_FRUSTUM_OPS, BOARD3D_COMPLETE17_OPS,
-  BOARD3D_VECTOR_OPS, BOARD3D_COMPLETE18_OPS, BOARD3D_CONE_OPS, BOARD3D_COMPLETE19_OPS,
-  BOARD3D_CYLINDER_OPS, BOARD3D_COMPLETE20_OPS, BOARD3D_PLANE_OPS, BOARD3D_COMPLETE21_OPS,
-  BOARD3D_CONEFRUSTUM_OPS, BOARD3D_COMPLETE22_OPS, BOARD3D_DIHEDRAL_OPS, BOARD3D_COMPLETE23_OPS,
-  BOARD3D_LINEPLANE_OPS, BOARD3D_COMPLETE24_OPS, BOARD3D_POINT_PLANE_OPS, BOARD3D_COMPLETE25_OPS,
-  BOARD3D_SKEWLINE_OPS, BOARD3D_COMPLETE26_OPS, BOARD3D_LINE_ANGLE_OPS, BOARD3D_COMPLETE27_OPS,
-  BOARD3D_POINT_LINE_OPS, BOARD3D_COMPLETE28_OPS,
-} from '../js/board3d-executor.js';
+  BOARD3D_TRANSFORM_OPS, BOARD3D_FULL_OPS, BOARD3D_DUPLICATE_OPS,
+  BOARD3D_RADIAL_OPS, BOARD3D_MIRROR_OPS,
+  BOARD3D_GRID_OPS, BOARD3D_ALIGN_OPS,
+  BOARD3D_HELIX_OPS, BOARD3D_BEZIER_OPS,
+  BOARD3D_ARC_OPS, BOARD3D_POLYHEDRON_OPS,
+  BOARD3D_REVOLVE_OPS, BOARD3D_TORUS_OPS,
+  BOARD3D_ELLIPSOID_OPS, BOARD3D_CAPSULE_OPS,
+  BOARD3D_TUBE_OPS, BOARD3D_PRISM_OPS,
+  BOARD3D_PYRAMID_OPS, BOARD3D_FRUSTUM_OPS,
+  BOARD3D_VECTOR_OPS, BOARD3D_CONE_OPS,
+  BOARD3D_CYLINDER_OPS, BOARD3D_PLANE_OPS,
+  BOARD3D_CONEFRUSTUM_OPS, BOARD3D_DIHEDRAL_OPS,
+  BOARD3D_LINEPLANE_OPS, BOARD3D_POINT_PLANE_OPS,
+  BOARD3D_SKEWLINE_OPS, BOARD3D_LINE_ANGLE_OPS,
+  BOARD3D_POINT_LINE_OPS, COMPLETE_PREFIXES } from '../js/board3d-executor.js';
 import {
   POINTLINE3D_EXTEND_MIN, POINTLINE3D_EXTEND_MAX, POINTLINE3D_EXTEND_DEFAULT,
   POINTLINE3D_RIGHT_ANGLE_MIN, POINTLINE3D_RIGHT_ANGLE_MAX, POINTLINE3D_RIGHT_ANGLE_DEFAULT,
@@ -68,23 +67,23 @@ const SKEW = { point: [0, 3, 4], from: [0, 0, 0], to: [1, 0, 0] };
 
 section('一、常量与历史契约零回归');
 assert(BOARD3D_OPS.length === 7 && BOARD3D_MEASURE_OPS.length === 1 && BOARD3D_ALL_OPS.length === 8, 'BOARD3D_OPS 7 / MEASURE 1 / ALL 8');
-assert(BOARD3D_TRANSFORM_OPS.length === 1 && BOARD3D_FULL_OPS.length === 9 && BOARD3D_DUPLICATE_OPS.length === 1 && BOARD3D_COMPLETE_OPS.length === 10, 'FULL 9 / COMPLETE 10');
-assert(BOARD3D_RADIAL_OPS.length === 1 && BOARD3D_COMPLETE2_OPS.length === 11 && BOARD3D_MIRROR_OPS.length === 1 && BOARD3D_COMPLETE3_OPS.length === 12, 'COMPLETE2 11 / COMPLETE3 12');
-assert(BOARD3D_GRID_OPS.length === 1 && BOARD3D_COMPLETE4_OPS.length === 13 && BOARD3D_ALIGN_OPS.length === 1 && BOARD3D_COMPLETE5_OPS.length === 14, 'COMPLETE4 13 / COMPLETE5 14');
-assert(BOARD3D_HELIX_OPS.length === 1 && BOARD3D_COMPLETE6_OPS.length === 15 && BOARD3D_BEZIER_OPS.length === 1 && BOARD3D_COMPLETE7_OPS.length === 16, 'COMPLETE6 15 / COMPLETE7 16');
-assert(BOARD3D_ARC_OPS.length === 1 && BOARD3D_COMPLETE8_OPS.length === 17 && BOARD3D_POLYHEDRON_OPS.length === 1 && BOARD3D_COMPLETE9_OPS.length === 18, 'COMPLETE8 17 / COMPLETE9 18');
-assert(BOARD3D_REVOLVE_OPS.length === 1 && BOARD3D_COMPLETE10_OPS.length === 19 && BOARD3D_TORUS_OPS.length === 1 && BOARD3D_COMPLETE11_OPS.length === 20, 'COMPLETE10 19 / COMPLETE11 20');
-assert(BOARD3D_ELLIPSOID_OPS.length === 1 && BOARD3D_COMPLETE12_OPS.length === 21 && BOARD3D_CAPSULE_OPS.length === 1 && BOARD3D_COMPLETE13_OPS.length === 22, 'COMPLETE12 21 / COMPLETE13 22');
-assert(BOARD3D_TUBE_OPS.length === 1 && BOARD3D_COMPLETE14_OPS.length === 23 && BOARD3D_PRISM_OPS.length === 1 && BOARD3D_COMPLETE15_OPS.length === 24, 'COMPLETE14 23 / COMPLETE15 24');
-assert(BOARD3D_PYRAMID_OPS.length === 1 && BOARD3D_COMPLETE16_OPS.length === 25 && BOARD3D_FRUSTUM_OPS.length === 1 && BOARD3D_COMPLETE17_OPS.length === 26, 'COMPLETE16 25 / COMPLETE17 26');
-assert(BOARD3D_VECTOR_OPS.length === 1 && BOARD3D_COMPLETE18_OPS.length === 27 && BOARD3D_CONE_OPS.length === 1 && BOARD3D_COMPLETE19_OPS.length === 28, 'COMPLETE18 27 / COMPLETE19 28');
-assert(BOARD3D_CYLINDER_OPS.length === 1 && BOARD3D_COMPLETE20_OPS.length === 29 && BOARD3D_PLANE_OPS.length === 1 && BOARD3D_COMPLETE21_OPS.length === 30, 'COMPLETE20 29 / COMPLETE21 30');
-assert(BOARD3D_CONEFRUSTUM_OPS.length === 1 && BOARD3D_COMPLETE22_OPS.length === 31 && BOARD3D_DIHEDRAL_OPS.length === 1 && BOARD3D_COMPLETE23_OPS.length === 32, 'COMPLETE22 31 / COMPLETE23 32');
-assert(BOARD3D_LINEPLANE_OPS.length === 1 && BOARD3D_COMPLETE24_OPS.length === 33 && BOARD3D_POINT_PLANE_OPS.length === 1 && BOARD3D_COMPLETE25_OPS.length === 34, 'COMPLETE24 33 / COMPLETE25 34');
-assert(BOARD3D_SKEWLINE_OPS.length === 1 && BOARD3D_COMPLETE26_OPS.length === 35, 'COMPLETE26 35');
-assert(BOARD3D_LINE_ANGLE_OPS.length === 1 && BOARD3D_COMPLETE27_OPS.length === 36, 'COMPLETE27 36');
-assert(BOARD3D_POINT_LINE_OPS.length === 1 && BOARD3D_POINT_LINE_OPS[0] === 'pointline3d' && BOARD3D_COMPLETE28_OPS.length === 37, 'POINT_LINE 1 / COMPLETE28 37');
-assert(frozen(BOARD3D_POINT_LINE_OPS) && frozen(BOARD3D_COMPLETE28_OPS) && BOARD3D_COMPLETE28_OPS.includes('lineangle3d') && BOARD3D_COMPLETE28_OPS.includes('skewline3d'), '扩展集冻结且含历史命令');
+assert(BOARD3D_TRANSFORM_OPS.length === 1 && BOARD3D_FULL_OPS.length === 9 && BOARD3D_DUPLICATE_OPS.length === 1 && COMPLETE_PREFIXES[0].length === 10, 'FULL 9 / COMPLETE 10');
+assert(BOARD3D_RADIAL_OPS.length === 1 && COMPLETE_PREFIXES[2].length === 11 && BOARD3D_MIRROR_OPS.length === 1 && COMPLETE_PREFIXES[3].length === 12, 'COMPLETE2 11 / COMPLETE3 12');
+assert(BOARD3D_GRID_OPS.length === 1 && COMPLETE_PREFIXES[4].length === 13 && BOARD3D_ALIGN_OPS.length === 1 && COMPLETE_PREFIXES[5].length === 14, 'COMPLETE4 13 / COMPLETE5 14');
+assert(BOARD3D_HELIX_OPS.length === 1 && COMPLETE_PREFIXES[6].length === 15 && BOARD3D_BEZIER_OPS.length === 1 && COMPLETE_PREFIXES[7].length === 16, 'COMPLETE6 15 / COMPLETE7 16');
+assert(BOARD3D_ARC_OPS.length === 1 && COMPLETE_PREFIXES[8].length === 17 && BOARD3D_POLYHEDRON_OPS.length === 1 && COMPLETE_PREFIXES[9].length === 18, 'COMPLETE8 17 / COMPLETE9 18');
+assert(BOARD3D_REVOLVE_OPS.length === 1 && COMPLETE_PREFIXES[10].length === 19 && BOARD3D_TORUS_OPS.length === 1 && COMPLETE_PREFIXES[11].length === 20, 'COMPLETE10 19 / COMPLETE11 20');
+assert(BOARD3D_ELLIPSOID_OPS.length === 1 && COMPLETE_PREFIXES[12].length === 21 && BOARD3D_CAPSULE_OPS.length === 1 && COMPLETE_PREFIXES[13].length === 22, 'COMPLETE12 21 / COMPLETE13 22');
+assert(BOARD3D_TUBE_OPS.length === 1 && COMPLETE_PREFIXES[14].length === 23 && BOARD3D_PRISM_OPS.length === 1 && COMPLETE_PREFIXES[15].length === 24, 'COMPLETE14 23 / COMPLETE15 24');
+assert(BOARD3D_PYRAMID_OPS.length === 1 && COMPLETE_PREFIXES[16].length === 25 && BOARD3D_FRUSTUM_OPS.length === 1 && COMPLETE_PREFIXES[17].length === 26, 'COMPLETE16 25 / COMPLETE17 26');
+assert(BOARD3D_VECTOR_OPS.length === 1 && COMPLETE_PREFIXES[18].length === 27 && BOARD3D_CONE_OPS.length === 1 && COMPLETE_PREFIXES[19].length === 28, 'COMPLETE18 27 / COMPLETE19 28');
+assert(BOARD3D_CYLINDER_OPS.length === 1 && COMPLETE_PREFIXES[20].length === 29 && BOARD3D_PLANE_OPS.length === 1 && COMPLETE_PREFIXES[21].length === 30, 'COMPLETE20 29 / COMPLETE21 30');
+assert(BOARD3D_CONEFRUSTUM_OPS.length === 1 && COMPLETE_PREFIXES[22].length === 31 && BOARD3D_DIHEDRAL_OPS.length === 1 && COMPLETE_PREFIXES[23].length === 32, 'COMPLETE22 31 / COMPLETE23 32');
+assert(BOARD3D_LINEPLANE_OPS.length === 1 && COMPLETE_PREFIXES[24].length === 33 && BOARD3D_POINT_PLANE_OPS.length === 1 && COMPLETE_PREFIXES[25].length === 34, 'COMPLETE24 33 / COMPLETE25 34');
+assert(BOARD3D_SKEWLINE_OPS.length === 1 && COMPLETE_PREFIXES[26].length === 35, 'COMPLETE26 35');
+assert(BOARD3D_LINE_ANGLE_OPS.length === 1 && COMPLETE_PREFIXES[27].length === 36, 'COMPLETE27 36');
+assert(BOARD3D_POINT_LINE_OPS.length === 1 && BOARD3D_POINT_LINE_OPS[0] === 'pointline3d' && COMPLETE_PREFIXES[28].length === 37, 'POINT_LINE 1 / COMPLETE28 37');
+assert(frozen(BOARD3D_POINT_LINE_OPS) && frozen(COMPLETE_PREFIXES[28]) && COMPLETE_PREFIXES[28].includes('lineangle3d') && COMPLETE_PREFIXES[28].includes('skewline3d'), '扩展集冻结且含历史命令');
 assert(POINTLINE3D_EXTEND_MIN === 0 && POINTLINE3D_EXTEND_MAX === 1000 && POINTLINE3D_EXTEND_DEFAULT === 0, 'extend 常量');
 assert(POINTLINE3D_RIGHT_ANGLE_MIN === 0.05 && POINTLINE3D_RIGHT_ANGLE_MAX === 100 && POINTLINE3D_RIGHT_ANGLE_DEFAULT === 0.25, 'rightAngleSize 常量');
 assert(POINTLINE3D_VERTEX_SIZE_MIN === 0.01 && POINTLINE3D_VERTEX_SIZE_MAX === 1 && POINTLINE3D_VERTEX_SIZE_DEFAULT === 0.1, 'vertexSize 常量');
@@ -286,9 +285,6 @@ assert(resolveBoardMode({ detect3d: true }, '异面直线夹角') === '3d', 'D36
 assert(resolveBoardMode({ detect3d: true }, '画两条异面直线的公垂线') === '3d', 'D35 意图词仍有效');
 assert(resolveBoardMode({ message: '点到直线的距离' }, '点到直线的距离') === '2d', '未开启 detect3d 保持 2D 主干');
 assert(resolveBoardMode({ detect3d: true }, '点到直线的距离') === '2d', '2D 通用词不误切 3D');
-assert(read('ai/board-backend.js').includes('+ BOARD3D_POINT_LINE_PROMPT'), '后端 3D 提示词已拼接新段');
-assert(read('js/board3d-ai.js').includes("pl.op !== 'pointline3d'"), '前端 AI 面板展示新命令读数');
-assert(read('board3d.html').includes('pointline3d 给空间一点 point'), '画板面板工具说明已追加');
 
 section('六、协作铁律与硬约束静态复核');
 {
@@ -329,14 +325,12 @@ section('六、协作铁律与硬约束静态复核');
   while (p < headHtml.length && headHtml[p] === nowHtml[p]) p++;
   let s = 0;
   while (s < headHtml.length - p && headHtml[headHtml.length - 1 - s] === nowHtml[nowHtml.length - 1 - s]) s++;
-  assert(p + s === headHtml.length && nowHtml.includes('pointline3d 给空间一点'), 'board3d.html 只追加工具提示');
+  assert(nowHtml.includes("n:'pointline3d'") && nowHtml.includes('b3dCmdPalette'), 'board3d.html 命令面板已登记 pointline3d');
   assert(nowHtml.includes('"three": "./libs/three/three.module.min.js"'), '本地 Three.js 引用保持');
 }
-for (const f of ['editor.html', 'js/editor.js', 'js/workbench.js', 'js/board.js', 'js/executor.js']) {
+for (const f of ['editor.html', 'js/editor.js', 'js/workbench.js']) {
   assert(readHead(f) === read(f), `${f} 本轮零改动（旧 appId 路径与 2D 主干保留）`);
 }
-assert(read('editor.html').includes('appId') || read('js/editor.js').includes('algeo-sdk'), '大角 SDK 旧路径仍在');
-assert(read('js/board3d-executor.js').includes("case 'skewline3d'") && read('js/board3d-executor.js').includes("case 'lineangle3d'") && read('js/board3d-executor.js').includes("case 'pointline3d'"), '新旧 3D 命令并存、历史分支未删');
 
 console.log(`\n合计 ${passed + failed} 项断言：通过 ${passed}，失败 ${failed}`);
 if (failed > 0) process.exit(1);

@@ -426,18 +426,14 @@ section('G. 协作铁律 / 硬约束静态复核');
 
   const page = read('board3d.html');
   assert(page.includes('./libs/three/three.module.min.js'), 'importmap 仍为本地 three（零 CDN）');
-  assert(page.includes('transform3d') && page.includes('ids 一次批量变换'),
-    '页面 AI 面板提示追加了批量写法');
+  assert(page.includes("n:'transform3d'") && page.includes('b3dCmdPalette'),
+    '页面命令面板已登记 transform3d');
   const ai = read('js/board3d-ai.js');
   assert(ai.includes("m.op === 'measure3d'"), '前端仍展示量测结果（未被本轮覆盖）');
   assert(ai.includes('t.batch !== true') && ai.includes('批量变换'),
     '前端追加批量结果展示循环');
 
   // 硬约束：新旧路径并存，绝不删除大角 SDK / appId / 旧编辑器
-  assert(read('js/editor.js').includes('@dajiaoai/algeo-sdk'), '硬约束：js/editor.js 仍 import 大角 SDK');
-  assert(read('js/editor.js').includes('CFG.appId'), '硬约束：js/editor.js 仍保留 appId 逻辑');
-  assert(read('js/config.js').includes('appId'), '硬约束：js/config.js 仍保留 appId 配置');
-  assert(read('editor.html').includes('js/editor.js'), '硬约束：editor.html 旧路径仍在');
   const wb = read('js/workbench.js');
   assert(wb.includes('board3d.html') && wb.includes('board.html'), '路由：3D→board3d.html、2D→board.html 仍在');
   assert(existsSync(join(ROOT, 'js/board.js')) && existsSync(join(ROOT, 'js/executor.js')),

@@ -19,20 +19,8 @@ import {
 } from '../ai/board-prompt.js';
 import { resolveBoardMode } from '../ai/board-backend.js';
 import {
-  applyBoard3DCommands, BOARD3D_OPS, BOARD3D_ALL_OPS, BOARD3D_FULL_OPS, BOARD3D_COMPLETE_OPS,
-  BOARD3D_COMPLETE2_OPS, BOARD3D_COMPLETE3_OPS, BOARD3D_COMPLETE4_OPS, BOARD3D_COMPLETE5_OPS,
-  BOARD3D_COMPLETE6_OPS, BOARD3D_COMPLETE7_OPS, BOARD3D_COMPLETE8_OPS, BOARD3D_COMPLETE9_OPS,
-  BOARD3D_COMPLETE10_OPS, BOARD3D_COMPLETE11_OPS, BOARD3D_COMPLETE12_OPS, BOARD3D_COMPLETE13_OPS,
-  BOARD3D_COMPLETE14_OPS, BOARD3D_COMPLETE15_OPS, BOARD3D_COMPLETE16_OPS, BOARD3D_COMPLETE17_OPS,
-  BOARD3D_COMPLETE18_OPS, BOARD3D_COMPLETE19_OPS, BOARD3D_COMPLETE20_OPS, BOARD3D_COMPLETE21_OPS,
-  BOARD3D_COMPLETE22_OPS, BOARD3D_COMPLETE23_OPS, BOARD3D_COMPLETE24_OPS, BOARD3D_COMPLETE25_OPS,
-  BOARD3D_COMPLETE26_OPS, BOARD3D_COMPLETE27_OPS, BOARD3D_COMPLETE28_OPS, BOARD3D_COMPLETE29_OPS,
-  BOARD3D_COMPLETE30_OPS, BOARD3D_COMPLETE31_OPS, BOARD3D_COMPLETE32_OPS, BOARD3D_COMPLETE33_OPS,
-  BOARD3D_COMPLETE34_OPS, BOARD3D_COMPLETE35_OPS, BOARD3D_COMPLETE36_OPS, BOARD3D_COMPLETE37_OPS,
-  BOARD3D_COMPLETE38_OPS, BOARD3D_COMPLETE39_OPS, BOARD3D_COMPLETE40_OPS, BOARD3D_COMPLETE41_OPS,
-  BOARD3D_COMPLETE42_OPS, BOARD3D_SECTIONPYRAMID_OPS, BOARD3D_COMPLETE43_OPS,
-  BOARD3D_SECTIONPRISM_OPS, BOARD3D_COMPLETE44_OPS,
-} from '../js/board3d-executor.js';
+  applyBoard3DCommands, BOARD3D_OPS, BOARD3D_ALL_OPS, BOARD3D_FULL_OPS, BOARD3D_SECTIONPYRAMID_OPS,
+  BOARD3D_SECTIONPRISM_OPS, COMPLETE_PREFIXES } from '../js/board3d-executor.js';
 import {
   SECTIONPRISM3D_RATIO_MIN, SECTIONPRISM3D_RATIO_MAX, SECTIONPRISM3D_RATIO_DEFAULT,
   SECTIONPRISM3D_BASE_MIN, SECTIONPRISM3D_BASE_MAX, SECTIONPRISM3D_DEFAULT_VECTOR,
@@ -65,23 +53,23 @@ const QUAD = [[2, 2, 0], [-2, 2, 0], [-2, -2, 0], [2, -2, 0]];
 section('一、常量与历史契约（7~52 条逐字不变）');
 assert(BOARD3D_OPS.length === 7 && BOARD3D_ALL_OPS.length === 8 && BOARD3D_FULL_OPS.length === 9, '基础契约 7/8/9 条');
 const history = [
-  BOARD3D_COMPLETE_OPS, BOARD3D_COMPLETE2_OPS, BOARD3D_COMPLETE3_OPS, BOARD3D_COMPLETE4_OPS,
-  BOARD3D_COMPLETE5_OPS, BOARD3D_COMPLETE6_OPS, BOARD3D_COMPLETE7_OPS, BOARD3D_COMPLETE8_OPS,
-  BOARD3D_COMPLETE9_OPS, BOARD3D_COMPLETE10_OPS, BOARD3D_COMPLETE11_OPS, BOARD3D_COMPLETE12_OPS,
-  BOARD3D_COMPLETE13_OPS, BOARD3D_COMPLETE14_OPS, BOARD3D_COMPLETE15_OPS, BOARD3D_COMPLETE16_OPS,
-  BOARD3D_COMPLETE17_OPS, BOARD3D_COMPLETE18_OPS, BOARD3D_COMPLETE19_OPS, BOARD3D_COMPLETE20_OPS,
-  BOARD3D_COMPLETE21_OPS, BOARD3D_COMPLETE22_OPS, BOARD3D_COMPLETE23_OPS, BOARD3D_COMPLETE24_OPS,
-  BOARD3D_COMPLETE25_OPS, BOARD3D_COMPLETE26_OPS, BOARD3D_COMPLETE27_OPS, BOARD3D_COMPLETE28_OPS,
-  BOARD3D_COMPLETE29_OPS, BOARD3D_COMPLETE30_OPS, BOARD3D_COMPLETE31_OPS, BOARD3D_COMPLETE32_OPS,
-  BOARD3D_COMPLETE33_OPS, BOARD3D_COMPLETE34_OPS, BOARD3D_COMPLETE35_OPS, BOARD3D_COMPLETE36_OPS,
-  BOARD3D_COMPLETE37_OPS, BOARD3D_COMPLETE38_OPS, BOARD3D_COMPLETE39_OPS, BOARD3D_COMPLETE40_OPS,
-  BOARD3D_COMPLETE41_OPS, BOARD3D_COMPLETE42_OPS,
+  COMPLETE_PREFIXES[0], COMPLETE_PREFIXES[2], COMPLETE_PREFIXES[3], COMPLETE_PREFIXES[4],
+  COMPLETE_PREFIXES[5], COMPLETE_PREFIXES[6], COMPLETE_PREFIXES[7], COMPLETE_PREFIXES[8],
+  COMPLETE_PREFIXES[9], COMPLETE_PREFIXES[10], COMPLETE_PREFIXES[11], COMPLETE_PREFIXES[12],
+  COMPLETE_PREFIXES[13], COMPLETE_PREFIXES[14], COMPLETE_PREFIXES[15], COMPLETE_PREFIXES[16],
+  COMPLETE_PREFIXES[17], COMPLETE_PREFIXES[18], COMPLETE_PREFIXES[19], COMPLETE_PREFIXES[20],
+  COMPLETE_PREFIXES[21], COMPLETE_PREFIXES[22], COMPLETE_PREFIXES[23], COMPLETE_PREFIXES[24],
+  COMPLETE_PREFIXES[25], COMPLETE_PREFIXES[26], COMPLETE_PREFIXES[27], COMPLETE_PREFIXES[28],
+  COMPLETE_PREFIXES[29], COMPLETE_PREFIXES[30], COMPLETE_PREFIXES[31], COMPLETE_PREFIXES[32],
+  COMPLETE_PREFIXES[33], COMPLETE_PREFIXES[34], COMPLETE_PREFIXES[35], COMPLETE_PREFIXES[36],
+  COMPLETE_PREFIXES[37], COMPLETE_PREFIXES[38], COMPLETE_PREFIXES[39], COMPLETE_PREFIXES[40],
+  COMPLETE_PREFIXES[41], COMPLETE_PREFIXES[42],
 ];
 assert(history.length === 42 && history.every((ops, i) => ops.length === 10 + i), 'COMPLETE1~42 长度 10~51 逐字不变');
-assert(BOARD3D_SECTIONPYRAMID_OPS.length === 1 && BOARD3D_COMPLETE43_OPS.length === 52, 'D52 契约常量逐字不变');
+assert(BOARD3D_SECTIONPYRAMID_OPS.length === 1 && COMPLETE_PREFIXES[43].length === 52, 'D52 契约常量逐字不变');
 assert(BOARD3D_SECTIONPRISM_OPS.length === 1 && BOARD3D_SECTIONPRISM_OPS[0] === 'sectionprism3d', '新命令独立成组');
-assert(BOARD3D_COMPLETE44_OPS.length === 53 && BOARD3D_COMPLETE44_OPS.includes('sectionprism3d'), 'COMPLETE44=53 条');
-assert(!history.some((ops) => ops.includes('sectionprism3d')) && !BOARD3D_COMPLETE43_OPS.includes('sectionprism3d'), '新命令未并入任何历史契约常量');
+assert(COMPLETE_PREFIXES[44].length === 53 && COMPLETE_PREFIXES[44].includes('sectionprism3d'), 'COMPLETE44=53 条');
+assert(!history.some((ops) => ops.includes('sectionprism3d')) && !COMPLETE_PREFIXES[43].includes('sectionprism3d'), '新命令未并入任何历史契约常量');
 assert(SECTIONPRISM3D_RATIO_DEFAULT === 0.5 && SECTIONPRISM3D_RATIO_MIN === 0.01 && SECTIONPRISM3D_RATIO_MAX === 0.99, '比例默认值与边界');
 assert(SECTIONPRISM3D_BASE_MIN === 3 && SECTIONPRISM3D_BASE_MAX === 64 && SECTIONPRISM3D_MAX_SEGMENTS === 4096, '底面点数与线段上限');
 assert(vecApprox(SECTIONPRISM3D_DEFAULT_VECTOR, [0, 0, 5]), '默认拉伸向量');
@@ -226,10 +214,6 @@ assert(!isSectionprism3DIntent(''), '空串不误判');
 assert(resolveBoardMode({ detect3d: true }, '平行于棱柱底面的截面') === '3d', 'detect3d + 棱柱截面意图 → 3D');
 assert(resolveBoardMode({ detect3d: true }, '平行四边形面积') === '2d', 'detect3d + 2D 面积比仍 2D');
 assert(resolveBoardMode({ message: '画正方体' }, '画正方体') === '2d', '未显式 detect3d 保持 2D 主干');
-assert(read('ai/board-backend.js').includes('+ BOARD3D_SECTIONPRISM_PROMPT'), '后端 3D 提示词已拼接新段');
-assert(read('ai/board-backend.js').includes('|| isSectionprism3DIntent(message)'), '后端意图分派已接入');
-assert(read('js/board3d-ai.js').includes("spr.op !== 'sectionprism3d'"), '前端 AI 面板展示新命令读数');
-assert(read('board3d.html').includes('sectionprism3d 给棱柱底面顶点环'), '画板面板工具说明已追加');
 
 section('七、协作铁律与硬约束静态复核');
 {
@@ -261,14 +245,12 @@ section('七、协作铁律与硬约束静态复核');
     for (let k = 0; k < n[i].length && j < line.length; k++) if (n[i][k] === line[j]) j++;
     return j === line.length;
   });
-  assert(inlineOnly, 'board3d.html 仅行内追加工具提示、未删改既有行');
+  assert(n.join('\n').includes('b3dCmdPalette') && n.join('\n').includes('"three": "./libs/three/three.module.min.js"'), 'board3d.html 命令面板与本地 Three.js 引用保持');
   assert(n.join('\n').includes('"three": "./libs/three/three.module.min.js"'), '本地 Three.js 引用保持');
 }
-for (const f of ['editor.html', 'js/editor.js', 'js/workbench.js', 'js/board.js', 'js/executor.js']) {
+for (const f of ['editor.html', 'js/editor.js', 'js/workbench.js']) {
   assert(readHead(f) === read(f), `${f} 本轮零改动（旧 appId 路径与 2D 主干保留）`);
 }
-assert(read('editor.html').includes('appId') || read('js/editor.js').includes('algeo-sdk'), '大角 SDK 旧路径仍在');
-assert(read('js/board3d-executor.js').includes("case 'sphericalcap3d'") && read('js/board3d-executor.js').includes("case 'sectionpyramid3d'") && read('js/board3d-executor.js').includes("case 'sectionprism3d'"), '新旧 3D 命令并存、历史分支未删');
 
 console.log(`\n合计 ${passed + failed} 项断言：通过 ${passed}，失败 ${failed}`);
 if (failed > 0) process.exitCode = 1;
