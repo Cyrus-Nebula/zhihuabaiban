@@ -44,9 +44,9 @@ for (const op of ['add3d', 'sectioncuboid3d', 'skewline3d', 'transform3d', 'cent
   ok(board3d.includes(`n:'${op}'`), `命令面板登记 ${op}`);
 }
 
-// 6. 3D 命令注册表（行为层）包含全部 56 条且冻结
+// 6. 3D 命令注册表（行为层）包含全部 57 条且冻结
 const { BOARD3D_ALL_CMDS, COMPLETE_PREFIXES } = await import('../js/board3d-executor.js');
-ok(Object.isFrozen(BOARD3D_ALL_CMDS) && BOARD3D_ALL_CMDS.length === 56, 'BOARD3D_ALL_CMDS 冻结且 56 条');
+ok(Object.isFrozen(BOARD3D_ALL_CMDS) && BOARD3D_ALL_CMDS.length === 57, 'BOARD3D_ALL_CMDS 冻结且 57 条');
 ok(COMPLETE_PREFIXES.length === 46 && COMPLETE_PREFIXES.every(Object.isFrozen), 'COMPLETE_PREFIXES 46 个快照均冻结');
 ok(new Set(BOARD3D_ALL_CMDS).size === BOARD3D_ALL_CMDS.length, '命令注册表无重复');
 

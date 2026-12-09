@@ -62,6 +62,7 @@ import { resolveSectionPrism3D } from './board3d-sectionprism.js';
 import { resolveSectionCuboid3D } from './board3d-sectioncuboid.js';
 import { resolveSectionOctahedron3D } from './board3d-sectionoctahedron.js';
 import { resolveSectionTetrahedron3D } from './board3d-sectiontetrahedron.js';
+import { resolveSectionIcosahedron3D } from './board3d-sectionicosahedron.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -342,6 +343,10 @@ export const BOARD3D_SECTIONPRISM_OPS = Object.freeze(['sectionprism3d']);
 export const BOARD3D_SECTIONCUBOID_OPS = Object.freeze(['sectioncuboid3d']);
 export const BOARD3D_SECTIONOCTAHEDRON_OPS = Object.freeze(['sectionoctahedron3d']);
 export const BOARD3D_SECTIONTETRAHEDRON_OPS = Object.freeze(['sectiontetrahedron3d']);
+// 2026-12-09 D57：sectionicosahedron3d 平面截正二十面体截面（平面与 30 棱求交、
+// 排序成 3~12 边凸多边形，S=Newell 面积、L=周长，恒在截平面且恒在棱上）。
+// 单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_SECTIONICOSAHEDRON_OPS = Object.freeze(['sectionicosahedron3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -2034,6 +2039,36 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'sectionicosahedron3d': {
+          // 平面截正二十面体截面：center + radius + 截平面（法向 normal +
+          // 有向距离 height 或 point），求平面与 30 棱交点、极角排序成 3~12 边
+          // 凸多边形，S=Newell 面积并与 shoelace 双算、L=周长；交点恒在截平面
+          // 且恒在二十面体棱上。getState 仅供 id 避让、缺失/抛错降级为空场景；
+          // id 冲突分项失败、api.add 返回 null/false 分项回报；2D 命令仍由 default 拒绝。
+          let soiState = {};
+          try { soiState = (a.getState ? a.getState() : {}) || {}; } catch (_) { soiState = {}; }
+          const soir = resolveSectionIcosahedron3D(cmd, soiState);
+          if (!soir.ok) {
+            results.push({ op, ok: false, error: soir.error });
+            break;
+          }
+          const soiCreated = [];
+          const soiFailed = [];
+          for (const item of soir.items) {
+            if (known.has(item.id)) { soiFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { soiFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            soiCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: soiFailed.length === 0 && soiCreated.length > 0,
+            count: soir.items.length, created: soiCreated, meta: soir.meta,
+            ...(soiFailed.length ? { failed: soiFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -2103,6 +2138,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'sectioncuboid3d',
   'sectionoctahedron3d',
   'sectiontetrahedron3d',
+  'sectionicosahedron3d',
 ]);
 
 /**
