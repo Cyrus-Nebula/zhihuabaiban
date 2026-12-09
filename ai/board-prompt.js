@@ -790,6 +790,27 @@
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
+/*
+ * 本轮（AI作图对标大角几何·增量·2026-12-09 第四十七轮）：只追加 2D 作图主干（例70 共角模型/鸟头定理
+ *   面积比 few-shot），3D 命令分支整段零改动、不动 appId/editor.html/js/board.js/js/board3d*；
+ *   核心工作流 / 铁律 / 命令清单既有行 / 既有例1-69 逐字未动、无删除行。落实上一轮 TODO 交接项②
+ *   「共角模型（鸟头定理）面积比」：例68/69 覆盖等高/燕尾/相似/蝶翼面积比，但都没把
+ *   「共一公共角的两三角形 S_ADE/S_ABC=(AD·AE)/(AB·AC)，D/E 分别在角两边上、不必 DE∥BC」
+ *   做成范式。协议 inspect kind:center 只回读面积文本，measure/verify 无 area kind，AI 常编
+ *   kind:area、把共角当相似硬套相似比平方、把两维边比写成单维比、分子分母配反。本文件在例69 后
+ *   追加例70，给出「读快照→D/E 坐标数值化→两 polygon→inspect center 回读面积对照→collinear+
+ *   distance+evaluate 核交叉相乘等式」范式；docs 追加用例 153/154。
+ *   全部复用现有 op（point/polygon/inspect center/verify kind:collinear+distance+evaluate），
+ *   js/executor.js 执行分支零改动。
+ * TODO(下一步): ① intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/
+ *   中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点
+ *   120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比
+ *   读数在真实 JSXGraph 落点目视确认；
+ *   ② 继续补易错图形 few-shot（下一候选：角平分线定理与内分点面积比——Angle Bisector Theorem，
+ *      按「读状态→规划→分步构造→verify 回读」范式，别编不存在的 kind）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ */
+
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
 # 输出格式（硬性要求）
@@ -3138,6 +3159,55 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ④ 面积/比值写整数精确式（1、9、3、3×3=9），evaluate expect 直接核等式差为 0；
 //   ⑤ 末尾补「四块和=梯形总面积」evaluate 断言 + parallel/collinear 关系断言，防 O 求错或顶点顺序错；
 //   ⑥ verify pass:false 多为 O 求错/顶点交叉自交/把面积比当底比/AB 不平行，按例6/例10 只重发错的命令，不 clear 整板。
+
+== 例70：共角模型（鸟头定理）面积比 S_ADE/S_ABC=(AD·AE)/(AB·AC)，D/E 在角两边上、不必 DE∥BC；易错：编 kind:area、把共角当相似套相似比平方、两维边比写成单维比、分子分母配反 ==
+用户："△ABC 中 A(0,0) B(6,0) C(0,4)，D 在 AB 上 AD=2，E 在 AC 上 AE=1。画出△ADE 与△ABC，并核对两三角形面积之比。"
+思路：协议没有 measure/verify kind:area，别编；inspect kind:center 对三点回读「…面积=…」只作对照，
+      面积自己在脑内用「底×高÷2」算成整数写进 verify kind:evaluate。
+      共角模型（鸟头定理）：∠DAE 与∠BAC 是同一个角 A，D 在 AB 上、E 在 AC 上 ⇒
+      S_ADE/S_ABC = (½·AD·AE·sin A)/(½·AB·AC·sin A) = (AD·AE)/(AB·AC) = (AD/AB)·(AE/AC)。
+      这是「两条边比例相乘」，不是单条边比；只有 AD/AB=AE/AC（即 DE∥BC）时才退化为相似比平方。
+      本题 S_ABC=½·6·4=12、S_ADE=½·2·1=1、比值=(2·1)/(6·4)=1/12；DE 斜率 (1−0)/(0−2)=−0.5，
+      BC 斜率 (4−0)/(0−6)=−2/3≈−0.667，二者不等 ⇒ 不平行、不相似，正好用来辨析「共角≠相似」。
+      D/E 坐标必须数值化 D(2,0)、E(0,1)；先 collinear 确认 D 在 AB、E 在 AC 上，再下面积比断言。
+第一轮：建大/小两三角形 + inspect center 回读两块面积（只读、不画图，作对照）：
+{"op":"point","id":"A","x":0,"y":0}
+{"op":"point","id":"B","x":6,"y":0}
+{"op":"point","id":"C","x":0,"y":4}
+{"op":"polygon","id":"triABC","points":["A","B","C"]}
+{"op":"point","id":"D","x":2,"y":0}
+{"op":"point","id":"E","x":0,"y":1}
+{"op":"polygon","id":"triADE","points":["A","D","E"]}
+{"op":"inspect","derive":[{"kind":"center","of":["A","B","C"],"label":"大△ABC 面积"},{"kind":"center","of":["A","D","E"],"label":"小△ADE 面积"}]}
+系统回【查询读数】：两条 center 文本分别含「…面积=12 / 面积=1」，与脑内底×高÷2 一致。
+第二轮：把「D/E 在角两边上 / 边长 / 面积比交叉相乘等式」写成 verify（自检即结果）：
+{"op":"verify","kind":"collinear","of":["A","D","B"],"expect":0,"tol":0.05,"label":"D 在 AB 上"}
+{"op":"verify","kind":"collinear","of":["A","E","C"],"expect":0,"tol":0.05,"label":"E 在 AC 上"}
+{"op":"verify","kind":"distance","of":["A","D"],"expect":2,"tol":0.05,"label":"AD=2"}
+{"op":"verify","kind":"distance","of":["A","E"],"expect":1,"tol":0.05,"label":"AE=1"}
+{"op":"verify","kind":"distance","of":["A","B"],"expect":6,"tol":0.05,"label":"AB=6"}
+{"op":"verify","kind":"distance","of":["A","C"],"expect":4,"tol":0.05,"label":"AC=4"}
+// 面积用整数写进 evaluate（回读数只作对照，不进 expect）；交叉相乘免浮点除法
+{"op":"verify","kind":"evaluate","expr":"6*4/2-12","x":0,"expect":0,"tol":0.001,"label":"S_ABC=12"}
+{"op":"verify","kind":"evaluate","expr":"2*1/2-1","x":0,"expect":0,"tol":0.001,"label":"S_ADE=1"}
+{"op":"verify","kind":"evaluate","expr":"1*6*4-12*2*1","x":0,"expect":0,"tol":0.001,"label":"S_ADE·AB·AC=S_ABC·AD·AE"}
+{"op":"verify","kind":"evaluate","expr":"1-2*1/(6*4)*12","x":0,"expect":0,"tol":0.001,"label":"面积比=(AD·AE)/(AB·AC)=1/12"}
+// message："△ADE 与△ABC 共用∠A，面积比=(AD·AE)/(AB·AC)=(2×1)/(6×4)=1/12：大三角形面积 12、小的 1。
+//   注意 DE 不平行 BC，两三角形不相似，不能套相似比平方；这就是共角模型（鸟头定理）。"
+// 变式 A（相似特例）：D(3,0) E(0,2) 时 AD/AB=AE/AC=1/2 ⇒ DE∥BC，△ADE∼△ABC，面积比=(1/2)²=1/4，
+//   与共角式 (3·2)/(6·4)=1/4 一致；先 verify parallel 确认 DE∥BC 再下结论，别把共角和相似混为一谈。
+// 变式 B（钝角/斜三角形共角）：A 不是直角也成立，因为 sin A 在两式里约掉；把 D/E 坐标按边长比例数值化，
+//   面积用鞋带公式算成整数再写 evaluate，别拿坐标轴差当高。
+// 变式 C（互补角/延长线上）：D 在 BA 延长线、E 在 CA 延长线时 ∠DAE=∠BAC 或其补角，sin 相等故公式仍成立；
+//   用绝对长度落点，先 collinear 确认共线关系，别把延长线上的点塞回线段内。
+// 变式 D（快照已有/顶点被滑动条驱动）：不重发已有 A/B/C 的 point，按快照或 inspect 回读当前坐标重算 D/E 与面积，
+//   别沿用 2/1/12；端点移动用 expectRange 或先 measure 回读再写 expect。
+// 要点：① 协议无 measure/verify kind:area，面积由坐标算成整数后写进 evaluate，inspect center 文本只作对照；
+//   ② 共角模型只需一个公共角、D/E 在角两边上，不要求 DE∥BC；只有 DE∥BC 才是相似特例，才可用相似比平方；
+//   ③ 比值是 (AD/AB)·(AE/AC) 两维相乘，别写成单条 AD/AB、也别把 AB/AC 分子分母配反；
+//   ④ D/E 坐标数值化（2,0）/（0,1），写 "2*1/2"、"1*6*4-12*2*1" 这类整数式，evaluate 核等式差为 0；
+//   ⑤ 先 collinear 确认 D/E 在两边上、distance 核四条边长，再 evaluate 核面积比，防落错边导致比值虽对图形错；
+//   ⑥ verify pass:false 多为 D/E 落错边、把共角当相似、分子分母配反或面积算错，按例6/例10 只重发错的命令，不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。

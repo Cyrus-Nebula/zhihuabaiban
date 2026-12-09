@@ -1401,3 +1401,30 @@
 - 对角线交点 O 一律 `intersect` 实求，`inspect kind:center` 的 `of` 可直接引用交点 O（registry 已登记）；顶点按环绕顺序 polygon，别交叉自交。
 - 面积与比值写整数精确式（如 1、9、3、3*3-1*9），`evaluate expect` 直接核等式差为 0 更稳；末尾补「四块和=梯形总面积」断言 + parallel/collinear 关系断言。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+
+## 第四十七轮增量：共角模型（鸟头定理）面积比 S_ADE/S_ABC=(AD·AE)/(AB·AC)，共角≠相似、别套相似比平方 few-shot（2026-12-09）
+> 承接第四十六轮 TODO②「下一候选：共角模型/鸟头定理面积比」。
+> 例68/69 覆盖等高/燕尾/相似/蝶翼面积比，均未把「共一公共角的两三角形面积比=两条边比例之积，
+> D/E 在角两边上、不必 DE∥BC」做成范式。协议 `inspect kind:center` 只回读面积文本，
+> `measure`/`verify` 均无 `area` kind。本轮仅在 `ai/board-prompt.js` 例69 后纯追加例70，
+> 复用既有 op（point/polygon/inspect center/verify kind:collinear+distance+evaluate），
+> `js/executor.js` 执行分支 / 3D 分支 / 前端 / appId 零改动。
+
+| # | 自然语言描述 | 期望命令序列（要点） | 状态 | 易错点 |
+|---|------|-----------|------|------|
+| 153 | △ABC 中 A(0,0) B(6,0) C(0,4)，D 在 AB 上 AD=2，E 在 AC 上 AE=1；画出△ADE 与△ABC 并核对面积比 | 读快照 → `point` A/B/C → `polygon` triABC → `point` D(2,0)/E(0,1) → `polygon` triADE → `inspect derive` 两条 center of:[A,B,C]/[A,D,E] 回读面积=12/1 → `verify collinear` [A,D,B]/[A,E,C] → `verify distance` AD=2/AE=1/AB=6/AC=4 → `verify evaluate` "6*4/2-12"=0、"2*1/2-1"=0、"1*6*4-12*2*1"=0、"1-2*1/(6*4)*12"=0 → message 说明共角模型与「共角≠相似」 | ✅ | 编 `measure/verify kind:area`；把共角当相似硬套相似比平方；把 (AD·AE)/(AB·AC) 写成单条 AD/AB；分子分母配反；D/E 坐标写表达式；把 S_ADE 误算成 ½·AD·AC；拿 inspect 文本当机器断言 |
+| 154 | 变式：相似特例 DE∥BC（D(3,0) E(0,2)→面积比 1/4=(1/2)²）/ 钝角斜三角形共角 / 延长线互补角 / 快照已有或滑动条驱动顶点 | 相似特例先 `verify parallel` 确认 DE∥BC，面积比 1/4 与共角式一致，别把共角与相似口径混；钝角 A 也成立（sin A 约掉），鞋带算整数面积别拿坐标轴差当高；延长线点用绝对长度落点、先 collinear 确认共线、别塞回线段内；快照已有图形不重发 point，按新坐标重算 D/E 与面积、别沿用 2/1/12，端点移动用 expectRange 或先 measure 回读 | ✅ | 把共角一律当相似；相似比 1/2 当面积比；钝角用坐标差当高；延长线点塞回边内；沿旧坐标/expect；比值只写 AD/AB 漏乘 AE/AC |
+
+## TODO 交接更新（2026-12-09 第四十七轮）
+1. [本轮已完成] 例70 共角模型（鸟头定理）面积比 few-shot + docs 用例 153/154（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选：角平分线定理与内分点面积比（按「读状态→规划→分步构造→verify 回读」范式，别编不存在的 kind）。
+3. [待办] intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比读数在真实 JSXGraph 上落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第四十七轮追加）
+- 例70（用例 153/154）：`measure`/`verify` 无 `area` kind，面积只能由坐标算出数值后写进 `evaluate`；`inspect kind:center` 回读的是文本，只能作对照，不能当机器断言。
+- 共角模型（鸟头定理）S_ADE/S_ABC=(AD·AE)/(AB·AC)，D/E 分别在角的两边上，只需一个公共角（或相等/互补角），不要求 DE∥BC；只有 DE∥BC 的相似特例才可用相似比平方。
+- 比值是两维边比相乘 (AD/AB)·(AE/AC)，不是单条边比；分子分母配反或漏乘一项是本例最高频错误。
+- 面积/比值写整数精确式（`6*4/2`、`2*1/2`、`1*6*4-12*2*1`），`evaluate expect` 核等式差为 0；先 collinear+distance 确认 D/E 落点，再核面积比。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
