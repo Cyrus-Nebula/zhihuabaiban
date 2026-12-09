@@ -833,6 +833,26 @@
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
+/*
+ * 本轮（AI作图对标大角几何·增量·2026-12-09 第四十九轮）：只追加 2D 作图主干（例72 圆幂定理
+ *   相交弦/割线/切割线 few-shot），3D 命令分支整段零改动、不动 appId/editor.html/js/board.js/js/board3d*；
+ *   核心工作流 / 铁律 / 命令清单既有行 / 既有例1-71 逐字未动、无删除行。落实上一轮 TODO 交接项②
+ *   「圆幂定理」：例52/62/71 覆盖角平分线与比值/面积比，但都没把「点 P 对圆的幂 PO²−r² 与相交弦
+ *   PA·PB=PC·PD / 割线同式 / 切割线 PT²=PA·PB」做成范式。协议无 power/chord/tangent op、
+ *   verify 无 kind:power，AI 常编 kind、把配对写反、交点写死 point、内外点幂符号混、切线长写成 PO−r。
+ *   本文件在例71 后追加例72，给出「读快照→point+circle+两 line→intersect 实求 P→
+ *   oncircle+collinear+distance+evaluate 交叉相乘核 PA·PB=PC·PD=r²−PO²」范式；docs 追加用例 157/158。
+ *   全部复用现有 op（point/circle/line/intersect/segment/verify kind:oncircle+collinear+distance+evaluate），
+ *   js/executor.js 执行分支零改动。
+ * TODO(下一步): ① intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/
+ *   中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点
+ *   120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/
+ *   角平分线面积比/圆幂定理读数在真实 JSXGraph 落点目视确认；
+ *   ② 继续补易错图形 few-shot（下一候选：托勒密定理——圆内接四边形 AC·BD=AB·CD+BC·DA，
+ *      按「读状态→规划→分步构造→verify 回读」范式，别编不存在的 kind）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ */
+
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
 # 输出格式（硬性要求）
@@ -3284,6 +3304,57 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ④ D 一律 intersect 实求（D(6,3)），别心算写 point，也别取成 BC 中点（只有 AB=AC 时角平分线才与中线重合）；
 //   ⑤ glider 要先有 segment，line/intersect 要先有 M/lBC；先 angle 核两半角相等、collinear 核 D 在 BC 上，再下面积比断言；
 //   ⑥ verify pass:false 多为等距点取错、D 落错点、比值分母配反或把角平分线当中线，按例6/例10 只重发错的命令，不 clear 整板。
+
+== 例72：圆幂定理（相交弦 PA·PB=PC·PD；割线同式=PO²−r²；切割线 PT²=PA·PB。易错：编 kind:power/chord/tangent、配对写反、P 心算写死 point、内外点幂符号混、切线长写 PO−r） ==
+用户："圆 O(0,0) 半径 5，弦 AB 为直径、弦 CD 过 P(3,0) 且 C(3,4)/D(3,−4)，画两弦并核对 PA·PB 与 PC·PD。"
+思路：先读当前画板快照确认 O/A/B/C/D 是否已存在：已存在就复用旧 id、按回读坐标重算 P 与四段距离，不重发 point、不 clear。
+      圆幂定理：点 P 对圆的幂 = PO²−r²；P 在圆内时两弦交于 P ⇒ PA·PB=PC·PD=r²−PO²=25−9=16
+      （取绝对值，两弦段乘积为正）。本题 AB 是过 P 的直径：A(−5,0)/B(5,0) ⇒ PA=8、PB=2、积 16；
+      CD 是竖直线 x=3 与圆的弦：C(3,4)/D(3,−4)（3‑4‑5）⇒ PC=4、PD=4、积 16。两积相等即相交弦定理。
+      协议无 power/chord/tangent 类 op、verify 也无 kind:power：交点 P 一律 intersect 实求（别算出 P(3,0) 就写死 point），
+      乘积等式写成 evaluate 整数交叉相乘式，oncircle+collinear 先确认四点共圆、P 在两弦上。
+第一轮：建圆 + 两弦端点 + 两直线 + intersect 实求 P + 画两弦（只建对象，不写 expect）：
+{"op":"point","id":"O","x":0,"y":0}
+{"op":"circle","id":"c1","center":"O","radius":5}
+{"op":"point","id":"A","x":-5,"y":0}
+{"op":"point","id":"B","x":5,"y":0}
+{"op":"point","id":"C","x":3,"y":4}
+{"op":"point","id":"D","x":3,"y":-4}
+{"op":"line","id":"lAB","through":["A","B"]}
+{"op":"line","id":"lCD","through":["C","D"]}
+{"op":"intersect","id":"P","of":["lAB","lCD"],"select":"first"}   // P(3,0)，别心算写死 point
+{"op":"segment","id":"sAB","from":"A","to":"B"}                    // 弦 AB（直径）
+{"op":"segment","id":"sCD","from":"C","to":"D"}                    // 弦 CD
+第二轮：把「四点共圆 / P 在两弦上 / 四段长 / 两乘积相等 / 幂恒等式」写成 verify（自检即结果）：
+{"op":"verify","kind":"oncircle","of":["A","c1"],"expect":0,"tol":0.05,"label":"A 在圆上"}
+{"op":"verify","kind":"oncircle","of":["B","c1"],"expect":0,"tol":0.05,"label":"B 在圆上"}
+{"op":"verify","kind":"oncircle","of":["C","c1"],"expect":0,"tol":0.05,"label":"C 在圆上"}
+{"op":"verify","kind":"oncircle","of":["D","c1"],"expect":0,"tol":0.05,"label":"D 在圆上"}
+{"op":"verify","kind":"collinear","of":["A","P","B"],"expect":0,"tol":0.05,"label":"P 在弦 AB 上"}
+{"op":"verify","kind":"collinear","of":["C","P","D"],"expect":0,"tol":0.05,"label":"P 在弦 CD 上"}
+{"op":"verify","kind":"distance","of":["P","A"],"expect":8,"tol":0.05,"label":"PA=8"}
+{"op":"verify","kind":"distance","of":["P","B"],"expect":2,"tol":0.05,"label":"PB=2"}
+{"op":"verify","kind":"distance","of":["P","C"],"expect":4,"tol":0.05,"label":"PC=4"}
+{"op":"verify","kind":"distance","of":["P","D"],"expect":4,"tol":0.05,"label":"PD=4"}
+{"op":"verify","kind":"evaluate","expr":"8*2-4*4","x":0,"expect":0,"tol":0.001,"label":"PA·PB=PC·PD=16（相交弦）"}
+{"op":"verify","kind":"evaluate","expr":"5*5-3*3-16","x":0,"expect":0,"tol":0.001,"label":"r²−PO²=16=PA·PB=PC·PD（圆幂）"}
+// message："两弦 AB、CD 交于 P(3,0)：PA=8、PB=2、PC=4、PD=4，PA·PB=PC·PD=16；
+//   又 r²−PO²=25−9=16，正是 P 对圆的幂的绝对值——这就是相交弦定理。"
+// 变式 A（割线定理·圆外点）：圆外点 P 引两条割线 PAB、PCD ⇒ PA·PB=PC·PD=PO²−r²（外点取正，别写 r²−PO²）。
+//   例：O(0,0) r=5、P(0,13) ⇒ 幂=169−25=144；过圆心割线交 A(0,5)/B(0,-5)，PA=8/PB=18，积 144；
+//   第二割线端点由 intersect 实求，evaluate 核 PA·PB=PC·PD=PO²−r²，别拿 PO−r=8 当幂。
+// 变式 B（切割线定理）：圆外点 P 引切线 PT 与割线 PAB ⇒ PT²=PA·PB=PO²−r²。切点 T 靠「以 OP 为直径作辅助圆与原圆交于 T」实求，
+//   verify angle OTP=90° + distance PT + evaluate PT²−PA·PB=0；别把切线长写成 PO−r（上例 PO−r=8，真 PT=12）。
+// 变式 C（点在圆上/圆内/圆外符号）：P 在圆上 ⇒ 幂=0；圆内幂=r²−PO²（两弦段积取正）；圆外幂=PO²−r²；
+//   别把内外符号混用，也别把圆内的 r²−PO² 与圆外的 PO²−r² 写反。
+// 变式 D（快照已有/半径滑动条驱动）：不重发已有 O/A/B/C 的 point，按快照或 inspect 回读坐标重算 P 与四段距离，
+//   别沿用 8/2/4/4/16；半径被滑动条驱动时 evaluate expect 用回读 r 与 PO 重算，端点移动用 expectRange 或先 measure 回读。
+// 要点：① 协议无 power/chord/tangent op、verify 无 kind:power：交点靠 intersect 实求、乘积靠 evaluate 交叉相乘；
+//   ② 相交弦/割线都是 PA·PB=PC·PD，配对别写反（如 PA·PD），先 collinear 确认 P 在两条弦/割线上；
+//   ③ 圆幂=PO²−r² 带符号：内点取绝对值 r²−PO²、外点为正 PO²−r²、圆上为 0，别混；
+//   ④ 切割线 PT²=PA·PB 的切点靠辅助圆实求，切线长≠PO−r，须 verify angle OTP=90°；
+//   ⑤ 先 point/circle + line 再 intersect，后 segment 与 verify；oncircle 核四点共圆、distance 回读四段、evaluate 核两式；
+//   ⑥ verify pass:false 多为交点取错 select、配对写反、端点不在圆上或幂符号混，按例6/例10 只重发错的命令，不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。

@@ -1455,3 +1455,30 @@
 - 分点 D 一律 `intersect` 实求（D(6,3)），别心算写死 point，也别取成对边中点（只有 AB=AC 时角平分线才与中线重合）。
 - 等腰/换顶点/外角平分线/快照已有等变式按「读状态→重算→verify 回读」处理，端点移动用 expectRange 或先 measure 回读。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 第四十九轮增量：圆幂定理（相交弦 PA·PB=PC·PD / 割线 =PO²−r² / 切割线 PT²=PA·PB；别编 kind、别配对写反、别把交点写死 point、内外点幂符号别混、切线长≠PO−r）few-shot（2026-12-09）
+> 承接第四十八轮 TODO②「下一候选：圆幂定理」。
+> 例52/62/71 覆盖角平分线与比值/面积比，均未把「点 P 对圆的幂 PO²−r² 与相交弦 PA·PB=PC·PD /
+> 割线同式 / 切割线 PT²=PA·PB」做成范式。协议无原生 `power`/`chord`/`tangent` op，`verify` 无
+> `kind:power`。本轮仅在 `ai/board-prompt.js` 例71 后纯追加例72，复用既有 op
+> （point/circle/line/intersect/segment/verify kind:oncircle+collinear+distance+evaluate），
+> `js/executor.js` 执行分支 / 3D 分支 / 前端 / appId 零改动。
+
+| # | 自然语言描述 | 期望命令序列（要点） | 状态 | 易错点 |
+|---|------|-----------|------|------|
+| 157 | 圆 O(0,0) 半径 5，弦 AB 为直径、弦 CD 过 P(3,0) 且 C(3,4)/D(3,−4)，画两弦并核对 PA·PB 与 PC·PD | 读快照 → `point` O(0,0) → `circle` c1 center:O radius:5 → `point` A(−5,0)/B(5,0)/C(3,4)/D(3,−4) → `line` lAB:[A,B] / lCD:[C,D] → `intersect` P of:[lAB,lCD] select:first（得 P(3,0)，别写死 point）→ `segment` sAB:[A,B] / sCD:[C,D] → `verify oncircle` A/B/C/D on c1 → `verify collinear` [A,P,B]/[C,P,D] → `verify distance` PA=8/PB=2/PC=4/PD=4 → `verify evaluate` "8*2-4*4"=0、"5*5-3*3-16"=0 → message 说明 PA·PB=PC·PD=r²−PO²=16 | ✅ | 编 `kind:power/chord/tangent`；交点 P 心算写死 point；配对写反（PA·PD）；端点不在圆上却直接算；内外点幂符号混；漏 collinear 确认 P 在两弦上；把 evaluate 文本当机器断言 |
+| 158 | 变式：割线定理（圆外点 P(0,13)、r=5 ⇒ PA·PB=PC·PD=PO²−r²=144）/ 切割线 PT²=PA·PB（真 PT=12≠PO−r=8，切点靠 OP 为直径辅助圆实求，verify angle OTP=90°）/ 点 P 在圆上幂=0、圆内 r²−PO²、圆外 PO²−r² / 快照已有或半径滑动条驱动 | 割线：两割线端点由 intersect 实求，evaluate 核 PA·PB=PC·PD=PO²−r²，别写 r²−PO²；切割线：辅助圆求切点 T → verify angle OTP=90° + distance PT + evaluate PT²−PA·PB=0，别拿 PO−r 当切线长；圆上/内/外按幂符号 0 / r²−PO² / PO²−r² 分别处理；快照已有不重发 point，按回读坐标重算 P 与四段距离、别沿用 8/2/4/4/16，端点移动用 expectRange 或先 measure 回读 | ✅ | 圆外幂写成 r²−PO²；切线长写成 PO−r；切点不靠辅助圆实求而心算；内外符号混用；沿旧坐标/expect；把相交弦与割线/切割线前提混淆 |
+
+## TODO 交接更新（2026-12-09 第四十九轮）
+1. [本轮已完成] 例72 圆幂定理 few-shot + docs 用例 157/158（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选：托勒密定理——圆内接四边形 AC·BD=AB·CD+BC·DA（按「读状态→规划→分步构造→verify 回读」范式，别编不存在的 kind）。
+3. [待办] intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/角平分线面积比/圆幂定理读数在真实 JSXGraph 上落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第四十九轮追加）
+- 例72（用例 157/158）：协议无原生 `power`/`chord`/`tangent` op、`verify` 无 `kind:power`；交点靠 `intersect` 实求、乘积靠 `evaluate` 交叉相乘断言，`inspect`/`measure` 文本只作对照。
+- 圆幂=PO²−r² 带符号：圆内取绝对值 r²−PO²（两弦段积为正）、圆外为正 PO²−r²、圆上为 0；相交弦与割线同为 PA·PB=PC·PD，切割线为 PT²=PA·PB。
+- 交点 P 一律 `intersect` 实求（例72 得 P(3,0)），别心算写死 point；四端点先 `verify oncircle` 确认共圆、再 `verify collinear` 确认 P 在两弦/割线上。
+- 切割线定理切点 T 靠「以 OP 为直径作辅助圆与原圆交点」实求，切线长 PT≠PO−r，须 `verify angle` OTP=90°；别把 PT 写成半径或 PO−r。
+- 割线/切割线/快照已有/半径滑动条驱动等变式按「读状态→重算→verify 回读」处理，端点移动用 expectRange 或先 measure 回读。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
