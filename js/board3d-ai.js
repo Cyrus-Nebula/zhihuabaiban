@@ -657,6 +657,14 @@ async function send() {
         const seg = m.segmentCount != null ? m.segmentCount : '?';
         appendLog('ai', `已生成${m.sidesName != null ? m.sidesName : '截面'}（截平面 d=${m.height != null ? m.height : '?'}，S截=${m.area != null ? m.area : '?'}，L截=${m.perimeter != null ? m.perimeter : '?'}，棱长=${m.edge != null ? m.edge : '?'}，体积=${m.volume != null ? m.volume : '?'}）：${seg} 段。`);
       }
+      // 五种柏拉图立体截面对照表读数（数值以画板返回为准）。
+      for (const spl of results) {
+        if (!spl.ok || spl.op !== 'sectionplatonic3d') continue;
+        const m = spl.meta || {};
+        const rows = Array.isArray(m.rows) ? m.rows : [];
+        const brief = rows.map((r) => `${r.name} ${r.sides}边 S/R²=${r.normArea != null ? r.normArea : '?'}`).join('；');
+        appendLog('ai', `已生成五种柏拉图立体截面对照表（${brief || '行数待回读'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

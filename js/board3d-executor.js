@@ -64,6 +64,7 @@ import { resolveSectionOctahedron3D } from './board3d-sectionoctahedron.js';
 import { resolveSectionTetrahedron3D } from './board3d-sectiontetrahedron.js';
 import { resolveSectionIcosahedron3D } from './board3d-sectionicosahedron.js';
 import { resolveSectionDodecahedron3D } from './board3d-sectiondodecahedron.js';
+import { resolvePlatonicSection3D } from './board3d-platonic-section.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -353,6 +354,11 @@ export const BOARD3D_SECTIONICOSAHEDRON_OPS = Object.freeze(['sectionicosahedron
 // 恒在截平面且恒在棱上；棱长 a=2·radius/(φ√3)、体积 V=(15+7√5)·a³/4）。
 // 单独成组、不并入任何历史契约常量，历史常量逐字不变。
 export const BOARD3D_SECTIONDODECAHEDRON_OPS = Object.freeze(['sectiondodecahedron3d']);
+// 2026-12-10 D59：sectionplatonic3d 五种柏拉图立体截面对照表（同一截平面下
+// 并排画正四面体/正方体/正八面体/正十二面体/正二十面体的截口，复用五个既有
+// sectionXXXGeometry 纯函数，标 n/S/S-R²/L/a/V 与 V−E+F=2）。
+// 单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_SECTIONPLATONIC_OPS = Object.freeze(['sectionplatonic3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -2105,6 +2111,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'sectionplatonic3d': {
+          // 五种柏拉图立体截面对照表：统一截平面（normal + height 或 point）+ 外接球半径 radius，
+          // 复用五个既有 sectionXXXGeometry 纯函数求各截口，沿 X 轴并排画并标 n/S/S-R²/L/a/V。
+          // getState 仅供 id 避让、缺失/抛错降级为空场景；id 冲突分项失败、
+          // api.add 返回 null/false 分项回报；2D 命令仍由 default 拒绝。
+          let splState = {};
+          try { splState = (a.getState ? a.getState() : {}) || {}; } catch (_) { splState = {}; }
+          const splr = resolvePlatonicSection3D(cmd, splState);
+          if (!splr.ok) {
+            results.push({ op, ok: false, error: splr.error });
+            break;
+          }
+          const splCreated = [];
+          const splFailed = [];
+          for (const item of splr.items) {
+            if (known.has(item.id)) { splFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { splFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            splCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: splFailed.length === 0 && splCreated.length > 0,
+            count: splr.items.length, created: splCreated, meta: splr.meta,
+            ...(splFailed.length ? { failed: splFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -2116,7 +2151,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 58 ops), the single source of truth. */
+/** Canonical 3D command registry (all 59 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -2176,6 +2211,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'sectiontetrahedron3d',
   'sectionicosahedron3d',
   'sectiondodecahedron3d',
+  'sectionplatonic3d',
 ]);
 
 /**

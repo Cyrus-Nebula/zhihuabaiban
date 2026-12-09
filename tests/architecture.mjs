@@ -40,13 +40,13 @@ ok(read('ai/board-backend.js').includes('BOARD_SYSTEM_PROMPT') && read('ai/board
 
 // 5. 3D 命令面板已登记（核心命令在册）
 ok(board3d.includes('b3dCmdPalette'), 'board3d.html 含命令面板');
-for (const op of ['add3d', 'sectioncuboid3d', 'skewline3d', 'transform3d', 'centroid3d']) {
+for (const op of ['add3d', 'sectioncuboid3d', 'skewline3d', 'transform3d', 'centroid3d', 'sectionplatonic3d']) {
   ok(board3d.includes(`n:'${op}'`), `命令面板登记 ${op}`);
 }
 
-// 6. 3D 命令注册表（行为层）包含全部 58 条且冻结
+// 6. 3D 命令注册表（行为层）包含全部 59 条且冻结
 const { BOARD3D_ALL_CMDS, COMPLETE_PREFIXES } = await import('../js/board3d-executor.js');
-ok(Object.isFrozen(BOARD3D_ALL_CMDS) && BOARD3D_ALL_CMDS.length === 58 && BOARD3D_ALL_CMDS[57] === 'sectiondodecahedron3d', 'BOARD3D_ALL_CMDS 冻结且 58 条，末条为 sectiondodecahedron3d');
+ok(Object.isFrozen(BOARD3D_ALL_CMDS) && BOARD3D_ALL_CMDS.length === 59 && BOARD3D_ALL_CMDS[58] === 'sectionplatonic3d', 'BOARD3D_ALL_CMDS 冻结且 59 条，末条为 sectionplatonic3d');
 ok(COMPLETE_PREFIXES.length === 46 && COMPLETE_PREFIXES.every(Object.isFrozen), 'COMPLETE_PREFIXES 46 个快照均冻结');
 ok(new Set(BOARD3D_ALL_CMDS).size === BOARD3D_ALL_CMDS.length, '命令注册表无重复');
 

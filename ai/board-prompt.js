@@ -5212,3 +5212,35 @@ export const BOARD3D_SECTIONDODECAHEDRON_INTENT_RE = /(正十二面体|十二面
 export function isSectiondodecahedron3DIntent(text) {
   return BOARD3D_SECTIONDODECAHEDRON_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+// 2026-12-10 D59 追加（仅在文件最末尾追加，上方 D1~D58 一切内容逐字未动）：五种柏拉图立体截面对照表。
+export const BOARD3D_SECTIONPLATONIC_PROMPT = `
++- 命令 sectionplatonic3d（五种柏拉图立体截面对照表 · D59）：给一个统一截平面（法向 normal + 相对 center 的有向距离 height，也可用平面内一点 point 代替 height）与统一外接球半径 radius，一次把正四面体 / 正方体 / 正八面体 / 正十二面体 / 正二十面体沿 X 轴并排画出各自截口，并标出五种立体的边数 n、截面面积 S、归一化面积 S/radius²、周长 L、棱长 a、体积 V 与欧拉示性数 V−E+F=2。直接服务「同一截平面下五种柏拉图立体截面对照 / 正多面体截面面积比较 / 哪种正多面体截面最大 / 柏拉图立体截面对照表」核心用例。sectiontetrahedron3d/sectioncuboid3d/sectionoctahedron3d/sectiondodecahedron3d/sectionicosahedron3d 每次只能画一种，polyhedron3d 只画线框不截，solidmetrics3d 只报内外接球与棱长不截。
+++- 命令格式：{"op":"sectionplatonic3d","center":[0,0,0],"radius":1,"normal":[1,1,1],"height":0,"spacing":3.4,"asSolids":true,"asSection":true,"asPerp":true,"asPoints":false,"asTable":true,"labelSides":true,"labelArea":true,"labelNormArea":true,"labelEuler":false,"labelVertices":false,"vertexSize":0.1,"color":"#2b7fd4"}
+++  · normal 为截平面单位法向（自动归一化，零向量拒绝）；height 是有向距离 n·(X−center)，默认 0 过中心；point 与 height 二选一，point 优先。五种立体共用同一 center/radius/normal/height，保证对照公平。
+++  · 正方体取外接球半径 radius → 棱长 2·radius/√3（size=[2R/√3]³），其余四种直接取顶点到中心距离 radius。棱长 a：四面体 2√6·R/3、正方体 2R/√3、八面体 √2·R、十二面体 2R/(φ√3)、二十面体 4R/√(10+2√5)。体积 V：四面体 8√3·R³/27、正方体 8√3·R³/9、八面体 4R³/3、十二面体 (15+7√5)a³/4、二十面体 (5/12)(3+√5)a³。
+++  · 五种立体均满足欧拉公式 V−E+F=2（4−6+4 / 8−12+6 / 6−12+8 / 20−30+12 / 12−30+20）。截面面积 S 由既有 sectionXXXGeometry 用 Newell 面积向量求得并与 shoelace 双算一致；截面顶点恒落在截平面与对应棱上；任一守恒失败整条原子拒绝。
+++  · 默认 normal=[1,1,1]、height=0、radius=1：四面体三角形 S≈0.64952、正方体正六边形 S≈1.73205=√3、八面体正六边形 S≈1.29904=3√3/4、十二面体正六边形 S≈2.26728、二十面体正十二边形 S≈2.32379（单位外接球）。normal=[0,0,1]、height=0：四面体正方形 S≈0.66667、正方体正方形 S≈1.33333、八面体正方形 S=2、十二面体正六边形 S≈2.4120、二十面体正六边形 S≈2.3416。
+++  · 开关：asSolids(五种线框)/asSection(五个截面环)/asPerp(中心到截面中心垂线)/asPoints(截面顶点小球)/asTable(对照表标题)，前四项至少开一个；labelSides/labelArea/labelNormArea/labelEuler/labelVertices 为读数开关；spacing 控制并排间距（默认 3.4·radius）；vertexSize 控制小球大小；颜色 color/solidColor/sectionColor/axisColor/labelColor 与 opacity 可选。
+++  · 示例：
+++  · 默认五种柏拉图立体截面对照表：{"op":"sectionplatonic3d"}
+++  · 水平截面对照：{"op":"sectionplatonic3d","normal":[0,0,1]}
+++  · 放大半径与上移截平面 + 欧拉读数：{"op":"sectionplatonic3d","radius":2,"normal":[0,0,1],"height":0.5,"labelEuler":true}
+++  · point 定面 + 数字字符串：{"op":"sectionplatonic3d","normal":[1,2,3],"point":[0.1,0.2,0.3],"radius":"1.5"}
+++  · 只要截面环与对照表：{"op":"sectionplatonic3d","asSolids":false,"asPerp":false,"asPoints":true}
++- 约束：center/normal/point 非三元组 / radius 或 height 越界 / normal 零向量 / spacing 或 vertexSize 越界 / 开关非布尔 / asSolids·asSection·asPerp·asTable 全关 / 颜色或 opacity 非法 / id 非法 / 任一立体不相交或截口退化 / 面积双算不一致 / 欧拉公式或体积交叉校验失败 —— 整条原子拒绝、零副作用。
++- 铁律：sectionplatonic3d 是 3D 命令；2D 的「正多边形面积 / 黄金比 / 相似三角形面积比 / 正五边形」在本分支依旧不认识，只有明确提到「柏拉图立体 / 五种正多面体 / 五种立体 + 截 / 截面 / 剖 / 对照 / 对比」且带立体词才用本命令。`;
+
+export const BOARD3D_SECTIONPLATONIC_PROMPT_OPS = Object.freeze(['sectionplatonic3d']);
+
+/**
+ * D59 立体专属词意图识别（纯追加，不改 D1~D58 的任何意图正则）：
+ * 必须带「柏拉图立体 / 五种正多面体 / 五种立体」+「截 / 截面 / 剖 / 对照 / 对比」，
+ * 避免把 2D 的「正多边形面积 / 黄金比 / 正五边形」误切到 3D 分支。
+ */
+export const BOARD3D_SECTIONPLATONIC_INTENT_RE = /(柏拉图立体|五种正多面体|五种立体).{0,14}(截|截面|剖面|剖|对照|对比)|((截|截面|剖|对照|对比).{0,10}(柏拉图立体|五种正多面体|五种立体))/i;
+
+/** 判断自然语言是否含 D59 新增的立体专属意图（截断到前 500 字，防超长输入） */
+export function isSectionplatonic3DIntent(text) {
+  return BOARD3D_SECTIONPLATONIC_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
