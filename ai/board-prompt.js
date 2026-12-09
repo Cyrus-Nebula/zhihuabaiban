@@ -811,6 +811,28 @@
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
+/*
+ * 本轮（AI作图对标大角几何·增量·2026-12-09 第四十八轮）：只追加 2D 作图主干（例71 角平分线定理
+ *   与内分点面积比 few-shot），3D 命令分支整段零改动、不动 appId/editor.html/js/board.js/js/board3d*；
+ *   核心工作流 / 铁律 / 命令清单既有行 / 既有例1-70 逐字未动、无删除行。落实上一轮 TODO 交接项②
+ *   「角平分线定理与内分点面积比」：例52 覆盖角平分线定理的长度比（从 B 作平分线 AD/DC=AB/BC），
+ *   例68/69/70 覆盖等高/蝶翼/共角面积比，但都没把「角平分线分点 D 把对边分成两段，两小三角形
+ *   等高 ⇒ S_ABD/S_ACD=BD/DC=AB/AC（内分点面积比=邻边比）」做成范式。协议无原生 angleBisector op，
+ *   measure/verify 无 area/ratio kind，AI 常编 kind:ratio/area、把面积比当相似比平方、把 D 取成 BC 中点
+ *   （误当中线）、把分点坐标写成表达式。本文件在例70 后追加例71，给出「读快照→等距 glider+midpoint+
+ *   line 造角平分线→intersect 实求 D→inspect center 回读两块面积→angle+collinear+distance+
+ *   evaluate 交叉相乘核 BD·AC=DC·AB 与 S_ABD·AC=S_ACD·AB」范式；docs 追加用例 155/156。
+ *   全部复用现有 op（point/polygon/segment/glider/midpoint/line/intersect/inspect center/verify），
+ *   js/executor.js 执行分支零改动。
+ * TODO(下一步): ① intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/
+ *   中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点
+ *   120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/
+ *   角平分线面积比读数在真实 JSXGraph 落点目视确认；
+ *   ② 继续补易错图形 few-shot（下一候选：圆幂定理——相交弦 PA·PB=PC·PD / 割线 PA·PB=PC·PD /
+ *      切割线 PT²=PA·PB，按「读状态→规划→分步构造→verify 回读」范式，别编不存在的 kind）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ */
+
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
 # 输出格式（硬性要求）
@@ -3208,6 +3230,60 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ④ D/E 坐标数值化（2,0）/（0,1），写 "2*1/2"、"1*6*4-12*2*1" 这类整数式，evaluate 核等式差为 0；
 //   ⑤ 先 collinear 确认 D/E 在两边上、distance 核四条边长，再 evaluate 核面积比，防落错边导致比值虽对图形错；
 //   ⑥ verify pass:false 多为 D/E 落错边、把共角当相似、分子分母配反或面积算错，按例6/例10 只重发错的命令，不 clear 整板。
+
+== 例71：角平分线定理与内分点面积比（AD 平分∠A 交 BC 于 D ⇒ BD/DC=AB/AC；等高 ⇒ S_ABD/S_ACD=BD/DC=AB/AC；易错：编 kind:ratio、把角平分线当中线、把面积比当相似比平方、D 坐标写表达式） ==
+用户："△ABC 中 A(0,0) B(6,0) C(6,8)，从 A 作∠BAC 的平分线交 BC 于 D，画出并核对 BD/DC 与两小三角形面积比。"
+思路：先读当前画板快照确认 A/B/C 是否已存在：已存在就复用旧 id、按回读坐标重算，不重发 point、不 clear。
+      角平分线定理：AD 平分∠BAC ⇒ BD/DC=AB/AC（角顶点两邻边之比）=6/10=3/5（不是底边 BC 两段自身比、更不是中点 1:1）。
+      BC=8 ⇒ BD=8·6/(6+10)=3、DC=5 ⇒ D(6,3)（BC 是竖直线 x=6，D 的 y 坐标正是 BD=3）。
+      内分点面积比：△ABD 与△ACD 共用从 A 到直线 BC(x=6) 的高 6 ⇒ S_ABD/S_ACD=(½·BD·6)/(½·DC·6)=BD/DC=AB/AC=3/5；
+      S_ABD=9、S_ACD=15、S_ABC=24（9+15=24）。这是「等高模型的底边比」，不是相似比平方：两小三角形不相似，
+      别套 (AB/AC)²=(3/5)²；协议无原生 angleBisector op、verify 无 kind:ratio/area，平分线沿用例2/例52 的
+      「等距 glider + midpoint + line」构造，D 用 intersect 实求（别算出 D(6,3) 就直接写死 point），
+      比值/面积写成 evaluate 整数交叉相乘式，inspect center 回读文本只作对照。
+第一轮：建三角形 + 等距点构造真平分线 + intersect 求 D + inspect center 回读两块面积（只读不画、作对照）：
+{"op":"point","id":"A","x":0,"y":0}
+{"op":"point","id":"B","x":6,"y":0}
+{"op":"point","id":"C","x":6,"y":8}
+{"op":"polygon","id":"tri","points":["A","B","C"]}
+{"op":"segment","id":"sAB","from":"A","to":"B"}
+{"op":"segment","id":"sAC","from":"A","to":"C"}
+{"op":"glider","id":"P","on":"sAB","x":3,"y":0}          // AP=3，落在 AB 上
+{"op":"glider","id":"Q","on":"sAC","x":1.8,"y":2.4}      // AQ=3：AC 单位方向 (0.6,0.8)，与 P 距 A 等距
+{"op":"midpoint","id":"M","of":["P","Q"]}                // M(2.4,1.2)，先建 M 再引用
+{"op":"line","id":"bis","through":["A","M"]}             // AM 才是∠BAC 的平分线（斜率 0.5，y=0.5x）
+{"op":"line","id":"lBC","through":["B","C"]}             // BC: x=6
+{"op":"intersect","id":"D","of":["bis","lBC"],"select":"first"}  // D(6,3)，别心算写死 point
+{"op":"polygon","id":"triABD","points":["A","B","D"]}
+{"op":"polygon","id":"triACD","points":["A","C","D"]}
+{"op":"inspect","derive":[{"kind":"center","of":["A","B","D"],"label":"△ABD 面积"},{"kind":"center","of":["A","C","D"],"label":"△ACD 面积"}]}
+系统回【查询读数】：两条 center 文本分别含「…面积=9 / 面积=15」，与脑内 ½·底·高 一致，只作对照、不进 expect。
+第二轮：把「两半角相等 / D 在 BC 上 / 邻边与分段长 / 面积比与定理交叉相乘」写成 verify（自检即结果）：
+{"op":"verify","kind":"angle","of":["B","A","D"],"expect":26.565,"tol":0.05,"label":"∠BAD≈26.565°"}
+{"op":"verify","kind":"angle","of":["D","A","C"],"expect":26.565,"tol":0.05,"label":"∠DAC≈26.565°"}
+{"op":"verify","kind":"collinear","of":["B","D","C"],"expect":0,"tol":0.05,"label":"D 在 BC 上"}
+{"op":"verify","kind":"distance","of":["A","B"],"expect":6,"tol":0.05,"label":"AB=6"}
+{"op":"verify","kind":"distance","of":["A","C"],"expect":10,"tol":0.05,"label":"AC=10"}
+{"op":"verify","kind":"distance","of":["B","D"],"expect":3,"tol":0.05,"label":"BD=3"}
+{"op":"verify","kind":"distance","of":["D","C"],"expect":5,"tol":0.05,"label":"DC=5"}
+{"op":"verify","kind":"evaluate","expr":"3*10-5*6","x":0,"expect":0,"tol":0.001,"label":"BD·AC=DC·AB ⇒ BD/DC=AB/AC=3/5"}
+{"op":"verify","kind":"evaluate","expr":"3*6/2-9","x":0,"expect":0,"tol":0.001,"label":"S_ABD=9"}
+{"op":"verify","kind":"evaluate","expr":"5*6/2-15","x":0,"expect":0,"tol":0.001,"label":"S_ACD=15"}
+{"op":"verify","kind":"evaluate","expr":"9*10-15*6","x":0,"expect":0,"tol":0.001,"label":"S_ABD·AC=S_ACD·AB ⇒ 面积比=邻边比"}
+{"op":"verify","kind":"evaluate","expr":"9+15-24","x":0,"expect":0,"tol":0.001,"label":"两小面积和=总面积 24"}
+// message："∠BAC 平分线交 BC 于 D(6,3)；BD=3、DC=5，BD/DC=AB/AC=6/10=3/5；
+//   S_ABD=9、S_ACD=15，面积比 9/15=3/5 与邻边比一致——这是等高模型（底边比），不是相似比平方。"
+// 变式 A（等腰退化 AB=AC）：D 就是 BC 中点、两小面积相等、比值=1，角平分线与中线重合；别再套 3/5 或硬算不等。
+// 变式 B（换角顶点从 B 作平分线交 AC 于 E）：比值换 BA:BC=6:8=3:4，E 落点按 AC 重算；别沿用 A 顶点的 3/5。
+// 变式 C（外角平分线）：外分点落在对边延长线上，比值仍是邻边比但方向为负；先 collinear+位置确认，别把外分点塞回边内。
+// 变式 D（快照已有/顶点被滑动条驱动）：不重发已有 A/B/C 的 point，按快照或 inspect 回读坐标重算 D、BD/DC 与两面积，
+//   别沿用 3/5/9/15/24；端点移动用 expectRange 或先 measure 回读再写 expect。
+// 要点：① 协议无 angleBisector op、verify 无 kind:ratio/area：平分线靠等距 glider+midpoint+line，比值/面积靠 evaluate 交叉相乘；
+//   ② 角平分线定理 BD/DC=AB/AC 取【角顶点两邻边】，不是底边 BC 两段自身比、更不是相似比，别平方；
+//   ③ 内分点面积比 S_ABD/S_ACD=BD/DC=AB/AC 靠等高（共用顶点 A 到 BC 的高），两小三角形不相似、别套相似比平方；
+//   ④ D 一律 intersect 实求（D(6,3)），别心算写 point，也别取成 BC 中点（只有 AB=AC 时角平分线才与中线重合）；
+//   ⑤ glider 要先有 segment，line/intersect 要先有 M/lBC；先 angle 核两半角相等、collinear 核 D 在 BC 上，再下面积比断言；
+//   ⑥ verify pass:false 多为等距点取错、D 落错点、比值分母配反或把角平分线当中线，按例6/例10 只重发错的命令，不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。

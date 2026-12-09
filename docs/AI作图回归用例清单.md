@@ -1428,3 +1428,30 @@
 - 比值是两维边比相乘 (AD/AB)·(AE/AC)，不是单条边比；分子分母配反或漏乘一项是本例最高频错误。
 - 面积/比值写整数精确式（`6*4/2`、`2*1/2`、`1*6*4-12*2*1`），`evaluate expect` 核等式差为 0；先 collinear+distance 确认 D/E 落点，再核面积比。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+
+## 第四十八轮增量：角平分线定理与内分点面积比（BD/DC=AB/AC、等高 ⇒ S_ABD/S_ACD=BD/DC=AB/AC，共顶点到对边的高；别当中线/别套相似比平方）few-shot（2026-12-09）
+> 承接第四十七轮 TODO②「下一候选：角平分线定理与内分点面积比」。
+> 例52 覆盖角平分线定理长度比（从 B 作平分线 AD/DC=AB/BC），例68/69/70 覆盖等高/蝶翼/共角面积比，
+> 均未把「角平分线分点 D 把对边分成两段、两小三角形等高 ⇒ S_ABD/S_ACD=BD/DC=AB/AC（内分点面积比=邻边比）」
+> 做成范式。协议无原生 `angleBisector` op，`measure`/`verify` 无 `area`/`ratio` kind。本轮仅在 `ai/board-prompt.js`
+> 例70 后纯追加例71，复用既有 op（point/polygon/segment/glider/midpoint/line/intersect/inspect center/
+> verify kind:angle+collinear+distance+evaluate），`js/executor.js` 执行分支 / 3D 分支 / 前端 / appId 零改动。
+
+| # | 自然语言描述 | 期望命令序列（要点） | 状态 | 易错点 |
+|---|------|-----------|------|------|
+| 155 | △ABC 中 A(0,0) B(6,0) C(6,8)，从 A 作∠BAC 平分线交 BC 于 D，核对 BD/DC 与两小三角形面积比 | 读快照 → `point` A/B/C → `polygon` tri → `segment` sAB/sAC → `glider` P(3,0)/Q(1.8,2.4) 距 A 等距 → `midpoint` M(2.4,1.2) → `line` bis:[A,M] → `line` lBC:[B,C] → `intersect` D of:[bis,lBC]（得 D(6,3)）→ `polygon` triABD/triACD → `inspect derive` 两条 center of:[A,B,D]/[A,C,D] 回读面积=9/15 → `verify angle` [B,A,D]/[D,A,C]≈26.565° → `verify collinear` [B,D,C] → `verify distance` AB=6/AC=10/BD=3/DC=5 → `verify evaluate` "3*10-5*6"=0、"3*6/2-9"=0、"5*6/2-15"=0、"9*10-15*6"=0、"9+15-24"=0 → message 说明内分点面积比=邻边比（等高模型） | ✅ | 编 `measure/verify kind:ratio/area`；把角平分线当中线取 D(6,4)；把面积比当相似比平方 (3/5)²；比值取 BC 两段自身比 3:5 而非邻边比 6:10；写 `kind:angleBisector`；D 心算写死 point；等距点 Q 坐标错；把 inspect 文本当机器断言 |
+| 156 | 变式：等腰退化 AB=AC（D 为中点、两面积相等、比值=1）/ 换角顶点从 B 作平分线交 AC（比值 BA:BC=3:4）/ 外角平分线外分点落延长线 / 快照已有或滑动条驱动顶点 | 等腰时 D=BC 中点、两小面积相等、比值=1，角平分线与中线重合，别套 3/5；换 B 顶点比值用 BA:BC=6:8=3:4、E 落点按 AC 重算，别沿用 A 顶点 3/5；外分点在延长线上先 collinear+位置确认、比值带方向、别塞回边内；快照已有不重发 point，按回读坐标重算 D 与两面积、别沿用 9/15/24，端点移动用 expectRange 或先 measure 回读 | ✅ | 等腰仍套一般比值；换顶点沿用旧比；外分点塞回边内；沿旧坐标/expect；把角平分线与中线、内分与外分混为一谈 |
+
+## TODO 交接更新（2026-12-09 第四十八轮）
+1. [本轮已完成] 例71 角平分线定理与内分点面积比 few-shot + docs 用例 155/156（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选：圆幂定理——相交弦 PA·PB=PC·PD / 割线 PA·PB=PC·PD / 切割线 PT²=PA·PB（按「读状态→规划→分步构造→verify 回读」范式，别编不存在的 kind）。
+3. [待办] intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/角平分线面积比读数在真实 JSXGraph 上落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第四十八轮追加）
+- 例71（用例 155/156）：协议无原生 `angleBisector` op、`verify` 无 `kind:ratio`/`kind:area`；平分线靠「等距 glider + midpoint + line」构造，比值/面积靠 `evaluate` 交叉相乘断言，`inspect kind:center` 的「面积=…」是文本只作对照。
+- 角平分线定理 BD/DC=AB/AC 取角顶点两邻边，不是底边两段自身比、不是相似比；内分点面积比 S_ABD/S_ACD=BD/DC=AB/AC 靠等高（共用顶点 A 到 BC 的高），两小三角形不相似、不可套相似比平方。
+- 分点 D 一律 `intersect` 实求（D(6,3)），别心算写死 point，也别取成对边中点（只有 AB=AC 时角平分线才与中线重合）。
+- 等腰/换顶点/外角平分线/快照已有等变式按「读状态→重算→verify 回读」处理，端点移动用 expectRange 或先 measure 回读。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
