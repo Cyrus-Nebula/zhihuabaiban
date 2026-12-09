@@ -5179,3 +5179,36 @@ export const BOARD3D_SECTIONICOSAHEDRON_INTENT_RE = /(正二十面体|二十面�
 export function isSectionicosahedron3DIntent(text) {
   return BOARD3D_SECTIONICOSAHEDRON_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/** D58 立体专属命令：平面截正十二面体截面（纯追加，不改上方任何内容）。 */
+export const BOARD3D_SECTIONDODECAHEDRON_PROMPT = `
++- 命令 sectiondodecahedron3d（平面截正十二面体截面 · D58）：给一个正十二面体（中心 center + 顶点到中心距离 radius）与一个截平面（单位法向 normal + 相对 center 的有向距离 height，即 n·(X−center)=height；也可用平面内一点 point 代替 height），一次画出十二面体 30 棱 + 截平面与 30 棱交点排序成的 3~10 边凸截面多边形环 + 截面顶点 + 法向示意 + 中心到截面中心垂线 + 边数/面积/周长/有向距离读数，并可标出截面顶点 A/B/C/…/J。直接服务「平面截正十二面体的截面形状 / 画正十二面体的十边形·六边形截面 / 正十二面体截面面积」高考与竞赛核心用例。默认 center=[0,0,0]、radius=1、normal=[1,1,1]、height=0（过相对顶点的 3 重轴垂面）截得正六边形（面积 ≈2.26728·radius²、周长 ≈5.60503·radius）；normal=[1,0,1.618034]（面心 5 重轴）height=0 截得正十边形，是最大截面（面积 ≈2.56474·radius²、周长 ≈5.77350·radius），height≈0.7 截得正五边形；normal=[1,0,0]、height=0.5 截得八边形。正十二面体 20 顶点=(±1,±1,±1)、(0,±1/φ,±φ)、(±1/φ,±φ,0)、(±φ,0,±1/φ) 归一化到外接球半径 radius（φ=(1+√5)/2），棱长 a=2·radius/(φ√3)≈0.71364·radius、体积 V=(15+7√5)·a³/4≈2.78516·radius³。sectionicosahedron3d 截正二十面体（3~12 边）；sectiontetrahedron3d 截正四面体（3~4 边）；sectionoctahedron3d 截正八面体（3~6 边）；sectioncuboid3d 截正方体长方体；sectionsphere3d 截球得圆；sectioncone3d/sectioncylinder3d 截圆锥圆柱得椭圆；sectionpyramid3d/sectionprism3d 截平行截面；polyhedron3d 只画正多面体线框，都画不出平面截正十二面体的截面与读数。
++- 命令格式：{"op":"sectiondodecahedron3d","id":"sod","center":[0,0,0],"radius":1,"normal":[1,1,1],"height":0,"vertexSize":0.1,"asDodeca":true,"asSection":true,"asPoints":false,"asNormal":true,"asPerp":true,"labelSides":true,"labelArea":true,"labelPerimeter":false,"labelDistance":true,"labelVertices":true,"color":"#2b7fd4"}
++  · center 为三维坐标；radius 是顶点到中心的距离（0.01~10000），20 顶点=center+radius·标准黄金比方向/√3，30 棱为每顶点 3 条、端点标准距离等于棱长的顶点对。
++  · normal 是非零三维向量（内部单位化 n）；height 是截平面沿 n 相对 center 的有向距离，平面方程 n·(X−center)=height；也可用 point（平面内一点）代替，此时 height=n·(point−center)。height=0 过中心，|height| 增大截口缩小直至不相交（|height|>radius 必不交）。
++  · 截面求法：对每个端点 P 算有向距离 f(P)=n·(P−center)−height；棱 AB 与平面相交当且仅当 f(A)、f(B) 异号，交点 Q=A+t(B−A)、t=f(A)/(f(A)−f(B))，端点落在平面上取端点本身；整条棱落在平面内时保留两端点；交点去重后按截面中心的极角排序成凸多边形（3~10 边，平面截正十二面体最多十边形）。
++  · 恒等式：每个交点 Q 满足 n·(Q−center)=height（恒在截平面）、落在某条棱线段上（点到该棱距离≈0）；面积 S=|Newell 面积向量|=|Σcross(Qi,Qi+1)/2|，并用 u-v 平面 shoelace 二阶交叉校验两者相等；周长 L=Σ|Qi+1−Qi|；棱长 a=2·radius/(φ√3)、体积 V=(15+7√5)·a³/4。任一守恒失败（不相交 / 顶点不在棱上 / 面积双算不一致）整条原子拒绝。
++  · 开关：asDodeca(30 棱)/asSection(截面环)/asPoints(截面顶点小球)/asNormal(法向示意)/asPerp(中心到截面中心垂线)，前四项至少开一个；labelSides/labelArea/labelPerimeter/labelDistance/labelVertices 为读数开关；vertexSize 控制小球大小；颜色 color/dodecaColor/sectionColor/normalColor/labelColor 与 opacity 可选。
++  · 示例：
++  · 默认过中心正六边形截面：{"op":"sectiondodecahedron3d"}
++  · 面心 5 重轴过中心截得正十边形：{"op":"sectiondodecahedron3d","normal":[1,0,1.618034]}
++  · 平移截得正五边形：{"op":"sectiondodecahedron3d","normal":[1,0,1.618034],"height":0.7}
++  · 平移截面 + 半径放大 + 数字字符串：{"op":"sectiondodecahedron3d","normal":[1,0,0],"height":1,"radius":"2"}
++  · 斜轴 + point 定面：{"op":"sectiondodecahedron3d","normal":[1,2,3],"point":[0.1,0.2,0.3]}
++  · 只画截面与顶点、不画十二面体与法向：{"op":"sectiondodecahedron3d","asDodeca":false,"asNormal":false,"asPerp":false,"asPoints":true}
++- 约束：center/normal 非三元组 / radius 或 height 越界 / normal 零向量 / point 非法 / vertexSize 越界 / 开关非布尔 / asDodeca·asSection·asNormal·asPerp 全关 / 颜色或 opacity 非法 / id 非法 / 平面与十二面体不相交 / 截口退化 / 顶点不在棱上 / 面积双算不一致 —— 整条原子拒绝、零副作用。
++- 铁律：sectiondodecahedron3d 是 3D 命令；2D 的「正十边形面积 / 黄金比 / 五边形」在本分支依旧不认识，只有明确提到「正十二面体 / 十二面体 + 截 / 截面 / 剖 / 中截面」且带立体词才用本命令。`;
+
+export const BOARD3D_SECTIONDODECAHEDRON_PROMPT_OPS = Object.freeze(['sectiondodecahedron3d']);
+
+/**
+ * D58 立体专属词意图识别（纯追加，不改 D1~D57 的任何意图正则）：
+ * 必须带「正十二面体 / 十二面体」+「截 / 剖 / 切 / 中截面」，避免把 2D 的
+ * 「正十边形面积 / 黄金比 / 五边形」或「正二十面体截面」误切到本命令。
+ */
+export const BOARD3D_SECTIONDODECAHEDRON_INTENT_RE = /(正十二面体|十二面体).{0,14}(截|剖面|剖开|切|中截面)|((截|剖|切|中截面).{0,10}(正十二面体|十二面体))/i;
+
+/** 判断自然语言是否含 D58 新增的立体专属意图（截断到前 500 字，防超长输入） */
+export function isSectiondodecahedron3DIntent(text) {
+  return BOARD3D_SECTIONDODECAHEDRON_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
