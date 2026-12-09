@@ -1375,3 +1375,29 @@
 - 面积与比值一律写整数/分数精确式（如 6、18、6/18、2/6、3/9），`evaluate expect` 直接核等式差为 0 更稳；浮点近似只作对照不作精确断言。
 - 末尾须补「子面积和=总面积」`evaluate` 断言，防止分点落错造成两块面积成比例却拼不回原三角形。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 第四十六轮增量：蝴蝶定理（梯形对角线四块面积 · 两翼相等 + 翼面积平方 + 面积比是底比平方 + 四块和=总面积）few-shot（2026-12-09）
+> 承接第四十五轮 TODO②「下一候选：蝴蝶定理（梯形对角线四块面积）」。
+> 例68 与例22/51 覆盖等高/燕尾/相似面积比，均未把「梯形两对角线分出的四块三角形：两翼 S_AOD=S_BOC、
+> 翼面积平方=S_AOB·S_COD、S_COD/S_AOB=(CD/AB)²、四块和=梯形总面积」做成范式。协议 `inspect kind:center`
+> 只回读面积文本，`measure`/`verify` 均无 `area` kind。本轮仅在 `ai/board-prompt.js` 例68 后纯追加例69，
+> 复用既有 op（point/polygon/segment/intersect/inspect center/verify kind:parallel+collinear+distance+evaluate），
+> `js/executor.js` 执行分支 / 3D 分支 / 前端 / appId 零改动。
+
+| # | 自然语言描述 | 期望命令序列（要点） | 状态 | 易错点 |
+|---|------|-----------|------|------|
+| 151 | 梯形 ABCD 中 A(2,4) B(4,4) C(6,0) D(0,0)，AB∥CD，对角线 AC、BD 交于 O；画出并核对四块三角形面积关系 | 读快照 → `point` A/B/C/D → `polygon` trap(A,B,C,D) → `segment` dAC/dBD → `intersect` O of:[dAC,dBD]（得 O(3,3)）→ `inspect derive` 四条 center of:[A,B,O]/[C,D,O]/[A,O,D]/[B,O,C] 回读面积=1/9/3/3 → `verify parallel` [A,B,C,D] → `verify collinear` [A,O,C]/[B,O,D] → `verify distance` AB=2/CD=6 → `verify evaluate` "3-3"=0、"3*3-1*9"=0、"9-6/2*6/2"=0、"1+9+3+3-16"=0 → message 说明蝴蝶四式 | ✅ | 编 `measure/verify kind:area`；把面积比 9 当底比 3 或直接写 CD:AB=9:1；手猜 O 坐标再 point(3,3) 造假点；四顶点 polygon 顺序交叉自交；忽略 AB∥CD 前提就断言两翼相等；把「两翼相等」说成「四块都相等」 |
+| 152 | 变式：一般梯形非等腰 / 面积反求底比 S_COD:S_AOB=9:1→CD:AB=3:1 / 快照已有梯形或顶点被滑动条驱动 / O 非整数 | 非等腰仍先 `verify parallel` 确认 AB∥CD、`intersect` 实求 O、按 O 坐标鞋带算两翼，别以为腰不等两翼就不等；反求底比写 evaluate "9-3*3"=0、别把 9 当底比；快照已有梯形不重发 point/polygon，按新坐标重求 O 与四块、别沿用 1/9/3，端点移动用 expectRange 或先 measure 回读；O 一律 intersect 实求、`inspect center` 的 of 可引用交点 O，别手猜坐标 | ✅ | 非等腰时误判两翼不等；反求时面积比 9 当底比 9；沿旧坐标/expect；手猜 O 坐标；两线平行无交点时仍硬 intersect；退化成三角形仍套四块公式 |
+
+## TODO 交接更新（2026-12-09 第四十六轮）
+1. [本轮已完成] 例69 蝴蝶定理（梯形对角线四块面积）few-shot + docs 用例 151/152（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选：共角模型/鸟头定理面积比 S_ADE/S_ABC=(AD·AE)/(AB·AC)（继续纯提示词 few-shot，按「读状态→规划→分步构造→verify 回读」范式，别编不存在的 kind）。
+3. [待办] intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积读数在真实 JSXGraph 上落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第四十六轮追加）
+- 例69（用例 151/152）：`measure`/`verify` 无 `area` kind，四块面积只能由坐标算出整数后写进 `evaluate`；`inspect kind:center` 回读的「面积=…」是文本，只能作对照，不能当机器断言。
+- 蝴蝶定理（梯形四块面积）前提 AB∥CD：两翼 S_AOD=S_BOC、翼面积平方=S_AOB·S_COD、S_COD/S_AOB=(CD/AB)²；「两翼相等」不等于「四块都相等」，面积比是相似比（底比）的平方，不可混用。
+- 对角线交点 O 一律 `intersect` 实求，`inspect kind:center` 的 `of` 可直接引用交点 O（registry 已登记）；顶点按环绕顺序 polygon，别交叉自交。
+- 面积与比值写整数精确式（如 1、9、3、3*3-1*9），`evaluate expect` 直接核等式差为 0 更稳；末尾补「四块和=梯形总面积」断言 + parallel/collinear 关系断言。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。

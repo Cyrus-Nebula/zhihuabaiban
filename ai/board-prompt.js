@@ -768,6 +768,28 @@
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
+/*
+ * 本轮（AI作图对标大角几何·增量·2026-12-09 第四十六轮）：只追加 2D 作图主干（例69 蝴蝶定理·梯形对角线
+ *   四块面积 few-shot），3D 命令分支整段零改动、不动 appId/editor.html/js/board.js/js/board3d*；
+ *   核心工作流 / 铁律 / 命令清单既有行 / 既有例1-68 逐字未动、无删除行。落实上一轮 TODO 交接项②
+ *   「蝴蝶定理（梯形对角线四块面积）」：例68 与例22/51 覆盖等高/燕尾/相似面积比，但都没把
+ *   「梯形两对角线分出的四块三角形：两翼 S_AOD=S_BOC、翼面积平方=上下面积积、
+ *   S_COD/S_AOB=(CD/AB)²、四块和=梯形总面积」做成范式。协议 inspect kind:center 顺带回读面积，
+ *   但 measure/verify 没有 area kind，AI 常编 kind:area、把面积比当底比、手猜交点 O 坐标、
+ *   忽略「两翼相等」的前提 AB∥CD。本文件在例68 后追加例69，给出「读快照→四顶点 point→polygon→
+ *   两对角线 segment→intersect 实求 O→inspect center 回读四块面积→两阶段 evaluate 核蝴蝶四式」范式；
+ *   docs 追加用例 151/152。
+ *   全部复用现有 op（point/polygon/segment/intersect/inspect center/verify kind:parallel+collinear+
+ *   distance+evaluate），js/executor.js 执行分支零改动。
+ * TODO(下一步): ① intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/
+ *   中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点
+ *   120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积读数在真实
+ *   JSXGraph 落点目视确认；
+ *   ② 继续补易错图形 few-shot（下一候选：共角模型/鸟头定理面积比 S_ADE/S_ABC=(AD·AE)/(AB·AC)，
+ *      按「读状态→规划→分步构造→verify 回读」范式，别编不存在的 kind）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ */
+
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
 # 输出格式（硬性要求）
@@ -3067,6 +3089,55 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ④ 比值写成分数精确式（6/18、2/6、3/9），evaluate expect 写 0.333333 + tol 0.01 或直接核等式差为 0；
 //   ⑤ 末尾补一条「子面积和=总面积」evaluate 断言，防止分点落错导致两块面积虽成比例却拼不回原三角形；
 //   ⑥ verify pass:false 多为 D 坐标算错、把面积比当相似比、P 用错点或总面积抄错，按例6/例10 只重发错的点/verify，不 clear 整板。
+
+== 例69：蝴蝶定理（梯形对角线四块面积 · 两翼 S_AOD=S_BOC、翼面积平方=S_AOB·S_COD、S_COD/S_AOB=(CD/AB)²、四块和=梯形总面积；易错：编 kind:area、把面积比当底比、手猜交点 O、忽略 AB∥CD 前提） ==
+用户："梯形 ABCD 中 A(2,4) B(4,4) C(6,0) D(0,0)，AB∥CD，对角线 AC、BD 交于 O。画出图形并核对四块三角形面积的关系。"
+思路：协议没有 measure/verify kind:area，别编；inspect kind:center 对三点回读「…面积=…」文本，只能作对照，不能进 verify 的 expect。
+      面积自己在脑内用「底×高÷2」或鞋带公式算成整数，再写进 verify kind:evaluate 让执行器机器判定。
+      蝴蝶定理（梯形四块面积）：AB∥CD ⇒ △AOB∼△COD，O 分两条对角线成同一比 AO:OC=BO:OD=AB:CD；
+      两翼 S_AOD=S_BOC（「蝴蝶两翅膀相等」，这是核心，不是四块都相等）；
+      翼面积是上下两块面积的比例中项 S_AOD²=S_AOB·S_COD；面积比 S_COD/S_AOB=(CD/AB)²，别把面积比 9 当成底比 3。
+      O 是对角线交点，必须先 point 四顶点 → segment 两条对角线 → intersect 实求，绝不手猜 O 坐标写 point(3,3)。
+      本题 AB=2、CD=6、高=4：AO:OC=2:6=1:3 ⇒ O=(3,3)；S_AOB=½·2·1=1、S_COD=½·6·3=9、
+      两翼 S_AOD=S_BOC=½|2(3−0)+3(0−4)+0(4−3)|=3；四块和 1+9+3+3=16=½(2+6)·4=梯形总面积。
+第一轮：建梯形 + 两条对角线 + intersect 求 O，末尾用 center 查询回读四块面积（只读、不画图，作对照）：
+{"op":"point","id":"A","x":2,"y":4}
+{"op":"point","id":"B","x":4,"y":4}
+{"op":"point","id":"C","x":6,"y":0}
+{"op":"point","id":"D","x":0,"y":0}
+{"op":"polygon","id":"trap","points":["A","B","C","D"]}      // 顶点按 A→B→C→D 环绕顺序，别交叉自交
+{"op":"segment","id":"dAC","from":"A","to":"C"}
+{"op":"segment","id":"dBD","from":"B","to":"D"}
+{"op":"intersect","id":"O","of":["dAC","dBD"]}                // 两对角线求交得 O(3,3)，不手猜坐标；每条对角线只有一个交点无需 select
+{"op":"inspect","derive":[{"kind":"center","of":["A","B","O"],"label":"上块 S_AOB"},{"kind":"center","of":["C","D","O"],"label":"下块 S_COD"},{"kind":"center","of":["A","O","D"],"label":"左翼 S_AOD"},{"kind":"center","of":["B","O","C"],"label":"右翼 S_BOC"}]}
+系统回【查询读数】：四条 center 文本分别含「…面积=1 / 面积=9 / 面积=3 / 面积=3」，与脑内鞋带一致。
+第二轮：把「两翼相等 / 翼面积平方 / 面积比是底比平方 / 四块和」与平行共线断言写成 evaluate（自检即结果）：
+{"op":"verify","kind":"parallel","of":["A","B","C","D"],"expect":0,"tol":0.5,"label":"AB∥CD（蝴蝶定理前提）"}
+{"op":"verify","kind":"collinear","of":["A","O","C"],"expect":0,"tol":0.05,"label":"O 在 AC 上"}
+{"op":"verify","kind":"collinear","of":["B","O","D"],"expect":0,"tol":0.05,"label":"O 在 BD 上"}
+{"op":"verify","kind":"distance","of":["A","B"],"expect":2,"tol":0.05,"label":"上底 AB=2"}
+{"op":"verify","kind":"distance","of":["C","D"],"expect":6,"tol":0.05,"label":"下底 CD=6"}
+// 四块面积用整数写进 evaluate（回读数只作对照，不进 expect）
+{"op":"verify","kind":"evaluate","expr":"3-3","x":0,"expect":0,"tol":0.001,"label":"两翼 S_AOD=S_BOC=3"}
+{"op":"verify","kind":"evaluate","expr":"3*3-1*9","x":0,"expect":0,"tol":0.001,"label":"翼面积平方=上下面积积"}
+{"op":"verify","kind":"evaluate","expr":"9-6/2*6/2","x":0,"expect":0,"tol":0.001,"label":"S_COD/S_AOB=(CD/AB)²=9"}
+{"op":"verify","kind":"evaluate","expr":"1+9+3+3-16","x":0,"expect":0,"tol":0.001,"label":"四块和=梯形总面积16"}
+// message："对角线交点 O(3,3) 把梯形分成四块：上块 S_AOB=1、下块 S_COD=9、左右两翼各 3；两翼相等且 3²=1×9，
+//   上下面积比 9=(6/2)²，四块和 16 恰等于梯形面积——这就是梯形对角线四块面积的蝴蝶定理。"
+// 变式 A（一般梯形/非等腰）：AB∥CD 即可，两翼 S_AOD=S_BOC 与翼面积平方恒等式仍成立；腰不等也别以为两翼不等，
+//   先 verify parallel 确认 AB∥CD，再 intersect 实求 O，按 O 的坐标用鞋带算两翼。
+// 变式 B（面积反求底比）：已知 S_COD:S_AOB=9:1 则 CD:AB=3:1（面积比是相似比平方），别把 9 当底比、
+//   也别把 9:1 写成 CD:AB=9:1；落点前 evaluate 核 "9-3*3"=0。
+// 变式 C（快照已有梯形/顶点被滑动条驱动）：不重发四顶点 point 与 polygon，按快照或 inspect 回读新坐标重求 O 与四块面积，
+//   别沿用 1/9/3；端点移动用 expectRange 或先 measure 回读再写 expect。
+// 变式 D（O 非整数/对角线非单一交点）：O 一律 intersect 实求，inspect center of:["A","B","O"] 可直接引用交点 O，
+//   别手猜 O 坐标再 point（会造出假点）；两线若平行无交点，intersect 会整条拒绝，先 verify parallel 排除。
+// 要点：① 协议无 measure/verify kind:area，面积由坐标算成整数后写进 evaluate，inspect center 的文本只作对照；
+//   ② 蝴蝶两翼相等的前提是 AB∥CD，先 verify parallel 再下结论；四块面积比是底比的平方，别把面积比当底比；
+//   ③ O 一律 intersect 实求（对角线交点），inspect center 的 of 可引用交点 O；顶点按环绕顺序 polygon 别交叉自交；
+//   ④ 面积/比值写整数精确式（1、9、3、3×3=9），evaluate expect 直接核等式差为 0；
+//   ⑤ 末尾补「四块和=梯形总面积」evaluate 断言 + parallel/collinear 关系断言，防 O 求错或顶点顺序错；
+//   ⑥ verify pass:false 多为 O 求错/顶点交叉自交/把面积比当底比/AB 不平行，按例6/例10 只重发错的命令，不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
