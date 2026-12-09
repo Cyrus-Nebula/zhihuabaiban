@@ -5244,3 +5244,37 @@ export const BOARD3D_SECTIONPLATONIC_INTENT_RE = /(柏拉图立体|五种正多�
 export function isSectionplatonic3DIntent(text) {
   return BOARD3D_SECTIONPLATONIC_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D60 球面专属词意图识别与提示（纯追加，不改 D1~D59 的任何内容）：
+ * 球面最短距离 / 球面距离 / 大圆劣弧 / 大圆航线 / 测地线 等意图。
+ */
+export const BOARD3D_GREATCIRCLE_PROMPT = `
++- 命令 greatcircle3d（球面两点大圆与球面最短距离 · D60）：给球心 center + 半径 radius + 球面上的两点 a、b，一次画出球的三条正交大圆线框 + 过 a、b 的大圆劣弧（高亮）+ 弦 ab + 球心到 a、b 的两条半径 + 球心 O / 端点 A、B 小球，并标出球心角 θ（度）、球面最短距离 d=R·θ（弧度制）、弦长 |A−B|=2R·sin(θ/2) 与半径 R。直接服务「球面上两点的最短距离 / 大圆劣弧长 / 大圆航线 / 测地线长度 / 球面距离」核心用例。measure3d 量的是空间直线距离与三点夹角，circumsphere3d 给四点反求外接球，sphericalcap/wedge/sector 画球冠球楔球扇，都给不出「球面上两点沿大圆的最短距离」。
++- 命令格式：{"op":"greatcircle3d","id":"gc3d","center":[0,0,0],"radius":1,"a":[1,0,0],"b":[0,1,0],"segments":48,"asWire":true,"asArc":true,"asChord":true,"asRadii":true,"asPoints":true,"labelAngle":true,"labelDistance":true,"labelChord":false,"labelRadius":false,"vertexSize":0.1,"color":"#4f6bed","arcColor":"#e0a020","labelColor":"#d04040"}
++  · center 为球心 [x,y,z]（默认 [0,0,0]）；a、b 为球面上的两点 [x,y,z]（默认 a=[1,0,0]、b=[0,1,0]，须满足 |a−center|=|b−center|=radius，否则整条拒绝）。
++  · radius 为球半径（默认 1，合法 0.01~10000）；segments 为劣弧/大圆采样段数（默认 48，8~512 整数）。
++  · 几何口径：u=(a−center)/R、v=(b−center)/R；球心角 θ=arccos(u·v)∈[0,π]；球面距离 d=R·θ（θ 用弧度）；弦长=|a−b|=2R·sin(θ/2)。a、b 对径（θ=π）时 d=πR 为半大圆；a、b 重合（θ=0）时 d=0 劣弧退化一点。
++  · 劣弧用球面线性插值 slerp：P(t)=center+R·(sin((1−t)θ)·u+sin(tθ)·v)/sinθ，t∈[0,1]，每个采样点恒在球面且恒在过 center、a、b 的大圆平面；端点恰为 a、b。大圆平面法向 n=normalize((a−center)×(b−center))，对径/重合时退化用正交辅助轴构造。
++  · 守恒：a、b 到 center 距离恒为 R；劣弧所有采样点到球心恒为 R 且落在法向 n 的大圆平面；θ∈[0,π]、d=R·θ、弦长=2R·sin(θ/2) 双算一致；任一失败整条原子拒绝、零副作用。
++  · 开关：asWire(三正交大圆线框)/asArc(高亮劣弧)/asChord(弦 ab)/asRadii(两半径)/asPoints(O、A、B 小球)，九个开关至少开一个；labelAngle(θ 度数)/labelDistance(d=Rθ)/labelChord(弦长)/labelRadius(R) 为读数开关；vertexSize 控小球大小；color/arcColor/labelColor 与 opacity 可选。
++  · 示例：
++  · 默认单位球 1/4 大圆：{"op":"greatcircle3d"}（θ=90°、d=π/2≈1.5708、弦长=√2≈1.4142）。
++  · 对径两点半大圆：{"op":"greatcircle3d","a":[1,0,0],"b":[-1,0,0]}（θ=180°、d=πR）。
++  · 地球两点（R=6371km）：{"op":"greatcircle3d","center":[0,0,0],"radius":6371,"a":[6371,0,0],"b":[0,6371,0],"labelDistance":true}（d≈10007.5km）。
++  · 只要劣弧与距离读数：{"op":"greatcircle3d","asWire":false,"asChord":false,"labelAngle":false}。
++- 约束：center/a/b 非三元组 / radius 或 vertexSize 越界 / segments 非 8~512 整数 / a、b 不在球面上 / 开关非布尔 / 九个开关全关 / 颜色或 opacity 非法 / id 非法 / 劣弧采样点不满足球面或大圆平面守恒 / 端点不恰为 a、b —— 整条原子拒绝、零副作用。
++- 铁律：greatcircle3d 是 3D 命令；2D 的「圆 / 弧 / 圆周长 / 扇形面积 / 两点距离」在本分支依旧不认识，只有明确提到「球面距离 / 球面最短距离 / 大圆劣弧 / 大圆航线 / 测地线 / 球面上两点」且带球面/大圆词才用本命令。`;
+
+export const BOARD3D_GREATCIRCLE_PROMPT_OPS = Object.freeze(['greatcircle3d']);
+
+/**
+ * D60 球面专属词意图识别（纯追加，不改 D1~D59 的任何意图正则）：
+ * 必须带球面距离类词 + 球面/大圆上下文，避免把 2D 的「圆 / 弧 / 两点距离 / 扇形面积」误切到 3D 分支。
+ */
+export const BOARD3D_GREATCIRCLE_INTENT_RE = /(球面.{0,6}(距离|最短|航线|弧)|大圆(劣弧|航线|距离)|测地线|球面上.{0,8}两点.{0,6}距离|球面两点)/i;
+
+/** 判断自然语言是否含 D60 新增的球面专属意图（截断到前 500 字，防超长输入） */
+export function isGreatcircle3DIntent(text) {
+  return BOARD3D_GREATCIRCLE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

@@ -665,6 +665,12 @@ async function send() {
         const brief = rows.map((r) => `${r.name} ${r.sides}边 S/R²=${r.normArea != null ? r.normArea : '?'}`).join('；');
         appendLog('ai', `已生成五种柏拉图立体截面对照表（${brief || '行数待回读'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 球面两点大圆与球面最短距离读数（数值以画板返回为准）。
+      for (const gc of results) {
+        if (!gc.ok || gc.op !== 'greatcircle3d') continue;
+        const m = gc.meta || {};
+        appendLog('ai', `已生成球面大圆劣弧（球心角 θ=${m.thetaDeg != null ? m.thetaDeg : '?'}°，球面距离 d=${m.distance != null ? m.distance : '?'}，弦长=${m.chord != null ? m.chord : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

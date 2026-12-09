@@ -65,6 +65,7 @@ import { resolveSectionTetrahedron3D } from './board3d-sectiontetrahedron.js';
 import { resolveSectionIcosahedron3D } from './board3d-sectionicosahedron.js';
 import { resolveSectionDodecahedron3D } from './board3d-sectiondodecahedron.js';
 import { resolvePlatonicSection3D } from './board3d-platonic-section.js';
+import { resolveGreatcircle3D } from './board3d-greatcircle.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -359,6 +360,10 @@ export const BOARD3D_SECTIONDODECAHEDRON_OPS = Object.freeze(['sectiondodecahedr
 // sectionXXXGeometry 纯函数，标 n/S/S-R²/L/a/V 与 V−E+F=2）。
 // 单独成组、不并入任何历史契约常量，历史常量逐字不变。
 export const BOARD3D_SECTIONPLATONIC_OPS = Object.freeze(['sectionplatonic3d']);
+// 2026-12-10 D60：greatcircle3d 球面两点大圆与球面最短距离（球心角 θ、d=Rθ、
+// 弦长=2R·sin(θ/2)，球面 slerp 劣弧恒在球面与大圆平面，A/B 对径或重合退化处理）。
+// 单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_GREATCIRCLE_OPS = Object.freeze(['greatcircle3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -2140,6 +2145,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'greatcircle3d': {
+          // 球面两点大圆与球面最短距离：球心 center + 半径 radius + 球面两点 a/b，
+          // 求球心角 θ、d=Rθ、弦长，画三正交大圆 + slerp 劣弧 + 弦 + 半径 + 读数。
+          // getState 仅供 id 避让、缺失/抛错降级为空场景；id 冲突分项失败、
+          // api.add 返回 null/false 分项回报；2D 命令仍由 default 拒绝。
+          let gcState = {};
+          try { gcState = (a.getState ? a.getState() : {}) || {}; } catch (_) { gcState = {}; }
+          const gcr = resolveGreatcircle3D(cmd, gcState);
+          if (!gcr.ok) {
+            results.push({ op, ok: false, error: gcr.error });
+            break;
+          }
+          const gcCreated = [];
+          const gcFailed = [];
+          for (const item of gcr.items) {
+            if (known.has(item.id)) { gcFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { gcFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            gcCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: gcFailed.length === 0 && gcCreated.length > 0,
+            count: gcr.items.length, created: gcCreated, meta: gcr.meta,
+            ...(gcFailed.length ? { failed: gcFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -2151,7 +2185,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 59 ops), the single source of truth. */
+/** Canonical 3D command registry (all 60 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -2212,6 +2246,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'sectionicosahedron3d',
   'sectiondodecahedron3d',
   'sectionplatonic3d',
+  'greatcircle3d',
 ]);
 
 /**
