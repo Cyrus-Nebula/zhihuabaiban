@@ -69,6 +69,7 @@ import { resolveGreatcircle3D } from './board3d-greatcircle.js';
 import { resolveSphericalTriangle3D } from './board3d-sphericaltriangle.js';
 import { resolvePlaneplane3D } from './board3d-planeplane.js';
 import { resolveThreeview3D } from './board3d-threeview.js';
+import { resolveBisectorPlane3D } from './board3d-bisectorplane.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -381,6 +382,10 @@ export const BOARD3D_PLANEPLANE_OPS = Object.freeze(['planeplane3d']);
 // top.y=left.y；viewGap 平移三视图分开，原立体线框 + 三投影 + 投射线 + 视图名标注）。
 // 单独成组、不并入任何历史契约常量，历史常量逐字不变。
 export const BOARD3D_THREEVIEW_OPS = Object.freeze(['threeview3d']);
+// 2026-12-11 D64：bisectorplane3d 二面角平分面（两相交平面的角平分面 m₁∝n₁−n₂、
+// m₂∝n₁+n₂，两平分面法向点积恒 0 垂直、与两原平面成等角、共过原交线，等距采样校验；
+// 平行或重合原子拒绝）。单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_BISECTORPLANE_OPS = Object.freeze(['bisectorplane3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -2278,6 +2283,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'bisectorplane3d': {
+          // 二面角平分面：两个原平面面片 + 两个互相垂直的平分面片 + 交线 + 法向 +
+          // 交线上一点 P₀ + 夹角读数；垂直/等角/共线/等距守恒由纯函数层原子校验。
+          // getState 仅供 id 避让、缺失/抛错降级为空场景；id 冲突分项失败、
+          // api.add 返回 null/false 分项回报；2D 命令仍由 default 拒绝。
+          let bpState = {};
+          try { bpState = (a.getState ? a.getState() : {}) || {}; } catch (_) { bpState = {}; }
+          const bpr = resolveBisectorPlane3D(cmd, bpState);
+          if (!bpr.ok) {
+            results.push({ op, ok: false, error: bpr.error });
+            break;
+          }
+          const bpCreated = [];
+          const bpFailed = [];
+          for (const item of bpr.items) {
+            if (known.has(item.id)) { bpFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { bpFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            bpCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: bpFailed.length === 0 && bpCreated.length > 0,
+            count: bpr.items.length, created: bpCreated, meta: bpr.meta,
+            ...(bpFailed.length ? { failed: bpFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -2289,7 +2323,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 63 ops), the single source of truth. */
+/** Canonical 3D command registry (all 64 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -2354,6 +2388,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'sphericaltriangle3d',
   'planeplane3d',
   'threeview3d',
+  'bisectorplane3d',
 ]);
 
 /**

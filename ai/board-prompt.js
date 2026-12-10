@@ -5655,3 +5655,37 @@ export const BOARD3D_THREEVIEW_INTENT_RE = /(主视图|俯视图|左视图|三�
 export function isThreeview3DIntent(text) {
   return BOARD3D_THREEVIEW_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D64 二面角平分面专属词意图识别与提示（纯追加，不改 D1~D63 的任何内容，也不碰 2D 作图主干）：
+ * 二面角平分面 / 角平分面 / 到两平面距离相等 / 两相交平面的角平分面 等意图。
+ */
+export const BOARD3D_BISECTORPLANE_PROMPT = `
++- 命令 bisectorplane3d（二面角平分面 · D64）：给两个相交平面 planeA / planeB（各以三点 points 或中心 center + 法向 axis 定义），一次画出两个原平面面片 + 两个互相垂直的二面角平分面片 + 唯一交线（高亮）+ 可选平分面法向 + 交线上一点 P₀ 小球，并标出二面角 θ、半角 θ÷2 与「两平分面互相垂直 90°」。直接服务「求二面角的平分面 / 到两相交平面距离相等的点的轨迹 / 两平面的角平分面」核心用例。dihedral3d 只量二面角大小、planeplane3d 只求交线与夹角、pointplane3d 判点到面距离，都不构造角平分面。
++- 命令格式：{"op":"bisectorplane3d","id":"bp3d","planeA":{"center":[0,0,0],"axis":[0,0,1]},"planeB":{"center":[0,0,0],"axis":[0,1,0]},"sizeA":4,"sizeB":4,"bisectorSize":4,"gridA":0,"gridB":0,"gridBisector":0,"normalLength":1.2,"lineLength":4,"asPlanes":true,"asBisectors":true,"asIntersection":true,"asNormals":false,"asPoint":true,"labelAngle":true,"labelRight":true,"labelPoint":false,"vertexSize":0.1,"color":"#8892a6","bisectorColor":"#e05252","intersectionColor":"#e0a020","normalColor":"#39a06a","labelColor":"#222222"}
++  · planeA / planeB 各为对象：给 points:[[x,y,z],[x,y,z],[x,y,z]] 用三点定面（须不共线），或给 center:[x,y,z] + axis:'x'|'y'|'z'|[x,y,z] 定面（axis 须非零向量）；省略用默认：A=xy 平面（法向 z）、B=xz 平面（法向 y）。
++  · sizeA / sizeB 为两原平面面片边长（默认 4，0.01~10000）；bisectorSize 为平分面面片边长（默认 4）；gridA / gridB / gridBisector 为各面片每方向内部网格线数（默认 0，整数 0~16）；normalLength 平分面法向长度、lineLength 交线半长（默认 1.2 / 4）。
++  · 几何口径：平面以 n·x=d、n 为单位法向表示。二面角平分面 = 到两平面有向距离相等的点集：平分面 α 法向 m₁∝(n₁−n₂)、常数 (d₁−d₂)/|n₁−n₂|；平分面 β 法向 m₂∝(n₁+n₂)、常数 (d₁+d₂)/|n₁+n₂|；交线方向 w=normalize(n₁×n₂)、交线上一点 P₀ 由 D62 同口径解出；二面角 θ=arccos(|n₁·n₂|)、半角 θ÷2。
++  · 三重守恒（原子校验）：两平分面法向点积 m₁·m₂≡0（互相垂直 90°）；平分面与两原平面成等角 |m₁·n₁|=|m₁·n₂|、|m₂·n₁|=|m₂·n₂|；两平分面共过原交线（P₀ 同时落两面、w 垂直 m₁/m₂）；平分面上采样点满足到两平面有向距离 d_A=±d_B。任一失败整条原子拒绝。
++  · 开关：asPlanes(两原面片)/asBisectors(两平分面片)/asIntersection(高亮交线)/asNormals(两平分面法向)/asPoint(P₀ 小球) 五个几何开关至少一个开；labelAngle(θ 度数)/labelRight(垂直 90°)/labelPoint(P₀ 坐标) 为读数开关；vertexSize 控点大小；color/bisectorColor/intersectionColor/normalColor/labelColor/opacity 可选。
++  · 示例：
++  · 默认 xy 与 xz 平面（交线 x 轴、θ=90°、两平分面 y=±z）：{"op":"bisectorplane3d"}。
++  · 只要两面片 + 两平分面 + 交线、带网格：{"op":"bisectorplane3d","gridA":2,"gridB":2,"gridBisector":2,"asNormals":true,"labelPoint":true}。
++  · 三点定面：{"op":"bisectorplane3d","planeA":{"points":[[1,0,0],[0,1,0],[0,0,0]]},"planeB":{"points":[[0,0,0],[0,1,0],[0,0,1]]}}。
++  · 只标垂直与读数、关闭原面片：{"op":"bisectorplane3d","asPlanes":false,"asNormals":true,"labelAngle":true,"labelRight":true}。
++- 约束：planeA/planeB 非对象 / points 非三点或共线 / center 或 axis 非法 / sizeA、sizeB、bisectorSize、normalLength、lineLength、vertexSize 越界 / gridA、gridB、gridBisector 非整数或越界 / 两平面平行或重合（二面角退化）/ 三重守恒失败 / 开关非布尔 / 五几何开关全关 / 颜色或 opacity 非法 / id 非法 —— 整条原子拒绝、零副作用。
++- 铁律：bisectorplane3d 是 3D 命令；2D 的「角平分线 / 到两边距离相等 / 点到直线距离」在本分支依旧不认识，只有明确提到「二面角平分面 / 角平分面 / 到两平面距离相等 / 两相交平面的角平分面」等面面平分词且带两平面语境才用本命令。`;
+
+export const BOARD3D_BISECTORPLANE_PROMPT_OPS = Object.freeze(['bisectorplane3d']);
+
+/**
+ * D64 二面角平分面专属词意图识别（纯追加，不改 D1~D63 的任何意图正则）：
+ * 必须带「二面角平分面 / 角平分面 / 到两平面距离相等 / 两相交平面」上下文，
+ * 避免把 2D 的「角平分线 / 到两边距离相等 / 点到直线距离」误切到 3D 分支。
+ */
+export const BOARD3D_BISECTORPLANE_INTENT_RE = /(二面角平分面|角平分面|到两平面.{0,4}距离相等|到两个平面.{0,4}距离相等|两相交平面.{0,4}平分|两平面.{0,4}角平分)/i;
+
+/** 判断自然语言是否含 D64 新增的二面角平分面专属意图（截断到前 500 字，防超长输入） */
+export function isBisectorplane3DIntent(text) {
+  return BOARD3D_BISECTORPLANE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

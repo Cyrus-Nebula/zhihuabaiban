@@ -689,6 +689,12 @@ async function send() {
         const m = tv.meta || {};
         appendLog('ai', `已生成三视图（${m.vertexCount != null ? m.vertexCount : '?'} 顶点 / ${m.edgeCount != null ? m.edgeCount : '?'} 棱，长对正=${m.checkLen != null ? m.checkLen : '?'}、高平齐=${m.checkHeight != null ? m.checkHeight : '?'}、宽相等=${m.checkWidth != null ? m.checkWidth : '?'}）：${m.segmentCount != null ? m.segmentCount : '?'} 段投影线，共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 二面角平分面读数（数值以画板返回为准）。
+      for (const bp of results) {
+        if (!bp.ok || bp.op !== 'bisectorplane3d') continue;
+        const m = bp.meta || {};
+        appendLog('ai', `已求二面角平分面（二面角 θ=${m.thetaDeg != null ? m.thetaDeg : '?'}°、半角=${m.halfDeg != null ? m.halfDeg : '?'}°，两平分面垂直校验=${m.perpCheck != null ? m.perpCheck : '?'}、共线校验=${m.lineCheck != null ? m.lineCheck : '?'}）：交线 P₀=(${m.point ? m.point.join(',') : '?'})，共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
