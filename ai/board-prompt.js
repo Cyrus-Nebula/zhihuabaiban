@@ -853,6 +853,26 @@
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
+/*
+ * 本轮（AI作图对标大角几何·增量·2026-12-10 第五十轮）：只追加 2D 作图主干（例73 托勒密定理
+ *   圆内接四边形两对角线积=两组对边积和 few-shot），3D 命令分支整段零改动、不动 appId/editor.html/
+ *   js/board.js/js/board3d*；核心工作流 / 铁律 / 命令清单既有行 / 既有例1-72 逐字未动、无删除行。
+ *   落实上一轮 TODO 交接项②「托勒密定理」：例11/17/38/72 覆盖外接圆/切线/圆幂，但都没把
+ *   「圆内接四边形 AC·BD=AB·CD+BC·DA」做成范式。协议无 ptolemy op、verify 无 kind:ptolemy，
+ *   AI 常编 kind、把对角线当边、把对边配成邻边、把公式写成 AC·BD=AB·BC+CD·DA 或 AC+BD=AB+CD。
+ *   本文件在例72 后追加例73，给出「读快照→oncircle 确认四点共圆→polygon+两对角线 segment→
+ *   distance 回读六段→evaluate 交叉相乘核 AC·BD=AB·CD+BC·DA」范式；docs 追加用例 159/160。
+ *   全部复用现有 op（point/circle/polygon/segment/verify kind:oncircle+distance+evaluate），
+ *   js/executor.js 执行分支零改动。
+ * TODO(下一步): ① intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/
+ *   中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点
+ *   120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/
+ *   角平分线面积比/圆幂定理/托勒密定理读数在真实 JSXGraph 落点目视确认；
+ *   ② 继续补易错图形 few-shot（下一候选：九点圆——三边中点/三垂足/垂心到顶点中点共圆、半径=R/2，
+ *      按「读状态→规划→分步构造→verify 回读」范式，别编不存在的 kind）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ */
+
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
 # 输出格式（硬性要求）
@@ -3355,6 +3375,53 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ④ 切割线 PT²=PA·PB 的切点靠辅助圆实求，切线长≠PO−r，须 verify angle OTP=90°；
 //   ⑤ 先 point/circle + line 再 intersect，后 segment 与 verify；oncircle 核四点共圆、distance 回读四段、evaluate 核两式；
 //   ⑥ verify pass:false 多为交点取错 select、配对写反、端点不在圆上或幂符号混，按例6/例10 只重发错的命令，不 clear 整板。
+
+== 例73：托勒密定理（圆内接四边形 AC·BD=AB·CD+BC·DA。易错：编 kind:ptolemy、把对角线当边、把对边配成邻边、写成 AB·BC+CD·DA 或 AC+BD=AB+CD） ==
+用户："圆 O(3,4) 半径 5 上有 A(0,0) B(6,0) C(6,8) D(0,8)，画圆内接四边形和两条对角线，核对 AC·BD 与 AB·CD+BC·DA。"
+思路：先读当前画板快照确认 O/A/B/C/D 是否已存在：已存在就复用旧 id、按回读坐标重算六段长，不重发 point、不 clear。
+      托勒密定理：圆内接四边形【两对角线乘积 = 两组对边乘积之和】，即 AC·BD=AB·CD+BC·DA。
+      本题 O(3,4) r=5、A(0,0)/B(6,0)/C(6,8)/D(0,8) 是圆内接矩形：AB=CD=6、BC=DA=8、
+      AC=BD=10 ⇒ AC·BD=100、AB·CD+BC·DA=36+64=100，等式成立（矩形是特例，一般圆内接四边形同样成立）。
+      协议无 ptolemy op、verify 无 kind:ptolemy：先 verify oncircle 确认四点共圆（定理前提），
+      六段长一律 distance 回读，乘积等式写成 evaluate 整数交叉相乘式；别把对角线 AC/BD 当边、别把对边配成邻边。
+第一轮：建圆 + 四点 + 四边形 + 两条对角线（只建对象，不写 expect）：
+{"op":"point","id":"O","x":3,"y":4}
+{"op":"circle","id":"c1","center":"O","radius":5}
+{"op":"point","id":"A","x":0,"y":0}
+{"op":"point","id":"B","x":6,"y":0}
+{"op":"point","id":"C","x":6,"y":8}
+{"op":"point","id":"D","x":0,"y":8}
+{"op":"polygon","id":"quad","points":["A","B","C","D"]}
+{"op":"segment","id":"dAC","from":"A","to":"C"}                       // 对角线 AC
+{"op":"segment","id":"dBD","from":"B","to":"D"}                       // 对角线 BD
+第二轮：把「四点共圆 / 四边与两对角线长 / 托勒密乘积等式」写成 verify（自检即结果）：
+{"op":"verify","kind":"oncircle","of":["A","c1"],"expect":0,"tol":0.05,"label":"A 在圆上"}
+{"op":"verify","kind":"oncircle","of":["B","c1"],"expect":0,"tol":0.05,"label":"B 在圆上"}
+{"op":"verify","kind":"oncircle","of":["C","c1"],"expect":0,"tol":0.05,"label":"C 在圆上"}
+{"op":"verify","kind":"oncircle","of":["D","c1"],"expect":0,"tol":0.05,"label":"D 在圆上"}
+{"op":"verify","kind":"distance","of":["A","B"],"expect":6,"tol":0.05,"label":"AB=6"}
+{"op":"verify","kind":"distance","of":["C","D"],"expect":6,"tol":0.05,"label":"CD=6"}
+{"op":"verify","kind":"distance","of":["B","C"],"expect":8,"tol":0.05,"label":"BC=8"}
+{"op":"verify","kind":"distance","of":["D","A"],"expect":8,"tol":0.05,"label":"DA=8"}
+{"op":"verify","kind":"distance","of":["A","C"],"expect":10,"tol":0.05,"label":"AC=10"}
+{"op":"verify","kind":"distance","of":["B","D"],"expect":10,"tol":0.05,"label":"BD=10"}
+{"op":"verify","kind":"evaluate","expr":"10*10-6*6-8*8","x":0,"expect":0,"tol":0.001,"label":"AC·BD=AB·CD+BC·DA=100（托勒密）"}
+// message："四边形 ABCD 内接于圆 O(3,4) r=5：AB=CD=6、BC=DA=8、对角线 AC=BD=10；
+//   AC·BD=100=6·6+8·8=AB·CD+BC·DA——这正是托勒密定理（矩形为特例）。"
+// 变式 A（一般圆内接四边形·等腰梯形）：O(0,0) r=5、A(−4,3)/B(4,3)/C(3,−4)/D(−3,−4)：
+//   AB=8、CD=6、BC=DA=√50=5√2、AC=BD=√98=7√2 ⇒ AC·BD=98=8·6+√50·√50=48+50。
+//   对角线相等且两腰相等时 evaluate 可用平方值核 expr:"98-8*6-50"=0（因 AC·BD=AC²、BC·DA=BC²），
+//   一般四边形不可这么化简，须用 distance 回读的六段长交叉相乘；别心算写死 point。
+// 变式 B（换点顺序/退化）：换顶点顺序要按新顺序重配「两条对角线 vs 两组对边」，别沿用 6/8/10/100；
+//   四点共线或三点重合时四边形退化、定理前提不成立，先修图再验。
+// 变式 C（快照已有/半径滑动条驱动）：不重发已有点的 point，按回读坐标重算六段长与乘积，别沿用 6/8/10/100；
+//   端点移动用 expectRange 或先 measure 回读再写 expect，oncircle 仍要重核。
+// 要点：① 协议无 ptolemy op、verify 无 kind:ptolemy：共圆靠 oncircle、乘积靠 evaluate 交叉相乘；
+//   ② 托勒密是【两对角线积 = 两组对边积和】，别写成邻边相乘、别写成和等于和；
+//   ③ 先 verify oncircle 确认四点共圆（定理前提），不共圆时公式不成立、先修图；
+//   ④ 六段长一律 distance 回读或 inspect derive 查，别心算写死；含根号时按变式 A 的平方技巧或保留距离读数；
+//   ⑤ polygon 按 A→B→C→D 绕圈顺序给 points，别交叉成蝴蝶结；对角线是 AC/BD 不是 AB/CD；
+//   ⑥ verify pass:false 多为点顺序错、对边配反、漏验共圆或坐标陈旧，按例6/例10 只重发错的命令，不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。

@@ -1482,3 +1482,29 @@
 - 切割线定理切点 T 靠「以 OP 为直径作辅助圆与原圆交点」实求，切线长 PT≠PO−r，须 `verify angle` OTP=90°；别把 PT 写成半径或 PO−r。
 - 割线/切割线/快照已有/半径滑动条驱动等变式按「读状态→重算→verify 回读」处理，端点移动用 expectRange 或先 measure 回读。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 第五十轮增量：托勒密定理（圆内接四边形 AC·BD=AB·CD+BC·DA；别编 kind、别把对角线当边、别把对边配成邻边）few-shot（2026-12-10）
+> 承接第四十九轮 TODO②「下一候选：托勒密定理」。
+> 例11/17/38/72 覆盖外接圆/切线/圆幂，均未把「圆内接四边形两对角线乘积 = 两组对边乘积之和」做成范式。
+> 协议无原生 `ptolemy` op，`verify` 无 `kind:ptolemy`。本轮仅在 `ai/board-prompt.js` 例72 后纯追加例73，
+> 复用既有 op（point/circle/polygon/segment/verify kind:oncircle+distance+evaluate），
+> `js/executor.js` 执行分支 / 3D 分支 / 前端 / appId 零改动。
+
+| # | 自然语言描述 | 期望命令序列（要点） | 状态 | 易错点 |
+|---|------|-----------|------|------|
+| 159 | 圆 O(3,4) 半径 5 上 A(0,0) B(6,0) C(6,8) D(0,8)，画圆内接四边形与两条对角线，核对 AC·BD 与 AB·CD+BC·DA | 读快照 → `point` O(3,4) → `circle` c1 center:O radius:5 → `point` A(0,0)/B(6,0)/C(6,8)/D(0,8) → `polygon` quad points:[A,B,C,D] → `segment` dAC:[A,C]/dBD:[B,D] → `verify oncircle` A/B/C/D on c1（定理前提）→ `verify distance` AB=6/CD=6/BC=8/DA=8/AC=10/BD=10 → `verify evaluate` "10*10-6*6-8*8"=0 → message 说明 AC·BD=100=AB·CD+BC·DA（矩形特例） | ✅ | 编 `kind:ptolemy`；把对角线 AC/BD 当边、对边配成邻边（AB·BC+CD·DA）；写成 AC+BD=AB+CD；漏 `oncircle` 验共圆前提；polygon 顺序交叉成蝴蝶结；六段长心算写死不 distance 回读 |
+| 160 | 变式：一般圆内接四边形等腰梯形（O(0,0) r=5、A(−4,3)/B(4,3)/C(3,−4)/D(−3,−4)，AB=8/CD=6/BC=DA=5√2/AC=BD=7√2 ⇒ AC·BD=98=48+50）/ 换点顺序重配对边与对角线 / 快照已有或半径滑动条驱动 | 等腰梯形：先 oncircle 四点，六段 distance 回读（含根号），对角线相等且两腰相等时 `evaluate` 用平方值核 "98-8*6-50"=0（因 AC·BD=AC²、BC·DA=BC²），一般四边形须按回读六段交叉相乘、别乱化简；换顺序按新顺序重配两条对角线与两组对边，别沿用 6/8/10/100；快照已有不重发 point，按回读坐标重算六段与乘积并重核 oncircle，端点移动用 expectRange 或先 measure 回读 | ✅ | 一般四边形套等腰梯形平方化简；换顺序沿用旧配对；漏验共圆就套公式；四点共线/三点重合退化仍硬算；沿旧坐标/expect；把托勒密当相似/面积比 |
+
+## TODO 交接更新（2026-12-10 第五十轮）
+1. [本轮已完成] 例73 托勒密定理 few-shot + docs 用例 159/160（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选：九点圆——三边中点/三垂足/垂心到顶点中点共圆、半径=R/2（按「读状态→规划→分步构造→verify 回读」范式，别编不存在的 kind）。
+3. [待办] intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/角平分线面积比/圆幂定理/托勒密定理读数在真实 JSXGraph 上落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第五十轮追加）
+- 例73（用例 159/160）：协议无原生 `ptolemy` op、`verify` 无 `kind:ptolemy`；共圆靠 `oncircle` 验证、乘积靠 `evaluate` 整数交叉相乘，`inspect`/`measure` 文本只作对照。
+- 托勒密定理 AC·BD=AB·CD+BC·DA 的前提是四点共圆；不共圆时公式不成立，必须先 `verify oncircle`，别跳过前提直接套公式。
+- 六段长一律 `distance` 回读或 `inspect derive` 查，别心算写死；含根号时只有「对角线相等且两腰相等」（如等腰梯形）才可用平方值化简 evaluate，一般四边形须按实际回读长度交叉相乘。
+- `polygon` 的 `points` 须按 A→B→C→D 绕圈顺序给出，交叉顺序会画成蝴蝶结并使对边配对错乱；对角线是 AC/BD。
+- 换点顺序/快照已有/半径滑动条驱动等变式按「读状态→重算→verify 回读」处理，端点移动用 expectRange 或先 measure 回读。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
