@@ -67,6 +67,7 @@ import { resolveSectionDodecahedron3D } from './board3d-sectiondodecahedron.js';
 import { resolvePlatonicSection3D } from './board3d-platonic-section.js';
 import { resolveGreatcircle3D } from './board3d-greatcircle.js';
 import { resolveSphericalTriangle3D } from './board3d-sphericaltriangle.js';
+import { resolvePlaneplane3D } from './board3d-planeplane.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -369,6 +370,11 @@ export const BOARD3D_GREATCIRCLE_OPS = Object.freeze(['greatcircle3d']);
 // L'Huilier 公式面积双算），三条大圆劣弧围成封闭球面三角形，内角和 > 180°。
 // 单独成组、不并入任何历史契约常量，历史常量逐字不变。
 export const BOARD3D_SPHERICALTRIANGLE_OPS = Object.freeze(['sphericaltriangle3d']);
+// 2026-12-11 D62：planeplane3d 两平面交线与夹角（交线方向 w=n₁×n₂、交点
+// P₀=α·n₁+β·n₂ 解 2×2 线性系统、锐角夹角 θ=arccos(|n₁·n₂|)，两平面面片 +
+// 交线 + 两法向 + 夹角圆弧 + P₀/θ 读数；平行或重合原子拒绝）。
+// 单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_PLANEPLANE_OPS = Object.freeze(['planeplane3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -2208,6 +2214,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'planeplane3d': {
+          // 两平面交线与夹角：planeA / planeB 各以 points（三点不共线）或 center+axis 定面，
+          // 画两平面面片 + 唯一交线 + 两法向 + 夹角圆弧 + 交点 P₀ / 夹角 θ 读数。
+          // getState 仅供 id 避让、缺失/抛错降级为空场景；id 冲突分项失败、
+          // api.add 返回 null/false 分项回报；2D 命令仍由 default 拒绝。
+          let ppState = {};
+          try { ppState = (a.getState ? a.getState() : {}) || {}; } catch (_) { ppState = {}; }
+          const ppr = resolvePlaneplane3D(cmd, ppState);
+          if (!ppr.ok) {
+            results.push({ op, ok: false, error: ppr.error });
+            break;
+          }
+          const ppCreated = [];
+          const ppFailed = [];
+          for (const item of ppr.items) {
+            if (known.has(item.id)) { ppFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { ppFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            ppCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: ppFailed.length === 0 && ppCreated.length > 0,
+            count: ppr.items.length, created: ppCreated, meta: ppr.meta,
+            ...(ppFailed.length ? { failed: ppFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -2219,7 +2254,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 61 ops), the single source of truth. */
+/** Canonical 3D command registry (all 62 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -2282,6 +2317,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'sectionplatonic3d',
   'greatcircle3d',
   'sphericaltriangle3d',
+  'planeplane3d',
 ]);
 
 /**

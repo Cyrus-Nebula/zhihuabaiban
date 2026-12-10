@@ -5589,3 +5589,36 @@ export const BOARD3D_SPHERICALTRIANGLE_INTENT_RE = /(球面.{0,6}三角形|球�
 export function isSphericaltriangle3DIntent(text) {
   return BOARD3D_SPHERICALTRIANGLE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D62 两平面交线专属词意图识别与提示（纯追加，不改 D1~D61 的任何内容，也不碰 2D 作图主干）：
+ * 两平面交线 / 两平面夹角 / 面面夹角 / 两平面垂直 等意图。
+ */
+export const BOARD3D_PLANEPLANE_PROMPT = `
++- 命令 planeplane3d（两平面交线与夹角 · D62）：给两个平面 planeA / planeB（各以三点 points 或中心 center + 法向 axis 定义），一次画出两个平面面片（边界 + 可选网格）+ 唯一交线（高亮）+ 各自法向量 + 夹角圆弧 + 交点 P₀ 小球，并标出两平面锐角夹角 θ=arccos(|n₁·n₂|) 与交点坐标。直接服务「求两平面的交线 / 两平面夹角多少度 / 判断两平面是否垂直」核心用例。plane3d 只画单个平面、求不了交线；relation3d 判的是线线/线面平行垂直、不判面面；lineplane3d / dihedral3d 量的是线面角/二面角，都不是两个任意平面的夹角。
++- 命令格式：{"op":"planeplane3d","id":"pp3d","planeA":{"center":[0,0,0],"axis":[0,0,1]},"planeB":{"center":[0,0,0],"axis":[0,1,0]},"sizeA":4,"sizeB":4,"gridA":2,"gridB":2,"normalLength":1,"arcRadius":1.2,"arcSegments":24,"asPatches":true,"asGrid":true,"asIntersection":true,"asNormals":true,"asArc":true,"asPoint":true,"labelAngle":true,"labelPoint":false,"labelNormals":false,"vertexSize":0.1,"color":"#4f6bed","intersectionColor":"#e0a020","normalColor":"#39a06a","arcColor":"#d04040","labelColor":"#222222"}
++  · planeA / planeB 各为对象：给 points:[[x,y,z],[x,y,z],[x,y,z]] 用三点定面（须不共线），或给 center:[x,y,z] + axis:'x'|'y'|'z'|[x,y,z] 定面（axis 须非零向量）；省略则用默认：A=xy 平面（法向 z）、B=xz 平面（法向 y）。
++  · sizeA / sizeB 为两平面面片边长（默认 4，0.01~10000）；gridA / gridB 为每方向内部网格线数（默认 2，整数 0~16）。
++  · 几何口径：法向单位化后 n₁、n₂，交线方向 w=normalize(n₁×n₂)；交点 P₀=α·n₁+β·n₂，其中 g=n₁·n₂、det=1−g²、α=(d₁−g·d₂)/det、β=(d₂−g·d₁)/det（dᵢ=nᵢ·centerᵢ）；锐角夹角 θ=arccos(|g|)，法向夹角 φ=arccos(g)。
++  · 守恒：P₀ 恒同时落在两平面（n₁·P₀=d₁ 且 n₂·P₀=d₂）、w 恒垂直两法向；两平面平行或重合（n₁×n₂≈0）无唯一交线，整条原子拒绝。
++  · 开关：asPatches(两面片边界)/asGrid(内部网格)/asIntersection(高亮交线)/asNormals(两法向)/asArc(夹角圆弧)/asPoint(P₀ 小球) 六个几何开关至少一个开；labelAngle(θ 度数)/labelPoint(P₀ 坐标)/labelNormals(n₁、n₂) 为读数开关；normalLength/arcRadius/arcSegments/vertexSize 控样式；color/intersectionColor/normalColor/arcColor/labelColor/opacity 可选。
++  · 示例：
++  · 默认 xy 与 xz 平面（交线为 x 轴、θ=90°）：{"op":"planeplane3d"}。
++  · 三点定面：{"op":"planeplane3d","planeA":{"points":[[1,0,0],[0,1,0],[0,0,0]]},"planeB":{"points":[[0,0,0],[0,1,0],[0,0,1]]}}。
++  · 只要交线与夹角读数：{"op":"planeplane3d","asPatches":false,"asGrid":false,"asNormals":false,"asArc":false,"labelAngle":true,"labelPoint":true}。
++  · 只要面片与交线、关闭网格：{"op":"planeplane3d","asGrid":false}。
++- 约束：planeA/planeB 非对象 / points 非三点或共线 / center 或 axis 非法 / sizeA、sizeB、normalLength、arcRadius、vertexSize 越界 / gridA、gridB、arcSegments 非整数或越界 / 两平面平行或重合 / 交点守恒失败 / 开关非布尔 / 六个几何开关全关 / 颜色或 opacity 非法 / id 非法 —— 整条原子拒绝、零副作用。
++- 铁律：planeplane3d 是 3D 命令；2D 的「平面内两直线夹角 / 相交线 / 平行线」在本分支依旧不认识，只有明确提到「两平面交线 / 两平面夹角 / 面面夹角 / 两平面垂直」等面面词且带平面语境才用本命令。`;
+
+export const BOARD3D_PLANEPLANE_PROMPT_OPS = Object.freeze(['planeplane3d']);
+
+/**
+ * D62 两平面专属词意图识别（纯追加，不改 D1~D61 的任何意图正则）：
+ * 必须带「两平面 / 两个平面 / 面面」上下文，避免把 2D 的「平面内两直线夹角 / 相交线」误切到 3D 分支。
+ */
+export const BOARD3D_PLANEPLANE_INTENT_RE = /(两平面|两个平面|平面.{0,4}与平面|面面)(.{0,10})(交线|夹角|角|垂直|平行|位置关系)/i;
+
+/** 判断自然语言是否含 D62 新增的两平面专属意图（截断到前 500 字，防超长输入） */
+export function isPlaneplane3DIntent(text) {
+  return BOARD3D_PLANEPLANE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

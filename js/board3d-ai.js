@@ -677,6 +677,12 @@ async function send() {
         const m = st.meta || {};
         appendLog('ai', `已生成球面三角形（∠A=${m.angleA != null ? m.angleA : '?'}° / ∠B=${m.angleB != null ? m.angleB : '?'}° / ∠C=${m.angleC != null ? m.angleC : '?'}°，球面盈余 E=${m.excessDeg != null ? m.excessDeg : '?'}°，面积 S=R²E=${m.area != null ? m.area : '?'}，周长 L=${m.perimeter != null ? m.perimeter : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 两平面交线与夹角读数（数值以画板返回为准）。
+      for (const pp of results) {
+        if (!pp.ok || pp.op !== 'planeplane3d') continue;
+        const m = pp.meta || {};
+        appendLog('ai', `已求两平面交线（交线方向 w=(${m.dir ? m.dir.join(',') : '?'}），交点 P₀=(${m.point ? m.point.join(',') : '?'})，锐角夹角 θ=${m.angleDeg != null ? m.angleDeg : '?'}°）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
