@@ -66,6 +66,7 @@ import { resolveSectionIcosahedron3D } from './board3d-sectionicosahedron.js';
 import { resolveSectionDodecahedron3D } from './board3d-sectiondodecahedron.js';
 import { resolvePlatonicSection3D } from './board3d-platonic-section.js';
 import { resolveGreatcircle3D } from './board3d-greatcircle.js';
+import { resolveSphericalTriangle3D } from './board3d-sphericaltriangle.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -364,6 +365,10 @@ export const BOARD3D_SECTIONPLATONIC_OPS = Object.freeze(['sectionplatonic3d']);
 // 弦长=2R·sin(θ/2)，球面 slerp 劣弧恒在球面与大圆平面，A/B 对径或重合退化处理）。
 // 单独成组、不并入任何历史契约常量，历史常量逐字不变。
 export const BOARD3D_GREATCIRCLE_OPS = Object.freeze(['greatcircle3d']);
+// 2026-12-10 D61：sphericaltriangle3d 球面三角形与球面盈余（Girard 定理面积 S=R²E、
+// L'Huilier 公式面积双算），三条大圆劣弧围成封闭球面三角形，内角和 > 180°。
+// 单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_SPHERICALTRIANGLE_OPS = Object.freeze(['sphericaltriangle3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -2174,6 +2179,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'sphericaltriangle3d': {
+          // 球面三角形与球面盈余：球心 center + 半径 radius + 球面三点 a/b/c，
+          // 画三条大圆劣弧围成的封闭球面三角形 + 弦 + 半径 + 内角/盈余/面积/周长读数。
+          // getState 仅供 id 避让、缺失/抛错降级为空场景；id 冲突分项失败、
+          // api.add 返回 null/false 分项回报；2D 命令仍由 default 拒绝。
+          let stState = {};
+          try { stState = (a.getState ? a.getState() : {}) || {}; } catch (_) { stState = {}; }
+          const str = resolveSphericalTriangle3D(cmd, stState);
+          if (!str.ok) {
+            results.push({ op, ok: false, error: str.error });
+            break;
+          }
+          const stCreated = [];
+          const stFailed = [];
+          for (const item of str.items) {
+            if (known.has(item.id)) { stFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { stFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            stCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: stFailed.length === 0 && stCreated.length > 0,
+            count: str.items.length, created: stCreated, meta: str.meta,
+            ...(stFailed.length ? { failed: stFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -2185,7 +2219,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 60 ops), the single source of truth. */
+/** Canonical 3D command registry (all 61 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -2247,6 +2281,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'sectiondodecahedron3d',
   'sectionplatonic3d',
   'greatcircle3d',
+  'sphericaltriangle3d',
 ]);
 
 /**

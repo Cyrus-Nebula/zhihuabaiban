@@ -5278,3 +5278,38 @@ export const BOARD3D_GREATCIRCLE_INTENT_RE = /(球面.{0,6}(距离|最短|航线
 export function isGreatcircle3DIntent(text) {
   return BOARD3D_GREATCIRCLE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D61 球面三角形专属词意图识别与提示（纯追加，不改 D1~D60 的任何内容）：
+ * 球面三角形 / 球面盈余 / 球面三角形面积 / 球面内角和 等意图。
+ */
+export const BOARD3D_SPHERICALTRIANGLE_PROMPT = `
++- 命令 sphericaltriangle3d（球面三角形与球面盈余 · D61）：给球心 center + 半径 radius + 球面上不共线的三点 a、b、c，一次画出三条大圆劣弧围成的封闭球面三角形（高亮）+ 三条空间弦 + 球心到三个顶点的半径 + 球心 O / 顶点 A、B、C 小球，并标出三个球面内角 ∠A/∠B/∠C、球面盈余 E=∠A+∠B+∠C−π、球面三角形面积 S=R²·E（弧度制）与周长 L=R·(θAB+θBC+θCA)。直接服务「球面上三点的三角形面积 / 球面盈余 / 球面三内角和大于 180°」核心用例。欧氏三角形内角和恒为 π、面积为海伦公式或底乘高；measure3d 量的是空间直线夹角（欧氏口径），greatcircle3d 只给两点大圆劣弧与球面距离、围不出封闭图形，都给不出球面三角形面积。
++- 命令格式：{"op":"sphericaltriangle3d","id":"st3d","center":[0,0,0],"radius":1,"a":[1,0,0],"b":[0,1,0],"c":[0,0,1],"segments":48,"asWire":false,"asArcs":true,"asChords":true,"asRadii":true,"asPoints":true,"labelAngles":true,"labelArea":true,"labelExcess":false,"labelPerimeter":false,"vertexSize":0.1,"color":"#4f6bed","arcColor":"#e0a020","labelColor":"#d04040"}
++  · center 为球心 [x,y,z]（默认 [0,0,0]）；a、b、c 为球面上的三个顶点 [x,y,z]（默认 a=[1,0,0]、b=[0,1,0]、c=[0,0,1]，须满足三点到球心距离都等于 radius，否则整条拒绝）。
++  · radius 为球半径（默认 1，合法 0.01~10000）；segments 为每条劣弧的采样段数（默认 48，8~512 整数）。
++  · 几何口径：三条边球心角 θAB=arccos(u·v)、θBC=arccos(v·w)、θCA=arccos(w·u)，u/v/w 为三点单位方向；Girard 定理 E=∠A+∠B+∠C−π，面积 S=R²·E，周长 L=R·(θAB+θBC+θCA)，空间弦长 |A−B|=2R·sin(θAB/2)。
++  · 顶点内角用两条大圆在该点的切向量夹角求：∠A=arccos(tAB·tAC)，tAB=normalize(v−cosθAB·u)、tAC=normalize(w−cosθCA·u)；∠B、∠C 同理。三点围成球面三角形时三内角和 >180°，球面盈余 E>0。
++  · 面积双算：L'Huilier 公式 tan(E/4)=√(tan(s/2)·tan((s−θAB)/2)·tan((s−θBC)/2)·tan((s−θCA)/2))，s=(θAB+θBC+θCA)/2；与 Girard 的 E 必须一致，且三点须落在同一开半球内（s<π）。
++  · 开关：asWire(三条完整大圆)/asArcs(高亮劣弧)/asChords(三条空间弦)/asRadii(三条球心半径)/asPoints(O、A、B、C 小球)，九个开关至少开一个；labelAngles(三个内角度数)/labelArea(S=R²E)/labelExcess(E 度数)/labelPerimeter(L) 为读数开关；vertexSize 控小球大小；color/arcColor/labelColor 与 opacity 可选。
++  · 示例：
++  · 默认单位球八分之一球面：{"op":"sphericaltriangle3d"}（∠A=∠B=∠C=90°、E=90°=π/2、S=π/2≈1.5708、L=3π/2≈4.7124）。
++  · 半径 2 的同类三角形：{"op":"sphericaltriangle3d","radius":2,"a":[2,0,0],"b":[0,2,0],"c":[0,0,2]}（E 不变、S=2π、L=3π）。
++  · 只要面积与盈余读数：{"op":"sphericaltriangle3d","asWire":false,"asChords":false,"asRadii":false,"labelAngles":false,"labelPerimeter":false,"labelExcess":true}。
++  · 三条完整大圆辅助观察：{"op":"sphericaltriangle3d","asWire":true,"segments":32}。
++- 约束：center/a/b/c 非三元组 / radius 或 vertexSize 越界 / segments 非 8~512 整数 / 三点不在球面 / 任意两点重合或对径 / 内角退化 / 三点不落同一开半球 / Girard 与 L'Huilier 面积双算不一致 / 开关非布尔 / 九个开关全关 / 颜色或 opacity 非法 / id 非法 —— 整条原子拒绝、零副作用。
++- 铁律：sphericaltriangle3d 是 3D 命令；2D 的「三角形面积 / 海伦公式 / 内角和 180° / 外接圆」在本分支依旧不认识，只有明确提到「球面三角形 / 球面盈余 / 球面三角形面积 / 球面内角和」且带球面词才用本命令。`;
+
+export const BOARD3D_SPHERICALTRIANGLE_PROMPT_OPS = Object.freeze(['sphericaltriangle3d']);
+
+/**
+ * D61 球面专属词意图识别（纯追加，不改 D1~D60 的任何意图正则）：
+ * 必须带「球面三角形 / 球面盈余 / 球面内角和 / 球面上三点」上下文，
+ * 避免把 2D 的「三角形面积 / 内角和 180° / 海伦公式」误切到 3D 分支。
+ */
+export const BOARD3D_SPHERICALTRIANGLE_INTENT_RE = /(球面.{0,6}三角形|球面三角|球面盈余|球面角盈|球面.{0,6}内角和|球面.{0,10}三点.{0,6}三角形)/i;
+
+/** 判断自然语言是否含 D61 新增的球面专属意图（截断到前 500 字，防超长输入） */
+export function isSphericaltriangle3DIntent(text) {
+  return BOARD3D_SPHERICALTRIANGLE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

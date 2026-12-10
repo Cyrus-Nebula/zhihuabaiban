@@ -218,7 +218,7 @@ section('八、协作铁律与硬约束静态复核');
 {
   const h = readHead('js/board3d-executor.js').split('\n');
   const n = read('js/board3d-executor.js').split('\n');
-  assert(isSubseq(h.filter((l) => !l.includes('59 ops')), n), '执行器历史行完整保留、仅追加式改动');
+  assert(isSubseq(h.filter((l) => !l.includes('Canonical 3D command registry')), n), '执行器历史行完整保留、仅追加式改动');
 }
 for (const f of ['editor.html', 'js/editor.js', 'js/workbench.js', 'js/board.js', 'js/executor.js']) {
   assert(readHead(f) === read(f), `${f} 本轮零改动（旧 appId 路径与 2D 主干保留）`);
