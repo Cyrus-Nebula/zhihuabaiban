@@ -1561,3 +1561,30 @@
 - S=abc/(4R) 用交叉相乘 4R·S=abc，R 由 `inspect center` 回读、别心算写进 radius。
 - 海伦用 S²=s(s−a)(s−b)(s−c) 平方形式，与回读面积比较时把 S 也平方；面积回读两位小数，evaluate tol 放宽 0.05~0.5。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 第五十三轮增量：一般三角形内切圆 r=S/s 与面积/周长关系（r·s=S；别编 kind:inradius、s 别写周长、r 别写成旁切圆 r_a、切点别取中点）few-shot（2026-12-10）
+> 承接第五十二轮 TODO②「内切圆半径 r=S/s 与面积/周长关系」。
+> 例58 只覆盖直角三角形 r=(a+b−c)/2、例61 覆盖旁切圆 r_a=S/(s−a)，
+> 均未把「一般三角形靠 `inspect center` 回读内心与面积、`evaluate` 交叉验证 r·s=S」做成范式。
+> 协议无原生 `inradius` op，`verify` 无 `kind:inradius`。本轮仅在 `ai/board-prompt.js` 例75 后纯追加例76，
+> 复用既有 op（point/polygon/inspect center/circle/line/perpendicular/intersect/segment/
+> verify kind:distance+oncircle+perpendicular+evaluate），`js/executor.js` 执行分支 / 3D 分支 / 前端 / appId 零改动。
+
+| # | 自然语言描述 | 期望命令序列（要点） | 状态 | 易错点 |
+|---|------|-----------|------|------|
+| 165 | 一般三角形 A(0,0) B(15,0) C(8.4,11.2)（a=BC=13、b=CA=14、c=AB=15、周长 42、半周长 s=21、面积 S=84、内心 I(8,4)、r=4），画内切圆并用面积与半周长验证 r=S/s | 读快照 → `point` A/B/C → `polygon` tri:[A,B,C] → `inspect` kind:center of:[A,B,C]（回读 I(8,4)/r=4/面积=84）→ `point` I(8,4) → `circle` inc center:I radius:4 → `line` lAB through:[A,B] → `perpendicular` mAB of:lAB through:I → `intersect` F of:[lAB,mAB] → `segment` IF → `verify distance` BC=13/CA=14/AB=15 → `verify evaluate` "13+14+15-42"=0（周长）→ "42/2-21"=0（s）→ "4*21-84"=0（r·s=S）→ "84/21-4"=0（r=S/s）→ `verify distance` I-F=4 → `verify oncircle` F on inc → `verify perpendicular` IF⊥AB → message 说明 r=S/s=4 | ✅ | 编 `kind:inradius`；s 写成周长 42 得 r=2；r 写成旁切圆 r_a=10.5 或外接圆 R=8.125；切点取 AB 中点 (7.5,0)；心算内心写死 point；evaluate 塞表达式 |
+| 166 | 变式：非整数三角形 A(0,0) B(7,0) C(2,5)（a≈7.0711、b≈5.3852、c=7、s≈9.7281、S=17.5、r≈1.7989）/ 三点共线退化 r=0 / 快照已有或顶点被滑动条驱动 | 非整数：先 `inspect center` 回读 I(2.657,1.7989)/r=1.7989/面积=17.5，`circle` radius 写数值 1.7989，`verify evaluate` "1.7989*9.7281-17.5"=0，tol 放宽 0.05；退化：共线 S=0/r=0 先报退化别画半径为 0 的圆；快照已有不重发 point/polygon，按回读坐标重算 a/b/c/s；顶点移动用 expectRange 或先 measure 回读，I/r/面积随点动重查 center | ✅ | r 沿用 4/21/84 旧值；radius 写 "S/s" 表达式；退化套 r=S/s；切点沿用旧坐标；把 r_a 当 r |
+
+## TODO 交接更新（2026-12-10 第五十三轮）
+1. [本轮已完成] 例76 一般三角形内切圆 r=S/s 与面积/周长关系 few-shot + docs 用例 165/166（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选：三角形内切圆切点分线段长关系——同一顶点引出的两条切线长相等、顶点到两切点距离 = s−对边，由 inspect center 回读边长数值化 + distance 回读切点段交叉验证。
+3. [待办] intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/角平分线面积比/圆幂定理/托勒密定理/余弦定理与正弦定理/三角形面积三式/一般三角形内切圆 r=S/s 读数在真实 JSXGraph 上落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第五十三轮追加）
+- 例76（用例 165/166）：协议无原生 `inradius` op、`verify` 无 `kind:inradius`；内心 I 与 r 由 `inspect center` 回读、`r·s=S` 由 `evaluate` 交叉验证，文本只作对照。
+- 半周长 `s=(a+b+c)/2` 是周长的一半，别把周长当 s；`r=(a+b−c)/2` 只对直角三角形成立（例58），一般三角形一律 `r=S/s`。
+- `r_a=S/(s−a)` 是旁切圆半径（本例 10.5），与内切圆 r=4 不同；外接圆 R=8.125 也不是 r。
+- 切点是内心到边的垂足，须 `perpendicular`+`intersect` 实求；AB 上切点 (8,0) ≠ AB 中点 (7.5,0)。
+- `evaluate` 里周长/s/r/S 均写数值，面积回读两位小数，tol 用 0.05 别用 0.001；非整数变式用回读值并放宽 tol。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。

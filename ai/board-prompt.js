@@ -916,6 +916,29 @@
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
+/*
+ * 本轮（AI作图对标大角几何·增量·2026-12-10 第五十三轮）：只追加 2D 作图主干（例76 一般三角形
+ *   内切圆半径 r=S/s 与面积/周长关系 r·s=S few-shot），3D 命令分支整段零改动、不动 appId/editor.html/
+ *   js/board.js/js/board3d*；核心工作流 / 铁律 / 命令清单既有行 / 既有例1-75 逐字未动、无删除行。
+ *   落实上一轮 TODO②「内切圆半径 r=S/s 与面积/周长关系」：例58 只覆盖直角三角形的
+ *   r=(a+b−c)/2，例61 覆盖旁切圆 r_a=S/(s−a)，都没把「一般三角形靠 inspect center 回读内心与面积、
+ *   再用 evaluate 交叉验证 r·s=S」做成范式。协议无 inradius op、verify 无 kind:inradius：内心 I 与 r
+ *   一律由 inspect center 回读，半周长 s 与 r·s=S 一律写成数值 evaluate，别编 kind、别把 r 写成旁切圆 r_a。
+ *   选 13-14-15 三角形 A(0,0) B(15,0) C(8.4,11.2)：周长 42、s=21、S=84、r=4、内心 I(8,4)，
+ *   AB 上切点 F(8,0)≠中点(7.5,0) 由 perpendicular+intersect 实求，旁切圆 r_a=10.5≠r。
+ *   本文件在例75 后追加例76，docs 追加用例 165/166。
+ *   全部复用现有 op（point/polygon/inspect center/circle/line/perpendicular/intersect/segment/
+ *   verify kind:distance+oncircle+perpendicular+evaluate），js/executor.js 执行分支零改动。
+ * TODO(下一步): ① intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/
+ *   中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点
+ *   120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/
+ *   角平分线面积比/圆幂定理/托勒密定理/余弦定理与正弦定理/三角形面积三式/一般三角形内切圆 r=S/s
+ *   读数在真实 JSXGraph 落点目视确认；
+ *   ② 继续补易错图形 few-shot（下一候选：三角形内切圆切点分线段长关系——同一顶点引出的两条切线长相等、
+ *      顶点到两切点距离 = s−对边，由 inspect center 回读边长数值化 + distance 回读切点段交叉验证）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ */
+
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
 # 输出格式（硬性要求）
@@ -3560,6 +3583,54 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ④ abc/(4R) 用交叉相乘 4R·S=abc 写成 evaluate，避开除法近似，R 由 inspect center 回读别心算；
 //   ⑤ 海伦用 S²=s(s−a)(s−b)(s−c) 的平方形式，与回读面积比较时把 S 也平方，别开根号进 evaluate；
 //   ⑥ verify pass:false 多为 s 配错、钝角 sin 写负、R 陈旧或 tol 过严，按例6/例10 只重发错的命令，不 clear 整板。
+
+== 例76：一般三角形内切圆半径 r=S/s 与面积/周长关系（r·s=S；易错：编 kind:inradius、s 写成周长、把 r 写成旁切圆 r_a、心算内心、切点取边中点） ==
+用户："一般三角形 A(0,0) B(15,0) C(8.4,11.2)，画内切圆，并用面积与半周长验证半径 r=S/s。"
+思路：先读画板快照确认 A/B/C 是否已存在：已存在就复用旧 id、按回读坐标重算三边与面积，不重发 point、不 clear。
+      三边记号：a=BC=13（∠A 对边）、b=CA=14、c=AB=15；周长=13+14+15=42，
+      半周长 s=42/2=21——s 必须算成数值 21 写进 evaluate，别把 42（周长）当 s，也别把 "(a+b+c)/2" 表达式塞进 expr。
+      协议无 inradius op、verify 无 kind:inradius：内心 I 与半径 r 一律由 inspect kind:center 回读权威值，
+      r·s=S 与 r=S/s 写成 evaluate 数值断言；别编 kind，也别把 evaluate 文本当机器读数。
+      本组点 inspect 回读：内心 I(8,4)、r=4、面积=84（海伦 √[21·8·7·6]=√7056=84 只作对照），
+      外心 O(7.5,3.125)、R=8.125 与本例无关，别拿外接圆 R 当内切圆 r。
+      旁切圆半径 r_a=S/(s−a)=84/(21−13)=10.5≠4，别把 r 写成 r_a 或把旁切圆当内切圆。
+第一轮：建三角形 + 发一条 center 查询（只读、不画图，回读 I/r/面积供落图与断言用）：
+{"op":"point","id":"A","x":0,"y":0}
+{"op":"point","id":"B","x":15,"y":0}
+{"op":"point","id":"C","x":8.4,"y":11.2}
+{"op":"polygon","id":"tri","points":["A","B","C"]}
+{"op":"inspect","kind":"center","of":["A","B","C"]}
+系统回【查询读数】：「center(A,B,C): 外心O(7.5,3.125) R=8.125; 重心G(7.8,3.733); 内心I(8,4) r=4; 垂心H(8.4,4.95); 面积=84」。
+第二轮：只用回读的精确数值落内心 I/内切圆，再用垂直于 AB 的垂足实求切点，最后把 r·s=S 写成 verify（自检即结果）：
+{"op":"point","id":"I","x":8,"y":4}
+{"op":"circle","id":"inc","center":"I","radius":4}
+{"op":"line","id":"lAB","through":["A","B"]}
+{"op":"perpendicular","id":"mAB","of":"lAB","through":"I"}
+{"op":"intersect","id":"F","of":["lAB","mAB"]}
+{"op":"segment","id":"IF","from":"I","to":"F"}
+{"op":"verify","kind":"distance","of":["B","C"],"expect":13,"tol":0.05,"label":"a=BC=13"}
+{"op":"verify","kind":"distance","of":["A","C"],"expect":14,"tol":0.05,"label":"b=CA=14"}
+{"op":"verify","kind":"distance","of":["A","B"],"expect":15,"tol":0.05,"label":"c=AB=15"}
+{"op":"verify","kind":"evaluate","expr":"13+14+15-42","x":0,"expect":0,"tol":0.05,"label":"周长=42"}
+{"op":"verify","kind":"evaluate","expr":"42/2-21","x":0,"expect":0,"tol":0.05,"label":"半周长 s=21（不是周长 42）"}
+{"op":"verify","kind":"evaluate","expr":"4*21-84","x":0,"expect":0,"tol":0.05,"label":"r·s=S：4·21=84"}
+{"op":"verify","kind":"evaluate","expr":"84/21-4","x":0,"expect":0,"tol":0.05,"label":"r=S/s=4"}
+{"op":"verify","kind":"distance","of":["I","F"],"expect":4,"tol":0.05,"label":"内切圆半径 IF=r=4"}
+{"op":"verify","kind":"oncircle","of":["F","inc"],"expect":0,"tol":0.05,"label":"切点 F 在内切圆上"}
+{"op":"verify","kind":"perpendicular","of":["I","F","A","B"],"expect":0,"tol":0.5,"label":"半径 IF⊥AB"}
+// message："△ABC 三边 13/14/15，周长 42、半周长 s=21、面积 S=84，内切圆半径 r=S/s=4；切点 F(8,0)≠AB 中点(7.5,0)。"
+// 变式 A（非整数边长）：如 A(0,0) B(7,0) C(2,5)（a≈7.0711、b≈5.3852、c=7、周长≈19.4562、s≈9.7281、
+//   S=17.5、r≈1.7989、内心 I(2.657,1.7989)）：r·s=S 恒等但 r 非整数，radius 与所有 expect 用 inspect 回读的
+//   数值（4 位小数以内），evaluate 写 "1.7989*9.7281-17.5"=0，tol 放宽到 0.05，别写表达式、别沿用 4/21/84。
+// 变式 B（快照已有/顶点被滑动条驱动）：不重发 point/polygon，先 inspect center 读该三点 I/r/面积，按回读
+//   坐标重算 a/b/c/s，再落 I、circle、切点、verify；端点动时 expect 用回读值或 expectRange，O/r/面积随点动重查 center。
+// 变式 C（退化共线）：三点共线面积=0、r=0，先报退化别硬套 r=S/s，也别画半径为 0 的圆。
+// 要点：① 协议无 inradius op、verify 无 kind:inradius：内心 I 与 r 靠 inspect center 回读、r·s=S 靠 evaluate 交叉验证；
+//   ② s 是半周长 (a+b+c)/2，不是周长；把 s 写成 42 会得 r=2（最典型错），r_a=S/(s−a)=10.5 是旁切圆半径、别混；
+//   ③ 切点是内心到边的垂足，必须用 perpendicular+intersect 实求，别取边中点、别心算坐标写死 point；
+//   ④ evaluate 里周长/s/r/S 全写数值（13/14/15/42/21/4/84），别把边长 id 或 "(a+b+c)/2" 表达式塞进 expr；
+//   ⑤ 面积由 inspect 回读（两位小数）、s 与 r 是精确数值，evaluate tol 用 0.05 别用 0.001；
+//   ⑥ verify pass:false 多为 s 写成周长、r 写成 r_a、切点取中点或半径用了外接圆 R，按例6/例10 只重发错的命令，不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
