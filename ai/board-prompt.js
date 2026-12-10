@@ -894,6 +894,28 @@
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
+/*
+ * 本轮（AI作图对标大角几何·增量·2026-12-10 第五十二轮）：只追加 2D 作图主干（例75 三角形面积三式
+ *   S=½ab·sinC=abc/(4R)=√[s(s−a)(s−b)(s−c)] few-shot），3D 命令分支整段零改动、不动 appId/editor.html/
+ *   js/board.js/js/board3d*；核心工作流 / 铁律 / 命令清单既有行 / 既有例1-74 逐字未动、无删除行。
+ *   落实上一轮 TODO②「三角形面积三式」：例61 只用 r_a=S/(s−a) 旁切圆、例66/68/69/70 回读面积做比值、
+ *   例74 覆盖余弦/正弦定理，都没把「正弦面积式 + 外接圆半径式 + 海伦公式」三式互校做成范式。
+ *   协议无 area/heron op、verify 无 kind:area/heron：面积靠 inspect center 回读权威值，三式写 evaluate
+ *   交叉相乘断言；半周长 s=10、sin60°=0.8660、R=4.042 一律数值化，别把表达式塞进 expr。
+ *   承接例74 的 8-5-7 三角形（∠A=60°、S≈17.32）让三式纯整数互校：½·8·5·0.8660≈17.32、
+ *   17.32·4·4.042≈280=5·8·7、10·5·2·3=300≈17.32²。
+ *   本文件在例74 后追加例75，docs 追加用例 163/164。
+ *   全部复用现有 op（point/polygon/inspect center/circle/verify kind:distance+angle+evaluate+oncircle），
+ *   js/executor.js 执行分支零改动。
+ * TODO(下一步): ① intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/
+ *   中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点
+ *   120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/
+ *   角平分线面积比/圆幂定理/托勒密定理/余弦定理与正弦定理/三角形面积三式读数在真实 JSXGraph 落点目视确认；
+ *   ② 继续补易错图形 few-shot（下一候选：内切圆半径 r=S/s 与面积/周长关系——用 inspect center 回读内心
+ *      与面积、evaluate 交叉验证 r·s=S，别编 kind:inradius、别把 r 写成旁切圆 r_a）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ */
+
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
 # 输出格式（硬性要求）
@@ -3492,6 +3514,52 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ⑤ 正弦定理用交叉相乘 a·sinB=b·sinA 避开除法近似，R 由 inspect center 回读、别心算写进 radius；
 //   ⑥ verify pass:false 多为对边配错、角顶点放错（应是 ["B","A","C"]）、sin 当弧度用或坐标陈旧，
 //   按例6/例10 只重发错的命令，不 clear 整板。
+
+== 例75：三角形面积三式（S=½·b·c·sinA=abc/(4R)=√[s(s−a)(s−b)(s−c)]，海伦公式 + 正弦面积式；易错：编 kind:area/heron、s 写表达式、钝角 sin 写负、R 心算、把 abc/(4R) 写成 abc·R/4） ==
+用户："三角形 A(0,0) B(5,0) C(4,6.928)，画三角形和外接圆，用正弦面积式、外接圆半径式、海伦公式三式交叉核对面积。"
+思路：先读画板快照确认 A/B/C 是否已存在：已存在就复用旧 id、按回读坐标重算，不重发 point、不 clear。
+      记号铁律：a=BC=7（∠A 对边）、b=CA=8（∠B 对边）、c=AB=5（∠C 对边），半周长 s=(a+b+c)/2=10——
+      s 要算成数值 10 写进 evaluate，别把 "(a+b+c)/2" 表达式塞进 expr。
+      协议无 area/heron op、verify 无 kind:area/heron：面积靠 inspect center 回读权威值，
+      三式靠 evaluate 交叉相乘断言，别编不存在的 kind，也别把 evaluate 文本当机器读数。
+      三式数值化（承接例74 的 8-5-7 三角形，∠A=60°、R≈4.042、inspect 回读面积=17.32）：
+      ① 正弦面积 S=½·b·c·sinA=½·8·5·0.8660=17.320（sin60°=0.8660 只写数值，别写 sin(60) 当弧度）；
+      ② 外接圆半径式 S=abc/(4R)，交叉相乘写成 4R·S=abc，即 17.32·4·4.042≈280=5·8·7，避开除法近似；
+      ③ 海伦 S²=s(s−a)(s−b)(s−c)=10·5·2·3=300，S=√300≈17.3205，与回读 17.32 在 tol 内一致。
+第一轮：建三角形 + 发一条 center 查询（只读、不画图，回读 O/R/面积供三式用）：
+{"op":"point","id":"A","x":0,"y":0}
+{"op":"point","id":"B","x":5,"y":0}
+{"op":"point","id":"C","x":4,"y":6.928}
+{"op":"polygon","id":"tri","points":["A","B","C"]}
+{"op":"inspect","kind":"center","of":["A","B","C"]}
+系统回【查询读数】：「center(A,B,C): 外心O(2.5,3.175) R=4.042; 重心G(3,2.309); 内心…; 面积=17.32」。
+第二轮：落外接圆 + 把「三边/角/三式/共圆」写成 verify（自检即结果）：
+{"op":"point","id":"O","x":2.5,"y":3.175}
+{"op":"circle","id":"circ","center":"O","radius":4.042}
+{"op":"verify","kind":"distance","of":["A","B"],"expect":5,"tol":0.05,"label":"c=AB=5"}
+{"op":"verify","kind":"distance","of":["A","C"],"expect":8,"tol":0.05,"label":"b=AC=8"}
+{"op":"verify","kind":"distance","of":["B","C"],"expect":7,"tol":0.05,"label":"a=BC=7"}
+{"op":"verify","kind":"angle","of":["B","A","C"],"expect":60,"tol":0.5,"label":"∠A=60°（正弦面积式的夹角）"}
+{"op":"verify","kind":"evaluate","expr":"0.5*8*5*0.8660-17.32","x":0,"expect":0,"tol":0.05,"label":"正弦面积 ½bc·sinA=17.32"}
+{"op":"verify","kind":"evaluate","expr":"17.32*4*4.042-5*8*7","x":0,"expect":0,"tol":0.5,"label":"外接圆半径式 4R·S=abc=280"}
+{"op":"verify","kind":"evaluate","expr":"10*5*2*3-17.32^2","x":0,"expect":0,"tol":0.2,"label":"海伦 s(s−a)(s−b)(s−c)=300=S²"}
+{"op":"verify","kind":"oncircle","of":["A","circ"],"expect":0,"tol":0.05,"label":"A 在外接圆"}
+{"op":"verify","kind":"oncircle","of":["B","circ"],"expect":0,"tol":0.05,"label":"B 在外接圆"}
+{"op":"verify","kind":"oncircle","of":["C","circ"],"expect":0,"tol":0.05,"label":"C 在外接圆"}
+// message："△ABC 面积 S≈17.32：½·8·5·sin60°=17.32、4R·S=4·4.042·17.32≈280=abc、海伦 √[10·5·2·3]=√300≈17.32，三式一致。"
+// 变式 A（钝角三角形）：如 A(0,0)/B(5,0)/C(−3,4)（c=5、b=5、a=√80≈8.944、∠A≈126.87°、sinA=0.8、S=10）：
+//   正弦面积 ½·5·5·0.8=10——钝角 sin 仍为正，别写 −0.8；s≈9.472、s−a≈0.528、s−b=s−c≈4.472，
+//   evaluate "9.4721*4.4721*4.4721*0.5281-100"=0，R≈5.59 由 inspect 回读别心算；
+// 变式 B（退化/快照已有/滑动条驱动）：三点共线面积=0 先报退化、别硬套海伦；快照已有不重发 point，
+//   按回读坐标重算 a/b/c/s/S/R，别沿用 5/7/8/10/17.32；端点移动用 expectRange 或先 measure 回读再写 expect，
+//   O/R 随点动重查 center；面积回读值两位小数，evaluate tol 放宽到 0.05~0.5 别用 0.001。
+// 要点：① 协议无 area/heron op、verify 无 kind:area/heron：面积靠 inspect center 回读、三式靠 evaluate 交叉验证；
+//   ② 半周长 s=(a+b+c)/2 与各边一律先算成数值再写进 expr，别把表达式或 id 塞进 evaluate；
+//   ③ 正弦面积 ½bc·sinA 的夹角是 b、c 的公共顶点 A，别拿对边 a 当夹角边；sin 只写数值（sin60°=0.8660），
+//      JessieCode 按弧度算，sin(60) 会被当 60rad；
+//   ④ abc/(4R) 用交叉相乘 4R·S=abc 写成 evaluate，避开除法近似，R 由 inspect center 回读别心算；
+//   ⑤ 海伦用 S²=s(s−a)(s−b)(s−c) 的平方形式，与回读面积比较时把 S 也平方，别开根号进 evaluate；
+//   ⑥ verify pass:false 多为 s 配错、钝角 sin 写负、R 陈旧或 tol 过严，按例6/例10 只重发错的命令，不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。

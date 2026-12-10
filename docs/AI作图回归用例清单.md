@@ -1534,3 +1534,30 @@
 - 正弦定理 a/sinA=b/sinB=c/sinC=2R 用交叉相乘 a·sinB=b·sinA 避开除法近似；R 由 `inspect center` 回读、别心算写进 `radius`。
 - SSA（两边一对角）有二义性：可能有两解、一解或无解，须按外接圆交点分别 verify 或先报无解，别默认唯一解硬画。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 第五十二轮增量：三角形面积三式（S=½ab·sinC=abc/(4R)=√[s(s−a)(s−b)(s−c)]；别编 kind、别把 s 写表达式、钝角 sin 别写负、R 别心算）few-shot（2026-12-10）
+> 承接第五十一轮 TODO②「三角形面积三式」。
+> 例61 只用 r_a=S/(s−a) 旁切圆、例66/68/69/70 回读面积做比值、例74 覆盖余弦/正弦定理，
+> 均未把「正弦面积式 + 外接圆半径式 + 海伦公式」三式互校做成范式。
+> 协议无原生 `area`/`heron` op，`verify` 无 `kind:area`/`kind:heron`。本轮仅在 `ai/board-prompt.js` 例74 后纯追加例75，
+> 复用既有 op（point/polygon/inspect center/circle/verify kind:distance+angle+evaluate+oncircle），
+> `js/executor.js` 执行分支 / 3D 分支 / 前端 / appId 零改动。
+
+| # | 自然语言描述 | 期望命令序列（要点） | 状态 | 易错点 |
+|---|------|-----------|------|------|
+| 163 | 三角形 A(0,0) B(5,0) C(4,6.928)（a=BC=7、b=CA=8、c=AB=5、∠A=60°、R≈4.042、面积≈17.32），画三角形与外接圆，用正弦面积式、外接圆半径式、海伦公式三式交叉核对面积 | 读快照 → `point` A(0,0)/B(5,0)/C(4,6.928) → `polygon` tri:[A,B,C] → `inspect` kind:center of:[A,B,C]（回读 O(2.5,3.175)/R=4.042/面积=17.32）→ `point` O → `circle` circ center:O radius:4.042 → `verify distance` AB=5/AC=8/BC=7 → `verify angle` ∠A[B,A,C]=60 → `verify evaluate` "0.5*8*5*0.8660-17.32"=0（正弦面积）→ `verify evaluate` "17.32*4*4.042-5*8*7"=0（4R·S=abc 交叉相乘）→ `verify evaluate` "10*5*2*3-17.32^2"=0（海伦 s(s−a)(s−b)(s−c)=S²）→ `verify oncircle` A/B/C on circ → message 说明三式均得 S≈17.32 | ✅ | 编 `kind:area`/`kind:heron`；s 写成 "(a+b+c)/2" 表达式；sin(60) 当弧度；R 心算写进 radius；abc/(4R) 写成除法近似或 abc·R/4；海伦开根号进 evaluate |
+| 164 | 变式：钝角三角形 A(0,0) B(5,0) C(−3,4)（c=5、b=5、a=√80≈8.944、∠A≈126.87°、sinA=0.8、S=10）/ 三点共线退化面积=0 / 快照已有或滑动条驱动 | 钝角：先 `verify angle` 回读 ∠A≈126.87°，正弦面积写 "0.5*5*5*0.8-10"=0——钝角 sin 仍为正别写负；s≈9.472 数值化，`evaluate` "9.4721*4.4721*4.4721*0.5281-100"=0，R≈5.59 由 `inspect center` 回读别心算；退化：三点共线 S=0 先报退化别硬套海伦；快照已有不重发 point，按回读坐标重算 a/b/c/s/S/R，别沿用 5/7/8/10/17.32；端点移动用 expectRange 或先 measure 回读，O/R 随点动重查 center；面积回读两位小数，evaluate tol 放宽 0.05~0.5 | ✅ | 钝角 sin 写负；s/R 沿用旧值或心算；退化仍套公式；evaluate 用 0.001 过严 tol；把海伦 S² 与 S 直接比；把 evaluate 文本当机器读数 |
+
+## TODO 交接更新（2026-12-10 第五十二轮）
+1. [本轮已完成] 例75 三角形面积三式 few-shot + docs 用例 163/164（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选：内切圆半径 r=S/s 与面积/周长关系——用 inspect center 回读内心与面积、evaluate 交叉验证 r·s=S（别编 kind:inradius、别把 r 写成旁切圆 r_a）。
+3. [待办] intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/角平分线面积比/圆幂定理/托勒密定理/余弦定理与正弦定理/三角形面积三式读数在真实 JSXGraph 上落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第五十二轮追加）
+- 例75（用例 163/164）：协议无原生 `area`/`heron` op、`verify` 无 `kind:area`/`kind:heron`；面积由 `inspect center` 回读、三式由 `evaluate` 交叉验证，文本只作对照。
+- 半周长 s=(a+b+c)/2 与各边须先算成数值再写进 `expr`，别把表达式或 id 塞进 evaluate。
+- 正弦面积 S=½bc·sinA 的夹角是 b、c 的公共顶点；钝角 sin 仍为正；sin/cos 只写数值，JessieCode 按弧度算。
+- S=abc/(4R) 用交叉相乘 4R·S=abc，R 由 `inspect center` 回读、别心算写进 radius。
+- 海伦用 S²=s(s−a)(s−b)(s−c) 平方形式，与回读面积比较时把 S 也平方；面积回读两位小数，evaluate tol 放宽 0.05~0.5。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
