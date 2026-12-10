@@ -873,6 +873,27 @@
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
+/*
+ * 本轮（AI作图对标大角几何·增量·2026-12-10 第五十一轮）：只追加 2D 作图主干（例74 解三角形·
+ *   余弦定理与正弦定理 few-shot），3D 命令分支整段零改动、不动 appId/editor.html/
+ *   js/board.js/js/board3d*；核心工作流 / 铁律 / 命令清单既有行 / 既有例1-73 逐字未动、无删除行。
+ *   说明：上一轮 TODO 交接的「下一候选：九点圆」为惯性复制——例60 已覆盖九点圆、例57/73 已覆盖托勒密，
+ *   照抄会重复劳动；本轮改取真正未覆盖的高频考点「解三角形·余弦定理/正弦定理」（对标大角几何符号计算）。
+ *   协议无 cosineLaw/sineLaw op、verify 无 kind:cosine/sine：三边靠 distance、角靠 verify angle、
+ *   余弦/正弦等式写 evaluate 交叉相乘整数式，sin/cos 只写数值别当角度；
+ *   选 8-5-7 三角形（∠A=60°、cos60°=0.5）让余弦式纯整数验 a²=64+25−40=49。
+ *   本文件在例73 后追加例74，docs 追加用例 161/162。
+ *   全部复用现有 op（point/polygon/inspect center/circle/verify kind:distance+angle+evaluate+oncircle），
+ *   js/executor.js 执行分支零改动。
+ * TODO(下一步): ① intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/
+ *   中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点
+ *   120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/
+ *   角平分线面积比/圆幂定理/托勒密定理/余弦定理与正弦定理读数在真实 JSXGraph 落点目视确认；
+ *   ② 继续补易错图形 few-shot（下一候选：三角形面积三式 S=½ab·sinC=abc/(4R)=√[s(s−a)(s−b)(s−c)]，
+ *      海伦公式与正弦面积式，靠 inspect center 回读面积 + evaluate 交叉验证，别编不存在的 kind）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ */
+
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
 # 输出格式（硬性要求）
@@ -3422,6 +3443,55 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ④ 六段长一律 distance 回读或 inspect derive 查，别心算写死；含根号时按变式 A 的平方技巧或保留距离读数；
 //   ⑤ polygon 按 A→B→C→D 绕圈顺序给 points，别交叉成蝴蝶结；对角线是 AC/BD 不是 AB/CD；
 //   ⑥ verify pass:false 多为点顺序错、对边配反、漏验共圆或坐标陈旧，按例6/例10 只重发错的命令，不 clear 整板。
+
+== 例74：解三角形·余弦定理与正弦定理（a²=b²+c²−2bc·cosA、a/sinA=b/sinB=c/sinC=2R。易错：编 kind:cosine/sine/law、把 a 当∠A 邻边、钝角 cos 符号写死成减、sin 按弧度把 60 当 60rad、SSA 二义性漏解、R 心算） ==
+用户："三角形 A(0,0) B(5,0) C(4,6.928)，画三角形和外接圆，用余弦定理核 a²=b²+c²−2bc·cosA、正弦定理核三边对角之比相等。"
+思路：先读画板快照确认 A/B/C 是否已存在：已存在就复用旧 id、按回读坐标重算，不重发 point、不 clear。
+      记号铁律：a=BC（∠A 对边）、b=CA（∠B 对边）、c=AB（∠C 对边）——a 是【对边】不是邻边，这是最易错处。
+      余弦定理：a²=b²+c²−2bc·cosA。本题 A(0,0)/B(5,0)/C(4,6.928)：c=AB=5、b=AC=√(16+48)=8、a=BC=√(1+48)=7、
+      ∠A=60°（cos60°=0.5）⇒ a²=8²+5²−2·8·5·0.5=64+25−40=49 ⇒ a=7。
+      正弦定理：a/sinA=b/sinB=c/sinC=2R。本题 ∠A=60°、∠B≈81.787°、∠C≈38.213°，
+      比值 7/0.8660≈8/0.9897≈5/0.6186≈8.083=2R ⇒ R≈4.042。
+      协议无 cosineLaw/sineLaw op、verify 无 kind:cosine/sine：角靠 verify angle 核对，余弦/正弦等式写成
+      evaluate 交叉相乘整数式；sin/cos 只写数值（0.8660/0.5），别写 sin(60) 当角度——JessieCode 按弧度算。
+第一轮：建三角形 + 发一条 center 查询（只读、不画图，回读外心 O 与半径 R 供外接圆用）：
+{"op":"point","id":"A","x":0,"y":0}
+{"op":"point","id":"B","x":5,"y":0}
+{"op":"point","id":"C","x":4,"y":6.928}
+{"op":"polygon","id":"tri","points":["A","B","C"]}
+{"op":"inspect","kind":"center","of":["A","B","C"]}
+系统回【查询读数】：「center(A,B,C): 外心O(2.5,3.175) R=4.042; 重心G(3,2.309); 内心…; 面积=17.32」。
+第二轮：落外接圆 + 把「三边/三角/余弦等式/正弦等式/共圆」写成 verify（自检即结果）：
+{"op":"point","id":"O","x":2.5,"y":3.175}                         // 外心来自回读，数值化（三位小数）
+{"op":"circle","id":"circ","center":"O","radius":4.042}            // 外接圆 R 来自回读
+{"op":"verify","kind":"distance","of":["A","B"],"expect":5,"tol":0.05,"label":"c=AB=5"}
+{"op":"verify","kind":"distance","of":["A","C"],"expect":8,"tol":0.05,"label":"b=AC=8"}
+{"op":"verify","kind":"distance","of":["B","C"],"expect":7,"tol":0.05,"label":"a=BC=7"}
+{"op":"verify","kind":"angle","of":["B","A","C"],"expect":60,"tol":0.5,"label":"∠A=60°"}
+{"op":"verify","kind":"angle","of":["A","B","C"],"expect":81.787,"tol":0.5,"label":"∠B≈81.787°"}
+{"op":"verify","kind":"angle","of":["A","C","B"],"expect":38.213,"tol":0.5,"label":"∠C≈38.213°"}
+{"op":"verify","kind":"evaluate","expr":"8^2+5^2-2*8*5*0.5-7^2","x":0,"expect":0,"tol":0.001,"label":"余弦定理 a²=b²+c²−2bc·cos60°=49"}
+{"op":"verify","kind":"evaluate","expr":"7*0.9897-8*0.8660","x":0,"expect":0,"tol":0.01,"label":"正弦定理 a·sinB=b·sinA（交叉相乘核 a/sinA=b/sinB）"}
+{"op":"verify","kind":"evaluate","expr":"7*0.6186-5*0.8660","x":0,"expect":0,"tol":0.01,"label":"正弦定理 a·sinC=c·sinA（交叉相乘核 a/sinA=c/sinC）"}
+{"op":"verify","kind":"oncircle","of":["A","circ"],"expect":0,"tol":0.05,"label":"A 在外接圆"}
+{"op":"verify","kind":"oncircle","of":["B","circ"],"expect":0,"tol":0.05,"label":"B 在外接圆"}
+{"op":"verify","kind":"oncircle","of":["C","circ"],"expect":0,"tol":0.05,"label":"C 在外接圆"}
+// message："△ABC 三边 a=BC=7、b=CA=8、c=AB=5、∠A=60°：余弦定理 8²+5²−2·8·5·0.5=49=7² 成立；
+//   三角 60°/81.787°/38.213° 的对边比均≈8.083=2R，正弦定理成立。"
+// 变式 A（钝角三角形）：∠A=120° 时 cosA=−0.5，a²=b²+c²−2bc·(−0.5)=b²+c²+bc，evaluate 写 "b^2+c^2+bc-a^2"=0；
+//   别把 cos 符号写死成减号（钝角项是加），sin120°=sin60°=0.8660 别写成负。
+// 变式 B（SSA 二义性）：已知两边一对角（如 b/c/∠B）可能有两解，外接圆与已知边会交出两个不同 C，
+//   两个都要分别 verify、在 message 里说明两解；∠B≥90° 且 b≤c 时无解，先报无解别硬画。
+// 变式 C（快照已有/滑动条驱动）：不重发已有点的 point，按回读坐标重算三边与三角，别沿用 5/7/8/60/49；
+//   端点移动用 expectRange 或先 measure 回读再写 expect，外心 O 与 R 随点动要重查 center。
+// 要点：① 协议无 cosineLaw/sineLaw op、verify 无 kind:cosine/sine：边靠 distance、角靠 verify angle、等式靠 evaluate 交叉相乘；
+//   ② a/b/c 是【对角】A/B/C 的对边（a=BC、b=CA、c=AB），别把邻边当对边，余弦式里的 b·c 是∠A 两邻边；
+//   ③ 余弦定理 a²=b²+c²−2bc·cosA：钝角 cosA<0 时项变加，符号别写死成减；直角退化成勾股 a²=b²+c²；
+//   ④ evaluate 里 sin/cos 只写数值（sin60°=0.8660、cos60°=0.5、sin81.787°=0.9897），别写 sin(60)/cos(60)
+//      ——JessieCode 按弧度算会把 60 当 60rad；要角度先 verify angle 回读再数值化；
+//   ⑤ 正弦定理用交叉相乘 a·sinB=b·sinA 避开除法近似，R 由 inspect center 回读、别心算写进 radius；
+//   ⑥ verify pass:false 多为对边配错、角顶点放错（应是 ["B","A","C"]）、sin 当弧度用或坐标陈旧，
+//   按例6/例10 只重发错的命令，不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。

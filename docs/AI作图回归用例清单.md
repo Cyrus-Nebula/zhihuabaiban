@@ -1508,3 +1508,29 @@
 - `polygon` 的 `points` 须按 A→B→C→D 绕圈顺序给出，交叉顺序会画成蝴蝶结并使对边配对错乱；对角线是 AC/BD。
 - 换点顺序/快照已有/半径滑动条驱动等变式按「读状态→重算→verify 回读」处理，端点移动用 expectRange 或先 measure 回读。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 第五十一轮增量：解三角形·余弦定理与正弦定理（a²=b²+c²−2bc·cosA、a/sinA=b/sinB=c/sinC=2R；别编 kind、别把 a 当邻边、别把 cos 符号写死、别 sin 当弧度）few-shot（2026-12-10）
+> 说明：第五十轮 TODO 交接惯性写「下一候选：九点圆」，但例60 已覆盖九点圆、例57/73 已覆盖托勒密，照抄会重复劳动；本轮改取真正未覆盖的高频考点「解三角形·余弦定理/正弦定理」。
+> 例11/38/57/60/72/73 覆盖外接圆/四心/九点圆/圆幂/托勒密，均未把「余弦定理求第三边 + 正弦定理对边比=2R」做成范式。
+> 协议无原生 `cosineLaw`/`sineLaw` op，`verify` 无 `kind:cosine`/`kind:sine`。本轮仅在 `ai/board-prompt.js` 例73 后纯追加例74，
+> 复用既有 op（point/polygon/inspect center/circle/verify kind:distance+angle+evaluate+oncircle），
+> `js/executor.js` 执行分支 / 3D 分支 / 前端 / appId 零改动。
+
+| # | 自然语言描述 | 期望命令序列（要点） | 状态 | 易错点 |
+|---|------|-----------|------|------|
+| 161 | 三角形 A(0,0) B(5,0) C(4,6.928)（c=AB=5、b=AC=8、a=BC=7、∠A=60°），画三角形与外接圆，核 a²=b²+c²−2bc·cosA 与三边对角之比相等 | 读快照 → `point` A(0,0)/B(5,0)/C(4,6.928) → `polygon` tri:[A,B,C] → `inspect` kind:center of:[A,B,C]（两阶段回读 O(2.5,3.175)/R=4.042）→ `point` O → `circle` circ center:O radius:4.042 → `verify distance` AB=5/AC=8/BC=7 → `verify angle` ∠A[B,A,C]=60/∠B[A,B,C]=81.787/∠C[A,C,B]=38.213 → `verify evaluate` "8^2+5^2-2*8*5*0.5-7^2"=0（余弦）→ `verify evaluate` "7*0.9897-8*0.8660"=0（a·sinB=b·sinA）与 "7*0.6186-5*0.8660"=0（a·sinC=c·sinA，正弦交叉相乘）→ `verify oncircle` A/B/C on circ → message 说明 a²=49、对边比≈8.083=2R | ✅ | 编 `kind:cosine`/`kind:sine`/`kind:law`；把 a 当∠A 邻边（应是 BC 对边）；余弦式 b·c 配错；sin(60) 当弧度算（应写数值 0.8660）；R 心算写进 radius 不 inspect；角顶点放错（应 ["B","A","C"]） |
+| 162 | 变式：钝角三角形 ∠A=120°（cosA=−0.5，a²=b²+c²+bc）/ SSA 已知两边一对角二义性两解 / 快照已有或滑动条驱动 | 钝角：`evaluate` "b^2+c^2+bc-a^2"=0，sin120°=sin60°=0.8660 别写负、余弦项变加别写死减；SSA：外接圆与已知边交出两个 C 都要分别 verify 并在 message 说明两解，∠B≥90° 且 b≤c 时无解先报别硬画；快照已有不重发 point、按回读坐标重算三边与三角、别沿用 5/7/8/60/49，端点移动用 expectRange 或先 measure 回读，O/R 随点动重查 center | ✅ | 钝角 cos 符号写死成减；sin120° 写成负；SSA 漏第二解或无解硬画；沿旧坐标/expect；不重查 O/R；把正弦定理写成 a·sinA=b·sinB（交叉配错） |
+
+## TODO 交接更新（2026-12-10 第五十一轮）
+1. [本轮已完成] 例74 解三角形·余弦定理与正弦定理 few-shot + docs 用例 161/162（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选：三角形面积三式 S=½ab·sinC=abc/(4R)=√[s(s−a)(s−b)(s−c)]（海伦公式与正弦面积式，靠 inspect center 回读面积 + evaluate 交叉验证，别编不存在的 kind）。
+3. [待办] intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/角平分线面积比/圆幂定理/托勒密定理/余弦定理与正弦定理读数在真实 JSXGraph 上落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第五十一轮追加）
+- 例74（用例 161/162）：协议无原生 `cosineLaw`/`sineLaw` op、`verify` 无 `kind:cosine`/`kind:sine`；角靠 `verify angle` 核对、边靠 `distance` 回读、余弦/正弦等式靠 `evaluate` 交叉相乘，`inspect`/`measure` 文本只作对照。
+- 余弦定理 a²=b²+c²−2bc·cosA 中 a/b/c 是∠A/∠B/∠C 的【对边】（a=BC、b=CA、c=AB），b·c 是∠A 的两邻边；钝角 cosA<0 时第二项变加，别写死减号。
+- `evaluate` 里 sin/cos 只写数值（sin60°=0.8660、cos60°=0.5、sin81.787°=0.9897），JessieCode 按弧度算，`sin(60)` 会被当 60rad；要角度先 `verify angle` 回读再数值化。
+- 正弦定理 a/sinA=b/sinB=c/sinC=2R 用交叉相乘 a·sinB=b·sinA 避开除法近似；R 由 `inspect center` 回读、别心算写进 `radius`。
+- SSA（两边一对角）有二义性：可能有两解、一解或无解，须按外接圆交点分别 verify 或先报无解，别默认唯一解硬画。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
