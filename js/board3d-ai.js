@@ -683,6 +683,12 @@ async function send() {
         const m = pp.meta || {};
         appendLog('ai', `已求两平面交线（交线方向 w=(${m.dir ? m.dir.join(',') : '?'}），交点 P₀=(${m.point ? m.point.join(',') : '?'})，锐角夹角 θ=${m.angleDeg != null ? m.angleDeg : '?'}°）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 三视图正交投影读数（数值以画板返回为准）。
+      for (const tv of results) {
+        if (!tv.ok || tv.op !== 'threeview3d') continue;
+        const m = tv.meta || {};
+        appendLog('ai', `已生成三视图（${m.vertexCount != null ? m.vertexCount : '?'} 顶点 / ${m.edgeCount != null ? m.edgeCount : '?'} 棱，长对正=${m.checkLen != null ? m.checkLen : '?'}、高平齐=${m.checkHeight != null ? m.checkHeight : '?'}、宽相等=${m.checkWidth != null ? m.checkWidth : '?'}）：${m.segmentCount != null ? m.segmentCount : '?'} 段投影线，共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

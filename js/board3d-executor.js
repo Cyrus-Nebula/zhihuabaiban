@@ -68,6 +68,7 @@ import { resolvePlatonicSection3D } from './board3d-platonic-section.js';
 import { resolveGreatcircle3D } from './board3d-greatcircle.js';
 import { resolveSphericalTriangle3D } from './board3d-sphericaltriangle.js';
 import { resolvePlaneplane3D } from './board3d-planeplane.js';
+import { resolveThreeview3D } from './board3d-threeview.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -375,6 +376,11 @@ export const BOARD3D_SPHERICALTRIANGLE_OPS = Object.freeze(['sphericaltriangle3d
 // 交线 + 两法向 + 夹角圆弧 + P₀/θ 读数；平行或重合原子拒绝）。
 // 单独成组、不并入任何历史契约常量，历史常量逐字不变。
 export const BOARD3D_PLANEPLANE_OPS = Object.freeze(['planeplane3d']);
+// 2026-12-11 D63：threeview3d 空间几何体三视图正交投影（主视图 front=xz / 俯视图
+// top=xy / 左视图 left=yz，长对正 front.x=top.x、高平齐 front.z=left.z、宽相等
+// top.y=left.y；viewGap 平移三视图分开，原立体线框 + 三投影 + 投射线 + 视图名标注）。
+// 单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_THREEVIEW_OPS = Object.freeze(['threeview3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -2243,6 +2249,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'threeview3d': {
+          // 空间几何体三视图正交投影：原立体线框 + 主视图/俯视图/左视图三个正交投影
+          // + 可选投射线 + 视图名标注；长对正/高平齐/宽相等守恒由纯函数层原子校验。
+          // getState 仅供 id 避让、缺失/抛错降级为空场景；id 冲突分项失败、
+          // api.add 返回 null/false 分项回报；2D 命令仍由 default 拒绝。
+          let tvState = {};
+          try { tvState = (a.getState ? a.getState() : {}) || {}; } catch (_) { tvState = {}; }
+          const tvr = resolveThreeview3D(cmd, tvState);
+          if (!tvr.ok) {
+            results.push({ op, ok: false, error: tvr.error });
+            break;
+          }
+          const tvCreated = [];
+          const tvFailed = [];
+          for (const item of tvr.items) {
+            if (known.has(item.id)) { tvFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { tvFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            tvCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: tvFailed.length === 0 && tvCreated.length > 0,
+            count: tvr.items.length, created: tvCreated, meta: tvr.meta,
+            ...(tvFailed.length ? { failed: tvFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -2254,7 +2289,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 62 ops), the single source of truth. */
+/** Canonical 3D command registry (all 63 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -2318,6 +2353,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'greatcircle3d',
   'sphericaltriangle3d',
   'planeplane3d',
+  'threeview3d',
 ]);
 
 /**

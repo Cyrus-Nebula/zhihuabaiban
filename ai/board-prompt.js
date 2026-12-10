@@ -5622,3 +5622,36 @@ export const BOARD3D_PLANEPLANE_INTENT_RE = /(两平面|两个平面|平面.{0,4
 export function isPlaneplane3DIntent(text) {
   return BOARD3D_PLANEPLANE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D63 三视图正交投影专属词意图识别与提示（纯追加，不改 D1~D62 的任何内容，也不碰 2D 作图主干）：
+ * 主视图 / 俯视图 / 左视图 / 三视图 / 正投影 等意图。
+ */
+export const BOARD3D_THREEVIEW_PROMPT = `
++- 命令 threeview3d（空间几何体三视图正交投影 · D63）：给一个空间几何体的顶点 points=[p0..pn] 与棱 edges=[[i,j]..]，一次画出原立体线框 + 主视图 front（投影到 xz 平面）+ 俯视图 top（投影到 xy 平面）+ 左视图 left（投影到 yz 平面）+ 可选投射线 + 三个视图名标注，三个视图用 viewGap 在空间平移分开。严格守恒：长对正 front[i].x=top[i].x、高平齐 front[i].z=left[i].z、宽相等 top[i].y=left[i].y、投影点恒落在对应投影面。直接服务「画正方体/棱锥的三视图」「长对正高平齐宽相等」核心用例。measure3d 只量距离夹角、transform3d 只变换图元、sectionXXX3d 画的是截面，都不是三视图正投影。
++- 命令格式：{"op":"threeview3d","id":"tv3d","viewGap":6,"asSolid":true,"asFront":true,"asTop":true,"asLeft":true,"asProjectors":false,"asVertices":true,"labelViews":true,"vertexSize":0.1,"solidColor":"#8892a6","frontColor":"#e05252","topColor":"#2e9e5b","leftColor":"#3b7ddd","projectorColor":"#b9c0cc","labelColor":"#222222"}
++  · points：顶点数组（3~64 个三维点），省略用中心原点边长 2 的正方体 8 顶点；edges：棱索引对 [[i,j]..]（0<=i,j<点数、i!=j），省略时默认正方体用 12 棱、其余用闭合环边。
++  · 投影口径：front[i]=(x, −viewGap, z) 去 y 保留长×高；top[i]=(x, y, −viewGap) 去 z 保留长×宽；left[i]=(viewGap, y, z) 去 x 保留宽×高；viewGap 默认 6（0~10000），控制三视图间距使其不重叠。
++  · asSolid/asFront/asTop/asLeft 四个几何视图开关至少开一个；asProjectors 画原顶点到三投影面的投射线（viewGap>0 时有效）；asVertices 在投影点放小球；labelViews 标「主视图/俯视图/左视图」。
++  · 守恒：front[i].x=top[i].x（长对正）、front[i].z=left[i].z（高平齐）、top[i].y=left[i].y（宽相等）、front.y≡−viewGap / top.z≡−viewGap / left.x≡viewGap（落面）；任一失败整条原子拒绝。
++  · 示例：
++  · 默认正方体三视图：{"op":"threeview3d"}。
++  · 只要三视图不要原立体与投射线、间距拉开：{"op":"threeview3d","asSolid":false,"viewGap":8}。
++  · 自定义三棱锥（4 顶点 6 棱）：{"op":"threeview3d","points":[[0,0,3],[2,0,0],[0,2,0],[-2,0,0]],"edges":[[0,1],[0,2],[0,3],[1,2],[2,3],[3,1]]}。
++  · 只标三视图名与投影点：{"op":"threeview3d","asSolid":false,"asProjectors":false,"labelViews":true}。
++- 约束：points 非 3~64 个合法三维点 / edges 索引越界或自环或非整数对或超 256 条 / viewGap、vertexSize 越界 / 开关非布尔 / 四视图开关全关 / 颜色或 opacity 非法 / 三视图守恒失败 / id 非法 —— 整条原子拒绝、零副作用。
++- 铁律：threeview3d 是 3D 命令；2D 的「三视图」在本分支依旧不认识，只有明确提到「主视图 / 俯视图 / 左视图 / 三视图 / 正投影」等立体投影词才用本命令。`;
+
+export const BOARD3D_THREEVIEW_PROMPT_OPS = Object.freeze(['threeview3d']);
+
+/**
+ * D63 三视图专属词意图识别（纯追加，不改 D1~D62 的任何意图正则）：
+ * 必须带「主视图 / 俯视图 / 左视图 / 三视图 / 正投影」立体投影词，
+ * 避免把 2D 的「投影 / 视图」误切到 3D 分支。
+ */
+export const BOARD3D_THREEVIEW_INTENT_RE = /(主视图|俯视图|左视图|三视图|正投影|正投影图|三面投影)/i;
+
+/** 判断自然语言是否含 D63 新增的三视图专属意图（截断到前 500 字，防超长输入） */
+export function isThreeview3DIntent(text) {
+  return BOARD3D_THREEVIEW_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
