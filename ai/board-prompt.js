@@ -5689,3 +5689,36 @@ export const BOARD3D_BISECTORPLANE_INTENT_RE = /(二面角平分面|角平分面
 export function isBisectorplane3DIntent(text) {
   return BOARD3D_BISECTORPLANE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D65 三直角四面体专属词意图识别与提示（纯追加，不改 D1~D64 的任何内容，也不碰 2D 作图主干）：
+ * 三直角四面体 / 直角四面体 / 墙角四面体 / de Gua 定理 / 空间勾股 等意图。
+ */
+export const BOARD3D_DEGUATETRAHEDRON_PROMPT = `
++- 命令 deguatetrahedron3d（三直角四面体与 de Gua 定理 · D65）：给直角顶点 origin、从该点发出的三条两两垂直棱长 lengths:[a,b,c]（可选 axes 指定三个正交方向，默认 x/y/z），一次画出三直角四面体的六条棱（三条直角棱 + 斜面三边高亮）+ 三个直角面在 O 处的 L 形直角标记 + O 到斜面 ABC 的高 OH + 可选外接球三条大圆 + O/A/B/C 与垂足 H 小球，并标出三直角面面积 S₁=ab/2、S₂=bc/2、S₃=ca/2、斜面面积 S=½√(a²b²+b²c²+c²a²)、体积 V=abc/6 与 de Gua 等式 S²=S₁²+S₂²+S₃²（空间勾股）。直接服务「墙角四面体斜面面积 / de Gua 定理 / 空间勾股定理 / 三直角四面体体积与外接球」核心考点。pyramid3d/solidmetrics3d 只作一般棱锥或量任意多面体、circumsphere3d 只由四点反求球，都不构造三垂直棱与空间勾股恒等式。
++- 命令格式：{"op":"deguatetrahedron3d","id":"dg3d","origin":[0,0,0],"lengths":[3,4,5],"axes":["x","y","z"],"segments":48,"markRatio":0.18,"asEdges":true,"asRightMarks":true,"asAltitude":true,"asCircumsphere":false,"asPoints":true,"asFoot":true,"labelLengths":false,"labelAreas":true,"labelVolume":true,"labelDegua":true,"labelRadius":false,"labelAltitude":false,"vertexSize":0.1,"edgeColor":"#4f6bed","slantColor":"#e05252","altitudeColor":"#e0a020","sphereColor":"#8892a6","pointColor":"#222222","labelColor":"#222222"}
++  · lengths 必须是三个有限正数（默认 [3,4,5]）；origin 默认 [0,0,0]；axes 可为 'x'|'y'|'z' 或任意非零三维向量（自动单位化），三条方向必须两两正交，默认 ['x','y','z']。
++  · 几何口径：OA=a·u、OB=b·v、OC=c·w 两两垂直；斜面面积 S=½√(a²b²+b²c²+c²a²)=|cross(AB,AC)|/2，三直角面 S₁=ab/2、S₂=bc/2、S₃=ca/2；de Gua 恒等式 S²=S₁²+S₂²+S₃²；V=abc/6；外接球心 M=O+(a·u+b·v+c·w)/2、半径 R=½√(a²+b²+c²)（补成长方体同球）；斜面单位法向 n=cross(AB,AC)/|cross(AB,AC)|，高 h=abc/√(a²b²+b²c²+c²a²)=3V/S，垂足 H=O+h·n（重心坐标 bc:ca:ab 恒正，恒在斜面三角形内部）。
++  · 守恒（原子校验）：叉积面积与 de Gua 双算差 |S²−(S₁²+S₂²+S₃²)|≈0；高与体积差 |h·S−3V|≈0；四个顶点到 M 的距离恒等于 R；H 恒在斜面平面且 n·(H−A)≈0。任一失败整条原子拒绝。
++  · 开关：asEdges(六条棱)/asRightMarks(三个直角标记)/asAltitude(高 OH)/asCircumsphere(外接球三圆)/asPoints(四个顶点)/asFoot(垂足 H) 六个几何开关至少一个开；segments 为球环采样段数（默认 48，8~512），markRatio 为直角标记比例（默认 0.18）；labelLengths/labelAreas/labelVolume/labelDegua/labelRadius/labelAltitude 为读数开关；vertexSize 控点大小；edgeColor/slantColor/altitudeColor/sphereColor/pointColor/labelColor/opacity 可选。
++  · 示例：
++  · 默认墙角四面体（a=3,b=4,c=5）：{"op":"deguatetrahedron3d"}。
++  · 只要斜面面积与空间勾股读数：{"op":"deguatetrahedron3d","asCircumsphere":false,"labelAreas":true,"labelDegua":true,"labelVolume":false}。
++  · 旋转正交基（绕 z 轴 45°）：{"op":"deguatetrahedron3d","axes":[[0.7071,0.7071,0],[-0.7071,0.7071,0],[0,0,1]],"labelRadius":true}。
++  · 外接球 + 高 + 三棱长读数：{"op":"deguatetrahedron3d","asCircumsphere":true,"segments":32,"labelLengths":true,"labelRadius":true,"labelAltitude":true}。
++- 约束：origin / lengths / axes 非法 / 三方向不正交 / segments、markRatio、vertexSize 越界 / 开关非布尔 / 六几何开关全关 / 颜色或 opacity 非法 / id 非法 / 四项守恒失败 —— 整条原子拒绝、零副作用。
++- 铁律：deguatetrahedron3d 是 3D 命令；2D 的「勾股定理 / 直角三角形面积 / 三角形外接圆」在本分支依旧不认识，只有明确提到「三直角四面体 / 直角四面体 / 墙角四面体 / de Gua / 空间勾股」等专属词且带四面体语境才用本命令。`;
+
+export const BOARD3D_DEGUATETRAHEDRON_PROMPT_OPS = Object.freeze(['deguatetrahedron3d']);
+
+/**
+ * D65 三直角四面体专属词意图识别（纯追加，不改 D1~D64 的任何意图正则）：
+ * 必须带「三直角四面体 / 直角四面体 / 墙角四面体 / de Gua / 空间勾股」上下文，
+ * 避免把 2D 的「勾股定理 / 直角三角形 / 直角边」误切到 3D 分支。
+ */
+export const BOARD3D_DEGUATETRAHEDRON_INTENT_RE = /(三直角四面体|直角四面体|墙角四面体|de.?gua|空间勾股|三维勾股|立体勾股|勾股.{0,6}四面体)/i;
+
+/** 判断自然语言是否含 D65 新增的三直角四面体专属意图（截断到前 500 字，防超长输入） */
+export function isDeguatetrahedron3DIntent(text) {
+  return BOARD3D_DEGUATETRAHEDRON_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

@@ -695,6 +695,12 @@ async function send() {
         const m = bp.meta || {};
         appendLog('ai', `已求二面角平分面（二面角 θ=${m.thetaDeg != null ? m.thetaDeg : '?'}°、半角=${m.halfDeg != null ? m.halfDeg : '?'}°，两平分面垂直校验=${m.perpCheck != null ? m.perpCheck : '?'}、共线校验=${m.lineCheck != null ? m.lineCheck : '?'}）：交线 P₀=(${m.point ? m.point.join(',') : '?'})，共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 三直角四面体读数（数值以画板返回为准）。
+      for (const dg of results) {
+        if (!dg.ok || dg.op !== 'deguatetrahedron3d') continue;
+        const m = dg.meta || {};
+        appendLog('ai', `已画三直角四面体（三棱 ${m.lengths ? [m.lengths.a, m.lengths.b, m.lengths.c].join('/') : '?'}，三直角面 S=${m.rightAreas ? [m.rightAreas.OAB, m.rightAreas.OBC, m.rightAreas.OCA].join('/') : '?'}，斜面 S=${m.slantArea != null ? m.slantArea : '?'}，V=${m.volume != null ? m.volume : '?'}，外接球 R=${m.circumRadius != null ? m.circumRadius : '?'}，de Gua 残差=${m.deGuaCheck != null ? m.deGuaCheck : '?'}）：高 h=${m.altitude != null ? m.altitude : '?'}，共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
