@@ -701,6 +701,12 @@ async function send() {
         const m = dg.meta || {};
         appendLog('ai', `已画三直角四面体（三棱 ${m.lengths ? [m.lengths.a, m.lengths.b, m.lengths.c].join('/') : '?'}，三直角面 S=${m.rightAreas ? [m.rightAreas.OAB, m.rightAreas.OBC, m.rightAreas.OCA].join('/') : '?'}，斜面 S=${m.slantArea != null ? m.slantArea : '?'}，V=${m.volume != null ? m.volume : '?'}，外接球 R=${m.circumRadius != null ? m.circumRadius : '?'}，de Gua 残差=${m.deGuaCheck != null ? m.deGuaCheck : '?'}）：高 h=${m.altitude != null ? m.altitude : '?'}，共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 三垂线定理读数（数值以画板返回为准）。
+      for (const tp of results) {
+        if (!tp.ok || tp.op !== 'threeperp3d') continue;
+        const m = tp.meta || {};
+        appendLog('ai', `已画三垂线定理（${m.mode === 'converse' ? '逆定理' : m.mode === 'general' ? '一般恒等式' : '正定理'}：射影 OA=${m.projection && m.projection.length != null ? m.projection.length : '?'}、斜线 PA=${m.slant && m.slant.length != null ? m.slant.length : '?'}、高 h=${m.perpendicular && m.perpendicular.height != null ? m.perpendicular.height : '?'}，d·OA=${m.dotOA != null ? m.dotOA : '?'}、d·PA=${m.dotPA != null ? m.dotPA : '?'}，恒等式残差=${m.identityCheck != null ? m.identityCheck : '?'}）：射影⊥=${m.projPerp}、斜线⊥=${m.slantPerp}，倾角=${m.inclinationDeg != null ? m.inclinationDeg : '?'}°，共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

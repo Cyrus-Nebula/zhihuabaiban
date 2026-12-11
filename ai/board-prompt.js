@@ -6006,3 +6006,36 @@ export const BOARD3D_DEGUATETRAHEDRON_INTENT_RE = /(三直角四面体|直角四
 export function isDeguatetrahedron3DIntent(text) {
   return BOARD3D_DEGUATETRAHEDRON_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D66 三垂线定理专属词意图识别与提示（纯追加，不改 D1~D65 的任何内容，也不碰 2D 作图主干）：
+ * 三垂线定理 / 三垂线 / 斜线射影垂直 / 三垂线逆定理 等意图。
+ */
+export const BOARD3D_THREEPERP_PROMPT = `
++- 命令 threeperp3d（三垂线定理及其逆定理 · D66）：给平面 planePoint+normal、平面外一点 apex、平面内斜足 obliqueFoot，一次画出平面示意矩形、垂线 PO、斜线 PA、射影 OA、平面内直线 l、三处直角标记与 P/O/A 顶点，并标出核心恒等式 d·PA=d·OA 与垂直结论。三垂线定理：平面内一条直线若垂直于斜线在平面内的射影，则垂直于斜线本身；逆定理反之。直接服务「三垂线定理 / 三垂线逆定理 / 斜线与射影垂直关系 / 点面垂线」核心考点。pointplane3d 只量点到平面距离、lineplane3d 只量线面角、dihedral3d 只量二面角，都不构造射影—斜线—平面内直线三者的垂直关系。
++- 命令格式：{"op":"threeperp3d","id":"tp3d","planePoint":[0,0,0],"normal":[0,0,1],"apex":[0,0,4],"obliqueFoot":[3,0,0],"mode":"theorem","lineDir":[0,1,0],"planeSize":4,"markRatio":0.12,"asPlane":true,"asPerp":true,"asProjection":true,"asSlant":true,"asLine":true,"asRightMarks":true,"asPoints":true,"labelLengths":true,"labelAngle":true,"labelIdentity":true,"labelConclusion":true,"vertexSize":0.1,"planeColor":"#9aa6bf","perpColor":"#e0a020","projColor":"#4f6bed","slantColor":"#e05252","lineColor":"#1f9d55","markColor":"#333333","pointColor":"#222222","labelColor":"#222222"}
++  · planePoint 默认 [0,0,0]、normal 默认 [0,0,1]（非零即可，自动单位化）；apex 为平面外端点（默认 [0,0,4]，不得落在平面上）；obliqueFoot 为斜足且必须在平面内（默认 [3,0,0]）；默认构成 h=4/OA=3/PA=5 的经典 3-4-5 直角三角形。
++  · 几何口径：垂足 O=apex−[(apex−planePoint)·n]·n、高 h=(apex−planePoint)·n；射影 OA=A−O、斜线 PA=P−A；平面内直线方向 d（d·n=0）。核心恒等式 d·(A−P)=d·(A−O)（因 P−O∥n、d·n=0），故 d⊥OA ⟺ d⊥PA，统一正/逆定理；斜线倾角 θ=arctan(|h|/|OA|)，且 |PA|²=h²+|OA|²。
++  · mode：'theorem'（默认，d 自动取平面内垂直 OA 的方向，展示「射影⊥⇒斜线⊥」）/ 'converse'（展示「斜线⊥⇒射影⊥」）/ 'general'（用 lineDir 的平面内分量，可演示不垂直时的恒等式）。
++  · 守恒（原子校验）：三垂线恒等式 |d·(A−P)−d·(A−O)|≈0、平面内 |d·n|≈0、勾股 |PA|²−(h²+|OA|²)≈0；theorem/converse 还要求射影/斜线确实垂直。apex 落平面、斜足不在平面、垂足与斜足重合、lineDir∥法向、越界或非布尔开关、非法颜色/id —— 整条原子拒绝、零副作用。
++  · 开关：asPlane/asPerp/asProjection/asSlant/asLine 五个几何开关至少一个开；asRightMarks 三处直角标记、asPoints 三个顶点；labelLengths/labelAngle/labelIdentity/labelConclusion 为读数开关；planeSize(1~20)/markRatio(0.02~0.4)/vertexSize(0.01~1)/opacity 与各颜色可选。
++  · 示例：
++  · 默认三垂线定理（3-4-5）：{"op":"threeperp3d"}。
++  · 逆定理：{"op":"threeperp3d","mode":"converse"}。
++  · 一般情形演示恒等式：{"op":"threeperp3d","mode":"general","lineDir":[1,1,0]}。
++  · 旋转平面：{"op":"threeperp3d","normal":[1,1,0],"apex":[2,2,3],"obliqueFoot":[3,-3,3]}。
++- 铁律：threeperp3d 是 3D 命令；2D 的「垂线 / 点到直线距离 / 射影定理求线段」在本分支依旧不认识，只有明确提到「三垂线定理 / 三垂线 / 斜线与射影垂直 / 三垂线逆定理」等专属词才用本命令。`;
+
+export const BOARD3D_THREEPERP_PROMPT_OPS = Object.freeze(['threeperp3d']);
+
+/**
+ * D66 三垂线定理专属词意图识别（纯追加，不改 D1~D65 的任何意图正则）：
+ * 必须带「三垂线 / 斜线与射影 / 三垂线逆定理」上下文，避免把 2D 的
+ * 「垂线 / 垂足 / 射影定理 / 点到直线距离」误切到 3D 分支。
+ */
+export const BOARD3D_THREEPERP_INTENT_RE = /(三垂线|斜线.{0,4}射影.{0,4}垂直|射影.{0,4}垂直.{0,4}斜线|斜线与射影|三垂线逆定理)/i;
+
+/** 判断自然语言是否含 D66 新增的三垂线定理专属意图（截断到前 500 字，防超长输入） */
+export function isThreeperp3DIntent(text) {
+  return BOARD3D_THREEPERP_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

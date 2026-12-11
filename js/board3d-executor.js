@@ -71,6 +71,7 @@ import { resolvePlaneplane3D } from './board3d-planeplane.js';
 import { resolveThreeview3D } from './board3d-threeview.js';
 import { resolveBisectorPlane3D } from './board3d-bisectorplane.js';
 import { resolveDeguaTetrahedron3D } from './board3d-deguatetrahedron.js';
+import { resolveThreeperp3D } from './board3d-threeperp.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -392,6 +393,11 @@ export const BOARD3D_BISECTORPLANE_OPS = Object.freeze(['bisectorplane3d']);
 // 正交基 / 面积恒等式 / 高 / 外接球 / 垂足共面逐项原子校验）。
 // 单独成组、不并入任何历史契约常量，历史常量逐字不变。
 export const BOARD3D_DEGUATETRAHEDRON_OPS = Object.freeze(['deguatetrahedron3d']);
+// 2026-12-12 D66：threeperp3d 三垂线定理（平面内直线 d·n=0 时 d·(A−P)=d·(A−O) 恒等，
+// 统一正定理「射影⊥⇒斜线⊥」与逆定理「斜线⊥⇒射影⊥」；3-4-5 经典构型；
+// 恒等式 / 平面内 / 勾股 / 前提垂直逐项原子校验）。
+// 单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_THREEPERP_OPS = Object.freeze(['threeperp3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -2347,6 +2353,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'threeperp3d': {
+          // 三垂线定理：平面示意 + 垂线 PO + 射影 OA + 斜线 PA + 平面内直线 l +
+          // 三处直角标记 + P/O/A 顶点 + 定理恒等式读数；三垂线恒等式、平面内、
+          // 勾股与定理前提垂直由纯函数层原子校验。其余同历史分支：getState 降级、
+          // id 冲突分项失败、api.add 返回 null/false 分项回报、2D 命令 default 拒绝。
+          let tpState = {};
+          try { tpState = (a.getState ? a.getState() : {}) || {}; } catch (_) { tpState = {}; }
+          const tpr = resolveThreeperp3D(cmd, tpState);
+          if (!tpr.ok) {
+            results.push({ op, ok: false, error: tpr.error });
+            break;
+          }
+          const tpCreated = [];
+          const tpFailed = [];
+          for (const item of tpr.items) {
+            if (known.has(item.id)) { tpFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { tpFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            tpCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: tpFailed.length === 0 && tpCreated.length > 0,
+            count: tpr.items.length, created: tpCreated, meta: tpr.meta,
+            ...(tpFailed.length ? { failed: tpFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -2358,7 +2393,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 65 ops), the single source of truth. */
+/** Canonical 3D command registry (all 66 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -2425,6 +2460,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'threeview3d',
   'bisectorplane3d',
   'deguatetrahedron3d',
+  'threeperp3d',
 ]);
 
 /**
