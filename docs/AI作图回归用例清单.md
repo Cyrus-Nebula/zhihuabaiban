@@ -1615,3 +1615,29 @@
 - 切点是内心到边的垂足，须 `perpendicular`+`intersect` 实求；F(8,0)≠AB 中点(7.5,0)，D/E 非整数别写死坐标。
 - 三组「两切线相等」+ 三式「s−对边」+ 三式「拼边守恒」互相印证；`evaluate` 全写数值，面积/半径回读两位小数，tol 用 0.05。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 第五十五轮增量：九点圆半径恒等式与欧拉线交叉验证（N=OH 中点、r_N=R/2=OH/4；O-G-H 共线且 GH=2·OG；别编 kind:ninepoint、圆心取 G、半径写 R、高足当中点）few-shot（2026-12-11）
+> 复核上一轮 TODO②「欧拉线比值」发现例59 已覆盖 OG:GH=1:2、例60 已覆盖九点圆但仅抽三点。
+> 本轮不重复造轮子：例78 在例60 之上补「九点逐一 oncircle + r_N=R/2=OH/4 双算 + 欧拉线共线与 1:2 比值」闭环。
+> 协议无原生 `ninepoint` op、`verify` 无 `kind:ninepoint`/`kind:ratio`。仅在 `ai/board-prompt.js` 例77 后纯追加例78，
+> 复用既有 op（point/polygon/inspect center/midpoint/line/perpendicular/intersect/circle/
+> verify kind:oncircle+distance+collinear+evaluate），`js/executor.js` 执行分支 / 3D 分支 / 前端 / appId 零改动。
+
+| # | 自然语言描述 | 期望命令序列（要点） | 状态 | 易错点 |
+|---|------|-----------|------|------|
+| 169 | 三角形 A(0,0) B(6,0) C(7,2.5)，画九点圆与欧拉线，验证九个特征点共圆、半径 = 外接圆半径的一半，并核对 OG:GH=1:2 | 读快照 → `point` A/B/C → `polygon` tri:[A,B,C] → `inspect` kind:center of:[A,B,C]（回读 O(3,2.65)/R=4.003/G(4.333,0.833)/H(7,-2.8)）→ `point` O/G/H → `midpoint` N of:[O,H] → `circle` nine center:N radius:2.0015 → `line` euler through:[O,H] → `midpoint` Mab/Mbc/Mca → `line` lAB/lBC/lCA + `perpendicular` pA/pB/pC + `intersect` F_ab/F_bc/F_ca → `midpoint` E_HA/E_HB/E_HC → 9× `verify oncircle` 九点 on nine → `verify distance` N-Mab=2.0015 / O-N=3.3802 / OG=2.2535 / GH=4.5069 / OH=6.7604 → `verify collinear` O/G/H → `verify evaluate` "4.003-2*2.0015"=0 / "6.7604-4*2.0015"=0 / "4.5069-2*2.2535"=0 → message 说明九点共圆、r_N=R/2、GH=2OG | ✅ | 编 `kind:ninepoint`；圆心取 G；半径写 R 或 "R/2" 表达式；高足取边中点；垂心到顶点中点写成顶点到对边中点；九点只抽三点；expect 沿用旧值 |
+| 170 | 变式：快照已有或顶点被滑动条驱动 / 直角三角形高足与直角顶点重合 / 等腰或等边退化 / 收到【自检回读】后修正 | 快照已有不重发 point/polygon，先 `inspect center` 回读 O/G/H/R，按回读值落点与 circle，N 仍用 `midpoint of:[O,H]`，expect 全按回读重算；直角：垂心=直角顶点，高足可能重合，message 如实说明，r_N=R/2 仍成立；等腰：O/G/H 在对称轴上仍共线；等边：O=G=H、OH=0，欧拉线比值无意义，不写 GH−2OG；滑动条驱动：expect 用回读值或 expectRange，不写死 2.0015/6.7604；自检回读按例6 只重发偏差项，不 clear 整板 | ✅ | 沿用 2.0015/4.003/6.7604 旧值；等边硬套 GH−2OG；直角重合点误判漏点；把 O-G-H 写反成 G-O-H；收到回读重画整板 |
+
+## TODO 交接更新（2026-12-11 第五十五轮）
+1. [本轮已完成] 例78 九点圆半径恒等式与欧拉线交叉验证 few-shot + docs 用例 169/170（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选：三角形旁切圆与面积分割——例61 只算 r_a=S/(s−a)，下一轮把旁切圆与三边延长线、三块有向面积分割 S=r_a(−a+b+c)/2 做成范式；若旁切圆已充分则取「两点间距离公式的坐标差 evaluate 交叉验证」等尚未覆盖的高频考点。
+3. [待办] intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/角平分线面积比/圆幂定理/托勒密定理/余弦定理与正弦定理/三角形面积三式/一般三角形内切圆 r=S/s/切线长定理/九点圆半径恒等式读数在真实 JSXGraph 上落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第五十五轮追加）
+- 例78（用例 169/170）：协议无原生 `ninepoint`/`ninepointcircle` op、`verify` 无 `kind:ninepoint`/`kind:ratio`；九点圆靠 `midpoint`+`circle` 构造、半径恒等式靠 `evaluate` 交叉验证，文本只作对照。
+- `N=midpoint(O,H)` 是九点圆圆心，不是重心 `G`；半径 `r_N=R/2=OH/4` 必须先算成数值写进 `circle.radius`，不写表达式。
+- 九点是三边中点 / 三条高足 / 垂心到三顶点的中点三类各三；高足用 `perpendicular`+`intersect` 实求，别取边中点。
+- 例60 仅抽三点核验，本例九点逐一 `oncircle`；欧拉线用 `line through:[O,H]`，`O/G/H` 共线用 `verify kind:collinear`，比值靠两段 `distance` + `evaluate`。
+- 圆心/半径/高足依赖回读值时遵守两阶段：第 1 轮只 `inspect`，第 2 轮再落点落圆；`expect` 全写数值，别塞 id 或表达式。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
