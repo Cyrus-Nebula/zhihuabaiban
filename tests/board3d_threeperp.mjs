@@ -55,7 +55,7 @@ const isSubseq = (subArr, arr) => {
 section('一、常量与历史契约');
 assert(BOARD3D_OPS.length === 7 && BOARD3D_ALL_OPS.length === 8 && BOARD3D_FULL_OPS.length === 9, '基础契约 7/8/9 条');
 assert(COMPLETE_PREFIXES.length === 46 && COMPLETE_PREFIXES[0].length === 10 && COMPLETE_PREFIXES[45].length === 54, 'COMPLETE_PREFIXES 冻结快照 10~54 条不变');
-assert(BOARD3D_ALL_CMDS.length === 66 && BOARD3D_ALL_CMDS[65] === 'threeperp3d', 'canonical 注册表第 66 条为 threeperp3d');
+assert(BOARD3D_ALL_CMDS.length >= 66 && BOARD3D_ALL_CMDS[65] === 'threeperp3d', 'canonical 注册表第 66 条为 threeperp3d');
 assert(BOARD3D_ALL_CMDS[64] === 'deguatetrahedron3d', 'D65 末条仍保留、仅追加');
 assert(BOARD3D_THREEPERP_OPS.length === 1 && BOARD3D_THREEPERP_OPS[0] === 'threeperp3d', '新命令独立成组');
 assert(!COMPLETE_PREFIXES.some((ops) => ops.includes('threeperp3d')), '新命令未并入任何历史冻结前缀');

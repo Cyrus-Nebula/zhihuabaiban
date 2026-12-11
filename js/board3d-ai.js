@@ -707,6 +707,12 @@ async function send() {
         const m = tp.meta || {};
         appendLog('ai', `已画三垂线定理（${m.mode === 'converse' ? '逆定理' : m.mode === 'general' ? '一般恒等式' : '正定理'}：射影 OA=${m.projection && m.projection.length != null ? m.projection.length : '?'}、斜线 PA=${m.slant && m.slant.length != null ? m.slant.length : '?'}、高 h=${m.perpendicular && m.perpendicular.height != null ? m.perpendicular.height : '?'}，d·OA=${m.dotOA != null ? m.dotOA : '?'}、d·PA=${m.dotPA != null ? m.dotPA : '?'}，恒等式残差=${m.identityCheck != null ? m.identityCheck : '?'}）：射影⊥=${m.projPerp}、斜线⊥=${m.slantPerp}，倾角=${m.inclinationDeg != null ? m.inclinationDeg : '?'}°，共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 任意四面体体积 / 混合积读数（数值以画板返回为准）。
+      for (const tv of results) {
+        if (!tv.ok || tv.op !== 'tetrahedronvolume3d') continue;
+        const m = tv.meta || {};
+        appendLog('ai', `已画四面体体积（混合积 [u,v,w]=${m.det != null ? m.det : '?'}，体积 V=${m.volume != null ? m.volume : '?'}，平行六面体 6V=${m.parallelotope != null ? m.parallelotope : '?'}；双算残差=${m.detCheck != null ? m.detCheck : '?'}、置换残差=${m.permutationCheck != null ? m.permutationCheck : '?'}、面高守恒=${m.areaHeightCheck != null ? m.areaHeightCheck : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

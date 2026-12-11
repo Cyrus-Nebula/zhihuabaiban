@@ -6039,3 +6039,35 @@ export const BOARD3D_THREEPERP_INTENT_RE = /(三垂线|斜线.{0,4}射影.{0,4}�
 export function isThreeperp3DIntent(text) {
   return BOARD3D_THREEPERP_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D67 任意四面体体积 / 标量三重积（混合积）专属词意图识别与提示（纯追加，不改 D1~D66 的任何内容，也不碰 2D 作图主干）：
+ * 四面体体积 / 混合积 / 标量三重积 / 平行六面体体积 / 六分之一 等意图。
+ */
+export const BOARD3D_TETRAHEDRONVOLUME_PROMPT = `
++- 命令 tetrahedronvolume3d（任意四面体体积 · 标量三重积/混合积 · D67）：给四个顶点 points:[P0,P1,P2,P3]（或逐个 p0/p1/p2/p3），一次画出六条棱、四个顶点小球、顶点名 P0~P3、体积 V=|det|/6 与混合积 [u,v,w]=det（含 6V 平行六面体体积）读数，可选每面面积/高读数。混合积 det=u·(v×w)，其中 u=P1−P0、v=P2−P0、w=P3−P0；体积 V=|det|/6，补成平行六面体体积=6V。直接服务「由空间四点求四面体体积 / 混合积标量三重积 / 平行六面体体积六分之一 / 四面体体积坐标公式」核心考点。deguatetrahedron3d 只处理三直角四面体（de Gua 空间勾股、棱长模式）、centroid3d 只求重心、solidmetrics3d 只量正多面体、pyramid3d 只作一般棱锥，都不画混合积体积读数与六分之一常量。
++- 命令格式：{"op":"tetrahedronvolume3d","id":"tv3d","points":[[0,0,0],[1,0,0],[0,1,0],[0,0,1]],"asEdges":true,"asVertices":true,"asVertexNames":true,"asVolume":true,"asDet":true,"asAreas":false,"vertexSize":0.1,"edgeColor":"#4f6bed","vertexColor":"#222222","labelColor":"#222222"}
++  · points 为四个三维顶点（默认单位直角四面体 P0(0,0,0)/P1(1,0,0)/P2(0,1,0)/P3(0,0,1)，混合积=1、体积 V=1/6）；也可用 p0/p1/p2/p3 分别给出，缺省顶点仍取默认。
++  · 几何口径：u=P1−P0、v=P2−P0、w=P3−P0；混合积 det=u·(v×w)，体积 V=|det|/6，平行六面体体积=|det|=6V；有向体积=det/6，正负号表顶点定向。面 i（与顶点 Pi 相对）面积 Sᵢ=½|nᵢ|、高 hᵢ=|（Pi−面内一点）·nᵢ|/|nᵢ|，恒有 Sᵢ·hᵢ=3V。
++  · 守恒（原子校验）：混合积双算（叉积点积 det 与行列式展开式 det' 相等）、置换变号（交换两向量 det 反号但 |det| 不变）、四面 Sᵢ·hᵢ=3V。四点共面/近共面、面退化、双算不一致、置换或面高守恒失败、越界或非布尔开关、非法颜色/id —— 整条原子拒绝、零副作用。
++  · 开关：asEdges/asVertices 两个几何开关至少一个开；asVertexNames 顶点名、asVolume 体积读数、asDet 混合积与 6V 读数、asAreas 四面面积/高读数（默认关）；vertexSize(0.01~1)/opacity 与各颜色可选。
++  · 示例：
++  · 默认单位四面体：{"op":"tetrahedronvolume3d"}。
++  · 已知四顶点求体积：{"op":"tetrahedronvolume3d","points":[[0,0,0],[2,0,0],[0,3,0],[0,0,4]]}（V=2·3·4/6=4）。
++  · 显示四面面积与高：{"op":"tetrahedronvolume3d","asAreas":true}。
++  · 逐个给点：{"op":"tetrahedronvolume3d","p0":[0,0,0],"p1":[1,2,0],"p2":[0,1,3],"p3":[4,0,1]}。
++- 铁律：tetrahedronvolume3d 是 3D 命令；2D 的「三角形面积 / 行列式求面积 / 鞋带公式」在本分支依旧不认识，只有明确提到「四面体体积 / 混合积 / 标量三重积 / 标量三积 / 平行六面体体积 / 六分之一 / 空间四点体积」等专属词才用本命令。`;
+
+export const BOARD3D_TETRAHEDRONVOLUME_PROMPT_OPS = Object.freeze(['tetrahedronvolume3d']);
+
+/**
+ * D67 任意四面体体积 / 混合积专属词意图识别（纯追加，不改 D1~D66 的任何意图正则）：
+ * 必须带「四面体体积 / 混合积 / 标量三重积 / 平行六面体体积」上下文，避免把 2D 的
+ * 「三角形面积 / 行列式求面积 / 鞋带公式」误切到 3D 分支，也不与 D65 de Gua、D66 三垂线混淆。
+ */
+export const BOARD3D_TETRAHEDRONVOLUME_INTENT_RE = /(四面体.{0,8}体积|三棱锥.{0,8}体积|空间四点.{0,8}体积|混合积|标量三重积|标量三积|混合乘积|平行六面体.{0,6}体积|行列式.{0,6}(体积|混合积)|六分之一.{0,4}体积)/i;
+
+/** 判断自然语言是否含 D67 新增的四面体体积专属意图（截断到前 500 字，防超长输入） */
+export function isTetrahedronvolume3DIntent(text) {
+  return BOARD3D_TETRAHEDRONVOLUME_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
