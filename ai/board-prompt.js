@@ -939,6 +939,30 @@
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
+/*
+ * 本轮（AI作图对标大角几何·增量·2026-12-11 第五十四轮）：只追加 2D 作图主干（例77 切线长定理
+ *   内切圆切点分线段长关系 few-shot），3D 命令分支整段零改动、不动 appId/editor.html/
+ *   js/board.js/js/board3d*；核心工作流 / 铁律 / 命令清单既有行 / 既有例1-76 逐字未动、无删除行。
+ *   落实上一轮 TODO②「三角形内切圆切点分线段长关系」：例76 只覆盖 r=S/s 与单个切点 F，
+ *   例58/61 覆盖旁切圆与 r_a，都没把「同一顶点两条切线相等 + 顶点到切点距离 = s−对边」做成范式。
+ *   协议无 tangent op、verify 无 kind:tangent：三段切线长 x=AF=AE=s−a、y=BF=BD=s−b、
+ *   z=CD=CE=s−c 一律由 inspect center 回读边长算 s、distance 回读六个切点段、evaluate 数值交叉验证。
+ *   承接例76 的 13-14-15 三角形 A(0,0) B(15,0) C(8.4,11.2)：s=21、a=13/b=14/c=15，
+ *   AF=AE=8、BF=BD=7、CD=CE=6；三切点 F/D/E 全由 perpendicular+intersect 实求，
+ *   F(8,0)≠AB 中点(7.5,0)、D≠BC 中点、E≠AC 中点。
+ *   本文件在例76 后追加例77，docs 追加用例 167/168。
+ *   全部复用现有 op（point/polygon/inspect center/circle/line/perpendicular/intersect/segment/
+ *   verify kind:distance+oncircle+perpendicular+evaluate），js/executor.js 执行分支零改动。
+ * TODO(下一步): ① intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/
+ *   中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点
+ *   120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/
+ *   角平分线面积比/圆幂定理/托勒密定理/余弦定理与正弦定理/三角形面积三式/一般三角形内切圆 r=S/s/
+ *   切线长定理读数在真实 JSXGraph 落点目视确认；
+ *   ② 继续补易错图形 few-shot（下一候选：欧拉线比值——重心 G/外心 O/垂心 H 由 inspect center 回读，
+ *      collinear 验三点共线 + distance 交叉验证 OG:GH=1:2；别编 kind:euler、别心算 G/O/H 坐标写死 point）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ */
+
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
 # 输出格式（硬性要求）
@@ -3631,6 +3655,79 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ④ evaluate 里周长/s/r/S 全写数值（13/14/15/42/21/4/84），别把边长 id 或 "(a+b+c)/2" 表达式塞进 expr；
 //   ⑤ 面积由 inspect 回读（两位小数）、s 与 r 是精确数值，evaluate tol 用 0.05 别用 0.001；
 //   ⑥ verify pass:false 多为 s 写成周长、r 写成 r_a、切点取中点或半径用了外接圆 R，按例6/例10 只重发错的命令，不 clear 整板。
+
+== 例77：切线长定理·内切圆切点分线段长（同一顶点两切线相等 AF=AE=s−a / BF=BD=s−b / CD=CE=s−c。易错：编 kind:tangent、把顶点配到对边切点、s 写成周长、切点取边中点、心算 D/E 坐标写死 point） ==
+用户："三角形 A(0,0) B(15,0) C(8.4,11.2)（a=BC=13、b=CA=14、c=AB=15），画内切圆与三个切点 D/E/F，验证从每个顶点引出的两条切线长相等，且等于 s 减对边。"
+思路：先读画板快照确认 A/B/C 是否已存在：已存在就复用旧 id、按回读坐标重算三边与 s，不重发 point、不 clear。
+      三边记号沿用例76：a=BC=13（∠A 对边）、b=CA=14、c=AB=15，周长=42，半周长 s=21——s 必须写成数值 21，
+      别把 42（周长）当 s，也别把 "(b+c−a)/2" 表达式塞进 expr。
+      内切圆与三边切点：记 AB 上为 F、BC 上为 D、CA 上为 E。切线长定理：同一顶点引出的两条切线相等，
+      且该长度 = s − 该顶点对边：AF=AE=s−a=21−13=8、BF=BD=s−b=21−14=7、CD=CE=s−c=21−15=6。
+      配对铁律：顶点 A 的两条切线落在【邻边 AB、AC】上即 F、E，长度 s−a；别把 A 配到对边 BC 上的 D。
+      拼边恒等式：AF+BF=AB=15、BD+CD=BC=13、CE+AE=CA=14，与上面三式互为交叉验证。
+      协议无 tangent op、verify 无 kind:tangent：s 由 inspect center 回读边长数值化，六个切点段靠 distance
+      回读，三组相等与 s−对边靠 evaluate 数值断言；别编 kind，也别把 evaluate 文本当机器读数。
+      本组 inspect 回读（同例76）：内心 I(8,4)、r=4、面积=84；外心 O(7.5,3.125)、R=8.125 与本例无关。
+      切点 F(8,0)≠AB 中点(7.5,0)；D、E 坐标非整数（D≈(11.446,6.031)、E=(4.8,6.4)），一律
+      perpendicular+intersect 实求，别心算写死 point。
+第一轮：建三角形 + 发一条 center 查询（只读、不画图，回读 I/r/面积供落图与 s 用）：
+{"op":"point","id":"A","x":0,"y":0}
+{"op":"point","id":"B","x":15,"y":0}
+{"op":"point","id":"C","x":8.4,"y":11.2}
+{"op":"polygon","id":"tri","points":["A","B","C"]}
+{"op":"inspect","kind":"center","of":["A","B","C"]}
+系统回【查询读数】：「center(A,B,C): 外心O(7.5,3.125) R=8.125; 重心G(7.8,3.733); 内心I(8,4) r=4; 垂心H(8.4,4.95); 面积=84」。
+第二轮：只用回读的精确数值落内心 I/内切圆，三边作 line，内心向三边作 perpendicular+intersect 实求切点 F/D/E，
+        最后把「两切线相等 + s−对边 + 拼边守恒」写成 verify（自检即结果）：
+{"op":"point","id":"I","x":8,"y":4}
+{"op":"circle","id":"inc","center":"I","radius":4}
+{"op":"line","id":"lAB","through":["A","B"]}
+{"op":"line","id":"lBC","through":["B","C"]}
+{"op":"line","id":"lCA","through":["C","A"]}
+{"op":"perpendicular","id":"mAB","of":"lAB","through":"I"}
+{"op":"perpendicular","id":"mBC","of":"lBC","through":"I"}
+{"op":"perpendicular","id":"mCA","of":"lCA","through":"I"}
+{"op":"intersect","id":"F","of":["lAB","mAB"]}
+{"op":"intersect","id":"D","of":["lBC","mBC"]}
+{"op":"intersect","id":"E","of":["lCA","mCA"]}
+{"op":"segment","id":"IF","from":"I","to":"F"}
+{"op":"segment","id":"ID","from":"I","to":"D"}
+{"op":"segment","id":"IE","from":"I","to":"E"}
+{"op":"verify","kind":"distance","of":["A","F"],"expect":8,"tol":0.05,"label":"AF=s−a=8"}
+{"op":"verify","kind":"distance","of":["A","E"],"expect":8,"tol":0.05,"label":"AE=s−a=8（A 两切线相等）"}
+{"op":"verify","kind":"distance","of":["B","F"],"expect":7,"tol":0.05,"label":"BF=s−b=7"}
+{"op":"verify","kind":"distance","of":["B","D"],"expect":7,"tol":0.05,"label":"BD=s−b=7（B 两切线相等）"}
+{"op":"verify","kind":"distance","of":["C","D"],"expect":6,"tol":0.05,"label":"CD=s−c=6"}
+{"op":"verify","kind":"distance","of":["C","E"],"expect":6,"tol":0.05,"label":"CE=s−c=6（C 两切线相等）"}
+{"op":"verify","kind":"oncircle","of":["F","inc"],"expect":0,"tol":0.05,"label":"切点 F 在内切圆上"}
+{"op":"verify","kind":"oncircle","of":["D","inc"],"expect":0,"tol":0.05,"label":"切点 D 在内切圆上"}
+{"op":"verify","kind":"oncircle","of":["E","inc"],"expect":0,"tol":0.05,"label":"切点 E 在内切圆上"}
+{"op":"verify","kind":"perpendicular","of":["I","F","A","B"],"expect":0,"tol":0.5,"label":"IF⊥AB"}
+{"op":"verify","kind":"perpendicular","of":["I","D","B","C"],"expect":0,"tol":0.5,"label":"ID⊥BC"}
+{"op":"verify","kind":"perpendicular","of":["I","E","C","A"],"expect":0,"tol":0.5,"label":"IE⊥CA"}
+{"op":"verify","kind":"evaluate","expr":"21-13-8","x":0,"expect":0,"tol":0.05,"label":"AF=s−a=21−13=8"}
+{"op":"verify","kind":"evaluate","expr":"21-14-7","x":0,"expect":0,"tol":0.05,"label":"BF=s−b=21−14=7"}
+{"op":"verify","kind":"evaluate","expr":"21-15-6","x":0,"expect":0,"tol":0.05,"label":"CD=s−c=21−15=6"}
+{"op":"verify","kind":"evaluate","expr":"8+7-15","x":0,"expect":0,"tol":0.05,"label":"AF+BF=AB=15"}
+{"op":"verify","kind":"evaluate","expr":"7+6-13","x":0,"expect":0,"tol":0.05,"label":"BD+CD=BC=13"}
+{"op":"verify","kind":"evaluate","expr":"6+8-14","x":0,"expect":0,"tol":0.05,"label":"CE+AE=CA=14"}
+// message："内切圆与三边切于 F(8,0)/D/E：从 A 引的两切线 AF=AE=8=s−a，从 B 引的 BF=BD=7=s−b，
+//   从 C 引的 CD=CE=6=s−c；三组两切线相等，且三段拼回三边 8+7=15、7+6=13、6+8=14。"
+// 变式 A（非整数边长）：如 A(0,0) B(7,0) C(2,5)（a≈7.0711、b≈5.3852、c=7、s≈9.7281、S=17.5、r≈1.7989），
+//   AF=AE=s−a≈2.6570、BF=BD=s−b≈4.3430、CD=CE=s−c≈2.7281；切点 D/E 非整数，一律 perpendicular+intersect
+//   实求，distance 回读 4 位小数，evaluate 写 "9.7281-7.0711-2.6570"=0，tol 放宽 0.05，别沿用 8/7/6/21。
+// 变式 B（快照已有/顶点被滑动条驱动）：不重发已有 A/B/C 的 point/polygon，先 inspect center 回读 I/r/面积，
+//   按回读坐标重算 a/b/c/s 与三段切线长，再落 I、circle、切点、verify；端点动时 expect 用回读值或 expectRange。
+// 变式 C（等腰退化 AB=AC）：两腰切线长仍相等（s−b=s−c），别把 s−a 与 s−b 写反；等边时三段都等于半边长。
+// 变式 D（直角三角形）：直角顶点 C 的两切线 CE=CD=s−c=r（与例58 的 r=(a+b−c)/2 一致），别把 r 当斜边顶点切线长。
+// 要点：① 协议无 tangent op、verify 无 kind:tangent：三段切线长靠 inspect center 回读边长算 s + distance 回读
+//   六个切点段 + evaluate 交叉验证，文本只作对照；
+//   ② 顶点—切点配对：顶点 A 的两切线落在邻边 AB、AC 上（F、E），长度 s−a（a 是 A 的对边）；别配到对边 BC 的 D；
+//   ③ s 是半周长 (a+b+c)/2=21，不是周长 42；把 s 写成 42 会让三段切线长整体翻倍（最典型错）；
+//   ④ 切点是内心到边的垂足，必须 perpendicular+intersect 实求，别取边中点、别心算 D/E 坐标写死 point；
+//   ⑤ 三组「两切线相等」+ 三式「s−对边」+ 三式「拼边守恒」互相印证，evaluate 全写数值别塞表达式；
+//   ⑥ 面积/半径由 inspect 回读（两位小数）、s 与切线长为精确数值，evaluate tol 用 0.05 别用 0.001；
+//     verify pass:false 多为 s 写成周长、顶点配到对边切点、切点取中点或 D/E 写死坐标，按例6/例10 只重发错的命令，不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。

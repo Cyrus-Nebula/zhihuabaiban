@@ -1588,3 +1588,30 @@
 - 切点是内心到边的垂足，须 `perpendicular`+`intersect` 实求；AB 上切点 (8,0) ≠ AB 中点 (7.5,0)。
 - `evaluate` 里周长/s/r/S 均写数值，面积回读两位小数，tol 用 0.05 别用 0.001；非整数变式用回读值并放宽 tol。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 第五十四轮增量：切线长定理·内切圆切点分线段长（同一顶点两切线相等、顶点到切点 = s−对边；别编 kind:tangent、别把顶点配到对边切点、s 别写周长、切点别取中点/写死坐标）few-shot（2026-12-11）
+> 承接第五十三轮 TODO②「三角形内切圆切点分线段长关系」。
+> 例76 只覆盖 r=S/s 与单个切点 F、例58/61 覆盖旁切圆与 r_a，
+> 均未把「同一顶点两条切线相等 + 顶点到切点距离 = s−对边」做成范式。
+> 协议无原生 `tangent` op，`verify` 无 `kind:tangent`。本轮仅在 `ai/board-prompt.js` 例76 后纯追加例77，
+> 复用既有 op（point/polygon/inspect center/circle/line/perpendicular/intersect/segment/
+> verify kind:distance+oncircle+perpendicular+evaluate），`js/executor.js` 执行分支 / 3D 分支 / 前端 / appId 零改动。
+
+| # | 自然语言描述 | 期望命令序列（要点） | 状态 | 易错点 |
+|---|------|-----------|------|------|
+| 167 | 三角形 A(0,0) B(15,0) C(8.4,11.2)（a=BC=13、b=CA=14、c=AB=15、s=21、S=84、内心 I(8,4)、r=4），画内切圆与三个切点 D/E/F，验证从每个顶点引出的两条切线长相等且等于 s−对边 | 读快照 → `point` A/B/C → `polygon` tri:[A,B,C] → `inspect` kind:center of:[A,B,C]（回读 I(8,4)/r=4/面积=84）→ `point` I(8,4) → `circle` inc center:I radius:4 → `line` lAB/lBC/lCA → `perpendicular` mAB/mBC/mCA of 各边 through:I → `intersect` F of:[lAB,mAB] / D of:[lBC,mBC] / E of:[lCA,mCA] → `segment` IF/ID/IE → `verify distance` AF=8/AE=8（A 两切线=s−a）→ BF=7/BD=7（B=s−b）→ CD=6/CE=6（C=s−c）→ `verify oncircle` F/D/E on inc → `verify perpendicular` IF⊥AB/ID⊥BC/IE⊥CA → `verify evaluate` "21-13-8"=0 / "21-14-7"=0 / "21-15-6"=0（s−对边）→ "8+7-15"=0 / "7+6-13"=0 / "6+8-14"=0（拼边守恒）→ message 说明三组两切线相等且等于 s−对边 | ✅ | 编 `kind:tangent`；把顶点 A 配到对边 BC 的切点 D；s 写成周长 42 得三段翻倍；切点取边中点（F(8,0)≠(7.5,0)）；心算 D/E 坐标写死 point；evaluate 塞 "(b+c−a)/2" 表达式 |
+| 168 | 变式：非整数三角形 A(0,0) B(7,0) C(2,5)（a≈7.0711、b≈5.3852、c=7、s≈9.7281、S=17.5、r≈1.7989）/ 等腰或快照已有或滑动条驱动 / 直角三角形直角顶点切线长 = r | 非整数：先 `inspect center` 回读 I≈(2.657,1.7989)/r≈1.7989/面积=17.5，切点 D/E 非整数一律 `perpendicular`+`intersect` 实求，`distance` 回读 4 位小数，`evaluate` "9.7281-7.0711-2.6570"=0，tol 放宽 0.05，别沿用 8/7/6/21；等腰：s−b=s−c 别把 s−a 与 s−b 写反，等边三段都等于半边长；快照已有不重发 point/polygon，按回读坐标重算 a/b/c/s；直角顶点 C 的两切线 CE=CD=s−c=r，别把 r 当斜边顶点切线长 | ✅ | s−a/s−b/s−c 配对错；s 沿用 21；切点沿用旧坐标或写死 point；等腰退化套错；把 r 配给斜边顶点；tol 用 0.001 过严 |
+
+## TODO 交接更新（2026-12-11 第五十四轮）
+1. [本轮已完成] 例77 切线长定理·内切圆切点分线段长 few-shot + docs 用例 167/168（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选：欧拉线比值——重心 G/外心 O/垂心 H 由 inspect center 回读，collinear 验三点共线 + distance 交叉验证 OG:GH=1:2（别编 kind:euler、别心算 G/O/H 坐标写死 point）。
+3. [待办] intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/角平分线面积比/圆幂定理/托勒密定理/余弦定理与正弦定理/三角形面积三式/一般三角形内切圆 r=S/s/切线长定理读数在真实 JSXGraph 上落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第五十四轮追加）
+- 例77（用例 167/168）：协议无原生 `tangent` op、`verify` 无 `kind:tangent`；三段切线长靠 `inspect center` 回读边长算 s + `distance` 回读六个切点段 + `evaluate` 交叉验证，文本只作对照。
+- 顶点—切点配对：顶点 A 的两切线落在邻边 AB、AC（F、E）上，长度 s−a（a 是 A 的对边）；别把 A 配到对边 BC 上的 D。
+- `s=(a+b+c)/2=21` 是半周长，不是周长 42；写成 42 会让三段切线长整体翻倍。
+- 切点是内心到边的垂足，须 `perpendicular`+`intersect` 实求；F(8,0)≠AB 中点(7.5,0)，D/E 非整数别写死坐标。
+- 三组「两切线相等」+ 三式「s−对边」+ 三式「拼边守恒」互相印证；`evaluate` 全写数值，面积/半径回读两位小数，tol 用 0.05。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
