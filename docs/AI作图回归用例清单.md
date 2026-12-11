@@ -1641,3 +1641,30 @@
 - 例60 仅抽三点核验，本例九点逐一 `oncircle`；欧拉线用 `line through:[O,H]`，`O/G/H` 共线用 `verify kind:collinear`，比值靠两段 `distance` + `evaluate`。
 - 圆心/半径/高足依赖回读值时遵守两阶段：第 1 轮只 `inspect`，第 2 轮再落点落圆；`expect` 全写数值，别塞 id 或表达式。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 第五十六轮增量：圆周角定理（直径所对圆周角=90°、同弧圆周角相等、圆心角=2×圆周角；别把顶点放圆心、别异侧配同弧、直径端点别不共线）few-shot（2026-12-11）
+> 承接第五十五轮 TODO② 的备选分支「尚未覆盖的高频考点」——圆周角定理。
+> 此前例11/38/50 覆盖外接圆与圆心位置、例56 覆盖圆内接四边形对角互补、例57/73 覆盖托勒密，
+> 均未把「直径所对圆周角为直角 + 同弧圆周角相等 + 圆心角=2×圆周角」做成可回读闭环的范式。
+> 协议无原生 `circleAngle`/`inscribedAngle` op，`verify` 无 `kind:inscribed`。本轮仅在 `ai/board-prompt.js` 例78 后纯追加例79，
+> 复用既有 op（point/circle/segment/angle/verify kind:angle+collinear+oncircle+evaluate），
+> `js/executor.js` 执行分支 / 3D 分支 / 前端 / appId 零改动。
+
+| # | 自然语言描述 | 期望命令序列（要点） | 状态 | 易错点 |
+|---|------|-----------|------|------|
+| 171 | 圆 O(0,0) 半径 3，A(-3,0) B(3,0) 是直径两端，C(0,3) 在圆上，画圆与圆周角 ∠ACB、∠ABC，验证直径所对圆周角是直角、同弧 AB 所对两圆周角相等、圆周角等于同弧 AC 所对圆心角的一半 | 读快照 → `point` O(0,0) → `circle` c1 center:O radius:3 → `point` A(-3,0)/B(3,0)/C(0,3)/D(0,-3) → `segment` AB/AC/BC/AD/BD → `angle` angACB points:[A,C,B]（顶点放中间）→ `verify collinear` A/O/B（AB 过圆心即直径）→ `verify oncircle` C/D on c1（圆周角顶点在圆上）→ `verify angle` ∠ACB=90° / ∠ADB=90° → `verify evaluate` "90-90"=0（同弧两圆周角相等）→ `verify angle` ∠ABC=45°（对弧 AC）/ ∠AOC=90°（O 为顶点对同弧 AC）→ `verify evaluate` "90-2*45"=0（圆心角=2×圆周角）→ message 说明直径所对圆周角为直角、同弧圆周角相等、圆心角是圆周角两倍 | ✅ | 把圆周角顶点放到圆心 O（写成 ∠AOB）；圆上点 C/D 没先 `verify oncircle`；直径端点 A/O/B 不共线还套 90°；同弧圆周角取弦异侧两点误配相等（应互补 180°）；圆心角与圆周角配到不同弧；`angle.points` 顶点没放中间；`evaluate` 塞 id 或 "2×∠ABC" 表达式 |
+| 172 | 变式：快照已有圆/直径端点 / 一般弦非直径 / 滑动条驱动端点 / 收到【自检回读】后修正 | 快照已有不重发 O/c1/A/B，先读坐标确认 A/O/B 仍共线、C/D 在圆上，只补圆周上点与 segment/angle/verify，expect 按回读重算别沿用 3/45/90；一般弦不过圆心时 ∠ACB 不一定是 90°，别套直角断言，只保留「同弧两圆周角相等」与「圆心角=2×圆周角」，角度用 `inspect kind:angle` 回读后再写 expect；滑动条驱动时 collinear/oncircle/angle 恒成立但数值变，expect 用回读值或 expectRange，别写死 45/90；自检回读按例6 只重发偏差项，不 clear 整板 | ✅ | 一般弦硬套 90°；沿用 45/90 旧值；异侧配同弧相等；圆心角顶点写成圆周上点；滑动条驱动写死角度；收到回读重画整板 |
+
+## TODO 交接更新（2026-12-11 第五十六轮）
+1. [本轮已完成] 例79 圆周角定理 few-shot + docs 用例 171/172（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选：垂径定理——垂直于弦的直径平分弦且平分弦所对两弧，用 perpendicular+intersect 实求弦中点 M + verify distance AM=BM、oncircle 弧端点；若垂径已充分则取「两点间距离公式的坐标差 evaluate 交叉验证」等尚未覆盖的高频考点。
+3. [待办] intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/角平分线面积比/圆幂定理/托勒密定理/余弦定理与正弦定理/三角形面积三式/一般三角形内切圆 r=S/s/切线长定理/九点圆半径恒等式/圆周角定理读数在真实 JSXGraph 上落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第五十六轮追加）
+- 例79（用例 171/172）：协议无原生 `circleAngle`/`inscribedAngle` op、`verify` 无 `kind:inscribed`；圆周角靠 `angle` 命令标（顶点放中间）、`verify kind:angle` 回读度数，相等/倍数靠 `evaluate` 交叉验证，文本只作对照。
+- 套「直径所对圆周角=90°」前必须先 `verify collinear(A,O,B)` 与 `verify oncircle(C,c1)`：直径端点须共线过圆心、圆周角顶点须在圆上（圆心不是圆周角顶点，∠AOB 是圆心角不是圆周角）。
+- 同弧圆周角相等要在弦的同一侧取点，异侧两角互补（和为 180°）别误配相等；圆心角=2×圆周角要求两者对同一段弧。
+- `evaluate` 写数值表达式（"90-90"=0、"90-2*45"=0），别塞 id 或 "2×∠ABC"；角 verify 的 tol 用 0.5（度），共线/oncircle 用 0.05。
+- 两阶段回读依赖数值时第 1 轮只 `inspect`、第 2 轮再落点；`expect` 全写数值别塞表达式；收到【自检回读】按例6 只重发偏差项，不 clear 整板。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。

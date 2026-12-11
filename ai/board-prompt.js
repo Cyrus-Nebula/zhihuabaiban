@@ -988,6 +988,31 @@
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
+/*
+ * 本轮（AI作图对标大角几何·增量·2026-12-11 第五十六轮）：只追加 2D 作图主干（例79 圆周角定理
+ *   直径所对圆周角=90° + 同弧圆周角相等 + 圆周角=同弧圆心角一半的 angle/oncircle/collinear/
+ *   evaluate 全链路范式），3D 命令分支整段零改动、不动 appId/editor.html/js/board.js/js/board3d*；
+ *   核心工作流 / 铁律 / 命令清单既有行 / 既有例1-78 逐字未动、无删除行。
+ *   落实上一轮 TODO② 时按备选分支取「尚未覆盖的高频考点」——圆周角定理：此前例11/38/50 覆盖外接圆与
+ *   圆心位置、例56 覆盖圆内接四边形对角互补、例57/73 覆盖托勒密，但没有把「直径所对圆周角为直角、
+ *   同弧圆周角相等、圆心角=2×圆周角」做成可回读闭环的范式；AI 之前容易把圆周角顶点放到圆心、
+ *   异侧配同弧、直径端点不共线还套 90°。例79 补齐：collinear 证 AB 过圆心 + oncircle 证 C/D 在圆上 +
+ *   angle 回读 ∠ACB=∠ADB=90° + evaluate 核同弧差=0 与 ∠AOC−2×∠ABC=0。
+ *   协议无 circleAngle/inscribedAngle op、verify 无 kind:inscribed：圆周角用 angle 命令标、verify kind:angle
+ *   回读度数，相等/倍数靠 evaluate 交叉验证。本文件在例78 后追加例79，docs 追加用例 171/172。
+ *   全部复用现有 op（point/circle/segment/angle/intersect 之外的 point/circle/segment/angle/
+ *   verify kind:angle+collinear+oncircle+evaluate），js/executor.js 执行分支零改动。
+ * TODO(下一步): ① intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/
+ *   中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点
+ *   120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/
+ *   角平分线面积比/圆幂定理/托勒密定理/余弦定理与正弦定理/三角形面积三式/一般三角形内切圆 r=S/s/
+ *   切线长定理/九点圆半径恒等式/圆周角定理读数在真实 JSXGraph 落点目视确认；
+ *   ② 继续补易错图形 few-shot（下一候选：垂径定理——垂直于弦的直径平分弦且平分弦所对两弧，
+ *      用 perpendicular+intersect 实求弦中点 M + verify distance AM=BM、oncircle 弧端点；若垂径已充分则取
+ *      「两点间距离公式的坐标差 evaluate 交叉验证」等尚未覆盖的高频考点）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ */
+
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
 # 输出格式（硬性要求）
@@ -3835,6 +3860,60 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ⑥ 圆心/半径/高足依赖回读值时遵守两阶段：第 1 轮只 inspect，第 2 轮再落点落圆；点数多时仍按先创建后引用；
 //   ⑦ verify pass:false 多为半径写 R、圆心取 G、高足取中点、九点抽样不足或 expect 沿用旧值，按例6/例10 只重发错的
 //   点/圆/verify，不要 clear 整板。
+
+
+== 例79：圆周角定理·直径所对圆周角为直角 + 同弧圆周角相等 + 圆周角=圆心角一半（易错：把圆周角顶点放到圆心、把弧所对圆周角配到另一段弧、圆心角当圆周角、直径端点不共线还套 90°） ==
+用户："圆 O 半径 3，A(-3,0) B(3,0) 是直径两端，C(0,3) 在圆上。画圆与两条圆周角 ∠ACB、∠ABC，验证直径所对圆周角是直角、同弧 AC 所对两圆周角相等、圆周角等于同弧圆心角的一半。"
+思路：先读画板快照，确认 A/B/C/圆是否已存在；已存在就复用旧 id 与回读坐标，不重发 point、不 clear。
+      直径 AB 端点 A(-3,0)/B(3,0) 关于原点 O(0,0) 对称，先 verify collinear(A,O,B) 确认 AB 真过圆心，
+      再 verify angle(A,C,B)=90°（直径所对圆周角是直角，顶点 C 必须在圆上、不是圆心）。
+      同弧 AC 的另一圆周角取圆上 D：为数值简单选 D 使 ∠ADC=∠ABC（同弧同角），本例用 C(0,3) 与 B(3,0) 对弦 AC 张角，
+      另取圆上点 E(0,-3) 对弦 AC 张角——E 与 B 在弦 AC 异侧则两角互补，故同弧同角要在同侧取点；
+      直接取弦 AB 所对圆周角 ∠ACB 与 ∠ADB（D=E(0,-3) 在圆上另一侧，对直径 AB 张直角），两者都=90°，立方配直径最稳。
+      圆心角 ∠AOC（O 为顶点，A/C 在圆上）=2×圆周角 ∠ABC（B 为圆周上一点对同弧 AC）。
+      全程坐标数值化，角用 verify kind:angle（度），共线用 collinear，圆心角=2×圆周角用 evaluate 交叉验证。
+第一轮：建圆与直径端点 + 两个圆周上点 + 标圆周角（顶点放中间：angle.points=["A","C","B"]）：
+{"op":"point","id":"O","x":0,"y":0}
+{"op":"circle","id":"c1","center":"O","radius":3}
+{"op":"point","id":"A","x":-3,"y":0}
+{"op":"point","id":"B","x":3,"y":0}
+{"op":"point","id":"C","x":0,"y":3}
+{"op":"point","id":"D","x":0,"y":-3}
+{"op":"segment","id":"AB","points":["A","B"]}
+{"op":"segment","id":"AC","points":["A","C"]}
+{"op":"segment","id":"BC","points":["B","C"]}
+{"op":"segment","id":"AD","points":["A","D"]}
+{"op":"segment","id":"BD","points":["B","D"]}
+{"op":"angle","id":"angACB","points":["A","C","B"]}
+// 自检：直径真过圆心 + 两圆周角都是直角（C、D 都在圆上，对直径 AB 张角）
+{"op":"verify","kind":"collinear","of":["A","O","B"],"expect":0,"tol":0.05,"label":"A、O、B 共线（AB 是直径）"}
+{"op":"verify","kind":"oncircle","of":["C","c1"],"expect":0,"tol":0.05,"label":"C 在圆上（圆周角顶点）"}
+{"op":"verify","kind":"oncircle","of":["D","c1"],"expect":0,"tol":0.05,"label":"D 在圆上"}
+{"op":"verify","kind":"angle","of":["A","C","B"],"expect":90,"tol":0.5,"label":"直径 AB 所对圆周角 ∠ACB=90°"}
+{"op":"verify","kind":"angle","of":["A","D","B"],"expect":90,"tol":0.5,"label":"直径 AB 所对圆周角 ∠ADB=90°"}
+// 同弧（弦 AB）所对两圆周角相等：∠ACB=∠ADB，都是 90°，evaluate 交叉验证差为 0
+{"op":"verify","kind":"evaluate","expr":"90-90","x":0,"expect":0,"tol":0.05,"label":"同弧 AB 两圆周角 ∠ACB−∠ADB=0"}
+// 圆周角 = 同弧圆心角一半：∠AOC(O 为顶点)=90°=2×∠ABC=2×45°，evaluate 核 90−2×45=0
+{"op":"verify","kind":"angle","of":["A","B","C"],"expect":45,"tol":0.5,"label":"圆周角 ∠ABC=45°（对弧 AC）"}
+{"op":"verify","kind":"angle","of":["A","O","C"],"expect":90,"tol":0.5,"label":"圆心角 ∠AOC=90°（对同弧 AC）"}
+{"op":"verify","kind":"evaluate","expr":"90-2*45","x":0,"expect":0,"tol":0.05,"label":"∠AOC−2×∠ABC=0（圆心角=2圆周角）"}
+// message："AB 是过圆心 O 的直径；C、D 在圆上，对直径张的两圆周角 ∠ACB=∠ADB=90°（同弧圆周角相等）；
+//   圆周角 ∠ABC=45° 等于同弧 AC 所对圆心角 ∠AOC=90° 的一半。"
+// 变式 A（快照已有圆/直径端点，只补圆周角）：不重发已有 O/c1/A/B，先读快照坐标确认 A/O/B 仍共线、C/D 在圆上，
+//   只追加圆周上点与 segment/angle/verify，expect 全按回读重算，别沿用 3/45/90。
+// 变式 B（一般弦非直径）：弦 AB 不过圆心时 ∠ACB 不一定是 90°，别套直角断言；只保留「同弧两圆周角相等」与
+//   「圆心角=2×圆周角」，角度值用 inspect kind:angle 回读后再写 verify expect。
+// 变式 C（滑动条驱动端点/圆周点）：A/B/C 随滑动条动时 collinear/oncircle/angle 恒成立但数值变，expect 用回读值
+//   或 expectRange，别写死 45/90；收到【自检回读】后按例6/例10 只重发偏差项，不 clear 整板。
+// 要点：① 协议无 circleAngle/inscribedAngle op、verify 无 kind:inscribed：圆周角用 angle 命令标（顶点放中间），
+//   度数用 verify kind:angle 回读，直角/相等/倍数靠 evaluate 交叉验证；
+//   ② 圆周角顶点必须在圆上（oncircle 验证），圆心不是圆周角顶点，别把 ∠AOB 当圆周角；
+//   ③ 套「直径所对圆周角=90°」前先 verify collinear(A,O,B) 与 oncircle(C,c1)，圆心角顶点才是 O；
+//   ④ 同弧圆周角相等要在弦的同一侧取点，异侧两角互补（和为 180°）别误配相等；
+//   ⑤ 圆周角=同弧圆心角一半用 evaluate 写数值表达式（90−2×45=0），别塞 id、别写 "2×∠ABC"；
+//   ⑥ 角 verify 的 tol 用 0.5（度）、共线/oncircle 用 0.05；两阶段回读依赖数值时第 1 轮只 inspect 第 2 轮再落点；
+//   ⑦ verify pass:false 多为顶点取圆心、圆上点不在圆、直径端点不共线、异侧配同弧、圆心角圆周角配错弧，
+//   按例6/例10 只重发偏差项，不 clear 整板。
 
 
 # 画板规范
