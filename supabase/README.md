@@ -10,19 +10,18 @@
 3. 点 **Run** 一次（已用 `if not exists` / `or replace`，可重复运行）
 
 脚本会创建：
-- 三张表：`profiles`（账号资料/角色/会员）、`boards`（画板云端同步）、`activation_codes`（激活码）
-- RLS 行级安全：`boards` 仅本人；`activation_codes` 客户端完全不可直接访问
-- 存储过程（`SECURITY DEFINER`，前端用 anon key 即可调用）：
-  - `redeem_activation_code` 兑换会员
+- 四张表：`profiles`（账号资料/角色/会员）、`boards`（画板云端同步）、`activation_codes`（激活码）、`admin_audit`（管理员操作审计）
+- RLS 行级安全：`boards` 仅本人；`activation_codes` 客户端完全不可直接访问；`admin_audit` 仅管理员可读
+- 触发器保护：`profiles` 的 `role` / `membership` / `membership_since` / `membership_expires` 不允许客户端自行修改
+- 存储过程（`SECURITY DEFINER`，前端用 anon key 即可调用，内部一律做权限校验）：
+  - `redeem_activation_code` 兑换会员（单条原子 UPDATE，消除并发竞态）
   - `admin_list_codes` / `admin_create_codes` / `admin_disable_code` 管理员激活码
   - `admin_list_users` / `admin_set_membership` 管理员用户管理
-  - `delete_self_account` 自助删号
-  - `handle_new_user` 触发器：新用户自动建 profile，管理员邮箱（`3616927242@qq.com`）自动提权
+  - `delete_self_account` 自助删号（删除前留审计记录）
+  - `handle_new_user` 触发器：新用户自动建 profile，**一律普通 user，不再按邮箱自动提权**
+- 内部辅助函数（`admin_emails` / `is_admin` / `protect_profile_columns` / `write_admin_audit`）已撤销 PUBLIC/anon 执行权限
 
-4. （可选）把你自己的账号提为管理员，在 SQL Editor 再跑一句：
-   ```sql
-   select public.set_admin('3616927242@qq.com');
-   ```
+4. 管理员提权方式：**Supabase Dashboard → Table Editor → `profiles` → 把目标账号的 `role` 改成 `admin`**，让用户重新登录刷新 JWT。仓库里已删除 `set_admin()` 临时提权函数。
 
 ## 二、开启第三方登录（OAuth）
 
@@ -33,14 +32,14 @@ Supabase 控制台 → **Authentication → Providers**：
 - 打开 **GitHub**：去 GitHub Developer Settings 建 OAuth App，填 Client ID / Secret（回调同上）
 - 前端会自动检测已启用的 provider 并显示按钮
 
-## 三、注册方式（二选一）
+## 三、注册方式
 
-- **默认**：Supabase 开启「注册需邮件验证」→ 注册后会发验证邮件，点开后才能登录。
-- **想注册后立即登录**：Authentication → Providers → 顶部关掉 **Confirm sign-ups**（仅在你信任注册来源时）。
+- 当前线上仍是「注册免邮箱验证」（`mailer_autoconfirm = true`）。审计报告建议开启 Confirm email，但按本次要求**暂不修改该 Dashboard 开关**。
+- 代码侧已堵住「用公开管理员邮箱注册即自动提权」的漏洞：即使免验证注册，新账号也是普通 `user`。
 
 ## 四、找回密码
 
-已改为 Supabase 标准流程：`resetPasswordForEmail` → 用户邮箱收到带 `token_hash` 的重置链接 → 打开 `reset.html` 设新密码（无需自建后端）。
+已改为 Supabase **PKCE** 流程：`resetPasswordForEmail` → 邮件链接带 `code`（兼容旧 `token_hash`）→ `reset.html` 用 `exchangeCodeForSession` / `verifyOtp` 兑换临时会话 → 设新密码。令牌不再出现在 URL 片段中。
 
 ## 五、部署
 
@@ -56,3 +55,23 @@ Cloudflare Pages：
 ## 七、回退
 
 若线上出问题：Cloudflare 切回 `main`（D1 旧版），账号数据互不干扰（两套独立后端）。
+
+## 八、安全加固记录（2026-12-12）
+
+已按安全审计报告完成以下修复（用户指定「Supabase Dashboard 开启 Confirm email」一项本次跳过）：
+
+| 编号 | 问题 | 修复 |
+| --- | --- | --- |
+| C1 | `set_admin()` 匿名可调用，自我提权 | 直接删除该函数；线上已 `drop function`；提权只走 Dashboard |
+| C2 | 用户可自行改 `role` / `membership` | 新增 `BEFORE INSERT OR UPDATE` 触发器保护敏感列 |
+| C3-2 | 注册按邮箱自动提权 | `handle_new_user()` 固定写入 `role='user'`、`membership='none'` |
+| C3-3 | `admin_emails()` 匿名可读 | 撤销 PUBLIC/anon/authenticated 执行权限 |
+| M1 | 激活码并发竞态 | 兑换改为单条原子 `UPDATE ... RETURNING` |
+| M2 | 高权限函数默认 PUBLIC 可执行 | 统一 `revoke all ... from public, anon`，业务 RPC 仅开放给 `authenticated` |
+| M3 | 管理后台邮箱 `innerHTML` 存储型 XSS | 邮箱单元格改为 `textContent` 渲染 |
+| P2 | 密码重置隐式流 token 入 URL | 客户端启用 PKCE，`reset.html` 兼容 `code` 与 `token_hash` |
+| P2 | 无 CSP / 无审计 | 新增 `_headers`（CSP、nosniff、Referrer-Policy）与 `admin_audit` 审计表 |
+
+**仍需在 Dashboard 手动完成（本次未做）**：
+1. Authentication → 开启 **Confirm email**（按用户要求暂缓）。
+2. Authentication → CAPTCHA：建议开启 Cloudflare Turnstile 或 hCaptcha。

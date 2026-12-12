@@ -59,7 +59,10 @@ window.Auth = (function () {
 
   // ---- Supabase 客户端（CDN 版本 >=2，已在 HTML 中引入）----
   const { createClient } = window.supabase;
-  const supabase = createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+  // PKCE flow：令牌不出现在 URL 片段里，降低会话令牌被历史记录/脚本读取的风险
+  const supabase = createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, {
+    auth: { flowType: 'pkce' },
+  });
 
   const state = { user: null, ready: false };
   const listeners = [];

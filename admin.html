@@ -107,9 +107,16 @@
           tb.innerHTML = '';
           users.forEach((u) => {
             const tr = document.createElement('tr');
-            const rolePill = u.role === 'admin' ? '<span class="pill admin">管理员</span>' : '<span class="pill user">用户</span>';
-            const memPill = u.membership === 'lifetime' ? '<span class="pill vip">长期会员</span>' : '<span class="pill free">普通用户</span>';
-            tr.innerHTML = `<td>${u.email || ''}</td><td>${rolePill}</td><td>${memPill}</td><td>${fmtTs(u.created_at)}</td>`;
+            // 安全：邮箱来自用户注册输入，必须用 textContent，不能拼进 innerHTML
+            const tdEmail = document.createElement('td');
+            tdEmail.textContent = u.email || '';
+            const tdRole = document.createElement('td');
+            tdRole.innerHTML = u.role === 'admin' ? '<span class="pill admin">管理员</span>' : '<span class="pill user">用户</span>';
+            const tdMem = document.createElement('td');
+            tdMem.innerHTML = u.membership === 'lifetime' ? '<span class="pill vip">长期会员</span>' : '<span class="pill free">普通用户</span>';
+            const tdTime = document.createElement('td');
+            tdTime.textContent = fmtTs(u.created_at);
+            tr.append(tdEmail, tdRole, tdMem, tdTime);
             tb.appendChild(tr);
           });
         } catch { tb.innerHTML = '<tr><td colspan="4" class="admin-note err">加载失败</td></tr>'; }

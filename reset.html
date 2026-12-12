@@ -50,19 +50,24 @@
     (function () {
       const $ = (id) => document.getElementById(id);
       const { createClient } = window.supabase;
-      const sb = createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+      const sb = createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, {
+        auth: { flowType: 'pkce' },
+      });
 
       async function init() {
-        // 邮件里的重置链接会带 ?token_hash=...&type=recovery
+        // PKCE 邮件链接带 ?code=...；旧链接带 ?token_hash=...&type=recovery
         const params = new URLSearchParams(location.search);
+        const code = params.get('code');
         const tokenHash = params.get('token_hash');
         const type = params.get('type');
-        if (!tokenHash || type !== 'recovery') {
-          $('tokenWarn').classList.remove('hidden');
-          return;
+        let error = null;
+        if (code) {
+          ({ error } = await sb.auth.exchangeCodeForSession(code));
+        } else if (tokenHash && type === 'recovery') {
+          ({ error } = await sb.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' }));
+        } else {
+          error = { message: 'invalid link' };
         }
-        // 把 token 兑换成临时会话
-        const { error } = await sb.auth.getSessionFromUrl();
         if (error) {
           $('tokenWarn').textContent = '重置链接无效或已过期，请重新申请。';
           $('tokenWarn').classList.remove('hidden');
