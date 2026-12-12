@@ -1695,3 +1695,29 @@
 - 3-4-5 范式中 `4.4721` 是 √20 的 4 位近似、`53.13°` 是 arccos(0.6) 的两位近似，`tol` 用 0.05/0.5 别用 0.001；`evaluate` 写数值表达式别塞 id 或 "AM−BM"。
 - 两阶段回读依赖数值时第 1 轮只 `inspect`、第 2 轮再落 evaluate；`expect` 全写数值；收到【自检回读】按例6 只重发偏差项，不 clear 整板。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 第五十八轮增量：弦切角定理（弦切角 = 所夹弧所对圆周角 = ½圆心角；先核切线⊥半径前提、顶点别写圆心、evaluate 别塞 id）few-shot（2026-12-12）
+> 承接第五十七轮 TODO②，但先做「避免重复劳动」核查：惯性候选「三角形旁切圆与三边延长线」已由例61（旁心/旁切圆 r_a=S/(s−a)）、例77（切线长定理）充分覆盖，照抄会重复。
+> grep 全库确认 2D（例1-80）与 3D（D1-D68）均未覆盖「弦切角定理」这一高频核心考点，故本轮改取例81。
+> 协议无原生 `tangent` op、`verify` 无 `kind:arc`（`arc` 命令仅画弧、不参与弦切角判定）。本轮仅在 `ai/board-prompt.js` 例80 后纯追加例81，
+> 复用既有 op（point/circle/line/segment/perpendicular/angle/verify），`js/executor.js` 执行分支 / 3D 分支 / 前端 / appId 零改动。
+
+| # | 自然语言描述 | 期望命令序列（要点） | 状态 | 易错点 |
+|---|------|-----------|------|------|
+| 175 | 圆 O(0,0) 半径 5，A(5,0) 是圆上一点，过 A 作圆的切线 lTan；圆上另取 B(3,4)、C(-3,4)，连弦 AB、CA、CB，切线上取 T(5,4)。验证弦切角 ∠TAB = 圆周角 ∠ACB = ½圆心角 ∠AOB | 读快照 → `point` O(0,0) → `circle` c1 center:O radius:5 → `point` A(5,0)/B(3,4)/C(-3,4) → `line` lOA through:[O,A] → `perpendicular` lTan of:lOA through:A（切线实求，别心算 x=5）→ `point` T(5,4) → `segment` OA/AB/AC/BC → `angle` angT points:[T,A,B]、angC points:[A,C,B]（顶点放中间）→ `verify oncircle` A/B/C on c1 → `verify perpendicular` of:[O,A,A,T]（切线⊥半径）→ `verify online` T on lTan → `verify distance` OA=5 → `verify angle` ∠TAB=26.5651°/∠ACB=26.5651°/∠AOB=53.1301° → `verify evaluate` "26.5651-26.5651"=0、"2*26.5651-53.1301"=0 → message 说明弦切角=同弧圆周角=½圆心角 | ✅ | 把弦切角顶点写到圆心 O（应写切点 A）；把圆心角 53.1301° 当弦切角；切线心算画成 x=5 而不 perpendicular 实求；T 落在圆上（应 online lTan）；把切点 A 与弦端点 B/C 混淆；A/B/C 不共圆还套定理；`evaluate` 塞 id 或 "∠TAB−∠ACB"；`angle.points` 顶点没放中间 |
+| 176 | 变式：快照已有圆/切点 / 切点不在 x 轴（斜半径）/ 切点或弦端点混淆 / 滑动条驱动端点 / 收到【自检回读】后修正 | 快照已有不重发 O/c1/A/B/C，先读坐标确认 A/B/C 仍共圆、A 仍是切点，只补 line/perpendicular/point/angle/verify，expect 按回读重算别沿用 5/26.5651/53.1301；斜半径时切线不再是 x=常数，必须 perpendicular of:lOA through:A 实求 + perpendicular(O,A,A,T)+online(T,lTan) 核真切线再套定理；T 落圆上或 A/B/C 不共圆先报前提不成立不 clear；滑动条驱动时 oncircle/perpendicular 恒成立但角度变，expect 用回读值或 expectRange，两阶段第 1 轮只 inspect 第 2 轮再落 evaluate；自检回读按例6 只重发偏差项，不 clear 整板 | ✅ | 沿用 26.5651/53.1301 旧值；斜半径心算切线为 x=常数；切点写到圆心；T 落圆上不核 online；退化构型硬套定理；收到回读重画整板 |
+
+## TODO 交接更新（2026-12-12 第五十八轮）
+1. [本轮已完成] 例81 弦切角定理 few-shot + docs 用例 175/176（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选：割线定理外点版（PA·PB=PC·PD，例72 已有相交弦内点版，补外点数值范式）或圆内接四边形外角=内对角；动手前先 grep 确认未被 2D/3D 覆盖，别照抄 TODO 惯性候选（本轮已因例61/77 覆盖旁切圆而改道）。
+3. [待办] intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/角平分线面积比/圆幂/余弦正弦定理/三角形面积三式/内切圆 r=S/s/切线长/九点圆半径恒等式/圆周角/垂径/弦切角读数在真实 JSXGraph 落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第五十八轮追加）
+- 例81（用例 175/176）：协议无原生 `tangent` op、`verify` 无 `kind:arc`（`arc` 命令仅画弧、不参与弦切角判定）；切线靠 `line` lOA + `perpendicular` lTan through:A 构造，弦切角/圆周角靠 `angle`（顶点放中间）+ `verify angle` 回读，相等/倍数靠 `evaluate` 数值断言，文本只作对照。
+- `lTan=perpendicular(lOA,through:A)` 必须实求，别把切点恰在 x=5 的范例写死成 `x=5` 的直线（切点不在 x 轴时心算必错）；`T` 必须 `verify online(T,lTan)` 核在切线上，别把 T 画到圆上。
+- 套弦切角定理前先 `verify oncircle(A/B/C,c1)`、`verify perpendicular(O,A,A,T)`（切线⊥半径）、`verify online(T,lTan)` 三前提：A/B/C 共圆、lTan 真切于 A、T 在切线上；前提不成立先报退化，不套定理、不 clear 整板。
+- 弦切角 ∠TAB 顶点是切点 A（两边 TA 沿切线、AB 为弦），圆周角 ∠ACB 顶点在圆上点 C（对同弧 AB），圆心角 ∠AOB 顶点在圆心 O；三者顶点分别是 A/C/O，别写反、`angle.points` 顶点放中间。
+- 3-4-5 范式中 `26.5651°` 是 arctan(3/4) 的余角近似、`53.1301°` 是 ∠AOB 的两位近似，`angle` tol 用 0.5（度）、`evaluate` tol 用 0.05 别用 0.001；`evaluate` 写数值表达式（"26.5651-26.5651"、"2*26.5651-53.1301"）别塞 id 或 "∠TAB−∠ACB"。
+- 两阶段回读依赖数值时第 1 轮只 `inspect`、第 2 轮再落 evaluate；`expect` 全写数值；收到【自检回读】按例6 只重发偏差项，不 clear 整板。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。

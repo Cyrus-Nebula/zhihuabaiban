@@ -1037,6 +1037,24 @@
  *      下一轮把旁切圆与三边延长线、三块有向面积分割 S=r_a(−a+b+c)/2 做成范式；若旁切圆已充分则取
  *      「两点间距离公式的坐标差 evaluate 交叉验证」等尚未覆盖的高频考点）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ *
+ * 本轮（AI作图对标大角几何·增量·2026-12-12 第五十八轮）：只追加 2D 作图主干，3D 命令分支整段零改动、不动 appId/editor.html。
+ *   落实「避免重复劳动」：第五十七轮 TODO 惯性候选「旁切圆与三边延长线」已由例61（旁心/旁切圆 r_a=S/(s−a)）、
+ *   例77（切线长定理）充分覆盖，照抄会重复；改取 grep 全库确认 2D/3D 均未覆盖的高频核心考点——
+ *   「弦切角定理」（弦切角 = 所夹弧所对圆周角 = ½圆心角）。协议无 tangent op、verify 无 kind:arc（arc 命令仅画弧、不参与弦切角判定）：
+ *   本轮在例80 后纯追加例81，用「line OA → perpendicular 切线 lTan through A → point T on 切线 →
+ *   angle 标弦切角/圆周角 + verify angle 回读 + evaluate 两式交叉（弦切角−圆周角=0、2·弦切角−圆心角=0）」
+ *   做成可照抄数值闭环；3-4-5 范式 O(0,0) r=5 A(5,0) B(3,4) C(-3,4) T(5,4) →
+ *   弦切角=圆周角=26.5651°、圆心角=53.1301°。
+ *   全部复用已上线 op（point/line/segment/perpendicular/circle/angle/verify
+ *   kind:oncircle+perpendicular+online+distance+angle+evaluate），js/executor.js 执行分支零改动；docs 追加用例 175/176。
+ * TODO(下一步): ① 下一候选 few-shot：割线定理外点版（PA·PB=PC·PD，例72 已有相交弦内点版，可补外点数值范式）
+ *      或圆内接四边形外角=内对角——动手前先 grep 确认未覆盖，别照抄 TODO 惯性候选；
+ *   ② intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/
+ *      圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/
+ *      四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/角平分线面积比/圆幂/余弦正弦定理/三角形面积三式/
+ *      内切圆 r=S/s/切线长/九点圆半径恒等式/圆周角/垂径/弦切角读数在真实 JSXGraph 落点目视确认；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -4012,6 +4030,67 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ⑥ 4.4721 是 √20 的 4 位近似、53.13° 是 arccos(0.6) 的两位近似，tol 用 0.05/0.5 别用 0.001，
 //   两阶段回读依赖数值时第 1 轮只 inspect 第 2 轮再写 evaluate，expect 全写数值别塞表达式；
 //   ⑦ verify pass:false 多为 M 取错点、P/Q 不在圆、直径不过 O、把 AB 中点当弧中点或 expect 沿用旧值，
+//   按例6/例10 只重发偏差项、不 clear 整板。
+
+
+== 例81：弦切角定理（弦切角 = 所夹弧所对圆周角 = ½圆心角；易错：把弦切角顶点写到圆心、切线不过切点、把圆心角当弦切角、切点与弦端点混淆、evaluate 塞 id） ==
+用户："圆 O(0,0) 半径 5，A(5,0) 是圆上一点，过 A 作圆的切线 lTan；圆上另取 B(3,4)、C(-3,4)，连弦 AB、CA、CB，切线上取 T(5,4)。验证弦切角定理：弦切角 ∠TAB 等于弦 AB 所夹弧所对的圆周角 ∠ACB，且都等于圆心角 ∠AOB 的一半。"
+思路：先读画板快照，确认 O/c1/A/B/C/T/lTan 是否已存在；已存在就复用旧 id 与回读坐标，不重发、不 clear。
+      弦切角定理因果链：「lTan 过圆上点 A 且 lTan⊥半径 OA ⇒ ∠TAB = 同弧 AB 所对圆周角 ∠ACB = ½∠AOB」，
+      所以先 verify A/B/C 在圆上、lTan⊥OA、T 在 lTan 上（前提：切线真实、切点是 A），再断言角相等与倍数，
+      别把结论当点数写死、别把角顶点写到圆心。
+      本例取 3-4-5 整数范式：O(0,0)、r=5、A(5,0)、B(3,4)、C(-3,4)；OA 是水平半径，
+      过 A 垂直 OA 的切线是竖直线 x=5，T(5,4) 在切线上且 TA 竖直。由 3-4-5 得弦切角=圆周角=26.5651°、
+      圆心角=53.1301°，弦切角=圆周角=½圆心角。全程坐标数值化，角相等/倍数靠 verify angle 回读 + evaluate 交叉验证。
+第一轮：建圆/半径/弦端点/切线（perpendicular 实求，非心算 x=5）+ 切线上点 T + 弦 + 标角：
+{"op":"point","id":"O","x":0,"y":0}
+{"op":"circle","id":"c1","center":"O","radius":5}
+{"op":"point","id":"A","x":5,"y":0}
+{"op":"point","id":"B","x":3,"y":4}
+{"op":"point","id":"C","x":-3,"y":4}
+{"op":"line","id":"lOA","through":["O","A"]}
+{"op":"perpendicular","id":"lTan","of":"lOA","through":"A"}
+{"op":"point","id":"T","x":5,"y":4}
+{"op":"segment","id":"OA","points":["O","A"]}
+{"op":"segment","id":"AB","points":["A","B"]}
+{"op":"segment","id":"AC","points":["A","C"]}
+{"op":"segment","id":"BC","points":["B","C"]}
+{"op":"angle","id":"angT","points":["T","A","B"]}
+{"op":"angle","id":"angC","points":["A","C","B"]}
+// 自检①前提：A/B/C 在圆上、lTan⊥OA（真切线）、T 在 lTan 上、OA=半径
+{"op":"verify","kind":"oncircle","of":["A","c1"],"expect":0,"tol":0.05,"label":"A 在圆上（切点）"}
+{"op":"verify","kind":"oncircle","of":["B","c1"],"expect":0,"tol":0.05,"label":"B 在圆上"}
+{"op":"verify","kind":"oncircle","of":["C","c1"],"expect":0,"tol":0.05,"label":"C 在圆上（圆周角顶点同弧）"}
+{"op":"verify","kind":"perpendicular","of":["O","A","A","T"],"expect":0,"tol":0.5,"label":"切线 AT⊥半径 OA"}
+{"op":"verify","kind":"online","of":["T","lTan"],"expect":0,"tol":0.05,"label":"T 在切线 lTan 上"}
+{"op":"verify","kind":"distance","of":["O","A"],"expect":5,"tol":0.05,"label":"半径 OA=5"}
+// 自检②弦切角定理：∠TAB=∠ACB=26.5651°、∠AOB=53.1301°，两式交叉验证相等与倍数
+{"op":"verify","kind":"angle","of":["T","A","B"],"expect":26.5651,"tol":0.5,"label":"弦切角 ∠TAB≈26.5651°"}
+{"op":"verify","kind":"angle","of":["A","C","B"],"expect":26.5651,"tol":0.5,"label":"圆周角 ∠ACB≈26.5651°（同弧 AB）"}
+{"op":"verify","kind":"angle","of":["A","O","B"],"expect":53.1301,"tol":0.5,"label":"圆心角 ∠AOB≈53.1301°"}
+{"op":"verify","kind":"evaluate","expr":"26.5651-26.5651","x":0,"expect":0,"tol":0.05,"label":"弦切角−圆周角=0"}
+{"op":"verify","kind":"evaluate","expr":"2*26.5651-53.1301","x":0,"expect":0,"tol":0.05,"label":"2·弦切角−圆心角=0"}
+// message："弦切角 ∠TAB=26.5651°=圆周角 ∠ACB=½圆心角 ∠AOB(53.1301°)，这就是弦切角定理；lTan 由 perpendicular 实求切于 A。"
+// 变式 A（快照已有圆/点）：不重发已有 O/c1/A/B/C，先读快照坐标确认 A/B/C 仍在圆上、A 仍是切点，
+//   只追加 line/perpendicular/point/segment/angle/verify，expect 全按回读重算，别沿用 5/26.5651/53.1301。
+// 变式 B（切点不在 x 轴/斜半径）：OA 不水平时切线不再是 x=常数，必须 perpendicular of:lOA through:A 实求，
+//   先用 perpendicular(O,A,A,T)+online(T,lTan) 核真实切线再套弦切角，数值用 inspect 回读后再写 expect。
+// 变式 C（切点/弦端点混淆）：T 必须在切线上（TA 沿切线）、A 是切点兼弦端点、B/C 在圆上；
+//   T 落在圆上或 A/B/C 不共圆时先报前提不成立，不套弦切角定理、不 clear 整板。
+// 变式 D（滑动条驱动端点）：B/C 随滑动条动时 oncircle/perpendicular 恒成立但角度变，
+//   angle expect 用回读值或 expectRange，别写死 26.5651/53.1301；两阶段第 1 轮只 inspect，第 2 轮再落 evaluate。
+// 要点：① 协议无 tangent op、verify 无 kind:arc（arc 命令仅画弧、不参与弦切角判定）：切线一律用 line lOA + perpendicular lTan through:A 构造，
+//   弦切角/圆周角用 angle 标（顶点放中间：∠TAB 顶点 A、∠ACB 顶点 C、∠AOB 顶点 O）+ verify angle 回读，
+//   角相等/倍数靠 evaluate 交叉验证，别编 kind:arc/tangent；
+//   ② 先 verify oncircle(A/B/C,c1)、perpendicular(O,A,A,T)、online(T,lTan) 前提：A/B/C 共圆、lTan 真切于 A、
+//   T 在切线上，确认后再断言弦切角定理；前提不成立别套；
+//   ③ 弦切角 ∠TAB 顶点是切点 A（两边：切线 AT 与弦 AB），圆周角 ∠ACB 顶点在圆上 C（同弧 AB），
+//   圆心角 ∠AOB 顶点在圆心 O；三者顶点别写反，angle.points 顶点放中间；
+//   ④ 相等/倍数写两条独立 evaluate："26.5651-26.5651"=0（弦切角=圆周角）、
+//   "2*26.5651-53.1301"=0（弦切角=½圆心角），别塞 id 或 "∠TAB−∠ACB" 表达式；
+//   ⑤ 26.5651°=arctan(3/4) 余角、53.1301°由 3-4-5 得，angle tol 用 0.5（度）、evaluate tol 用 0.05，别用 0.001；
+//   ⑥ 两阶段回读依赖数值时第 1 轮只 inspect、第 2 轮再写 evaluate；expect 全写数值别塞表达式；
+//   ⑦ verify pass:false 多为顶点写到圆心、T 不在切线、A/B/C 不共圆、切线不过切点或 expect 沿用旧值，
 //   按例6/例10 只重发偏差项、不 clear 整板。
 
 
