@@ -203,7 +203,7 @@ section('九、协作铁律与硬约束静态复核');
   const h = readHead('js/board3d-executor.js').split('\n');
   const n = read('js/board3d-executor.js').split('\n');
   assert(isSubseq(h.filter((l) => !l.includes('Canonical 3D command registry')), n), '执行器历史行完整保留、仅追加式改动');
-  assert(n.some((l) => l.includes('all 67 ops')), '注册表注释随 67 条更新');
+  assert(n.some((l) => l.includes('all 68 ops')), '注册表注释随 68 条更新');
 }
 {
   // 硬约束：旧大角 SDK 路径与 appId 仍在、未破坏

@@ -6071,3 +6071,36 @@ export const BOARD3D_TETRAHEDRONVOLUME_INTENT_RE = /(四面体.{0,8}体积|三�
 export function isTetrahedronvolume3DIntent(text) {
   return BOARD3D_TETRAHEDRONVOLUME_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D68 正四面体对棱垂直 / 对棱中点连线（公垂线段）提示与专属词意图识别
+ * （纯追加，不改 D1~D67 的任何内容，也不碰 2D 作图主干）：
+ * 正四面体对棱垂直 / 对棱中点连线 / 对棱公垂线 / 异面直线公垂线段 等意图。
+ */
+export const BOARD3D_TETRAHEDRONORTHO_PROMPT = `
++- 命令 tetrahedronortho3d（正四面体对棱垂直 · 对棱中点连线 · D68）：给棱长 a 与中心 center（或直接用 points:[P0,P1,P2,P3] 给四个顶点），一次画出六条棱、三组对棱中点连线（即两条异面直线的公垂线段）、四个顶点小球、六个对棱中点小球与重心小球、六处直角标记、顶点名与读数。几何核心：正四面体三组对棱两两垂直（d₁·d₂=0）；每条对棱中点连线 w 同时垂直于这两条对棱，|w|=a/√2，其中点恰为四面体重心 G；三条连线互相垂直（分别平行于 x/y/z）。直接服务「正四面体对棱垂直 / 对棱中点连线长 / 异面直线公垂线段 / 正四面体对棱中点连线互相垂直」核心考点。tetrahedronvolume3d 只求混合积体积、deguatetrahedron3d 只处理三直角四面体、skewline3d 只画一般异面直线、threeperp3d 只处理点—面—射影的三垂线定理，都不画对棱垂直与公垂线段。
++- 命令格式：{"op":"tetrahedronortho3d","id":"to3d","a":2,"center":[0,0,0],"asEdges":true,"asVertices":true,"asVertexNames":true,"asConnectors":true,"asMidpoints":true,"asRightAngles":true,"asReadouts":true,"asPairColors":true,"vertexSize":0.1,"markRatio":0.08,"edgeColor":"#4f6bed","connectorColor":"#7c3aed","vertexColor":"#222222","labelColor":"#222222","markColor":"#6b7280"}
++  · a 为棱长（默认 2，范围 0.2~20），center 为中心（默认原点）；也可用 points 显式给四个顶点，此时必须六棱等长（正四面体），否则原子拒绝。
++  · 生成顶点：s=a/(2√2)，P0=s(1,1,1)、P1=s(1,−1,−1)、P2=s(−1,1,−1)、P3=s(−1,−1,1)；三组对棱 (P0P1,P2P3)、(P0P2,P1P3)、(P0P3,P1P2)。
++  · 守恒（原子校验）：六棱等长、三组对棱点积≈0、连线同时垂直于两棱、|w|=a/√2、三连线互相垂直、三连线中点共重心。任一项失败或脏输入（a 越界、center/points 非法、非布尔开关、非法颜色/id）——整条原子拒绝、零副作用。
++  · 开关：asEdges/asVertices/asConnectors 三个几何开关至少一个开；asVertexNames 顶点名、asMidpoints 六个中点与重心小球、asRightAngles 直角标记、asReadouts 三组点积与连线长读数、asPairColors 三组连线分色（默认开，否则用 connectorColor）；vertexSize(0.01~1)/markRatio(0.02~0.25)/opacity 与各颜色可选。
++  · 示例：
++  · 默认棱长 2 的正四面体：{"op":"tetrahedronortho3d"}。
++  · 棱长 4、中心平移：{"op":"tetrahedronortho3d","a":4,"center":[10,-5,3]}（对棱中点连线长 2√2）。
++  · 自定义四顶点（必须正四面体）：{"op":"tetrahedronortho3d","points":[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]]}（棱长 2√2）。
++  · 只看几何不管读数：{"op":"tetrahedronortho3d","asVertexNames":false,"asReadouts":false,"asRightAngles":false}。
++- 铁律：tetrahedronortho3d 是 3D 命令；2D 的「对边垂直 / 四边形对边 / 三角形中位线」在本分支依旧不认识，只有明确提到「正四面体对棱 / 对棱垂直 / 对棱中点连线 / 对棱公垂线 / 异面直线公垂线段」等专属词才用本命令。`;
+
+export const BOARD3D_TETRAHEDRONORTHO_PROMPT_OPS = Object.freeze(['tetrahedronortho3d']);
+
+/**
+ * D68 正四面体对棱专属词意图识别（纯追加，不改 D1~D67 的任何意图正则）：
+ * 必须带「对棱 / 正四面体」上下文，避免把 2D 的「对边垂直 / 中位线」误切到 3D 分支，
+ * 也不与 D67 四面体体积、D65 三直角四面体混淆。
+ */
+export const BOARD3D_TETRAHEDRONORTHO_INTENT_RE = /(正四面体.{0,8}对棱|对棱.{0,6}垂直|对棱.{0,6}中点连线|对棱.{0,6}公垂|四面体.{0,6}对棱|对棱.{0,6}异面直线|异面直线.{0,6}公垂)/i;
+
+/** 判断自然语言是否含 D68 新增的正四面体对棱垂直专属意图（截断到前 500 字，防超长输入） */
+export function isTetrahedronortho3DIntent(text) {
+  return BOARD3D_TETRAHEDRONORTHO_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

@@ -73,6 +73,7 @@ import { resolveBisectorPlane3D } from './board3d-bisectorplane.js';
 import { resolveDeguaTetrahedron3D } from './board3d-deguatetrahedron.js';
 import { resolveThreeperp3D } from './board3d-threeperp.js';
 import { resolveTetrahedronVolume3D } from './board3d-tetrahedronvolume.js';
+import { resolveTetrahedronOrtho3D } from './board3d-tetrahedronortho.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -403,6 +404,10 @@ export const BOARD3D_THREEPERP_OPS = Object.freeze(['threeperp3d']);
 // V=|det[u;v;w]|/6、平行六面体 6V、det 展开式双算、置换变号、四面 Sᵢhᵢ=3V、
 // 平移/缩放 k³/置换不变逐项原子校验）。单独成组、不并入任何历史契约常量。
 export const BOARD3D_TETRAHEDRONVOLUME_OPS = Object.freeze(['tetrahedronvolume3d']);
+// 2026-12-12 D68：tetrahedronortho3d 正四面体对棱垂直与对棱中点连线（三组对棱点积=0、
+// 中点连线是异面直线公垂线段 |w|=a/√2、三连线互相垂直且共重心、六棱等长逐项原子校验）。
+// 单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_TETRAHEDRONORTHO_OPS = Object.freeze(['tetrahedronortho3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -2415,6 +2420,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'tetrahedronortho3d': {
+          // 正四面体对棱垂直：六棱 + 三组对棱中点连线（公垂线段）+ 顶点/中点/重心小球
+          // + 直角标记 + 顶点名与读数；六棱等长、对棱点积=0、连线⊥两棱、|w|=a/√2、
+          // 三连线互相垂直且共重心由纯函数层原子校验。其余同历史分支：
+          // getState 降级、id 冲突分项失败、api.add 返回 null/false 分项回报、2D 命令 default 拒绝。
+          let toState = {};
+          try { toState = (a.getState ? a.getState() : {}) || {}; } catch (_) { toState = {}; }
+          const tor = resolveTetrahedronOrtho3D(cmd, toState);
+          if (!tor.ok) {
+            results.push({ op, ok: false, error: tor.error });
+            break;
+          }
+          const toCreated = [];
+          const toFailed = [];
+          for (const item of tor.items) {
+            if (known.has(item.id)) { toFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { toFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            toCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: toFailed.length === 0 && toCreated.length > 0,
+            count: tor.items.length, created: toCreated, meta: tor.meta,
+            ...(toFailed.length ? { failed: toFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -2426,7 +2460,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 67 ops), the single source of truth. */
+/** Canonical 3D command registry (all 68 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -2495,6 +2529,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'deguatetrahedron3d',
   'threeperp3d',
   'tetrahedronvolume3d',
+  'tetrahedronortho3d',
 ]);
 
 /**
