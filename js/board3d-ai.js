@@ -720,6 +720,12 @@ async function send() {
         const ds = m.pairs ? m.pairs.map((p) => p.dotOpposite).join('/') : '?';
         appendLog('ai', `已画正四面体对棱垂直（棱长 a=${m.a != null ? m.a : '?'}，三组对棱点积=${ds}≈0，对棱中点连线=${m.connectorLength != null ? m.connectorLength : '?'}=a/√2；三连线互相垂直残差=${m.mutualCheck != null ? m.mutualCheck : '?'}、共重心残差=${m.centroidCheck != null ? m.centroidCheck : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 正方体三球切接读数（数值以画板返回为准）。
+      for (const cb of results) {
+        if (!cb.ok || cb.op !== 'cubeballs3d') continue;
+        const m = cb.meta || {};
+        appendLog('ai', `已画正方体三球切接（棱长 a=${m.a != null ? m.a : '?'}，外接球 R=${m.R != null ? m.R : '?'}=√3a/2、棱切球 ρ=${m.rho != null ? m.rho : '?'}=√2a/2、内切球 r=${m.r != null ? m.r : '?'}=a/2，R:ρ:r=√3:√2:1；半径链 R²−ρ²−r²=${m.pythResidual != null ? m.pythResidual : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

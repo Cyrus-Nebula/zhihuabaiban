@@ -6424,3 +6424,35 @@ export const BOARD3D_TETRAHEDRONORTHO_INTENT_RE = /(正四面体.{0,8}对棱|对
 export function isTetrahedronortho3DIntent(text) {
   return BOARD3D_TETRAHEDRONORTHO_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D69 正方体三球切接（纯追加，不改 D1~D68 的任何内容，也不碰 2D 作图主干）：
+ * 外接球 + 棱切球 + 内切球三球同心、半径比 R:ρ:r=√3:√2:1 的专属意图。
+ */
+export const BOARD3D_CUBEBALLS_PROMPT = `
++- 命令 cubeballs3d（正方体三球切接 · 外接球/棱切球/内切球 · D69）：给棱长 a 与中心 center，一次画出正方体 12 条棱、三个同心球（各三个正交大圆线框）、8 顶点/12 棱中点/6 面心/球心小球、三条半径指示线、R/ρ/r 读数。几何核心：外接球半径 R=√3a/2（球心到 8 顶点等距，直径=体对角线 √3a）；棱切球半径 ρ=√2a/2（球心到 12 棱中点等距，切 12 条棱，直径=面对角线 √2a）；内切球半径 r=a/2（球心到 6 面心等距，切 6 个面，直径=棱长 a）；三球同心，R:ρ:r=√3:√2:1 且 R²=ρ²+r²（球半径勾股链）。直接服务「正方体外接球 / 正方体内切球 / 棱切球 / 三球半径比 / 正方体三球切接」核心考点。solidmetrics3d 只画外接球与内切球双球、验证欧拉公式，不画棱切球、不验证三球半径链；circumsphere3d/insphere3d/euler3d 只处理四面体；polyhedron3d 只画线框。
++- 命令格式：{"op":"cubeballs3d","id":"cb3d","a":2,"center":[0,0,0],"segments":24,"asCube":true,"asBalls":true,"asVertices":true,"asEdgePoints":true,"asFaceCenters":true,"asRadii":true,"asReadouts":true,"ballColors":["#e11d48","#7c3aed","#0891b2"],"cubeColor":"#4f6bed","vertexColor":"#222222","radiusColor":"#6b7280","labelColor":"#222222","opacity":1,"vertexSize":0.08}
+++  · a 为棱长（默认 2，范围 0.2~20），center 为中心（默认原点）。
+++  · segments 每个大圆采样段数（默认 24，范围 8~64 整数）；三球共 9 个大圆，线段总数随段数线性增长。
+++  · 守恒（原子校验）：8 顶点到球心恒 R、12 棱中点到球心恒 ρ、6 面心到球心恒 r；棱中点与球心连线垂直该棱、面心与球心连线垂直该面；R²=ρ²+r²、R:ρ:r=√3:√2:1、r<ρ<R。任一失败或脏输入（a/segments 越界、center 非法、非布尔开关、非法颜色/id）——整条原子拒绝、零副作用。
+++  · 开关：asCube/asBalls 至少一个开；asVertices 顶点、asEdgePoints 棱中点、asFaceCenters 面心、asRadii 三条半径线、asReadouts R/ρ/r 与半径链读数；ballColors 三个球配色（外接/棱切/内切），vertexSize(0.01~1)/opacity 与各颜色可选。
+++  · 示例：
+++  · 默认棱长 2 的正方体三球：{"op":"cubeballs3d"}（R=√3≈1.7321、ρ=√2≈1.4142、r=1）。
+++  · 棱长 4、中心平移：{"op":"cubeballs3d","a":4,"center":[10,-5,3]}（R=2√3≈3.4641、ρ=2√2≈2.8284、r=2）。
+++  · 只看几何不管读数：{"op":"cubeballs3d","asEdgePoints":false,"asFaceCenters":false,"asReadouts":false}。
+++  · 低精度快速预览：{"op":"cubeballs3d","segments":12}。
++- 铁律：cubeballs3d 是 3D 命令；2D 的「正方形内切圆 / 三角形外接圆 / 圆内接四边形」在本分支依旧不认识，只有明确提到「棱切球 / 三球切接 / 正方体三球 / 正方体外接球与内切球一起画 / 三球半径比」等专属词才用本命令。`;
+
+export const BOARD3D_CUBEBALLS_PROMPT_OPS = Object.freeze(['cubeballs3d']);
+
+/**
+ * D69 正方体三球切接专属词意图识别（纯追加，不改 D1~D68 的任何意图正则）：
+ * 必须以「棱切球 / 三球 / 外接球+内切球并列」为核心，避免把 2D 的「正方形内切圆」、
+ * 以及只求单球的 circumsphere3d/insphere3d、只画双球验欧拉的 solidmetrics3D 误切到本命令。
+ */
+export const BOARD3D_CUBEBALLS_INTENT_RE = /(棱切球|三球切接|正方体.{0,6}三球|三球.{0,8}(切接|半径|外接|内切)|三球半径比|外接球.{0,12}棱切球.{0,12}内切球)/i;
+
+/** 判断自然语言是否含 D69 新增的正方体三球切接专属意图（截断到前 500 字，防超长输入） */
+export function isCubeballs3DIntent(text) {
+  return BOARD3D_CUBEBALLS_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
