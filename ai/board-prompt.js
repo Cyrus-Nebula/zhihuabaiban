@@ -1013,6 +1013,32 @@
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
+/*
+ * 本轮（AI作图对标大角几何·增量·2026-12-12 第五十七轮）：只追加 2D 作图主干（例80 垂径定理——
+ *   垂直于弦的直径平分弦且平分弦所对两弧的 perpendicular+intersect+oncircle+collinear+
+ *   perpendicular+distance+angle+evaluate 全链路范式），3D 命令分支整段零改动、不动 appId/
+ *   editor.html/js/board.js/js/board3d*；核心工作流 / 铁律 / 命令清单既有行 / 既有例1-79 逐字未动、无删除行。
+ *   落实上一轮 TODO②「垂径定理」：此前例11/38/50 覆盖外接圆、例17 覆盖切线、例72/73 覆盖圆幂与托勒密、
+ *   例79 覆盖圆周角，但都没把「过圆心垂直于弦的直径平分弦 + 平分弦所对两弧」做成可回读闭环的范式；
+ *   AI 之前容易把弦中点当圆心、心算 M 写死 point、直径端点不 verify oncircle、把 AB 中点误当弧中点。
+ *   例80 补齐：perpendicular 实求过 O 垂直弦的直径 → intersect 实求 M/C/D → verify oncircle 四点在圆 +
+ *   collinear A/M/B + perpendicular OM⊥AB + distance AM=BM + distance AC=CB（等弦⇔等弧）+
+ *   evaluate 核 3²+4²−5²=0、4−4=0、4.4721−4.4721=0、53.13−53.13=0。
+ *   协议无 perpendicularBisector/chord/arc op、verify 无 kind:arc：垂径靠既有 perpendicular+intersect 构造，
+ *   弧平分靠「等弦/等圆心角」折算成 evaluate 数值断言。本文件在例79 后追加例80，docs 追加用例 173/174。
+ *   全部复用现有 op（point/circle/line/segment/perpendicular/intersect/verify
+ *   kind:oncircle+collinear+perpendicular+distance+angle+evaluate），js/executor.js 执行分支零改动。
+ * TODO(下一步): ① intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/
+ *   中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点
+ *   120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/
+ *   角平分线面积比/圆幂定理/托勒密定理/余弦定理与正弦定理/三角形面积三式/一般三角形内切圆 r=S/s/
+ *   切线长定理/九点圆半径恒等式/圆周角定理/垂径定理读数在真实 JSXGraph 落点目视确认；
+ *   ② 继续补易错图形 few-shot（下一候选：三角形旁切圆与三边延长线——例61 只算 r_a=S/(s−a)，
+ *      下一轮把旁切圆与三边延长线、三块有向面积分割 S=r_a(−a+b+c)/2 做成范式；若旁切圆已充分则取
+ *      「两点间距离公式的坐标差 evaluate 交叉验证」等尚未覆盖的高频考点）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ */
+
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
 # 输出格式（硬性要求）
@@ -3914,6 +3940,79 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ⑥ 角 verify 的 tol 用 0.5（度）、共线/oncircle 用 0.05；两阶段回读依赖数值时第 1 轮只 inspect 第 2 轮再落点；
 //   ⑦ verify pass:false 多为顶点取圆心、圆上点不在圆、直径端点不共线、异侧配同弧、圆心角圆周角配错弧，
 //   按例6/例10 只重发偏差项，不 clear 整板。
+
+
+== 例80：垂径定理（垂直于弦的直径平分这条弦，且平分弦所对的两条弧：OM⊥AB ⇒ AM=BM，P/Q 为劣弧/优弧中点；等价判定 等弦 AP=PB ⇔ 等圆心角 ∠AOP=∠POB。易错：把弦中点当圆心、心算 M 写死 point、直径端点不 verify oncircle、把弦中点当弧中点、直径不过圆心） ==
+用户："圆 O(0,0) 半径 5，A(-4,3) B(4,3) 是一条水平弦。过圆心 O 作垂直于弦 AB 的直径，交弦于 M，交圆于 P、Q。验证垂径定理：M 平分弦（AM=BM），直径两端 P、Q 分别平分弦所对的劣弧与优弧。"
+思路：先读画板快照，确认 O/c1/A/B 是否已存在；已存在就复用旧 id 与回读坐标，不重发 point/circle、不 clear。
+      垂径定理的因果链是「直径过圆心 O 且垂直弦 AB ⇒ 平分弦与两弧」，所以先 verify A/B 在圆上（AB 真是弦）、
+      M 在 AB 上、OM⊥AB，再断言 AM=BM 与 AP=PB；别把结论当中点定义直接写死。
+      本例取 3-4-5 整数范式：O(0,0)、r=5、A(-4,3)、B(4,3)，弦 AB 在 y=3 上，
+      过 O 垂直 AB 的直线是 y 轴 x=0，与弦交于 M(0,3)，与圆交于 P(0,5)/Q(0,-5)。
+      于是 OM=3、AM=BM=4、OA=5 满足勾股 3²+4²=5²；AP=PB=√20≈4.4721（同圆等弦⇔等弧），
+      ∠AOP=∠POB=53.13°（圆心角平分⇒弧平分）。全程坐标数值化，弧平分靠等弦/等圆心角 evaluate 交叉验证。
+第一轮：建圆心/圆/弦端点 + 弦所在直线 + 过 O 的垂线（直径所在直线）+ 用 intersect 实求 M/P/Q：
+{"op":"point","id":"O","x":0,"y":0}
+{"op":"circle","id":"c1","center":"O","radius":5}
+{"op":"point","id":"A","x":-4,"y":3}
+{"op":"point","id":"B","x":4,"y":3}
+{"op":"segment","id":"AB","points":["A","B"]}
+{"op":"line","id":"lAB","through":["A","B"]}
+{"op":"perpendicular","id":"m","of":"lAB","through":"O"}
+{"op":"intersect","id":"M","of":["lAB","m"]}
+{"op":"intersect","id":"P","of":["m","c1"],"select":"top"}
+{"op":"intersect","id":"Q","of":["m","c1"],"select":"bottom"}
+{"op":"segment","id":"PQ","points":["P","Q"]}
+{"op":"segment","id":"AP","points":["A","P"]}
+{"op":"segment","id":"PB","points":["P","B"]}
+// 自检①前提：A/B/P/Q 在圆上、M 在弦 AB 上、直径 PQ 过圆心 O 且垂直弦 AB
+{"op":"verify","kind":"oncircle","of":["A","c1"],"expect":0,"tol":0.05,"label":"A 在圆上（AB 是弦）"}
+{"op":"verify","kind":"oncircle","of":["B","c1"],"expect":0,"tol":0.05,"label":"B 在圆上（AB 是弦）"}
+{"op":"verify","kind":"oncircle","of":["P","c1"],"expect":0,"tol":0.05,"label":"P 在圆上（劣弧中点）"}
+{"op":"verify","kind":"oncircle","of":["Q","c1"],"expect":0,"tol":0.05,"label":"Q 在圆上（优弧中点）"}
+{"op":"verify","kind":"collinear","of":["A","M","B"],"expect":0,"tol":0.05,"label":"M 在弦 AB 上"}
+{"op":"verify","kind":"collinear","of":["P","O","Q"],"expect":0,"tol":0.05,"label":"P/O/Q 共线（PQ 是直径且过圆心）"}
+{"op":"verify","kind":"perpendicular","of":["P","O","A","B"],"expect":0,"tol":0.5,"label":"直径 PQ⊥弦 AB"}
+// 自检②结论一：垂径平分弦 AM=BM，勾股 OM²+AM²=OA² 交叉核验
+{"op":"verify","kind":"distance","of":["O","M"],"expect":3,"tol":0.05,"label":"圆心到弦距离 OM=3"}
+{"op":"verify","kind":"distance","of":["A","M"],"expect":4,"tol":0.05,"label":"AM=4"}
+{"op":"verify","kind":"distance","of":["B","M"],"expect":4,"tol":0.05,"label":"BM=4"}
+{"op":"verify","kind":"evaluate","expr":"4-4","x":0,"expect":0,"tol":0.05,"label":"AM−BM=0（垂径平分弦）"}
+{"op":"verify","kind":"evaluate","expr":"3*3+4*4-5*5","x":0,"expect":0,"tol":0.05,"label":"勾股 OM²+AM²=OA²=25"}
+// 自检③结论二：垂径平分两弧——P 平分劣弧 AB（等弦 AP=PB + 等圆心角 ∠AOP=∠POB），Q 同理对优弧
+{"op":"verify","kind":"distance","of":["A","P"],"expect":4.4721,"tol":0.05,"label":"弦 AP=√20≈4.4721"}
+{"op":"verify","kind":"distance","of":["P","B"],"expect":4.4721,"tol":0.05,"label":"弦 PB=√20≈4.4721"}
+{"op":"verify","kind":"evaluate","expr":"4.4721-4.4721","x":0,"expect":0,"tol":0.05,"label":"AP−PB=0（等弦⇒P 平分劣弧 AB）"}
+{"op":"verify","kind":"angle","of":["A","O","P"],"expect":53.13,"tol":0.5,"label":"圆心角 ∠AOP≈53.13°"}
+{"op":"verify","kind":"angle","of":["P","O","B"],"expect":53.13,"tol":0.5,"label":"圆心角 ∠POB≈53.13°"}
+{"op":"verify","kind":"evaluate","expr":"53.13-53.13","x":0,"expect":0,"tol":0.05,"label":"∠AOP−∠POB=0（等圆心角⇒弧平分）"}
+{"op":"verify","kind":"online","of":["P","m"],"expect":0,"tol":0.05,"label":"P 在弦的中垂线 m 上"}
+{"op":"verify","kind":"online","of":["Q","m"],"expect":0,"tol":0.05,"label":"Q 在弦的中垂线 m 上"}
+// message："过圆心 O 垂直于弦 AB 的直径 PQ 交弦于 M(0,3)：AM=BM=4（垂径平分弦），
+//   AP=PB=√20、∠AOP=∠POB=53.13°（P 平分劣弧 AB，Q 平分优弧 AB），这就是垂径定理。"
+// 变式 A（快照已有圆/弦端点）：不重发已有 O/c1/A/B，先读快照坐标确认 A/B 仍在圆上、O 仍是圆心，
+//   只追加 line/perpendicular/intersect/segment/verify，expect 全按回读重算，别沿用 3/4/5/4.4721/53.13。
+// 变式 B（斜弦/非水平弦）：弦 AB 不水平时过 O 的垂线不再是 y 轴，必须 perpendicular+intersect 实求 M/P/Q，
+//   别心算坐标写死 point；勾股 OM²+AM²=OA² 恒等、等弦与等圆心角判据照用，数值用 inspect 回读后再写 expect。
+// 变式 C（弦是直径/弦退化）：弦 AB 过圆心时 M=O，AM=BM=r 仍成立但「垂直平分弦」退化，别画零长度读数；
+//   A=B（弦缩成一点）或 A/B 不在圆上（不是弦）时先报退化/前提不成立，不套垂径定理、不 clear 整板。
+// 变式 D（滑动条驱动端点）：A/B 随滑动条动时 oncircle/collinear/perpendicular/online 恒成立但数值变，
+//   distance/angle expect 用回读值或 expectRange，别写死 4/4.4721/53.13；两阶段第 1 轮只 inspect，第 2 轮再落 evaluate。
+// 要点：① 协议无 perpendicularBisector/chord/arc op、verify 无 kind:arc：垂径一律用 point O + line lAB +
+//   perpendicular m + intersect M/P/Q + circle 构造，弧平分靠「等弦/等圆心角」evaluate 交叉验证，别编 kind:arc；
+//   ② M 是过 O 垂直弦的直线与弦的交点，必须 perpendicular+intersect 实求，别取 AB 中点写死 point
+//   （本例恰好重合，斜弦或端点变动时心算必错）；P/Q 同理必须 intersect select:top/bottom 实求 + oncircle 验证，
+//   别心算写死 (0,5)/(0,-5)；
+//   ③ 先 verify oncircle(A/B,c1)、collinear(A,M,B)、collinear(P,O,Q)、perpendicular(P,O,A,B) 四个前提，
+//   确认 AB 真是弦、PQ 真是过圆心的垂径，再断言平分结论；前提不成立别套定理；
+//   ④ 平分弦写 distance AM=BM + evaluate 残差；平分弧写 distance AP=PB 与 angle ∠AOP=∠POB 两条独立判据，
+//   别只验一个弧中点，Q 对优弧用 online(Q,m)+oncircle(Q,c1) 核；
+//   ⑤ evaluate 全写数值表达式（"4-4"、"3*3+4*4-5*5"、"4.4721-4.4721"、"53.13-53.13"），
+//   别塞 id 或 "AM−BM"；角 tol 用 0.5（度），distance/oncircle/collinear/online/perpendicular 残差容差照例；
+//   ⑥ 4.4721 是 √20 的 4 位近似、53.13° 是 arccos(0.6) 的两位近似，tol 用 0.05/0.5 别用 0.001，
+//   两阶段回读依赖数值时第 1 轮只 inspect 第 2 轮再写 evaluate，expect 全写数值别塞表达式；
+//   ⑦ verify pass:false 多为 M 取错点、P/Q 不在圆、直径不过 O、把 AB 中点当弧中点或 expect 沿用旧值，
+//   按例6/例10 只重发偏差项、不 clear 整板。
 
 
 # 画板规范

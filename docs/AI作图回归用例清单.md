@@ -1668,3 +1668,30 @@
 - `evaluate` 写数值表达式（"90-90"=0、"90-2*45"=0），别塞 id 或 "2×∠ABC"；角 verify 的 tol 用 0.5（度），共线/oncircle 用 0.05。
 - 两阶段回读依赖数值时第 1 轮只 `inspect`、第 2 轮再落点；`expect` 全写数值别塞表达式；收到【自检回读】按例6 只重发偏差项，不 clear 整板。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 第五十七轮增量：垂径定理（垂直弦的直径平分弦且平分两弧；别心算 M、别把弦中点当弧中点、直径端点先 oncircle）few-shot（2026-12-12）
+> 承接第五十六轮 TODO②「垂径定理」。
+> 此前例11/38/50 覆盖外接圆与圆心位置、例17 覆盖切线、例72/73 覆盖圆幂与托勒密、例79 覆盖圆周角，
+> 均未把「过圆心垂直于弦的直径平分弦 + 平分弦所对两弧」做成可回读闭环的范式。
+> 协议无原生 `perpendicularBisector`/`chord`/`arc` op，`verify` 无 `kind:arc`。本轮仅在 `ai/board-prompt.js` 例79 后纯追加例80，
+> 复用既有 op（point/circle/line/segment/perpendicular/intersect/verify），`js/executor.js` 执行分支 / 3D 分支 / 前端 / appId 零改动。
+
+| # | 自然语言描述 | 期望命令序列（要点） | 状态 | 易错点 |
+|---|------|-----------|------|------|
+| 173 | 圆 O(0,0) 半径 5，A(-4,3) B(4,3) 是一条水平弦。过圆心 O 作垂直于弦 AB 的直径，交弦于 M，交圆于 P/Q。验证垂径定理：M 平分弦 AM=BM，直径两端 P/Q 分别平分弦所对的劣弧与优弧 | 读快照 → `point` O(0,0) → `circle` c1 center:O radius:5 → `point` A(-4,3)/B(4,3) → `segment` AB → `line` lAB through:[A,B] → `perpendicular` m of:lAB through:O → `intersect` M of:[lAB,m] → `intersect` P/Q of:[m,c1] select:top/bottom → `segment` PQ/AP/PB → `verify oncircle` A/B/P/Q on c1（前提：AB 是弦、P/Q 在圆上）→ `verify collinear` A/M/B（M 在弦上）与 P/O/Q（直径过圆心）→ `verify perpendicular` P/O/A/B（PQ⊥AB）→ `verify distance` OM=3 / AM=4 / BM=4 → `verify evaluate` "4-4"=0（平分弦）、"3*3+4*4-5*5"=0（勾股）→ `verify distance` AP=PB=4.4721 → `verify evaluate` "4.4721-4.4721"=0（等弦平分弧）→ `verify angle` ∠AOP=∠POB=53.13° → `verify evaluate` "53.13-53.13"=0（等圆心角）→ `verify online` P/Q on m → message 说明垂径平分弦与两弧 | ✅ | 把弦中点 M 当圆心或心算写死 point（应 perpendicular+intersect 实求）；P/Q 心算写死 (0,5)/(0,-5) 而不 intersect+oncircle；把 AB 中点当弧中点；直径 PQ 不过圆心 O；A/B 不在圆上还套垂径定理；弧平分只写文本不 evaluate；evaluate 塞 id 或 "AM−BM" 表达式 |
+| 174 | 变式：快照已有圆/弦端点 / 斜弦非水平 / 弦是直径或退化 / 滑动条驱动端点 / 收到【自检回读】后修正 | 快照已有不重发 O/c1/A/B，先读坐标确认 A/B 仍在圆上、O 仍是圆心，只补 line/perpendicular/intersect/segment/verify，expect 按回读重算别沿用 3/4/5/4.4721/53.13；斜弦时垂线不再是 y 轴，必须 perpendicular+intersect 实求 M/P/Q，勾股 OM²+AM²=OA² 恒等照用；弦过圆心时 M=O、AM=BM=r 仍成立但垂直平分退化，A=B 或 A/B 不在圆上先报退化/前提不成立；滑动条驱动时 oncircle/collinear/perpendicular/online 恒成立但数值变，expect 用回读值或 expectRange，两阶段第 1 轮只 inspect 第 2 轮再落 evaluate；自检回读按例6 只重发偏差项，不 clear 整板 | ✅ | 斜弦心算 M 写死坐标；把 AB 中点当弧中点；沿用 4/4.4721/53.13 旧值；退化构型硬套定理；收到回读重画整板 |
+
+## TODO 交接更新（2026-12-12 第五十七轮）
+1. [本轮已完成] 例80 垂径定理 few-shot + docs 用例 173/174（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选：三角形旁切圆与三边延长线——例61 只算 r_a=S/(s−a)，下一轮把旁切圆与三边延长线、三块有向面积分割 S=r_a(−a+b+c)/2 做成范式；若旁切圆已充分则取「两点间距离公式的坐标差 evaluate 交叉验证」等尚未覆盖的高频考点。
+3. [待办] intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/角平分线面积比/圆幂定理/托勒密定理/余弦定理与正弦定理/三角形面积三式/一般三角形内切圆 r=S/s/切线长定理/九点圆半径恒等式/圆周角定理/垂径定理读数在真实 JSXGraph 上落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第五十七轮追加）
+- 例80（用例 173/174）：协议无原生 `perpendicularBisector`/`chord`/`arc` op、`verify` 无 `kind:arc`；垂径靠 `point` O + `line` lAB + `perpendicular` m + `intersect` M/P/Q + `circle` 构造，弧平分靠「等弦/等圆心角」折算 `evaluate` 数值断言，文本只作对照。
+- `M=intersect(lAB,m)` 是过圆心垂直弦的直线与弦的交点，必须 `perpendicular`+`intersect` 实求，别取 AB 中点写死 `point`（斜弦或端点变动时心算必错）；`P/Q` 同理必须 `intersect select:top/bottom` 实求 + `verify oncircle`。
+- 套垂径结论前先 `verify oncircle(A/B,c1)`、`verify collinear(A,M,B)`、`verify collinear(P,O,Q)`、`verify perpendicular(P,O,A/B)` 四个前提：A/B 在圆上才是弦、PQ 过圆心垂直弦才是垂径；A=B 或 A/B 不在圆上先报退化/前提不成立。
+- 平分弦写 `verify distance` AM=BM + `evaluate "4-4"=0`；平分弧写 `verify distance` AP=PB 与 `verify angle` ∠AOP=∠POB 两条独立判据，Q 对优弧用 `verify online` Q on m + oncircle 核；别只验一个弧中点。
+- 3-4-5 范式中 `4.4721` 是 √20 的 4 位近似、`53.13°` 是 arccos(0.6) 的两位近似，`tol` 用 0.05/0.5 别用 0.001；`evaluate` 写数值表达式别塞 id 或 "AM−BM"。
+- 两阶段回读依赖数值时第 1 轮只 `inspect`、第 2 轮再落 evaluate；`expect` 全写数值；收到【自检回读】按例6 只重发偏差项，不 clear 整板。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
