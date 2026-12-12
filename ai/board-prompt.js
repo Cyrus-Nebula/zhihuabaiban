@@ -6456,3 +6456,34 @@ export const BOARD3D_CUBEBALLS_INTENT_RE = /(棱切球|三球切接|正方体.{0
 export function isCubeballs3DIntent(text) {
   return BOARD3D_CUBEBALLS_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D70 四面体中点截面 / 中点八面体体积四分割（纯追加，不改 D1~D69 的任何内容，也不碰 2D 作图主干）：
+ * 四面体六棱中点成八面体、四角四面体各 V/8、中点八面体 V/2 的专属意图。
+ */
+export const BOARD3D_MEDIALTETRAHEDRON_PROMPT = `
++- 命令 medialtetrahedron3d（四面体中点截面 · 中点八面体体积四分割 · D70）：给四面体四顶点，一次画出原四面体 6 棱、六棱中点构成的中点八面体 12 棱、四个顶点与六个中点小球、A/B/C/D 顶点标注、可选四角四面体、V/四角 V/8/中点八面体 V/2 读数。几何核心：取六棱中点 Mij=(Pi+Pj)/2，六点构成中点八面体（中心 G=四顶点均值）；四个角四面体（顶点 Pi 与其相邻三棱中点）各与原件关于 Pi 位似比 1:2、体积各 V/8；中点八面体沿 8 面用 G 各切一锥、体积 V/2；四分割守恒 V=4·(V/8)+V/2；八面体 12 棱恰为原 6 棱各减半、每棱出现两次（中位线定理）。默认直角单位四面体 V=1/6、四角各 1/48、中点八面体 1/12。直接服务「四面体六棱中点 / 中点八面体 / 中点四面体体积 / 体积四分割 / 体积平分」核心考点。tetrahedronvolume3d 只求体积与混合积不取中点；tetrahedronortho3d 只处理正四面体对棱垂直与中点连线；centroid3d 只求重心按 V/4 核子四面体。
++- 命令格式：{"op":"medialtetrahedron3d","id":"mt3d","points":[[0,0,0],[1,0,0],[0,1,0],[0,0,1]],"asOriginal":true,"asOctahedron":true,"asVertices":true,"asMidpoints":true,"asCornerTetra":false,"asReadouts":true,"edgeColor":"#94a3b8","octaColor":"#7c3aed","vertexColor":"#222222","midpointColor":"#e11d48","labelColor":"#111827","opacity":1,"vertexSize":0.1}
+++  · points 为四个顶点 [[x,y,z]×4]（也可写 p0/p1/p2/p3；默认直角单位四面体）；四点须不共面。
+++  · 守恒（原子校验）：四点不共面；四角四面体体积各=V/8；中点八面体体积=V/2（8 锥独立求和）；V=4·V/8+V/2；八面体 12 棱长度多重集=原 6 棱减半各两次。任一失败或脏输入（points 非法/共面、开关非布尔、vertexSize/opacity/颜色/id 非法）——整条原子拒绝、零副作用。
+++  · 开关：asOriginal 原四面体 6 棱、asOctahedron 中点八面体 12 棱、asVertices 四顶点、asMidpoints 六中点、asCornerTetra 四角四面体（默认关）、asReadouts A/B/C/D 与体积读数；三几何开关至少开一个，样式可选。
+++  · 示例：
+++  · 默认中点八面体：{"op":"medialtetrahedron3d"}（V=1/6、四角各 0.0208、八面体 0.0833）。
+++  · 自定义四面体并画四角：{"op":"medialtetrahedron3d","points":[[0,0,0],[2,0,0],[0,3,0],[0,0,4]],"asCornerTetra":true}。
+++  · 只看几何不管读数：{"op":"medialtetrahedron3d","asVertices":false,"asMidpoints":false,"asReadouts":false}。
++- 铁律：medialtetrahedron3d 是 3D 命令；2D 的「三角形中位线 / 中点三角形」在本分支依旧不认识，只有明确提到「中点八面体 / 中点四面体 / 四面体六棱中点 / 中点截面 / 体积四分割 / 体积平分」等专属词才用本命令。`;
+
+export const BOARD3D_MEDIALTETRAHEDRON_PROMPT_OPS = Object.freeze(['medialtetrahedron3d']);
+
+/**
+ * D70 四面体中点截面专属词意图识别（纯追加，不改 D1~D69 的任何意图正则）：
+ * 必须以「中点八面体 / 中点四面体 / 六棱中点 / 中点截面 / 体积四分割」为核心，
+ * 避免把 2D 的「三角形中位线 / 中点三角形」、以及只求体积的 tetrahedronvolume3D、
+ * 只处理对棱垂直的 tetrahedronortho3D 误切到本命令。
+ */
+export const BOARD3D_MEDIALTETRAHEDRON_INTENT_RE = /(中点八面体|中点四面体|四面体.{0,10}六棱中点|四面体.{0,10}中点截面|六棱中点|中点截面|体积四分割|中点.{0,4}体积平分)/i;
+
+/** 判断自然语言是否含 D70 新增的四面体中点截面专属意图（截断到前 500 字，防超长输入） */
+export function isMedialtetrahedron3DIntent(text) {
+  return BOARD3D_MEDIALTETRAHEDRON_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

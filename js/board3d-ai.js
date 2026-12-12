@@ -726,6 +726,12 @@ async function send() {
         const m = cb.meta || {};
         appendLog('ai', `已画正方体三球切接（棱长 a=${m.a != null ? m.a : '?'}，外接球 R=${m.R != null ? m.R : '?'}=√3a/2、棱切球 ρ=${m.rho != null ? m.rho : '?'}=√2a/2、内切球 r=${m.r != null ? m.r : '?'}=a/2，R:ρ:r=√3:√2:1；半径链 R²−ρ²−r²=${m.pythResidual != null ? m.pythResidual : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 四面体中点截面读数（数值以画板返回为准）。
+      for (const mt of results) {
+        if (!mt.ok || mt.op !== 'medialtetrahedron3d') continue;
+        const m = mt.meta || {};
+        appendLog('ai', `已画四面体中点截面（原体积 V=${m.volume != null ? m.volume : '?'}，四角四面体各 V/8=${m.cornerVolumes ? m.cornerVolumes.join('/') : '?'}、中点八面体 V/2=${m.octaVolume != null ? m.octaVolume : '?'}；四分割残差=${m.splitResidual != null ? m.splitResidual : '?'}≈0、中点棱减半残差=${m.midEdgeResidual != null ? m.midEdgeResidual : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
