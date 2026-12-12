@@ -732,6 +732,12 @@ async function send() {
         const m = mt.meta || {};
         appendLog('ai', `已画四面体中点截面（原体积 V=${m.volume != null ? m.volume : '?'}，四角四面体各 V/8=${m.cornerVolumes ? m.cornerVolumes.join('/') : '?'}、中点八面体 V/2=${m.octaVolume != null ? m.octaVolume : '?'}；四分割残差=${m.splitResidual != null ? m.splitResidual : '?'}≈0、中点棱减半残差=${m.midEdgeResidual != null ? m.midEdgeResidual : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 正四面体三球切接读数（数值以画板返回为准）。
+      for (const tb of results) {
+        if (!tb.ok || tb.op !== 'tetraballs3d') continue;
+        const m = tb.meta || {};
+        appendLog('ai', `已画正四面体三球切接（棱长 a=${m.a != null ? m.a : '?'}，外接球 R=${m.R != null ? m.R : '?'}=√6a/4、棱切球 ρ=${m.rho != null ? m.rho : '?'}=√2a/4、内切球 r=${m.r != null ? m.r : '?'}=R/3，R:ρ:r=3:√3:1；高 h=${m.h != null ? m.h : '?'}=4r、体积 V=${m.volume != null ? m.volume : '?'}=√2a³/12，等比中项残差 ρ²−R·r=${m.gmResidual != null ? m.gmResidual : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

@@ -6487,3 +6487,33 @@ export const BOARD3D_MEDIALTETRAHEDRON_INTENT_RE = /(中点八面体|中点四�
 export function isMedialtetrahedron3DIntent(text) {
   return BOARD3D_MEDIALTETRAHEDRON_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D71 正四面体三球切接（纯追加，不改 D1~D70 的任何内容，也不碰 2D 作图主干）：
+ * 正四面体外接球/棱切球/内切球三球同心、R=3r、R:ρ:r=3:√3:1 的专属意图。
+ */
+export const BOARD3D_TETRABALLS_PROMPT = `
++- 命令 tetraballs3d（正四面体三球切接 · 外接球/棱切球/内切球 · D71）：给棱长 a 与中心 center（正四面体外心=内心=棱切球心=重心同点），一次画出正四面体 6 棱、三个同心球（各三个正交大圆线框）、4 顶点/6 棱中点/4 面心/球心小球、三条半径指示线、R/ρ/r 读数。几何核心：顶点 Pi=center+s·(1,1,1)/(1,−1,−1)/(−1,1,−1)/(−1,−1,1)，s=a/(2√2)；外接球 R=√6a/4（到 4 顶点等距）、棱切球 ρ=√2a/4（到 6 棱中点等距、切点即棱中点）、内切球 r=√6a/12=R/3（到 4 面心等距）；三球同心，R=3r、ρ=√3·r、ρ²=R·r，即 R:ρ:r=3:√3:1（公比 √3 的等比数列）。高 h=R+r=4r=√6a/3，球心分高比 R:r=3:1；表面积 S=√3a²、体积 V=S·r/3=√2a³/12。直接服务「正四面体外接球/内切球半径比 R=3r / 正四面体棱切球 / 正四面体三球切接 / 三球半径比 3:√3:1」核心考点。cubeballs3d 只处理正方体三球（R:ρ:r=√3:√2:1、R²=ρ²+r²）；tetrahedronortho3d 只处理正四面体对棱垂直、无球；tetrahedronvolume3d/medialtetrahedron3d 只求体积与中点截面、无球；solidmetrics3d 只画外接+内切双球验欧拉、无棱切球与 R=3r 链。
++- 命令格式：{"op":"tetraballs3d","id":"tb3d","a":2,"center":[0,0,0],"asTetra":true,"asBalls":true,"asVertices":true,"asEdgePoints":true,"asFaceCenters":true,"asRadii":true,"asReadouts":true,"tetraColor":"#4f6bed","ballColors":["#e11d48","#7c3aed","#0891b2"],"vertexColor":"#222222","radiusColor":"#6b7280","labelColor":"#222222","opacity":1,"vertexSize":0.08,"segments":24}
+++  · a 为棱长（0.2~20，默认 2）；center 为球心（默认 [0,0,0]，数字字符串数组也可）。
+++  · 守恒（原子校验）：6 棱等长 a；4 顶点到球心恒 R；6 棱中点到球心恒 ρ 且 O→棱中点垂直该棱；4 面心到球心恒 r 且 O→面心垂直该面、面心位于对面顶点反向 1/3；R=3r、ρ=√3·r、ρ²=R·r、h=4r、V=S·r/3、r<ρ<R。任一失败或脏输入（a/center 非法、开关非布尔、vertexSize/opacity/segments/颜色/id 非法）——整条原子拒绝、零副作用。
+++  · 开关：asTetra 正四面体 6 棱、asBalls 三球正交大圆、asVertices 四顶点、asEdgePoints 六棱中点、asFaceCenters 四面心、asRadii 三条半径线、asReadouts R/ρ/r 读数；asTetra/asBalls 至少开一个，样式可选。
+++  · 示例：
+++  · 默认正四面体三球：{"op":"tetraballs3d"}（a=2，R=√6≈2.449/2=1.2247、ρ=√2/2≈0.7071、r=R/3≈0.4082、高≈1.6330、V≈0.9428）。
+++  · 放大并只画球与读数：{"op":"tetraballs3d","a":4,"asTetra":false,"asVertices":false,"asEdgePoints":false,"asFaceCenters":false}（R=√6、ρ=√2、r=√6/3）。
+++  · 整体平移：{"op":"tetraballs3d","a":2,"center":[3,-2,1]}（三球心随 center，半径不变）。
++- 铁律：tetraballs3d 是 3D 命令；2D 的「三角形内切圆 / 正方形内切圆 / 外接圆半径比」在本分支依旧不认识，只有明确提到「正四面体三球 / 正四面体外接球与内切球 / R=3r / 三球半径比 3:√3:1 / 正四面体棱切球」等专属词才用本命令。`;
+
+export const BOARD3D_TETRABALLS_PROMPT_OPS = Object.freeze(['tetraballs3d']);
+
+/**
+ * D71 正四面体三球切接专属词意图识别（纯追加，不改 D1~D70 的任何意图正则）：
+ * 必须以「正四面体 + 球/R=3r」为核心，避免把 2D 内切圆/外接圆、以及
+ * 只画正方体三球的 cubeballs3D 误切到本命令。
+ */
+export const BOARD3D_TETRABALLS_INTENT_RE = /(正四面体.{0,16}(外接球|内切球|棱切球|三球|R=3r)|(外接球|内切球|棱切球|三球).{0,16}正四面体|正四面体三球|四面体三球切接|R=3r|R:ρ:r=3:√3:1)/i;
+
+/** 判断自然语言是否含 D71 新增的正四面体三球切接专属意图（截断到前 500 字，防超长输入） */
+export function isTetraballs3DIntent(text) {
+  return BOARD3D_TETRABALLS_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
