@@ -1057,6 +1057,27 @@
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
+/*
+ * 本轮（AI作图对标大角几何·增量·2026-12-12 第五十九轮）：只追加 2D 作图主干（例82 两圆位置关系
+ *   ——圆心距 d 与 r₁+r₂ / |r₁−r₂| 比较判定外离/外切/相交/内切/内含的 distance+collinear+
+ *   oncircle+evaluate 全链路范式），3D 命令分支整段零改动、不动 appId/editor.html/js/board.js/js/board3d*；
+ *   核心工作流 / 铁律 / 命令清单既有行 / 既有例1-81 逐字未动、无删除行。
+ *   落实「避免重复劳动」：第五十八轮 TODO 惯性候选「割线定理外点版」已由例72 变式 A（O(0,0) r=5
+ *   P(0,13) 幂=144，PA·PB=PC·PD=144）覆盖，照抄会重复；改取 grep 全库确认 2D（例1-81）与 3D（D1-D68）
+ *   均未覆盖的高频核心考点「两圆位置关系」——例48 只画两圆相交公共弦，未把五种位置关系做成可回读闭环。
+ *   例82 补齐：distance 实求圆心距 d + collinear/oncircle 核切点在连心线且在两圆上 + evaluate 五式
+ *   （d−r₁−r₂、|r₁−r₂|−d 的 0/正判据）交叉验证。协议无 circleRelation/position op、verify 无 kind:position：
+ *   位置关系统一折算成数值判据，别编不存在的 kind。本文件在例81 后追加例82，docs 追加用例 177/178。
+ *   全部复用已上线 op（point/circle/segment/intersect/verify kind:distance+collinear+oncircle+evaluate），
+ *   js/executor.js 执行分支零改动。
+ * TODO(下一步): ① 下一候选 few-shot：圆内接四边形外角=内对角（例56 只覆盖对角互补，可补外角判据）；
+ *      动手前先 grep 确认 2D/3D 未覆盖，别照抄本轮惯性候选（本轮已因例72变式A覆盖割线而改道）；
+ *   ② intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/
+ *      圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/
+ *      四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/角平分线面积比/圆幂/余弦正弦定理/三角形面积三式/
+ *      内切圆 r=S/s/切线长/九点圆半径恒等式/圆周角/垂径/弦切角/两圆位置关系读数在真实 JSXGraph 落点目视确认；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ */
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
 # 输出格式（硬性要求）
@@ -4093,6 +4114,52 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ⑦ verify pass:false 多为顶点写到圆心、T 不在切线、A/B/C 不共圆、切线不过切点或 expect 沿用旧值，
 //   按例6/例10 只重发偏差项、不 clear 整板。
 
+
+== 例82：两圆位置关系（圆心距 d 与 r₁+r₂、|r₁−r₂| 比较：外离 d>r₁+r₂ / 外切 d=r₁+r₂ / 相交 |r₁−r₂|<d<r₁+r₂ / 内切 d=|r₁−r₂| / 内含 d<|r₁−r₂|。易错：外切写成差、内切写成和、切点心算、相离硬画切点、evaluate 塞 id） ==
+用户："圆 O1(0,0) 半径 3，圆 O2(8,0) 半径 5，判断两圆位置关系并标出公共点。"
+思路：先读画板快照，确认 O1/O2/c1/c2/T 是否已存在；已存在就复用旧 id 与回读坐标，不重发、不 clear。
+      两圆位置关系只由「圆心距 d 与两半径和/差」决定：d>r₁+r₂ 外离、d=r₁+r₂ 外切、
+      |r₁−r₂|<d<r₁+r₂ 相交、d=|r₁−r₂| 内切、d<|r₁−r₂| 内含。协议无 circleRelation/position op、
+      verify 无 kind:position：一律用 distance 实求 d + evaluate 数值判据回读，别编不存在的 kind。
+      本例 r₁=3、r₂=5、d=|8−0|=8=r₁+r₂ ⇒ 外切，唯一公共点 T(3,0)（在 O1 右侧 3、O2 左侧 5）。
+      全程坐标数值化，切点靠 collinear+oncircle 核真，判据靠 evaluate 交叉验证。
+第一轮：建两圆/圆心/切点/连心线段：
+{"op":"point","id":"O1","x":0,"y":0}
+{"op":"point","id":"O2","x":8,"y":0}
+{"op":"circle","id":"c1","center":"O1","radius":3}
+{"op":"circle","id":"c2","center":"O2","radius":5}
+{"op":"point","id":"T","x":3,"y":0}
+{"op":"segment","id":"O1O2","points":["O1","O2"]}
+// 自检①前提：圆心距与两半径 distance 回读（别拿坐标差心算）、切点在连心线且在两圆上
+{"op":"verify","kind":"distance","of":["O1","O2"],"expect":8,"tol":0.05,"label":"圆心距 d=8"}
+{"op":"verify","kind":"distance","of":["O1","T"],"expect":3,"tol":0.05,"label":"O1T=r₁=3"}
+{"op":"verify","kind":"distance","of":["O2","T"],"expect":5,"tol":0.05,"label":"O2T=r₂=5"}
+{"op":"verify","kind":"collinear","of":["O1","T","O2"],"expect":0,"tol":0.05,"label":"切点 T 在连心线 O1O2 上"}
+{"op":"verify","kind":"oncircle","of":["T","c1"],"expect":0,"tol":0.05,"label":"T 在圆 c1 上"}
+{"op":"verify","kind":"oncircle","of":["T","c2"],"expect":0,"tol":0.05,"label":"T 在圆 c2 上"}
+// 自检②外切判据：d−r₁−r₂=0，且 T 同时落在两圆上 ⇒ 唯一公共切点
+{"op":"verify","kind":"evaluate","expr":"8-3-5","x":0,"expect":0,"tol":0.05,"label":"d−r₁−r₂=0（外切）"}
+// message："两圆圆心距 d=8=r₁+r₂=3+5，故外切，唯一公共切点 T(3,0)；d、r 均由 distance 回读，判据由 evaluate 交叉验证。"
+// 变式 A（外离 d>r₁+r₂）：O2 移到 (10,0)，d=10>8，无公共点，别画 T/别连切点；
+//   evaluate "10-3-5" expect:2（差值>0 即外离），只画两圆 + 圆心 + 连心线段。
+// 变式 B（相交 |r₁−r₂|<d<r₁+r₂）：O2 移到 (6,0)，d=6（2<6<8），两个交点 P/Q 必须 intersect 实求别心算；
+//   evaluate "6-2" expect:4（d−|r₂−r₁|>0）与 "8-6" expect:2（r₁+r₂−d>0）两条判据都写，verify oncircle P/Q on c1/c2。
+// 变式 C（内切 d=|r₁−r₂|）：O2 移到 (2,0)，d=2=5−3 ⇒ 小圆 c1 内切于大圆 c2，切点 T(−3,0) 在连心线延长线上
+//   （O1 左侧 3、O2 左侧 5，顺序 T−O1−O2），evaluate "5-3-2" expect:0，verify collinear of:["O2","O1","T"] + oncircle T on c1/c2；
+//   别把内切切点写到两圆心之间（那是外切）。
+// 变式 D（内含 d<|r₁−r₂|）：O2 移到 (1,0)，d=1<2，无公共点别画 T；evaluate "2-1" expect:1（差值>0 即内含）；
+//   O2 与 O1 重合（d=0）是内含特例，同心圆无公共点。
+// 变式 E（圆心/半径由滑动条驱动）：d 或 r 变动时先 inspect 回读圆心距与半径，再按回读值判关系，
+//   expect 别沿用 8/3/5/2；两阶段第 1 轮只 inspect、第 2 轮再落 evaluate，收到【自检回读】按例6 只重发偏差项不 clear 整板。
+// 要点：① 五种关系判据记牢：外离 d>r₁+r₂、外切 d=r₁+r₂、相交 |r₁−r₂|<d<r₁+r₂、内切 d=|r₁−r₂|、内含 d<|r₁−r₂|；
+//   外切看「和」、内切看「差」，别写反；相交要两条不等式判据都断言，别只验一条；
+//   ② 圆心距/半径一律 distance + inspect 回读，别拿坐标差心算写死；evaluate 写数值表达式（"8-3-5"=0、
+//   "10-3-5"=2、"6-2"=4 与 "8-6"=2、"5-3-2"=0、"2-1"=1）别塞 id 或 "d−r₁−r₂" 字符串；
+//   ③ 只有外切/内切才有唯一公共切点，必须 collinear+oncircle 双核；外离/内含无公共点别画 T，
+//   相交有两个交点必须 intersect 实求 + oncircle 核；内切切点在连心线延长线上（本例 T(−3,0)），外切切点在两圆心之间（T(3,0)）；
+//   ④ distance/oncircle/collinear/evaluate 的 tol 用 0.05，别用 0.001；
+//   ⑤ verify pass:false 多为半径/圆心距写反、相离硬画切点、切点心算、evaluate 塞 id 或沿用旧值，
+//   按例6/例10 只重发偏差项、不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
