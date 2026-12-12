@@ -1828,9 +1828,52 @@ function buildTikZPicture(opts) {
   try { board.update(); } catch (_) { /* 更新失败就用现有缓存数据 */ }
   const bb = board.getBoundingBox();            // [xmin, ymax, xmax, ymin]
   const xmin = bb[0], ymax = bb[1], xmax = bb[2], ymin = bb[3];
-  const spanX = Math.abs(xmax - xmin) || 20;
-  const widthCm = Number(opts.widthCm) || 10;   // 目标宽度（cm），只影响比例不影响精度
-  const scale = Math.round((widthCm / spanX) * 10000) / 10000;
+
+  // 图形实际内容范围：只统计可见几何图元的坐标，不把大片空白画板算进尺寸。
+  // 试卷排版里「图宽 8cm」指的是图形本身宽 8cm，而不是整块可视区宽 8cm。
+  const content = { xmin: Infinity, ymin: Infinity, xmax: -Infinity, ymax: -Infinity };
+  function noteXY(x, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    if (x < content.xmin) content.xmin = x;
+    if (x > content.xmax) content.xmax = x;
+    if (y < content.ymin) content.ymin = y;
+    if (y > content.ymax) content.ymax = y;
+  }
+  const allEntries = Array.from(executor.registry.entries());
+  allEntries.forEach(([id, el]) => {
+    if (!el || el.elType === 'slider' || isHidden(el)) return;
+    try {
+      const t = el.elType;
+      if (t === 'point' || t === 'glider' || t === 'midpoint' || t === 'intersection') {
+        noteXY(el.X(), el.Y());
+      } else if (t === 'circle') {
+        const c = el.center, r = Number(el.Radius());
+        if (c && Number.isFinite(r)) { noteXY(c.X() - r, c.Y() - r); noteXY(c.X() + r, c.Y() + r); }
+      } else if (t === 'segment' || t === 'line') {
+        if (el.point1) noteXY(el.point1.X(), el.point1.Y());
+        if (el.point2) noteXY(el.point2.X(), el.point2.Y());
+      } else if (t === 'polygon' && Array.isArray(el.vertices)) {
+        el.vertices.forEach((v) => v && noteXY(v.X(), v.Y()));
+      } else if (t === 'arc') {
+        if (el.center && Number.isFinite(Number(el.Radius()))) {
+          const c = el.center, r = Number(el.Radius());
+          noteXY(c.X() - r, c.Y() - r); noteXY(c.X() + r, c.Y() + r);
+        }
+      } else if (t === 'curve' && Array.isArray(el.points)) {
+        el.points.forEach((p) => { const c = p && p.usrCoords; if (c) noteXY(c[1], c[2]); });
+      } else if (t === 'text') {
+        noteXY(el.X(), el.Y());
+      }
+    } catch (_) { /* 单个对象不可测就跳过 */ }
+  });
+  const hasContent = Number.isFinite(content.xmin) && content.xmax > content.xmin;
+  // 用内容宽度算比例；无内容时回退到可视框，保持旧行为
+  const contentSpanX = hasContent ? (content.xmax - content.xmin) : (Math.abs(xmax - xmin) || 20);
+  const widthCm = Number(opts.widthCm) > 0 ? Number(opts.widthCm) : 10;
+  const scale = Math.round((widthCm / contentSpanX) * 10000) / 10000;
+  // 试卷模式可显式关闭网格与坐标轴；默认跟随画板设置
+  const showGrid = opts.grid === undefined ? !!boardSettings.grid : !!opts.grid;
+  const showAxis = opts.axis === undefined ? !!boardSettings.axis : !!opts.axis;
 
   const colors = new Map();   // 颜色名 -> hex（用于导出 \definecolor）
   const used = new Set();
@@ -1868,19 +1911,26 @@ function buildTikZPicture(opts) {
     } catch (_) { /* 坐标不可用时跳过 */ }
   });
 
-  // —— 网格与坐标轴：跟随画板设置，缺谐波? 保持与屏幕一致 ——
-  if (boardSettings.grid) {
-    body.push('  % 网格');
-    body.push('  \\draw[step=1, help lines] (' + tikzNum(xmin) + ', ' + tikzNum(ymin) + ') grid (' + tikzNum(xmax) + ', ' + tikzNum(ymax) + ');');
+  // —— 网格与坐标轴：默认跟随画板设置；试卷模式可关闭或裁剪到内容附近 ——
+  // 试卷排版若保留网格，只画到内容外扩 1 格，避免整屏大网格抢占版面。
+  let gxmin = xmin, gymin = ymin, gxmax = xmax, gymax = ymax;
+  if (showGrid && opts.exam && hasContent) {
+    const pad = 1;
+    gxmin = Math.floor(content.xmin) - pad; gxmax = Math.ceil(content.xmax) + pad;
+    gymin = Math.floor(content.ymin) - pad; gymax = Math.ceil(content.ymax) + pad;
   }
-  if (boardSettings.axis) {
+  if (showGrid) {
+    body.push('  % 网格');
+    body.push('  \\draw[step=1, help lines] (' + tikzNum(gxmin) + ', ' + tikzNum(gymin) + ') grid (' + tikzNum(gxmax) + ', ' + tikzNum(gymax) + ');');
+  }
+  if (showAxis) {
     body.push('  % 坐标轴');
-    const axisOpt = (bw ? ['thin'] : ['thin']);
-    if (ymin <= 0 && 0 <= ymax) {
-      body.push('  \\draw[' + axisOpt.concat(['<->']).join(', ') + '] (' + tikzNum(xmin) + ', 0) -- (' + tikzNum(xmax) + ', 0);');
+    const axisOpt = ['thin'];
+    if (gymin <= 0 && 0 <= gymax) {
+      body.push('  \\draw[' + axisOpt.concat(['<->']).join(', ') + '] (' + tikzNum(gxmin) + ', 0) -- (' + tikzNum(gxmax) + ', 0);');
     }
-    if (xmin <= 0 && 0 <= xmax) {
-      body.push('  \\draw[' + axisOpt.concat(['<->']).join(', ') + '] (0, ' + tikzNum(ymin) + ') -- (0, ' + tikzNum(ymax) + ');');
+    if (gxmin <= 0 && 0 <= gxmax) {
+      body.push('  \\draw[' + axisOpt.concat(['<->']).join(', ') + '] (0, ' + tikzNum(gymin) + ') -- (0, ' + tikzNum(gymax) + ');');
     }
   }
 
@@ -2054,7 +2104,7 @@ function buildTikZPicture(opts) {
       labels.length ? ['  % 标签'].concat(labels) : [],
       texts.length ? ['  % 文本'].concat(texts) : []
     ),
-    count, colors, scale, xmin, xmax, ymin, ymax,
+    count, colors, scale, xmin, xmax, ymin, ymax, content, hasContent,
   };
 }
 
@@ -2111,26 +2161,35 @@ function texAnchor(el) {
  */
 function exportBoardTikZ(opts) {
   opts = opts || {};
-  const bw = !!opts.bw;
   try {
-    const r = buildTikZPicture({ bw });
+    // opts 里的 bw/widthCm/grid/axis/exam 全部透传，影响范围计算与图元裁剪
+    const r = buildTikZPicture(opts);
     if (!r || !r.body.length) return null;
+    const bw = !!opts.bw;
+    const exam = !!opts.exam;                 // 试卷题图模式
     const colors = Array.from(r.colors.entries()).map(([n, hex]) => '\\definecolor{' + n + '}{HTML}{' + hex + '}');
     const bodyStr = r.body.join('\n');
+    const caption = typeof opts.caption === 'string' ? opts.caption.trim() : '';
+    const pic = [
+      '\\begin{tikzpicture}[scale=' + r.scale + ']',
+      bodyStr,
+      '\\end{tikzpicture}',
+    ].join('\n');
+
+    // 片段：颜色定义必须真正写进代码，否则 \definecolor 只在注释里、
+    // draw=cXXXX 会因颜色未定义而编译报错（旧版的真实缺陷）。
     if (opts.fragment) {
       return [
         '% 由「智绘几何」导出的 TikZ 片段（' + r.count + ' 个图元）',
-        '% 依赖：\\usepackage{tikz} 与 \\usetikzlibrary{angles,quotes}',
-        '% 颜色定义请一并复制：' + (colors.join(' ') || '（无自定义颜色）'),
-        '\\begin{tikzpicture}[scale=' + r.scale + ']',
-        bodyStr,
-        '\\end{tikzpicture}',
+        '% 依赖：\\usepackage{tikz}、\\usetikzlibrary{angles,quotes}，以及下方颜色定义',
+        ...colors,
+        pic,
       ].join('\n') + '\n';
     }
-    // 只有真正出现非 ASCII 内容（如中文标注）时才引 ctex，避免给纯西文文档加无关宏包；
-    // 我们自己的中文注释行不计入判断
+
+    // 只有真正出现非 ASCII 内容（如中文标注/题注）时才引 ctex。
     const userContent = bodyStr.split('\n').filter((l) => !/^\s*%/.test(l)).join('\n');
-    const needCjk = /[^\x00-\x7F]/.test(userContent);
+    const needCjk = /[^\x00-\x7F]/.test(userContent) || /[^\x00-\x7F]/.test(caption);
     const head = [
       '% 由「智绘几何」导出：https://github.com/Cyrus-Nebula/zhihuabaiban',
       '% 画板：' + (nameInput.value.trim() || '未命名画板') + '    图元数：' + r.count + '    导出时间：' + new Date().toLocaleString('zh-CN'),
@@ -2141,18 +2200,26 @@ function exportBoardTikZ(opts) {
       '\\usepackage{amsmath, amssymb}',
     ];
     if (needCjk) {
-      head.push('% 含中文标注，需要 UTF-8 中文支持（推荐 xelatex 编译）');
-      head.push('% 发行版若未装 ctex，删掉下一行即可，中文会缺失但不影响其余部分编译');
+      head.push('% 含中文内容，需要 UTF-8 中文支持（推荐 xelatex 编译）');
       head.push('\\usepackage[UTF8]{ctex}');
     }
+    if (exam) {
+      // 试卷题图：可选题注。standalone 下用 minipage + captionof，无需引入完整 exam 类。
+      if (caption) head.push('\\usepackage{caption}');
+    }
     if (colors.length) head.push('% 图形颜色取自画板实际取色，集中在这里便于统一替换', ...colors);
-    return head.concat([
-      '\\begin{document}',
-      '\\begin{tikzpicture}[scale=' + r.scale + ']',
-      bodyStr,
-      '\\end{tikzpicture}',
-      '\\end{document}',
-    ]).join('\n') + '\n';
+
+    const inner = exam && caption
+      ? [
+          '\\begin{minipage}{' + (Math.round((opts.widthCm > 0 ? opts.widthCm : 10) * 10) / 10) + 'cm}',
+          '\\centering',
+          pic,
+          '\\captionof{figure}{' + escapeTexNode(caption) + '}',
+          '\\end{minipage}',
+        ].join('\n')
+      : pic;
+
+    return head.concat(['\\begin{document}', inner, '\\end{document}']).join('\n') + '\n';
   } catch (e) {
     return null;
   }
@@ -2171,7 +2238,10 @@ function saveAsTikZ(opts) {
     const base = (nameInput.value.trim() || '画板').replace(/[\\/:*?"<>|]/g, '_');
     if (opts.fragment) {
       download(base + '_tikz片段.txt', str, 'text/plain;charset=utf-8');
-      toast('已导出 TikZ 片段：粘贴到你自己的文档里即可编译');
+      toast('已导出 TikZ 片段：颜色定义已内嵌，粘贴到含 tikz 宏包的文档即可编译');
+    } else if (opts.exam) {
+      download(base + '_试卷题图.tex', str, 'application/x-tex;charset=utf-8');
+      toast('已导出试卷题图（' + base + '_试卷题图.tex）：黑白 / 干净背景 / 可按题注排版');
     } else if (opts.bw) {
       download(base + '_黑白.tex', str, 'application/x-tex;charset=utf-8');
       toast('已导出黑白 LaTeX 文档（' + base + '_黑白.tex）：适合论文与试卷');
@@ -2207,6 +2277,20 @@ if (latexBtn && latexPop) {
   bindTikzBtn('btn-latex-doc', {});
   bindTikzBtn('btn-latex-bw', { bw: true });
   bindTikzBtn('btn-latex-frag', { fragment: true });
+  // 试卷题图：读取面板里的图宽/题注/网格开关，组装选项后导出
+  const examBtn = $('btn-latex-exam');
+  if (examBtn) examBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const w = Number(($('latexWidth') || {}).value);
+    const grid = $('latexGrid') ? !!$('latexGrid').checked : false;
+    const axis = $('latexAxis') ? !!$('latexAxis').checked : false;
+    saveAsTikZ({
+      exam: true, bw: true,
+      widthCm: Number.isFinite(w) && w > 0 ? w : 8,
+      grid, axis,
+      caption: ($('latexCaption') || {}).value || '',
+    });
+  });
 }
 
 /* ---------- 导出：离线 HTML（单文件，双击即开）+ 嵌入到第三方网页 ----------

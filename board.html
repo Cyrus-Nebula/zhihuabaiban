@@ -143,7 +143,15 @@
           <button id="btn-latex-bw" class="btn" type="button">黑白文档（论文 / 试卷）</button>
           <button id="btn-latex-frag" class="btn" type="button">TikZ 片段（粘到已有文档）</button>
         </div>
-        <div class="tikz-desc">曲线按当前图形采样成折线；文件在你本机即时生成，不联网、不需要账号。</div>
+        <div class="tikz-exam">
+          <div class="tikz-exam-title">试卷题图（黑白 / 干净背景 / 可控尺寸）</div>
+          <label class="tikz-field">图宽<input id="latexWidth" type="number" min="1" max="30" step="0.5" value="8" /> cm</label>
+          <label class="tikz-field">题注<input id="latexCaption" type="text" placeholder="选填，如：图 1 三角形 ABC" /></label>
+          <label class="tikz-check"><input id="latexGrid" type="checkbox" /> 保留网格</label>
+          <label class="tikz-check"><input id="latexAxis" type="checkbox" /> 保留坐标轴</label>
+          <button id="btn-latex-exam" class="btn" type="button">导出试卷题图（.tex）</button>
+        </div>
+        <div class="tikz-desc">三种基础导出不变；试卷题图按图形实际范围定宽、默认黑白且去掉网格/坐标轴。曲线按当前图形采样成折线；文件在你本机即时生成，不联网、不需要账号。</div>
       </div>
     </div>
     <span class="auth-anchor">
