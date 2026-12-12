@@ -1746,3 +1746,28 @@
 - `distance`/`oncircle`/`collinear`/`evaluate` 的 `tol` 用 0.05，别用 0.001；`expect` 全写数值。
 - 两阶段回读依赖数值时第 1 轮只 `inspect`、第 2 轮再落 evaluate；收到【自检回读】按例6 只重发偏差项，不 clear 整板。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 第六十轮增量：圆内接四边形外角=内对角（外角=内对角由「对角互补+邻补」推出；先核四点共圆与共线前提、外角顶点别写反、evaluate 别塞 id）few-shot（2026-12-12）
+> 承接第五十九轮 TODO②，先做「避免重复劳动」核查：候选「圆内接四边形外角=内对角」经 grep 全库复核，2D（例1-82）与 3D（D1-D68）均未覆盖；例56 只覆盖对角互补，未把外角=内对角做成可回读闭环，故本轮取例83。
+> 协议无原生 `externalAngle` op、`verify` 无 `kind:externalAngle`：外角关系折算成 `angle` 回读 + `evaluate` 数值判据。本轮仅在 `ai/board-prompt.js` 例82 后纯追加例83（仍位于 `BOARD_SYSTEM_PROMPT` 内、3D 追加段之前），复用既有 op（point/circle/polygon/segment/angle/verify），`js/executor.js` 执行分支 / 3D 分支 / 前端 / appId 零改动。
+
+| # | 自然语言描述 | 期望命令序列（要点） | 状态 | 易错点 |
+|---|------|-----------|------|------|
+| 179 | 画圆 O(0,0) 半径 5 上的四边形 ABCD：A(5,0) B(3,4) C(-4,3) D(0,-5)，延长 AB 到 E(2,6)。验证圆内接四边形外角 ∠CBE = 内对角 ∠ADC | 读快照 → `point` O(0,0) → `circle` c1 center:O radius:5 → `point` A(5,0)/B(3,4)/C(-4,3)/D(0,-5)/E(2,6)（E=B+0.5·(B−A) 数值化）→ `polygon` quad points:[A,B,C,D]（圆周顺序）→ `segment` BE → `angle` angExt points:[C,B,E]、angOpp points:[A,D,C]（顶点放中间）→ `verify oncircle` A/B/C/D on c1 → `verify collinear` of:[A,B,E] → `verify angle` ∠CBE=71.5651°/∠ABC=108.4349°/∠ADC=71.5651° → `verify evaluate` "71.5651-71.5651"=0、"71.5651+108.4349-180"=0、"108.4349+71.5651-180"=0 → message 说明外角=内对角 | ✅ | 外角顶点写到 A/C/圆心 O（应写 B）；E 不共线硬套定理；不核四点共圆；把外角当内对角补角写错；`evaluate` 塞 id 或中文符号串；沿用旧 `angle` expect |
+| 180 | 变式：快照已有圆与四点 / 换顶点或反向延长 / 四点不共圆 / 滑动条驱动 / 收到【自检回读】后修正 | 快照已有不重发 O/c1/A/B/C/D，先读坐标确认四点仍共圆、按 A/B 当前坐标数值化 E=B+t·(B−A)(t>0)，只补 point E/segment BE/angle/verify，expect 按回读重算别沿用 5/71.5651/108.4349；换顶点或反向延长时外角顶点随延长边变（如 F 在 BA 延长线上则外角 ∠ABF），内对角仍是该顶点对角，`angle.points` 顶点放外角顶点；任一点被拖离圆先报前提不成立别套定理别 clear；滑动条驱动先 inspect 回读角度再写 expect/evaluate，两阶段第 1 轮只 inspect；自检回读按例6 只重发偏差项不 clear | ✅ | 沿用旧 expect；E 心算写死不 verify collinear；外角顶点写圆心或与内对角顶点混淆；四点不共圆还硬套；收到回读重画整板 |
+
+## TODO 交接更新（2026-12-12 第六十轮）
+1. [本轮已完成] 例83 圆内接四边形外角=内对角 few-shot + docs 用例 179/180（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选：三角形外角定理（外角=不相邻两内角和）/ 圆内接四边形在各顶点延长的外角变式；动手前先 grep 确认未被 2D/3D 覆盖，别照抄 TODO 惯性候选。
+3. [待办] intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/角平分线面积比/圆幂/余弦正弦定理/三角形面积三式/内切圆 r=S/s/切线长/九点圆半径恒等式/圆周角/垂径/弦切角/两圆位置关系/圆内接外角读数在真实 JSXGraph 落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第六十轮追加）
+- 例83（用例 179/180）：协议无原生 `externalAngle` op、`verify` 无 `kind:externalAngle`；外角=内对角靠 `angle` 回读 + `evaluate` 数值断言（外角−内对角=0、外角+邻补内角=180、对角互补=180）表达，文本只作对照。
+- E 必须数值化（本例 E(2,6)=B+0.5·(B−A)，A→B 方向 (−2,4)）并 `verify collinear(A,B,E)` 核真，别把「延长 AB」只写在 message 里或把 E 画成随意点。
+- 套外角=内对角前先 `verify oncircle(A/B/C/D,c1)` + `verify collinear(A,B,E)` 两前提：四点共圆且 E 在 AB 延长线上；任一点离圆或 E 不共线先报前提不成立，不套定理、不 clear 整板。
+- 外角 ∠CBE 顶点是 B（两边 BC 与 BE，E 沿 AB 延长线），内对角 ∠ADC 顶点是 D（B 的对角）；`angle.points` 顶点放中间，别把外角顶点写到 A/C/圆心 O。
+- 3-4-5 范式中 `71.5651°`=∠ADC=∠CBE、`108.4349°`=∠ABC，均由 Python 精确核算；`angle` tol 用 0.5（度）、`evaluate` tol 用 0.05 别用 0.001；`evaluate` 写数值表达式别塞 id 或 "∠CBE−∠ADC"。
+- 本例与例56 用同一组点：例56 验证对角互补、本例验证外角=内对角（由互补+邻补推出），勿互相顶替。
+- 两阶段回读依赖数值时第 1 轮只 `inspect`、第 2 轮再落 evaluate；收到【自检回读】按例6 只重发偏差项，不 clear 整板。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。

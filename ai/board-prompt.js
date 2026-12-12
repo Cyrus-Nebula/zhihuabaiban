@@ -1078,6 +1078,27 @@
  *      内切圆 r=S/s/切线长/九点圆半径恒等式/圆周角/垂径/弦切角/两圆位置关系读数在真实 JSXGraph 落点目视确认；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
+
+/*
+ * 本轮（AI作图对标大角几何·增量·2026-12-12 第六十轮）：只追加 2D 作图主干（例83 圆内接四边形外角=内对角
+ *   ——外角 ∠CBE = 内对角 ∠ADC 的 oncircle+collinear+angle+evaluate 全链路范式），3D 命令分支整段零改动、
+ *   不动 appId/editor.html/js/board.js/js/board3d*；核心工作流 / 铁律 / 命令清单既有行 / 既有例1-82 逐字未动、无删除行。
+ *   落实「避免重复劳动」：第五十九轮 TODO 候选「圆内接四边形外角=内对角」经 grep 全库复核确认 2D（例1-82）
+ *   与 3D（D1-D68）均未覆盖——例56 只覆盖对角互补，未把外角=内对角（由互补+邻补推出）做成可回读闭环，故本轮取例83。
+ *   例83 补齐：四点 oncircle 共圆前提 + collinear(A,B,E) 延长线前提 + angle 标外角/内角/内对角回读 +
+ *   evaluate 三式交叉（外角−内对角=0、外角+邻补内角=180、对角互补=180）。协议无 externalAngle op、
+ *   verify 无 kind:externalAngle：外角关系一律折算成数值判据，别编不存在的 kind。
+ *   本文件在例82 后追加例83（仍位于 BOARD_SYSTEM_PROMPT 内、3D 追加段之前），docs 追加用例 179/180。
+ *   全部复用已上线 op（point/circle/polygon/segment/angle/verify kind:oncircle+collinear+angle+evaluate），
+ *   js/executor.js 执行分支零改动；3-4-5 范式角度经 Python 精确核算 ∠CBE=∠ADC=71.5651°、∠ABC=108.4349°。
+ * TODO(下一步): ① 下一候选 few-shot：三角形外角定理（外角=不相邻两内角和）/ 圆内接四边形在各顶点延长的外角变式
+ *      ——动手前先 grep 确认 2D/3D 未覆盖，别照抄本轮惯性候选；
+ *   ② intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/
+ *      圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/
+ *      四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/角平分线面积比/圆幂/余弦正弦定理/三角形面积三式/
+ *      内切圆 r=S/s/切线长/九点圆半径恒等式/圆周角/垂径/弦切角/两圆位置关系/圆内接外角读数在真实 JSXGraph 落点目视确认；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ */
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
 # 输出格式（硬性要求）
@@ -4160,6 +4181,60 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ④ distance/oncircle/collinear/evaluate 的 tol 用 0.05，别用 0.001；
 //   ⑤ verify pass:false 多为半径/圆心距写反、相离硬画切点、切点心算、evaluate 塞 id 或沿用旧值，
 //   按例6/例10 只重发偏差项、不 clear 整板。
+
+== 例83：圆内接四边形外角=内对角（延长一边所得外角等于它的内对角：∠CBE=∠ADC；易错：外角顶点写到 A/C/圆心、E 不共线硬套、不核四点共圆、evaluate 塞 id） ==
+用户："画圆 O(0,0) 半径 5 上的四边形 ABCD：A(5,0) B(3,4) C(-4,3) D(0,-5)，延长 AB 到 E(2,6)。验证圆内接四边形外角 ∠CBE 等于内对角 ∠ADC。"
+思路：先读画板快照，确认 O/c1/A/B/C/D/E 是否已存在；已存在就复用旧 id 与回读坐标，不重发、不 clear。
+      定理因果链：「A/B/C/D 四点共圆 ⇒ 对角互补 ∠ABC+∠ADC=180°；E 在 AB 延长线上 ⇒ 邻补角 ∠CBE+∠ABC=180°；
+      两式相减 ⇒ 外角 ∠CBE=内对角 ∠ADC」。所以先 verify 四点共圆 + E 在 AB 延长线上（前提），
+      再断言角相等与互补，别把结论当点数写死、别把外角顶点写到 A/C 或圆心 O。
+      本例取 3-4-5 整数范式：O(0,0)、r=5、A(5,0)、B(3,4)、C(-4,3)、D(0,-5)（与例56 同一组点便于对照），
+      A→B 方向 (−2,4)，E=B+0.5·(−2,4)=(2,6) 数值化且 collinear(A,B,E) 叉积=0。
+      由弧 AC（不经过 D）=143.1301° 得 ∠ADC=71.5651°、∠ABC=108.4349°，外角 ∠CBE=180−108.4349=71.5651°。
+      全程坐标数值化，共圆/共线靠 verify 核真，角相等靠 verify angle 回读 + evaluate 交叉验证。
+第一轮：建圆/四点/延长线点 E/多边形四边形/外角边 BE/标两角：
+{"op":"point","id":"O","x":0,"y":0}
+{"op":"circle","id":"c1","center":"O","radius":5}
+{"op":"point","id":"A","x":5,"y":0}
+{"op":"point","id":"B","x":3,"y":4}
+{"op":"point","id":"C","x":-4,"y":3}
+{"op":"point","id":"D","x":0,"y":-5}
+{"op":"point","id":"E","x":2,"y":6}
+{"op":"polygon","id":"quad","points":["A","B","C","D"]}
+{"op":"segment","id":"BE","points":["B","E"]}
+{"op":"angle","id":"angExt","points":["C","B","E"]}
+{"op":"angle","id":"angOpp","points":["A","D","C"]}
+// 自检①前提：四点共圆 + E 在 AB 延长线上（A-B-E 共线、B 在 A 与 E 之间）
+{"op":"verify","kind":"oncircle","of":["A","c1"],"expect":0,"tol":0.05,"label":"A 在圆上"}
+{"op":"verify","kind":"oncircle","of":["B","c1"],"expect":0,"tol":0.05,"label":"B 在圆上"}
+{"op":"verify","kind":"oncircle","of":["C","c1"],"expect":0,"tol":0.05,"label":"C 在圆上"}
+{"op":"verify","kind":"oncircle","of":["D","c1"],"expect":0,"tol":0.05,"label":"D 在圆上"}
+{"op":"verify","kind":"collinear","of":["A","B","E"],"expect":0,"tol":0.05,"label":"E 在 AB 延长线上"}
+// 自检②定理：外角=内对角=71.5651°，邻补/对角互补均 180°，三式交叉验证
+{"op":"verify","kind":"angle","of":["C","B","E"],"expect":71.5651,"tol":0.5,"label":"外角 ∠CBE≈71.5651°"}
+{"op":"verify","kind":"angle","of":["A","B","C"],"expect":108.4349,"tol":0.5,"label":"内角 ∠ABC≈108.4349°"}
+{"op":"verify","kind":"angle","of":["A","D","C"],"expect":71.5651,"tol":0.5,"label":"内对角 ∠ADC≈71.5651°"}
+{"op":"verify","kind":"evaluate","expr":"71.5651-71.5651","x":0,"expect":0,"tol":0.05,"label":"外角−内对角=0"}
+{"op":"verify","kind":"evaluate","expr":"71.5651+108.4349-180","x":0,"expect":0,"tol":0.05,"label":"邻补 ∠CBE+∠ABC=180°"}
+{"op":"verify","kind":"evaluate","expr":"108.4349+71.5651-180","x":0,"expect":0,"tol":0.05,"label":"对角 ∠ABC+∠ADC=180°（呼应例56）"}
+// message："A/B/C/D 四点共圆，延长 AB 到 E 后外角 ∠CBE=71.5651°=内对角 ∠ADC，圆内接四边形外角等于内对角；共圆与共线前提由 verify 核真，角相等由 evaluate 交叉验证。"
+// 变式 A（快照已有圆与四点）：不重发已有 O/c1/A/B/C/D，先读快照坐标确认四点仍共圆、再按 A/B 当前坐标数值化 E=B+t·(B−A),t>0，
+//   只追加 point E/segment BE/angle/verify，expect 全按回读重算，别沿用 5/71.5651/108.4349。
+// 变式 B（换顶点/反向延长）：在 D 处延长 CD、或反向延长 BA 到 A 外侧取 F，外角顶点随延长边而变（如 ∠ABF 顶点 A），
+//   内对角仍是该顶点对角（B 处外角对内对角 D），angle.points 顶点必须放外角顶点，别写成内对角顶点或圆心 O。
+// 变式 C（四点不共圆）：先 verify oncircle(A/B/C/D,c1) 四点在 c1 上；任一点被拖离圆则外角=内对角不成立，
+//   message 说明前提不成立，别硬套定理、别 clear 整板。
+// 变式 D（滑动条驱动）：点随滑动条动时共圆/共线常恒成立但角度变，先用 inspect 回读三点角度再写 angle expect 与 evaluate，
+//   expect 用回读值或 expectRange，别写死 71.5651/108.4349；两阶段第 1 轮只 inspect、第 2 轮再落 evaluate。
+// 要点：① 协议无原生「圆内接四边形外角」op、verify 无 kind:externalAngle：外角=内对角一律折算成 angle 回读 + evaluate 数值断言，别编 kind；
+//   ② 先 verify oncircle(A/B/C/D,c1) 与 collinear(A,B,E) 前提：四点共圆、E 确在 AB 延长线上（B 在 A、E 之间），确认后再套定理；
+//   ③ 外角 ∠CBE 顶点是 B（两边 BC 与 BE，E 沿 AB 延长线），内对角 ∠ADC 顶点是 D（B 的对角），
+//   angle.points 顶点放中间，别把外角顶点写到 A/C/O；
+//   ④ E 必须数值化（本例 E(2,6)=B+0.5·(B−A)）并 verify collinear 核真，别画成随意点或只在 message 里说"延长"；
+//   ⑤ 相等写 "71.5651-71.5651"=0，邻补写 "71.5651+108.4349-180"=0，对角互补写 "108.4349+71.5651-180"=0，
+//   三条独立 evaluate 别塞 id 或中文符号串；angle tol 用 0.5（度）、evaluate tol 用 0.05；
+//   ⑥ 本例与例56 用同一组点：例56 验证对角互补、本例验证外角=内对角（由互补+邻补推出），勿互相顶替；
+//   ⑦ verify pass:false 多为四点不共圆、E 不共线、顶点写反或 expect 沿用旧值，按例6/例10 只重发偏差项、不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
