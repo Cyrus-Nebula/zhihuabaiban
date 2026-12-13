@@ -738,6 +738,12 @@ async function send() {
         const m = tb.meta || {};
         appendLog('ai', `已画正四面体三球切接（棱长 a=${m.a != null ? m.a : '?'}，外接球 R=${m.R != null ? m.R : '?'}=√6a/4、棱切球 ρ=${m.rho != null ? m.rho : '?'}=√2a/4、内切球 r=${m.r != null ? m.r : '?'}=R/3，R:ρ:r=3:√3:1；高 h=${m.h != null ? m.h : '?'}=4r、体积 V=${m.volume != null ? m.volume : '?'}=√2a³/12，等比中项残差 ρ²−R·r=${m.gmResidual != null ? m.gmResidual : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 正八面体三球切接读数（数值以画板返回为准）。
+      for (const ob of results) {
+        if (!ob.ok || ob.op !== 'octaballs3d') continue;
+        const m = ob.meta || {};
+        appendLog('ai', `已画正八面体三球切接（棱长 a=${m.a != null ? m.a : '?'}，外接球 R=${m.R != null ? m.R : '?'}=√2a/2、棱切球 ρ=${m.rho != null ? m.rho : '?'}=a/2、内切球 r=${m.r != null ? m.r : '?'}=√6a/6，R:ρ:r=√6:√3:√2；体对角线=${m.diag != null ? m.diag : '?'}=2R、体积 V=${m.volume != null ? m.volume : '?'}=√2a³/3，倒数平方残差 1/r²−1/R²−1/ρ²=${m.recipResidual != null ? m.recipResidual : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

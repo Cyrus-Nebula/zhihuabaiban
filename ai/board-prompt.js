@@ -6517,3 +6517,33 @@ export const BOARD3D_TETRABALLS_INTENT_RE = /(正四面体.{0,16}(外接球|内�
 export function isTetraballs3DIntent(text) {
   return BOARD3D_TETRABALLS_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D72 正八面体三球切接（纯追加，不改 D1~D71 的任何内容，也不碰 2D 作图主干）：
+ * 正八面体外接球/棱切球/内切球三球同心、R:ρ:r=√6:√3:√2、倒数平方等差 1:2:3 的专属意图。
+ */
+export const BOARD3D_OCTABALLS_PROMPT = `
++- 命令 octaballs3d（正八面体三球切接 · 外接球/棱切球/内切球 · D72）：给棱长 a 与中心 center（正八面体外心=内心=棱切球心=重心同点），一次画出正八面体 12 棱、三个同心球（各三个正交大圆线框）、6 顶点/12 棱中点/8 面心/球心小球、三条半径指示线、R/ρ/r 读数。几何核心：顶点 Vi=center+s·(±1,0,0)/(0,±1,0)/(0,0,±1)，s=√2a/2；外接球 R=√2a/2（到 6 顶点等距、体对角线=2R=√2a）、棱切球 ρ=a/2（到 12 棱中点等距、切点即棱中点）、内切球 r=√6a/6=a/√6（到 8 面心等距）；三球同心，R²:ρ²:r²=6:3:2 即 R:ρ:r=√6:√3:√2，倒数平方成等差 1/R²:1/ρ²:1/r²=1:2:3（故 1/r²=1/R²+1/ρ²）。表面积 S=2√3a²、体积 V=√2a³/3=S·r/3。直接服务「正八面体外接球/内切球半径 / 正八面体棱切球 / 正八面体三球切接 / 三球半径比 √6:√3:√2 / 倒数平方等差」竞赛核心考点。cubeballs3d 只处理正方体三球（R:ρ:r=√3:√2:1、R²=ρ²+r²）；tetraballs3d 只处理正四面体三球（R:ρ:r=3:√3:1、R=3r）；sectionoctahedron3d 只画平面截正八面体截面、无三球；solidmetrics3d 只画外接+内切双球验欧拉、无正八面体棱切球链。
++- 命令格式：{"op":"octaballs3d","id":"ob3d","a":2,"center":[0,0,0],"asOcta":true,"asBalls":true,"asVertices":true,"asEdgePoints":true,"asFaceCenters":true,"asRadii":true,"asReadouts":true,"octaColor":"#4f6bed","ballColors":["#e11d48","#7c3aed","#0891b2"],"vertexColor":"#222222","radiusColor":"#6b7280","labelColor":"#222222","opacity":1,"vertexSize":0.08,"segments":24}
+++  · a 为棱长（0.2~20，默认 2）；center 为球心（默认 [0,0,0]，数字字符串数组也可）。
+++  · 守恒（原子校验）：12 棱等长 a；6 顶点到球心恒 R；12 棱中点到球心恒 ρ 且 O→棱中点垂直该棱；8 面心到球心恒 r 且 O→面心垂直该面、对面心互为反向；R²:ρ²:r²=6:3:2、倒数平方 1/r²=1/R²+1/ρ²、体对角线=2R=√2a、V=√2a³/3=S·r/3、S=2√3a²、r<ρ<R。任一失败或脏输入（a/center 非法、开关非布尔、vertexSize/opacity/segments/颜色/id 非法）——整条原子拒绝、零副作用。
+++  · 开关：asOcta 正八面体 12 棱、asBalls 三球正交大圆、asVertices 六顶点、asEdgePoints 十二棱中点、asFaceCenters 八面心、asRadii 三条半径线、asReadouts R/ρ/r 读数；asOcta/asBalls 至少开一个，样式可选。
+++  · 示例：
+++  · 默认正八面体三球：{"op":"octaballs3d"}（a=2，R=√2≈1.4142、ρ=1、r=√6/3≈0.8165、体对角线=2√2≈2.8284、V=8√2/3≈3.7712）。
+++  · 放大并只画球与读数：{"op":"octaballs3d","a":4,"asOcta":false,"asVertices":false,"asEdgePoints":false,"asFaceCenters":false}（R=2√2、ρ=2、r=2√6/3）。
+++  · 整体平移：{"op":"octaballs3d","a":2,"center":[3,-2,1]}（三球心随 center，半径不变）。
++- 铁律：octaballs3d 是 3D 命令；2D 的「三角形内切圆 / 正方形内切圆 / 外接圆半径比」在本分支依旧不认识，只有明确提到「正八面体三球 / 正八面体外接球与内切球 / R:ρ:r=√6:√3:√2 / 倒数平方等差 / 正八面体棱切球」等专属词才用本命令。`;
+
+export const BOARD3D_OCTABALLS_PROMPT_OPS = Object.freeze(['octaballs3d']);
+
+/**
+ * D72 正八面体三球切接专属词意图识别（纯追加，不改 D1~D71 的任何意图正则）：
+ * 必须以「正八面体 + 球/R:ρ:r=√6:√3:√2」为核心，避免把 2D 内切圆/外接圆、
+ * 正方体三球（D69）、正四面体三球（D71）误切到本命令。
+ */
+export const BOARD3D_OCTABALLS_INTENT_RE = /(正八面体.{0,16}(外接球|内切球|棱切球|三球|√6)|(外接球|内切球|棱切球|三球).{0,16}正八面体|正八面体三球|八面体三球切接|R:ρ:r=√6:√3:√2|倒数平方等差|正八面体棱切球)/i;
+
+/** 判断自然语言是否含 D72 新增的正八面体三球切接专属意图（截断到前 500 字，防超长输入） */
+export function isOctaballs3DIntent(text) {
+  return BOARD3D_OCTABALLS_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
