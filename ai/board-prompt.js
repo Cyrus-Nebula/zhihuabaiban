@@ -6834,3 +6834,34 @@ export const BOARD3D_OCTABALLS_INTENT_RE = /(正八面体.{0,16}(外接球|内�
 export function isOctaballs3DIntent(text) {
   return BOARD3D_OCTABALLS_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D73 四面体内切球/旁切球与内心/旁心（纯追加，不改 D1~D72 的任何内容，也不碰 2D 作图主干）：
+ * 任意四面体内心 I=ΣSᵢPᵢ/S、内切球 r=3V/S，四个旁心 Iᵢ=(−SᵢPᵢ+Σ_{j≠i}SⱼPⱼ)/(S−2Sᵢ)、
+ * 旁切球 rᵢ=3V/(S−2Sᵢ)，正四面体 rᵢ=2r 的专属意图。
+ */
+export const BOARD3D_EXSPHERE_PROMPT = `
++- 命令 exsphere3d（四面体内切球/旁切球与内心/旁心 · D73）：给四面体四顶点 points:[P0,P1,P2,P3]（或 p0~p3；不给则默认棱长 a、中心 center 的正四面体），一次画出四面体 6 棱、内切球（球心=内心 I、半径 r，三正交大圆线框）、4 个旁切球（球心=旁心 Iᵢ、半径 rᵢ，各三正交大圆线框）、内心/旁心小球、半径指示线、r/rᵢ/V/S 读数。几何核心：记面 i 为顶点 Pi 的对面、面积 Sᵢ，总面积 S=ΣSᵢ，体积 V=|det(P1−P0,P2−P0,P3−P0)|/6；内心 I=(ΣSᵢPᵢ)/S，内切球 r=3V/S（到四面距离均为 r、位于内部）；旁心 i Iᵢ=(−SᵢPᵢ+Σ_{j≠i}SⱼPⱼ)/(S−2Sᵢ)（须 S−2Sᵢ>0），旁切球 rᵢ=3V/(S−2Sᵢ)（到面 i 在外侧、到其余三面在内侧切延长面，距离绝对值均 rᵢ）。体积分解守恒 V=S·r/3=(S−2Sᵢ)·rᵢ/3，且 rᵢ>r>0；正四面体时四面等面积、rᵢ=2r（旁切球半径恰为内切球 2 倍）。直接服务「四面体内切球与旁切球 / 四面体旁心 / 旁切球半径 3V/(S−2Sᵢ) / 正四面体旁切球半径是内切球两倍」竞赛核心考点。insphere3d/circumsphere3d 只作任意四面体内切/外接球、无旁切球；tetraballs3d 只作正四面体外接/棱切/内切三球同心、无旁切球；cubeballs3d/octaballs3d 是正方体/正八面体三球；solidmetrics3d 验欧拉不等式、无旁切球。2D 的「三角形旁心/旁切圆」在本分支不认识。
++- 命令格式：{"op":"exsphere3d","id":"ex3d","a":2,"center":[0,0,0],"asTetra":true,"asIn":true,"asEx":true,"asIncenter":true,"asExcenters":true,"asRadii":true,"asReadouts":true,"tetraColor":"#4f6bed","inColor":"#0891b2","exColors":["#e11d48","#7c3aed","#ea580c","#059669"],"centerColor":"#222222","radiusColor":"#6b7280","labelColor":"#222222","opacity":1,"vertexSize":0.08,"segments":16}
+++  · a 为棱长（0.2~20，默认 2）、center 为默认正四面体中心（默认 [0,0,0]）；或给 points:[P0,P1,P2,P3] / p0~p3 作任意四面体（数字字符串数组也可）。
+++  · 守恒（原子校验）：四点不共面、四面非退化、S−2Sᵢ>0；内心到四面距离均 r 且位于内部；旁心到四面距离均 rᵢ 且仅在其对面外侧；V=S·r/3=(S−2Sᵢ)·rᵢ/3、内心/旁心的面积加权重心重建零残差、rᵢ>r>0、正四面体 rᵢ=2r。任一失败或脏输入（点非法、a/center 非法、开关非布尔、vertexSize/opacity/segments/颜色/id 非法）——整条原子拒绝、零副作用。
+++  · 开关：asTetra 四面体 6 棱、asIn 内切球、asEx 四个旁切球、asIncenter 内心小球、asExcenters 四个旁心小球、asRadii 半径指示线、asReadouts r/rᵢ/V/S 读数；asIn/asEx 至少开一个，样式可选。
+++  · 示例：
+++  · 默认正四面体：{"op":"exsphere3d"}（a=2，V=√2·8/12≈0.9428、S=4√3≈6.9282、r=√6/6≈0.4082、旁切球 rᵢ=2r=√6/3≈0.8165）。
+++  · 任意四面体（直角单位四面体）：{"op":"exsphere3d","points":[[0,0,0],[1,0,0],[0,1,0],[0,0,1]]}（V=1/6、r≈0.2113、四个旁切球 rᵢ≈0.7887/0.3660/0.3660/0.3660）。
+++  · 放大只画球与读数：{"op":"exsphere3d","a":4,"asTetra":false,"asIncenter":false,"asExcenters":false}（r=√6/3≈0.8165、旁切球 rᵢ≈1.6330）。
++- 铁律：exsphere3d 是 3D 命令；只有明确提到「四面体旁切球 / 四面体内切球与旁切球 / 四面体旁心 / 旁切球半径 3V/(S−2Sᵢ) / 正四面体旁切球是内切球两倍 / exsphere」等专属词才用本命令；2D 的「三角形旁心 / 旁切圆 / 内切圆」一律不切到本命令。`;
+
+export const BOARD3D_EXSPHERE_PROMPT_OPS = Object.freeze(['exsphere3d']);
+
+/**
+ * D73 四面体内切球/旁切球专属词意图识别（纯追加，不改 D1~D72 的任何意图正则）：
+ * 必须以「四面体 + 旁切球/旁心/内切球与旁切球」为核心，避免把 2D 三角形旁心/旁切圆、
+ * 正方体/正八面体三球（D69/D72）、正四面体三球（D71）误切到本命令。
+ */
+export const BOARD3D_EXSPHERE_INTENT_RE = /(四面体.{0,16}(内切球.{0,4}旁切球|旁切球|旁心|内切球与旁切球)|(旁切球|旁心).{0,16}四面体|四面体旁切球|四面体旁心|旁切球半径|正四面体旁切球|内切球与旁切球|exsphere)/i;
+
+/** 判断自然语言是否含 D73 新增的四面体旁切球专属意图（截断到前 500 字，防超长输入） */
+export function isExsphere3DIntent(text) {
+  return BOARD3D_EXSPHERE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

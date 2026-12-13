@@ -78,6 +78,7 @@ import { resolveCubeballs3D } from './board3d-cubeballs.js';
 import { resolveMedialTetrahedron3D } from './board3d-medialtetrahedron.js';
 import { resolveTetraballs3D } from './board3d-tetraballs.js';
 import { resolveOctaballs3D } from './board3d-octaballs.js';
+import { resolveExsphere3D } from './board3d-exsphere.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -431,6 +432,11 @@ export const BOARD3D_TETRABALLS_OPS = Object.freeze(['tetraballs3d']);
 // 对面心反向/体对角线/表面积体积守恒逐项原子校验）。
 // 单独成组、不并入任何历史契约常量，历史常量逐字不变。
 export const BOARD3D_OCTABALLS_OPS = Object.freeze(['octaballs3d']);
+// 2026-12-14 D73：exsphere3d 四面体内切球/旁切球与内心/旁心（内心 I=ΣSᵢPᵢ/S、r=3V/S，
+// 旁心 Iᵢ=(−SᵢPᵢ+Σ_{j≠i}SⱼPⱼ)/(S−2Sᵢ)、rᵢ=3V/(S−2Sᵢ)，正四面体 rᵢ=2r；
+// 四面距离、体积分解 V=S·r/3=(S−2Sᵢ)·rᵢ/3、重心重建、内外侧定向逐项原子校验）。
+// 单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_EXSPHERE_OPS = Object.freeze(['exsphere3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -2591,6 +2597,37 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'exsphere3d': {
+          // 四面体内切球/旁切球：6 棱 + 内切球/4 旁切球各三正交大圆
+          // + 内心/旁心小球 + 半径指示线 + r/rᵢ/V/S 读数；
+          // 四面距离、内外侧定向、V=S·r/3=(S−2Sᵢ)·rᵢ/3 体积分解、
+          // 面积加权重心重建、rᵢ>r>0 与正四面体 rᵢ=2r 由纯函数层原子校验。
+          // 其余同历史分支：getState 降级、id 冲突分项失败、api.add 返回 null/false
+          // 分项回报、2D 命令 default 拒绝。
+          let esState = {};
+          try { esState = (a.getState ? a.getState() : {}) || {}; } catch (_) { esState = {}; }
+          const es = resolveExsphere3D(cmd, esState);
+          if (!es.ok) {
+            results.push({ op, ok: false, error: es.error });
+            break;
+          }
+          const esCreated = [];
+          const esFailed = [];
+          for (const item of es.items) {
+            if (known.has(item.id)) { esFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { esFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            esCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: esFailed.length === 0 && esCreated.length > 0,
+            count: es.items.length, created: esCreated, meta: es.meta,
+            ...(esFailed.length ? { failed: esFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -2602,7 +2639,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 72 ops), the single source of truth. */
+/** Canonical 3D command registry (all 73 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -2676,6 +2713,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'medialtetrahedron3d',
   'tetraballs3d',
   'octaballs3d',
+  'exsphere3d',
 ]);
 
 /**

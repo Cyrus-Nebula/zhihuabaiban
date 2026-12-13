@@ -744,6 +744,12 @@ async function send() {
         const m = ob.meta || {};
         appendLog('ai', `已画正八面体三球切接（棱长 a=${m.a != null ? m.a : '?'}，外接球 R=${m.R != null ? m.R : '?'}=√2a/2、棱切球 ρ=${m.rho != null ? m.rho : '?'}=a/2、内切球 r=${m.r != null ? m.r : '?'}=√6a/6，R:ρ:r=√6:√3:√2；体对角线=${m.diag != null ? m.diag : '?'}=2R、体积 V=${m.volume != null ? m.volume : '?'}=√2a³/3，倒数平方残差 1/r²−1/R²−1/ρ²=${m.recipResidual != null ? m.recipResidual : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 四面体内切球/旁切球读数（数值以画板返回为准）。
+      for (const es of results) {
+        if (!es.ok || es.op !== 'exsphere3d') continue;
+        const m = es.meta || {};
+        appendLog('ai', `已画四面体内切球/旁切球（体积 V=${m.volume != null ? m.volume : '?'}、总表面积 S=${m.surface != null ? m.surface : '?'}，内心 I：内切球 r=3V/S=${m.r != null ? m.r : '?'}；四个旁切球 rᵢ=${m.exRadii ? m.exRadii.join('/') : '?'}，正四面体 r旁=2r=${m.isRegular ? '是' : '否'}；体积分解残差 S·r/3−V=${m.volInCheck != null ? m.volInCheck : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

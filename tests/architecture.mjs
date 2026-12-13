@@ -3,7 +3,7 @@
  *
  * 静态站没有 include/构建期强校验，这里用少量断言守住“不可漂移”的架构底线：
  * 本地 Three.js、零 CDN、旧 SDK/appId 路径保留、2D 主干存在、3D 命令面板已登记。
- * 不再把这些约束散落在 72 个几何行为测试里——那些文件只测“算得对不对”。
+ * 不再把这些约束散落在 73 个几何行为测试里——那些文件只测“算得对不对”。
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -40,13 +40,13 @@ ok(read('ai/board-backend.js').includes('BOARD_SYSTEM_PROMPT') && read('ai/board
 
 // 5. 3D 命令面板已登记（核心命令在册）
 ok(board3d.includes('b3dCmdPalette'), 'board3d.html 含命令面板');
-for (const op of ['add3d', 'sectioncuboid3d', 'skewline3d', 'transform3d', 'centroid3d', 'sectionplatonic3d', 'greatcircle3d', 'sphericaltriangle3d', 'planeplane3d', 'threeview3d', 'bisectorplane3d', 'deguatetrahedron3d', 'threeperp3d', 'tetrahedronvolume3d', 'tetrahedronortho3d', 'cubeballs3d', 'medialtetrahedron3d', 'tetraballs3d']) {
+for (const op of ['add3d', 'sectioncuboid3d', 'skewline3d', 'transform3d', 'centroid3d', 'sectionplatonic3d', 'greatcircle3d', 'sphericaltriangle3d', 'planeplane3d', 'threeview3d', 'bisectorplane3d', 'deguatetrahedron3d', 'threeperp3d', 'tetrahedronvolume3d', 'tetrahedronortho3d', 'cubeballs3d', 'medialtetrahedron3d', 'tetraballs3d', 'exsphere3d']) {
   ok(board3d.includes(`n:'${op}'`), `命令面板登记 ${op}`);
 }
 
-// 6. 3D 命令注册表（行为层）包含全部 71 条且冻结
+// 6. 3D 命令注册表（行为层）包含全部 73 条且冻结
 const { BOARD3D_ALL_CMDS, COMPLETE_PREFIXES } = await import('../js/board3d-executor.js');
-ok(Object.isFrozen(BOARD3D_ALL_CMDS) && BOARD3D_ALL_CMDS.length === 72 && BOARD3D_ALL_CMDS[71] === 'octaballs3d', 'BOARD3D_ALL_CMDS 冻结且 72 条，末条为 octaballs3d');
+ok(Object.isFrozen(BOARD3D_ALL_CMDS) && BOARD3D_ALL_CMDS.length === 73 && BOARD3D_ALL_CMDS[72] === 'exsphere3d', 'BOARD3D_ALL_CMDS 冻结且 73 条，末条为 exsphere3d');
 ok(COMPLETE_PREFIXES.length === 46 && COMPLETE_PREFIXES.every(Object.isFrozen), 'COMPLETE_PREFIXES 46 个快照均冻结');
 ok(new Set(BOARD3D_ALL_CMDS).size === BOARD3D_ALL_CMDS.length, '命令注册表无重复');
 
