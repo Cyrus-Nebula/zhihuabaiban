@@ -1147,13 +1147,27 @@
  *   全部复用已上线 op（point/polygon/segment/angle/verify kind:distance+angle+evaluate），js/executor.js 执行分支零改动；
  *   本文件在例85 后追加例86（仍位于 BOARD_SYSTEM_PROMPT 内、3D 追加段之前），docs 追加用例 185/186。
  *   Python 精确核算：两组边 4/3、两夹角 90°、第三边 5/5，四条残差全 0。
+ * 本轮（AI作图对标大角几何·增量·2026-12-13 第六十四轮）：只追加 2D 作图主干（例87 瓦里尼翁定理·中点四边形——
+ *   任意四边形 ABCD 四边中点 E/F/G/H 依次相连 ⇒ EFGH 是平行四边形，且 S_EFGH = ½·S_ABCD：
+ *   A(0,0)B(6,0)C(8,4)D(2,6) → midpoint 实求 E(3,0)F(7,2)G(5,5)H(1,3) → verify parallel 两组对边平行 +
+ *   verify distance 两组对边等长（√20≈4.4721、√13≈3.6056）+ midpoint 对角线交点 O1/O2 重合 distance=0 +
+ *   inspect center 回读四块三角形面积（S_ABC=12/S_ACD=20/S_EFG=8/S_EGH=8）→ evaluate 三式交叉（12+20-32=0、
+ *   8+8-16=0、32-2*16=0）确认面积减半）。
+ *   落实「避免重复劳动」：惯性候选「全等 ASA/SSS」与例86 SAS 高度同构、增量价值低；动手前 grep 复核确认
+ *   2D（例1-86）与 3D（D1-D72）正文均未覆盖「瓦里尼翁/中点四边形/四边中点连成」（例13 是中位线、例53 是梯形中位线、
+ *   例62 是重心三角形，均非四边形中点连成），故本轮取瓦里尼翁定理，与例13/53 形成中点体系姊妹篇。
+ *   协议无 varignon/中点四边形 op、verify 无 kind:parallelogram/area：平行四边形判定折算成 parallel+distance+
+ *   对角线中点重合，面积减半折算成 inspect center 回读 + evaluate 残差断言，别编 kind；
+ *   全部复用已上线 op（point/polygon/midpoint/verify kind:parallel+distance+evaluate/inspect kind:center），
+ *   js/executor.js 执行分支零改动；本文件在例86 后追加例87（仍位于 BOARD_SYSTEM_PROMPT 内、3D 追加段之前），
+ *   docs 追加用例 187/188。Python 精确核算：中点整数坐标、两组对边平行叉积=0、四边等长、面积 32/16 比值 1/2。
  * TODO(下一步): ① 下一候选 few-shot：全等三角形 ASA/SSS 判定 或 相似三角形面积比=相似比平方
- *      ——动手前先 grep 确认 2D/3D 未覆盖，别照抄本轮惯性候选（本轮已按 TODO① 取 SAS，下轮换相邻判定）；
+ *      ——动手前先 grep 确认 2D/3D 未覆盖，别照抄本轮惯性候选（本轮已因 ASA/SSS 同构 SAS 改取瓦里尼翁，下轮换相邻判定）；
  *   ② intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/
  *      圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/
  *      四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/角平分线面积比/圆幂/余弦正弦定理/三角形面积三式/
- *      内切圆 r=S/s/切线长/九点圆半径恒等式/圆周角/垂径/弦切角/两圆位置关系/圆内接外角/三角形外角/勾股逆定理/全等 SAS
- *      读数在真实 JSXGraph 落点目视确认；
+ *      内切圆 r=S/s/切线长/九点圆半径恒等式/圆周角/垂径/弦切角/两圆位置关系/圆内接外角/三角形外角/勾股逆定理/全等 SAS/
+ *      中点四边形瓦里尼翁（本轮）读数在真实 JSXGraph 落点目视确认；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
@@ -4446,6 +4460,68 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ⑤ 四式 evaluate + 第三边 distance 交叉：相等关系写数值残差式（"4-4"/"90-90"/"5-5"）别塞 id 或中文符号串，"全等"只在 message 文本说明；
 //   ⑥ 本例与例22（相似三角形，大小不同）、例85（勾股逆定理，由边判直角）方向不同：本例是两边夹角判全等（大小相同），勿互相顶替；
 //   ⑦ verify pass:false 多为顶点已移动、expect 沿用旧值、夹角落到非夹角的 ∠B/∠E 或第三边残差≠0（SSA），按例6/例10 只重发偏差项、不 clear 整板。
+
+== 例87：瓦里尼翁定理·中点四边形（任意四边形 ABCD 四边中点 E/F/G/H 依次相连 ⇒ EFGH 是平行四边形，且 S_EFGH = ½·S_ABCD；协议无 varignon op、verify 无 kind:parallelogram/area，折算成 parallel+distance+对角线中点重合+面积 evaluate 残差；易错：编 kind:varignon/parallelogram、把中点取成对角线中点或心算写死 point、parallel 点序写成对角线、只证对边平行不证等长、凹四边形面积相减为负、evaluate 塞 id） ==
+用户："画四边形 A(0,0) B(6,0) C(8,4) D(2,6)，取四条边的中点 E、F、G、H 依次连成中点四边形，验证它是平行四边形，且面积是原四边形的一半。"
+思路：先读画板快照，确认 A~H 是否已存在；已存在就复用旧 id 与回读坐标，不重发、不 clear。
+      瓦里尼翁定理：任意四边形（本例取凸四边形）四边中点依次相连，两组对边分别平行且相等 ⇒ EFGH 是平行四边形；
+      且中点四边形面积恰为原四边形的一半。判定走三路：verify parallel 两组对边平行 → verify distance 两组对边等长
+      → midpoint 取两条对角线中点 O1/O2 并 verify distance 确认重合（平行四边形对角线互相平分）；
+      面积减半走两阶段：inspect center 回读四块三角形面积作对照 → evaluate 整数残差断言 S_ABCD=32、S_EFGH=16、32−2·16=0。
+      全程坐标数值化：中点一律用 midpoint 实求，别心算写死 point（快照顶点一移动就错）；别编不存在的 kind。
+      整数范式 A(0,0) B(6,0) C(8,4) D(2,6)：
+      E=mid(A,B)=(3,0)、F=mid(B,C)=(7,2)、G=mid(C,D)=(5,5)、H=mid(D,A)=(1,3)；
+      向量 EF=(4,2)、GH=H−G=(-4,-2) 共线反向 ⇒ EF∥GH；FG=(-2,3)、HE=E−H=(2,-3) 共线反向 ⇒ FG∥HE；
+      |EF|=|GH|=√20≈4.4721，|FG|=|HE|=√13≈3.6056；对角线 EG 与 FH 中点都是 (4,2.5)；
+      S_ABCD=S_ABC+S_ACD=12+20=32，S_EFGH=S_EFG+S_EGH=8+8=16，比值 1/2。
+第一轮：建四点/四边形/四中点/中点四边形/对角线中点 + 三路平行四边形判定 + inspect 回读面积（只读）：
+{"op":"point","id":"A","x":0,"y":0}
+{"op":"point","id":"B","x":6,"y":0}
+{"op":"point","id":"C","x":8,"y":4}
+{"op":"point","id":"D","x":2,"y":6}
+{"op":"polygon","id":"quad","points":["A","B","C","D"]}
+{"op":"midpoint","id":"E","of":["A","B"]}
+{"op":"midpoint","id":"F","of":["B","C"]}
+{"op":"midpoint","id":"G","of":["C","D"]}
+{"op":"midpoint","id":"H","of":["D","A"]}
+{"op":"polygon","id":"varignon","points":["E","F","G","H"]}
+{"op":"midpoint","id":"O1","of":["E","G"]}
+{"op":"midpoint","id":"O2","of":["F","H"]}
+// 自检①两组对边平行：verify parallel 残差=两线夹角，=0 即平行；点序是"一条边的两端 + 另一条边的两端"，别写对角线
+{"op":"verify","kind":"parallel","of":["E","F","G","H"],"expect":0,"tol":0.5,"label":"EF∥GH"}
+{"op":"verify","kind":"parallel","of":["F","G","H","E"],"expect":0,"tol":0.5,"label":"FG∥HE"}
+// 自检②两组对边等长：先实回读，别把口述中点坐标当已知
+{"op":"verify","kind":"distance","of":["E","F"],"expect":4.4721,"tol":0.05,"label":"EF=√20≈4.4721"}
+{"op":"verify","kind":"distance","of":["G","H"],"expect":4.4721,"tol":0.05,"label":"GH=EF"}
+{"op":"verify","kind":"distance","of":["F","G"],"expect":3.6056,"tol":0.05,"label":"FG=√13≈3.6056"}
+{"op":"verify","kind":"distance","of":["H","E"],"expect":3.6056,"tol":0.05,"label":"HE=FG"}
+// 自检③对角线互相平分：两条对角线中点重合，残差=0
+{"op":"verify","kind":"distance","of":["O1","O2"],"expect":0,"tol":0.05,"label":"EG 与 FH 中点重合（平行四边形判定）"}
+// 自检④面积回读（两阶段第1步）：原四边形与中点四边形各拆两个三角形，inspect center 回读「面积=...」只作对照
+{"op":"inspect","derive":[{"kind":"center","of":["A","B","C"],"label":"△ABC 面积"},{"kind":"center","of":["A","C","D"],"label":"△ACD 面积"},{"kind":"center","of":["E","F","G"],"label":"△EFG 面积"},{"kind":"center","of":["E","G","H"],"label":"△EGH 面积"}]}
+// 系统回【查询读数】：四条 center 文本分别含「…面积=12 / 20 / 8 / 8」，与脑内鞋带/底高÷2 一致。
+第二轮：把面积整数式写成 evaluate（回读数只作对照，不进 x/expect；整数式 tol 用 0.001）：
+{"op":"verify","kind":"evaluate","expr":"12+20-32","x":0,"expect":0,"tol":0.001,"label":"S_ABCD=12+20=32"}
+{"op":"verify","kind":"evaluate","expr":"8+8-16","x":0,"expect":0,"tol":0.001,"label":"S_EFGH=8+8=16"}
+{"op":"verify","kind":"evaluate","expr":"32-2*16","x":0,"expect":0,"tol":0.001,"label":"S_ABCD−2·S_EFGH=0（面积减半）"}
+// message："四边中点 E(3,0)F(7,2)G(5,5)H(1,3) 连成的 EFGH：两组对边分别平行且等长、两条对角线中点重合，是平行四边形；
+//   面积 16 = 原四边形 32 的一半（瓦里尼翁定理）。平行/等长/对角线中点重合由 verify 回读、面积由 inspect+evaluate 交叉确认。"
+// 变式 A（快照已有四边形/顶点被拖动）：不重发已有 A~D，先读快照坐标确认不共线、不自交，按回读坐标重算 E/F/G/H 与面积，
+//   expect 全按回读值重算，别沿用 4.4721/3.6056/32/16；两阶段第 1 轮只 inspect、第 2 轮再落 evaluate。
+// 变式 B（凹四边形也成立）：瓦里尼翁对凹四边形同样成立，但拆三角形求面积要对各块取绝对值再相加，别用带符号面积相减出负数；
+//   本例取凸四边形避开该坑，遇到凹形先 inspect 回读各块面积目视确认符号。
+// 变式 C（特殊四边形退化成特殊平行四边形）：原四边形是矩形 ⇒ EFGH 是菱形（四边等长），是菱形 ⇒ EFGH 是矩形（可加 verify angle=90°），
+//   是正方形 ⇒ EFGH 仍是正方形；别把"中点四边形总是矩形"当结论，一般四边形只保证平行四边形。
+// 变式 D（滑动条驱动顶点）：顶点随滑动条动时中点/面积随之变，先 inspect 回读当前坐标再写 evaluate，别写死 32/16；
+//   收到【自检回读】按例6只重发偏差项，不 clear 整板。
+// 要点：① 协议无中点四边形 op、verify 无 kind:parallelogram/area：平行四边形折算成 parallel+distance+对角线中点重合三路，
+//   面积减半折算成 inspect center 回读 + evaluate 残差，别编 kind；
+//   ② 中点必须由 midpoint 实求（of:[两端点]），别心算写死 point（快照顶点一移动就错），也别把中点取成对角线交点；
+//   ③ verify parallel 的 of 是四个点 ["E","F","G","H"]，前两点是一条边、后两点是平行边；写成 ["E","G","F","H"] 是核对角线，错；
+//   ④ 面积靠 inspect center 回读「面积=...」只作对照，整数式写进 evaluate（"12+20-32"/"8+8-16"/"32-2*16"），tol 用 0.001，别塞 id；
+//   ⑤ 命令顺序：point→polygon→midpoint→polygon→midpoint(对角线)→verify parallel/distance→inspect→evaluate，先创建后引用；
+//   ⑥ 本例与例13（三角形中位线）、例53（梯形中位线）、例62（重心三角形）方向不同：本例是任意四边形四边中点连成平行四边形且面积减半；
+//   ⑦ verify pass:false 多为中点取错边、parallel 点序写成对角线、凹四边形面积相减为负或 expect 沿用旧值，按例6/例10 只重发偏差项、不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
