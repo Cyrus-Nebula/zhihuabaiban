@@ -750,6 +750,12 @@ async function send() {
         const m = es.meta || {};
         appendLog('ai', `已画四面体内切球/旁切球（体积 V=${m.volume != null ? m.volume : '?'}、总表面积 S=${m.surface != null ? m.surface : '?'}，内心 I：内切球 r=3V/S=${m.r != null ? m.r : '?'}；四个旁切球 rᵢ=${m.exRadii ? m.exRadii.join('/') : '?'}，正四面体 r旁=2r=${m.isRegular ? '是' : '否'}；体积分解残差 S·r/3−V=${m.volInCheck != null ? m.volInCheck : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 拟柱体/辛普森体积读数（数值以画板返回为准）。
+      for (const pz of results) {
+        if (!pz.ok || pz.op !== 'prismatoid3d') continue;
+        const m = pz.meta || {};
+        appendLog('ai', `已画拟柱体并标中截面（S₀=${m.s0 != null ? m.s0 : '?'}、Sₘ=${m.sm != null ? m.sm : '?'}、S₁=${m.s1 != null ? m.s1 : '?'}、h=${m.height != null ? m.height : '?'}，V=h/6(S₀+4Sₘ+S₁)=${m.volume != null ? m.volume : '?'}；${m.isPrism ? '棱柱 V=S₀h' : m.isPyramid ? '棱锥 V=S₀h/3' : m.isFrustum ? '棱台 V=h/3(S₀+√S₀S₁+S₁)' : '一般拟柱体'}；分块 Simpson 残差=${m.volumePartCheck != null ? m.volumePartCheck : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

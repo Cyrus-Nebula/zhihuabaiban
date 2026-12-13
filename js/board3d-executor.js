@@ -79,6 +79,7 @@ import { resolveMedialTetrahedron3D } from './board3d-medialtetrahedron.js';
 import { resolveTetraballs3D } from './board3d-tetraballs.js';
 import { resolveOctaballs3D } from './board3d-octaballs.js';
 import { resolveExsphere3D } from './board3d-exsphere.js';
+import { resolvePrismatoid3D } from './board3d-prismatoid.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -437,6 +438,11 @@ export const BOARD3D_OCTABALLS_OPS = Object.freeze(['octaballs3d']);
 // 四面距离、体积分解 V=S·r/3=(S−2Sᵢ)·rᵢ/3、重心重建、内外侧定向逐项原子校验）。
 // 单独成组、不并入任何历史契约常量，历史常量逐字不变。
 export const BOARD3D_EXSPHERE_OPS = Object.freeze(['exsphere3d']);
+// 2026-12-14 D74：prismatoid3d 拟柱体体积公式 / 辛普森公式
+// （V=h/6·(S₀+4Sₘ+S₁) 统一棱柱 V=S₀h、棱锥 V=S₀h/3、棱台 V=h/3(S₀+√S₀S₁+S₁)；
+// 上下底平行、分块 Simpson 求和、经典公式一致、ratio 面积相似比逐项原子校验）。
+// 单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_PRISMATOID_OPS = Object.freeze(['prismatoid3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -2628,6 +2634,34 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'prismatoid3d': {
+          // 拟柱体体积公式：上下底/侧棱/中截面/高线/三环顶点/读数；
+          // 上下底平行、分块 Simpson 求和、棱柱棱锥棱台经典公式一致、
+          // ratio 面积相似比由纯函数层原子校验。其余同历史分支。
+          let pzState = {};
+          try { pzState = (a.getState ? a.getState() : {}) || {}; } catch (_) { pzState = {}; }
+          const pz = resolvePrismatoid3D(cmd, pzState);
+          if (!pz.ok) {
+            results.push({ op, ok: false, error: pz.error });
+            break;
+          }
+          const pzCreated = [];
+          const pzFailed = [];
+          for (const item of pz.items) {
+            if (known.has(item.id)) { pzFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { pzFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            pzCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: pzFailed.length === 0 && pzCreated.length > 0,
+            count: pz.items.length, created: pzCreated, meta: pz.meta,
+            ...(pzFailed.length ? { failed: pzFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -2639,7 +2673,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 73 ops), the single source of truth. */
+/** Canonical 3D command registry (all 74 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -2714,6 +2748,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'tetraballs3d',
   'octaballs3d',
   'exsphere3d',
+  'prismatoid3d',
 ]);
 
 /**

@@ -6865,3 +6865,35 @@ export const BOARD3D_EXSPHERE_INTENT_RE = /(四面体.{0,16}(内切球.{0,4}旁�
 export function isExsphere3DIntent(text) {
   return BOARD3D_EXSPHERE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D74 拟柱体体积公式 / 辛普森公式（纯追加，不改 D1~D73 的任何内容，也不碰 2D 作图主干）：
+ * 上下底平行、顶点一一对应的拟柱体，中截面取对应顶点中点，
+ * V=h/6·(S₀+4Sₘ+S₁) 统一棱柱 V=S₀h、棱锥 V=S₀h/3、棱台 V=h/3(S₀+√(S₀S₁)+S₁)。
+ */
+export const BOARD3D_PRISMATOID_PROMPT = `
++- 命令 prismatoid3d（拟柱体体积公式 / 辛普森公式 · D74）：给下底环 base:[P0..Pn-1]（3~12 点）与上底环 top:[Q0..Qn-1]（等长、平行、对应），或 base+apex+ratio（ratio=0 棱锥、0<ratio<1 棱台），或 base+vector（棱柱）；一次画出上下底各 n 棱、n 条侧棱、中截面 n 棱、高线、上下底与中截面顶点小球、S₀/Sₘ/S₁/h/V 读数。几何核心：Mᵢ=(Pᵢ+Qᵢ)/2；Newell 面积向量求 S₀=|ΣPᵢ×Pᵢ₊₁|/2、S₁、Sₘ；高 h=|(Q₀−P₀)·û|（û 为下底单位法向）；拟柱体/辛普森公式 V=h/6·(S₀+4Sₘ+S₁)。三特例自动识别：棱柱（Qᵢ=Pᵢ+v）S₀=Sₘ=S₁、V=S₀h；棱锥（Qᵢ≡A）Sₘ=S₀/4、S₁=0、V=S₀h/3；棱台（Qᵢ=A+k(Pᵢ−A)）√S₁=k√S₀、Sₘ=((1+k)/2)²S₀、V=h/3(S₀+√(S₀S₁)+S₁)。直接服务「拟柱体体积公式 / 辛普森公式求体积 / 中截面法求棱台体积 / 棱柱棱锥棱台体积统一公式」考点。prism3d/pyramid3d/frustum3d 只画单个立体、无中截面 Simpson 对照；sectionprism3d/sectionpyramid3d 只做平行截面体积分割；tetrahedronvolume3d 只做四面体标量三重积。2D 的「梯形中位线 / 三角形中位线 / 辛普森数值积分」在本分支不认识。
++- 命令格式：{"op":"prismatoid3d","id":"pz3d","base":[[-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0]],"apex":[0,0,4],"ratio":0.5,"asSolid":true,"asMid":true,"asHeight":true,"asVertices":true,"asReadouts":true,"solidColor":"#4f6bed","topColor":"#0891b2","midColor":"#e11d48","heightColor":"#6b7280","vertexColor":"#111827","labelColor":"#222222","opacity":1,"vertexSize":0.08}
+++  · 三输入模式互斥：显式 base+top（两环等长平行）、base+apex[+ratio]（缺省 ratio=0 即棱锥）、base+vector（棱柱）。不给任何上底参数则用默认正四棱台 base=(±1,±1,0)、apex=(0,0,4)、ratio=0.5。
+++  · 守恒（原子校验）：两环 3~12 点、上下底各自非退化、h>0、三面积>0；上底各点到下底平面等距（平行）；整体 Simpson 与「沿 P₀ 三角化为 n−2 个小拟柱体分别 Simpson」求和零残差；识别为棱柱/棱锥/棱台时经典公式与 Simpson 零残差；显式 ratio 时面积相似比 √S₁=k√S₀ 与 √Sₘ=((1+k)/2)²√S₀ 一致。任一失败或脏输入（环非法、点非法、ratio/vector/开关/样式/id 非法）——整条原子拒绝、零副作用。
+++  · 开关：asSolid 上下底与侧棱、asMid 中截面、asHeight 高线与垂足、asVertices 三环顶点小球、asReadouts S₀/Sₘ/S₁/h/V 读数与特例标签；样式可选。
+++  · 示例：
+++  · 默认正四棱台：{"op":"prismatoid3d"}（S₀=4、Sₘ=2.25、S₁=1、h=2，V=2/6·(4+9+1)=28/6≈4.6667，与棱台公式 h/3(4+2+1) 一致）。
+++  · 四棱锥：{"op":"prismatoid3d","base":[[-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0]],"apex":[0,0,3]}（S₀=4、Sₘ=1、S₁=0、h=3，V=4）。
+++  · 四棱柱：{"op":"prismatoid3d","base":[[-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0]],"vector":[0,0,2]}（S₀=Sₘ=S₁=4、h=2，V=8）。
+++  · 显式两环：{"op":"prismatoid3d","base":[[0,0,0],[2,0,0],[2,2,0],[0,2,0]],"top":[[0,0,3],[1,0,3],[1,1,3],[0,1,3]]}（棱台 k=0.5、h=3）。
++- 铁律：prismatoid3d 是 3D 命令；只有明确提到「拟柱体 / 辛普森公式 / Simpson / 台体公式 / 中截面体积公式 / 棱柱棱锥棱台统一 / prismatoid」等专属词才用本命令；2D 的「梯形中位线 / 三角形中位线 / 辛普森数值积分」以及普通「画棱柱/画棱锥/画棱台」一律不切到本命令。`;
+
+export const BOARD3D_PRISMATOID_PROMPT_OPS = Object.freeze(['prismatoid3d']);
+
+/**
+ * D74 拟柱体/辛普森体积专属词意图识别（纯追加，不改 D1~D73 的任何意图正则）：
+ * 必须以「拟柱体 / 辛普森 / Simpson / 台体公式 / 棱柱棱锥棱台统一」为核心，
+ * 避免把 2D 中位线/辛普森数值积分、普通画棱柱棱锥棱台（prism3d/pyramid3d/frustum3d）误切到本命令。
+ */
+export const BOARD3D_PRISMATOID_INTENT_RE = /(拟柱体|辛普森|Simpson|台体公式|棱柱棱锥棱台.{0,8}(统一|通式|公式)|棱柱棱锥与棱台.{0,8}(统一|通式|公式)|中截面.{0,10}(体积公式|辛普森|拟柱体)|prismatoid)/i;
+
+/** 判断自然语言是否含 D74 新增的拟柱体体积专属意图（截断到前 500 字，防超长输入） */
+export function isPrismatoid3DIntent(text) {
+  return BOARD3D_PRISMATOID_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
