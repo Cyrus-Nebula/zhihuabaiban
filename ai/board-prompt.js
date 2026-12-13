@@ -1137,6 +1137,24 @@
  *      内切圆 r=S/s/切线长/九点圆半径恒等式/圆周角/垂径/弦切角/两圆位置关系/圆内接外角/三角形外角/勾股逆定理
  *      读数在真实 JSXGraph 落点目视确认；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-13 第六十三轮）：只追加 2D 作图主干（例86 全等三角形 SAS 判定——
+ *   两边及其夹角对应相等 ⇒ 两三角形全等：A(-6,-4)B(-2,-4)C(-6,-1) 与 D(2,4)E(6,4)F(2,1)，
+ *   AB=DE=4、AC=DF=3、夹角∠BAC=∠EDF=90° → verify distance 实回读两组对应边 + verify angle 实回读两夹角
+ *   + evaluate 四式交叉（4-4=0、3-3=0、90-90=0、推出第三边 BC-EF=5-5=0）+ verify distance 回读第三边交叉确认）。
+ *   落实「避免重复劳动」：上一轮 TODO① 候选即本主题，动手前 grep 复核确认 2D（例1-85）与 3D（D1-D72）正文均未覆盖
+ *   （例22 是相似三角形、例85 是勾股逆定理由边判直角、3D 的「全等」指棱柱上下底面），故本轮取 SAS，避免重复劳动。
+ *   协议无 congruent op、verify 无 kind:congruent/SAS：全等一律折算成 distance/angle 数值相等 + evaluate 残差断言，别编 kind；
+ *   全部复用已上线 op（point/polygon/segment/angle/verify kind:distance+angle+evaluate），js/executor.js 执行分支零改动；
+ *   本文件在例85 后追加例86（仍位于 BOARD_SYSTEM_PROMPT 内、3D 追加段之前），docs 追加用例 185/186。
+ *   Python 精确核算：两组边 4/3、两夹角 90°、第三边 5/5，四条残差全 0。
+ * TODO(下一步): ① 下一候选 few-shot：全等三角形 ASA/SSS 判定 或 相似三角形面积比=相似比平方
+ *      ——动手前先 grep 确认 2D/3D 未覆盖，别照抄本轮惯性候选（本轮已按 TODO① 取 SAS，下轮换相邻判定）；
+ *   ② intersections/zeros/roots/相切/三角函数/垂距/公共弦/切点/内接顶点/分线段比/等角/中位线/斜边中线/斜边高/
+ *      圆内接对角/托勒密/内切圆 r/欧拉线比值/九点圆/旁切圆/重心比值/费马点 120°/斯图尔特平方/梅涅劳斯·塞瓦比值/
+ *      四心辨析/定比分点/面积比线段比转化/蝶翼等面积/共角面积比/角平分线面积比/圆幂/余弦正弦定理/三角形面积三式/
+ *      内切圆 r=S/s/切线长/九点圆半径恒等式/圆周角/垂径/弦切角/两圆位置关系/圆内接外角/三角形外角/勾股逆定理/全等 SAS
+ *      读数在真实 JSXGraph 落点目视确认；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -4366,6 +4384,68 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ⑤ 两条独立 evaluate（正式 + 交叉式）+ 一条 angle 交叉核验，expr 写数值表达式别塞 id 或中文符号串（如"两短边平方和"）；
 //   ⑥ 本例与例55（斜边高与射影定理，已知直角求射影）、例58（直角三角形内切圆）方向相反：本例是「由三边数值判定是否直角」，勿互相顶替；
 //   ⑦ verify pass:false 多为顶点已移动、三边 expect 沿用旧值、最长边配错或 angle 顶点写反，按例6/例10 只重发偏差项、不 clear 整板。
+
+== 例86：全等三角形 SAS 判定（两边及其夹角对应相等 ⇒ 两三角形全等；AB=DE、AC=DF、夹角∠BAC=∠EDF ⇒ △ABC≌△DEF；协议无 congruent op，靠 distance/angle 数值相等 + evaluate 残差表达；易错：编 kind:congruent、把两边非夹角（SSA）当 SAS、夹角顶点放错、"全等"写成文本断言、只核两边不核夹角、evaluate 塞 id） ==
+用户："画 △ABC A(-6,-4) B(-2,-4) C(-6,-1) 和 △DEF D(2,4) E(6,4) F(2,1)，已知 AB=DE、AC=DF、∠BAC=∠EDF，用 SAS 判定两三角形全等。"
+思路：先读画板快照，确认 A~F 是否已存在；已存在就复用旧 id 与回读坐标，不重发、不 clear。
+      SAS 判定因果链：两组对应边相等（AB=DE、AC=DF）且它们的夹角相等（∠BAC=∠EDF，顶点分别是 A、D），
+      则 △ABC≌△DEF；全等一旦成立，第三边也必相等（BC=EF）。所以本例用「两组边 + 一个夹角 + 推出的第三边」
+      四路交叉验证：verify distance 实回读两组对应边 → verify angle 实回读两夹角 → evaluate 断言数值相等（残差=0）
+      → verify distance 回读第三边确认推出结论，别只凭口述"相等"下结论。
+      本例取 4-3-5 整数范式（避开前面反复用的 3-4-5 摆放与 6-8-10）：
+      △ABC：A(-6,-4)、B(-2,-4)、C(-6,-1)，AB=4、AC=3、∠BAC=90°、BC=5；
+      △DEF：D(2,4)、E(6,4)、F(2,1)，DE=4、DF=3、∠EDF=90°、EF=5。两三角形分居第三/第一象限，不重叠。
+      SAS 的角必须是两已知边的【夹角】：AB 与 AC 夹在顶点 A，DE 与 DF 夹在顶点 D——别拿 ∠B/∠C/∠E/∠F（那是 SSA，不成立）。
+      全程坐标数值化，边长靠 verify distance 实回读，夹角靠 verify angle 实回读，全等结论靠 evaluate 残差=0 表达。
+第一轮：建六点/两三角形/三边（各自）+ 标夹角（顶点放中间）：
+{"op":"point","id":"A","x":-6,"y":-4}
+{"op":"point","id":"B","x":-2,"y":-4}
+{"op":"point","id":"C","x":-6,"y":-1}
+{"op":"point","id":"D","x":2,"y":4}
+{"op":"point","id":"E","x":6,"y":4}
+{"op":"point","id":"F","x":2,"y":1}
+{"op":"polygon","id":"tri1","points":["A","B","C"]}
+{"op":"polygon","id":"tri2","points":["D","E","F"]}
+{"op":"segment","id":"sAB","points":["A","B"]}
+{"op":"segment","id":"sAC","points":["A","C"]}
+{"op":"segment","id":"sBC","points":["B","C"]}
+{"op":"segment","id":"sDE","points":["D","E"]}
+{"op":"segment","id":"sDF","points":["D","F"]}
+{"op":"segment","id":"sEF","points":["E","F"]}
+{"op":"angle","id":"angA","points":["B","A","C"]}
+{"op":"angle","id":"angD","points":["E","D","F"]}
+// 自检①两组对应边：先实回读，别把用户口述的相等直接当已知
+{"op":"verify","kind":"distance","of":["A","B"],"expect":4,"tol":0.05,"label":"AB=4"}
+{"op":"verify","kind":"distance","of":["D","E"],"expect":4,"tol":0.05,"label":"DE=4（=AB）"}
+{"op":"verify","kind":"distance","of":["A","C"],"expect":3,"tol":0.05,"label":"AC=3"}
+{"op":"verify","kind":"distance","of":["D","F"],"expect":3,"tol":0.05,"label":"DF=3（=AC）"}
+// 自检②夹角：angle.points 顶点放中间，夹角在 A 与 D，别放到 B/C/E/F
+{"op":"verify","kind":"angle","of":["B","A","C"],"expect":90,"tol":0.5,"label":"∠BAC=90°"}
+{"op":"verify","kind":"angle","of":["E","D","F"],"expect":90,"tol":0.5,"label":"∠EDF=90°（=∠BAC）"}
+// 自检③SAS 数值断言：四式交叉，expr 写数值表达式别塞 id 或中文符号串
+{"op":"verify","kind":"evaluate","expr":"4-4","x":0,"expect":0,"tol":0.05,"label":"AB−DE=0"}
+{"op":"verify","kind":"evaluate","expr":"3-3","x":0,"expect":0,"tol":0.05,"label":"AC−DF=0"}
+{"op":"verify","kind":"evaluate","expr":"90-90","x":0,"expect":0,"tol":0.05,"label":"∠BAC−∠EDF=0（夹角相等）"}
+{"op":"verify","kind":"evaluate","expr":"5-5","x":0,"expect":0,"tol":0.05,"label":"推出第三边 BC−EF=0（全等后对应边相等）"}
+// 自检④推出结论回读：全等成立 ⇒ BC=EF，用 distance 实回读确认别停在文本
+{"op":"verify","kind":"distance","of":["B","C"],"expect":5,"tol":0.05,"label":"BC=5"}
+{"op":"verify","kind":"distance","of":["E","F"],"expect":5,"tol":0.05,"label":"EF=5（=BC，SAS 推出）"}
+// message："AB=DE=4、AC=DF=3、夹角∠BAC=∠EDF=90°（两组对应边及其夹角相等，SAS）⇒ △ABC≌△DEF；
+//   全等后第三边 BC=EF=5 也经 distance 实回读确认。边长/夹角由 verify 回读、相等关系由 evaluate 残差=0 表达。"
+// 变式 A（快照已有两三角形）：不重发已有 A~F，先读快照坐标确认两点不重合，按回读坐标重算各边与夹角，expect 全按回读值重算，别沿用 4/3/90/5。
+// 变式 B（换对应顶点/非直角夹角）：如 A(0,0)B(5,0)C(2,4) 与 D(6,0)E(11,0)F(8,4)，夹角∠A=∠D=63.4349°，两组边 5/√20；
+//   evaluate 用实回读角度重算残差，别写死 90；SAS 的角仍须是两已知边的夹角（顶点 A/D），别取 ∠B/∠E。
+// 变式 C（SSA 反例——不能判全等）：若相等的角不是两组已知边的夹角（如 AB=DE、AC=DF 但给 ∠B=∠E），
+//   这是 SSA，一般不能判全等，第三边 BC≠EF；此时 evaluate 残差≠0，如实报"SSA 不能判定全等"，别硬套 SAS 的 angle expect。
+// 变式 D（滑动条驱动）：顶点随滑动条动时两组边/夹角一般不再相等，先 inspect 回读再写 evaluate 与 angle expect，别写死 4/3/90/5；
+//   两阶段第 1 轮只 inspect、第 2 轮再落 evaluate。
+// 要点：① 协议无原生「全等三角形」op、verify 无 kind:congruent/SAS：全等一律折算成 distance/angle 数值相等 + evaluate 残差断言，别编 kind；
+//   ② SAS 的角必须是两组已知边的【夹角】——AB 与 AC 夹在 A、DE 与 DF 夹在 D；∠B/∠C/∠E/∠F 是 SSA，不能判全等；
+//   ③ angle.points 顶点放中间（["B","A","C"] 顶点 A、["E","D","F"] 顶点 D），别把顶点写到边的另一端；angle tol 0.5°、distance/evaluate tol 0.05；
+//   ④ 先 verify distance + verify angle 实回读两组边与夹角，再写 evaluate；别把用户口述的"相等"直接当已知（快照顶点可能已移动）；
+//   ⑤ 四式 evaluate + 第三边 distance 交叉：相等关系写数值残差式（"4-4"/"90-90"/"5-5"）别塞 id 或中文符号串，"全等"只在 message 文本说明；
+//   ⑥ 本例与例22（相似三角形，大小不同）、例85（勾股逆定理，由边判直角）方向不同：本例是两边夹角判全等（大小相同），勿互相顶替；
+//   ⑦ verify pass:false 多为顶点已移动、expect 沿用旧值、夹角落到非夹角的 ∠B/∠E 或第三边残差≠0（SSA），按例6/例10 只重发偏差项、不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
