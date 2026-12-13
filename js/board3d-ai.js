@@ -756,6 +756,12 @@ async function send() {
         const m = pz.meta || {};
         appendLog('ai', `已画拟柱体并标中截面（S₀=${m.s0 != null ? m.s0 : '?'}、Sₘ=${m.sm != null ? m.sm : '?'}、S₁=${m.s1 != null ? m.s1 : '?'}、h=${m.height != null ? m.height : '?'}，V=h/6(S₀+4Sₘ+S₁)=${m.volume != null ? m.volume : '?'}；${m.isPrism ? '棱柱 V=S₀h' : m.isPyramid ? '棱锥 V=S₀h/3' : m.isFrustum ? '棱台 V=h/3(S₀+√S₀S₁+S₁)' : '一般拟柱体'}；分块 Simpson 残差=${m.volumePartCheck != null ? m.volumePartCheck : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 正二十面体三球切接读数（数值以画板返回为准）。
+      for (const ib of results) {
+        if (!ib.ok || ib.op !== 'icoballs3d') continue;
+        const m = ib.meta || {};
+        appendLog('ai', `已画正二十面体三球切接（棱长 a=${m.a != null ? m.a : '?'}，12 顶点/30 棱/20 面；外接球 R=${m.R != null ? m.R : '?'}≈√(10+2√5)a/4、棱切球 ρ=${m.rho != null ? m.rho : '?'}≈(1+√5)a/4、内切球 r=${m.r != null ? m.r : '?'}≈√3(3+√5)a/12，r<ρ<R；恒等式 R²+3r²−4ρ²=${m.quadResidual != null ? m.quadResidual : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

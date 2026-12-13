@@ -6897,3 +6897,35 @@ export const BOARD3D_PRISMATOID_INTENT_RE = /(拟柱体|辛普森|Simpson|台体
 export function isPrismatoid3DIntent(text) {
   return BOARD3D_PRISMATOID_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D75 正二十面体三球切接（纯追加，不改 D1~D74 的任何内容，也不碰 2D 作图主干）：
+ * 12 顶点（黄金比 φ）、30 棱、20 等边三角面；外接球 R=√(10+2√5)a/4、
+ * 棱切球 ρ=(1+√5)a/4、内切球 r=√3(3+√5)a/12，三球同心且 R²+3r²=4ρ²。
+ */
+export const BOARD3D_ICOBALLS_PROMPT = `
++- 命令 icoballs3d（正二十面体三球切接 · D75）：给棱长 a 与中心 center，一次画出正二十面体 30 棱、三个同心球（各三个正交大圆线框）、12 顶点/30 棱中点/20 面心/球心小球、三条半径指示线、R/ρ/r 读数。几何核心：黄金比 φ=(1+√5)/2；顶点 O+(a/2)·(0,±1,±φ)/(±1,±φ,0)/(±φ,0,±1)；外接球 R=√(10+2√5)a/4（到 12 顶点等距）、棱切球 ρ=(1+√5)a/4=φa/2（到 30 棱中点等距，切 30 棱）、内切球 r=√3(3+√5)a/12（到 20 面心等距，切 20 面）；三球同心于 center，核心关系 R²+3r²=4ρ² 即 R²−ρ²=3(ρ²−r²)，且 r<ρ<R。拓扑 V=12/E=30/F=20、欧拉示性数 2、每顶点恰 5 棱 5 面。直接服务「正二十面体外接球/棱切球/内切球半径/三球同心」考点。cubeballs3d（正方体 √3:√2:1、R²=ρ²+r²）、tetraballs3d（正四面体 R=3r、ρ²=R·r）、octaballs3d（正八面体 R:ρ:r=√6:√3:√2、倒数平方 1:2:3）各对应不同正多面体；solidmetrics3d 只画外接+内切双球验欧拉、无棱切球；sectionicosahedron3d 只做正二十面体截面、无三球。2D 的「三角形/正方形内切圆外接圆与半径比」在本分支不认识。
++- 命令格式：{"op":"icoballs3d","id":"ib3d","a":2,"center":[0,0,0],"asIcosahedron":true,"asBalls":true,"asVertices":true,"asEdgePoints":true,"asFaceCenters":true,"asRadii":true,"asReadouts":true,"edgeColor":"#4f6bed","ballColors":["#e11d48","#7c3aed","#0891b2"],"vertexColor":"#222222","radiusColor":"#6b7280","labelColor":"#222222","opacity":1,"vertexSize":0.08,"segments":24}
+++  · 守恒（原子校验）：30 棱长恒 a；12 顶点到心恒 R、30 棱中点到心恒 ρ 且 O→中点垂直该棱、20 面心到心恒 r 且 O→面心垂直该面；拓扑 12/30/20、每顶点 5 棱 5 面、欧拉 2；R²+3r²=4ρ² 与 (R²−ρ²)/(ρ²−r²)=3、r<ρ<R。任一失败或脏输入（棱长/中心/开关/颜色/id/segments 非法）——整条原子拒绝、零副作用。
+++  · 开关：asIcosahedron 30 棱线框、asBalls 三球各三正交大圆、asVertices 顶点小球、asEdgePoints 棱中点小球、asFaceCenters 面心小球、asRadii 三条半径线、asReadouts R/ρ/r 与 R²+3r²=4ρ² 读数；样式可选。asIcosahedron 与 asBalls 至少开一个。
+++  · 示例：
+++  · 默认棱长 2：{"op":"icoballs3d"}（R=√(10+2√5)/2≈1.9021、ρ=(1+√5)/2≈1.6180、r=√3(3+√5)/6≈1.5115）。
+++  · 棱长 4：{"op":"icoballs3d","a":4}（R≈3.8042、ρ≈3.2361、r≈3.0230，半径随 a 线性缩放）。
+++  · 平移：{"op":"icoballs3d","a":2,"center":[1,2,3]}（三球心随 center，半径不变）。
+++  · 只看骨架：{"op":"icoballs3d","asBalls":false,"asReadouts":false}（只画 30 棱与顶点）。
++- 铁律：icoballs3d 是 3D 命令；只有明确提到「正二十面体三球 / 正二十面体外接球与内切球 / 正二十面体棱切球 / R²+3r²=4ρ² / icoballs」等专属词才用本命令；2D 的「内切圆外接圆半径比」、普通「画正二十面体」（polyhedron3d）、「正二十面体截面」（sectionicosahedron3d）以及正方体/正四面体/正八面体三球一律不切到本命令。`;
+
+export const BOARD3D_ICOBALLS_PROMPT_OPS = Object.freeze(['icoballs3d']);
+
+/**
+ * D75 正二十面体三球专属词意图识别（纯追加，不改 D1~D74 的任何意图正则）：
+ * 必须围绕「正二十面体 + 三球/外接球/内切球/棱切球」或专属恒等式，
+ * 避免把 2D 内外接圆、polyhedron3d 普通正多面体、sectionicosahedron3d 截面、
+ * 以及正方体/正四面体/正八面体三球（D69/D71/D72）误切到本命令。
+ */
+export const BOARD3D_ICOBALLS_INTENT_RE = /(正二十面体.{0,12}(三球|外接球|内切球|棱切球)|(三球|外接球|内切球|棱切球).{0,8}正二十面体|二十面体.{0,8}(三球切接|三球同心|棱切球)|R²\+3r²|R2\+3r2|icoballs)/i;
+
+/** 判断自然语言是否含 D75 新增的正二十面体三球专属意图（截断到前 500 字，防超长输入） */
+export function isIcoballs3DIntent(text) {
+  return BOARD3D_ICOBALLS_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
