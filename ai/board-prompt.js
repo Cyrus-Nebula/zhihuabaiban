@@ -7267,3 +7267,35 @@ export const BOARD3D_SURFACEPATH_INTENT_RE = /(蚂蚁|表面最短|沿表面.{0,
 export function isSurfacepath3DIntent(text) {
   return BOARD3D_SURFACEPATH_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+
+/**
+ * D79 圆柱侧面展开 / 蚂蚁绕圆柱最短路径（纯追加，不改 D1~D78 的任何内容，也不碰 2D 作图主干）：
+ * 侧面沿母线摊平为宽 2πr、高 h 的矩形，两点测地线=展开直线 L=√((rΔθ)²+Δh²) 按缠绕 k 取最小；
+ * 展开直线=柱面螺旋弧长（等距不变量）、勾股、端点在柱面、侧面路≥穿内部弦长逐项原子校验。
+ */
+export const BOARD3D_CYLUNFOLD_PROMPT = `
++- 命令 cylunfold3d（圆柱侧面展开 / 蚂蚁绕柱最短路径 · D79）：给正圆柱（中心 center、轴 axis=x/y/z 默认 z、半径 radius r、高 height h）与侧面两点 A（方位角 fromAngle°、高度比例 fromH）、B（toAngle°、toH），一次画出圆柱线框、最短螺旋测地线、展开矩形示意（宽 2πr、高 h）、A/B 端点球与各缠绕候选读数。几何核心：侧面沿一条母线摊平为宽 C=2πr 的矩形，展开平面上 A=(r·θ_A, h·fromH)，B_k=(r·(θ_A+Δθ_base+2πk), h·toH)，Δθ_base=角差规一到(-π,π]，k∈[-wind,wind] 为绕行圈数；展开直线 L_k=√((r·Δθ_k)²+Δh²)，Δθ_k=Δθ_base+2πk，Δh=(toH−fromH)·h，最短路径=所有 k 候选之最小；展开直线映射回柱面是等爬升螺旋线。直接服务「蚂蚁绕圆柱表面爬行最短路径 / 圆柱侧面展开图求最短 / 圆柱测地线 / 绕柱螺旋最短 / 展开矩形对角线」考点。helix3d 只画普通螺旋不算展开与最短、cylinder3d 只画柱体线框、surfacepath3d 是长方体平面展开（非柱面无缠绕）、greatcircle3d 是球面大圆、measure3d 量穿内部直线；2D 的表面展开图（例40）在本分支不认识。
++- 命令格式：{"op":"cylunfold3d","id":"cu3d","radius":1,"height":2,"center":[0,0,0],"axis":"z","fromAngle":0,"toAngle":180,"fromH":0,"toH":1,"wind":2,"circleSegments":16,"meridians":6,"geoSegments":64,"asCylinder":true,"asGeodesic":true,"asUnfold":true,"asEndpoints":true,"asVertices":false,"asReadouts":true,"cylColor":"#94a3b8","pathColor":"#e11d48","unfoldColor":"#f59e0b","endpointColor":"#7c3aed","vertexColor":"#222222","labelColor":"#222222","opacity":1,"vertexSize":0.08}
+++  · fromAngle/toAngle 为方位角 0~360°、fromH/toH 为高度比例 0~1（0=底 1=顶）；wind 为绕行圈数上限 0~8 的整数（默认 2，候选 k=−wind…wind，最短自动取最小）。
+++  · 守恒（原子校验）：每候选勾股 L²=(r·Δθ)²+Δh² 成立；展开直线长=柱面螺旋细分折线弧长（相对残差<0.5%）；最短者=所有 k 候选之最小；A/B 到轴径向距离恒 r；侧面最短路≥穿内部弦长 |AB|。任一失败或脏输入（尺寸/中心/轴/角度/高度比例/wind/分段/开关/颜色/id/vertexSize 非法）——整条原子拒绝、零副作用。
+++  · 开关：asCylinder 柱体底顶圈+母线、asGeodesic 最短螺旋线、asUnfold 展开矩形+展开对角线+展开端点、asEndpoints A/B 高亮球、asVertices 上下圈顶点球、asReadouts 各候选/最短/弦长读数；样式可选。
+++  · 示例：
+++  · 默认半周爬升：{"op":"cylunfold3d"}（r=1 h=2，角差 180°，k=0 最短 L=√(π²+4)≈3.7242）。
+++  · 同母线竖直爬升：{"op":"cylunfold3d","fromAngle":0,"toAngle":0}（角差 0，最短 L=h=2）。
+++  · 只看测地线与展开：{"op":"cylunfold3d","asCylinder":false,"asVertices":false}。
++- 铁律：cylunfold3d 是 3D 命令；只有明确提到「蚂蚁绕圆柱 / 圆柱侧面展开 / 圆柱表面最短 / 侧面展开求最短 / 绕柱最短 / 柱面测地线 / 螺旋最短 / cylunfold」等专属词才用本命令；2D 展开图、普通螺旋（helix3d）、画圆柱（cylinder3d）、球大圆（greatcircle3d）、空间直线距离（measure3d）、长方体表面展开（surfacepath3d）一律不切到本命令。`;
+
+export const BOARD3D_CYLUNFOLD_PROMPT_OPS = Object.freeze(['cylunfold3d']);
+
+/**
+ * D79 圆柱侧面展开最短路径专属词意图识别（纯追加，不改 D1~D78 的任何意图正则）：
+ * 必须围绕「圆柱/柱面」+「展开/最短/测地线/蚂蚁绕/螺旋最短」或 cylunfold，
+ * 避免把 2D 展开图、helix3d 普通螺旋、cylinder3d 柱体、surfacepath3d 长方体表面最短误切到本命令。
+ */
+export const BOARD3D_CYLUNFOLD_INTENT_RE = /(圆柱.{0,14}(展开|最短|测地线|蚂蚁|绕.{0,4}爬)|(柱面|侧面).{0,10}(展开|最短|测地线)|蚂蚁.{0,8}绕.{0,4}柱|绕.{0,4}(圆柱|柱体).{0,8}(最短|爬|展开)|(展开|摊平).{0,10}圆柱|螺旋.{0,6}最短|最短.{0,8}(绕柱|柱面|圆柱侧)|cylunfold)/i;
+
+/** 判断自然语言是否含 D79 新增的圆柱侧面展开最短路径专属意图（截断到前 500 字，防超长输入） */
+export function isCylunfold3DIntent(text) {
+  return BOARD3D_CYLUNFOLD_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

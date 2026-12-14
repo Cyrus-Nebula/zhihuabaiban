@@ -780,6 +780,12 @@ async function send() {
         const m = sp.meta || {};
         appendLog('ai', `已画长方体表面最短路径（蚂蚁爬行；w=${m.w != null ? m.w : '?'}/h=${m.h != null ? m.h : '?'}/d=${m.d != null ? m.d : '?'}；三展开 xy=${m.candidates && m.candidates[0] ? m.candidates[0].length : '?'}、xz=${m.candidates && m.candidates[1] ? m.candidates[1].length : '?'}、yz=${m.candidates && m.candidates[2] ? m.candidates[2].length : '?'} → 最短=${m.shortest != null ? m.shortest : '?'}（${m.best != null ? m.best.key : '?'}）；折点 |A−F|+|F−B|=展开直线残差=${m.segCheckMax != null ? m.segCheckMax : '?'}≈0，体对角线=${m.bodyDiagonal != null ? m.bodyDiagonal : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 圆柱侧面展开最短路径读数（数值以画板返回为准）。
+      for (const cu of results) {
+        if (!cu.ok || cu.op !== 'cylunfold3d') continue;
+        const m = cu.meta || {};
+        appendLog('ai', `已画圆柱侧面展开最短路径（蚂蚁绕柱；r=${m.radius != null ? m.radius : '?'}/h=${m.height != null ? m.height : '?'} 周长=${m.circumference != null ? m.circumference : '?'}；角差 ${m.fromAngle != null ? m.fromAngle : '?'}°→${m.toAngle != null ? m.toAngle : '?'}°；候选绕圈 ${m.candidates ? m.candidates.map((c) => c.k).join('/') : '?'} → 最短=${m.shortest != null ? m.shortest : '?'}（k=${m.best != null ? m.best.k : '?'}）；螺旋弧长残差=${m.arcErr != null ? m.arcErr : '?'}≈0，穿内部弦长=${m.chord3D != null ? m.chord3D : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
