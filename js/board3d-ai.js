@@ -774,6 +774,12 @@ async function send() {
         const m = d3.meta || {};
         appendLog('ai', `已画柏拉图立体对偶（${m.name != null ? m.name : '?'} ↔ ${m.dualName != null ? m.dualName : '?'}；拓扑 V${m.vertexCount != null ? m.vertexCount : '?'}/E${m.edgeCount != null ? m.edgeCount : '?'}/F${m.faceCount != null ? m.faceCount : '?'} → 对偶 V${m.dualVertexCount != null ? m.dualVertexCount : '?'}/E${m.dualEdgeCount != null ? m.dualEdgeCount : '?'}/F${m.dualFaceCount != null ? m.dualFaceCount : '?'}，欧拉=${m.dualEuler != null ? m.dualEuler : '?'}；对偶棱⊥原棱残差=${m.perpCheck != null ? m.perpCheck : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 长方体表面最短路径读数（数值以画板返回为准）。
+      for (const sp of results) {
+        if (!sp.ok || sp.op !== 'surfacepath3d') continue;
+        const m = sp.meta || {};
+        appendLog('ai', `已画长方体表面最短路径（蚂蚁爬行；w=${m.w != null ? m.w : '?'}/h=${m.h != null ? m.h : '?'}/d=${m.d != null ? m.d : '?'}；三展开 xy=${m.candidates && m.candidates[0] ? m.candidates[0].length : '?'}、xz=${m.candidates && m.candidates[1] ? m.candidates[1].length : '?'}、yz=${m.candidates && m.candidates[2] ? m.candidates[2].length : '?'} → 最短=${m.shortest != null ? m.shortest : '?'}（${m.best != null ? m.best.key : '?'}）；折点 |A−F|+|F−B|=展开直线残差=${m.segCheckMax != null ? m.segCheckMax : '?'}≈0，体对角线=${m.bodyDiagonal != null ? m.bodyDiagonal : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

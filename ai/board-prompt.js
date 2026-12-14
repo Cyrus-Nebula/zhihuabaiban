@@ -7235,3 +7235,35 @@ export const BOARD3D_DUALPOLYHEDRON_INTENT_RE = /(对偶(多面体|立体|正多
 export function isDualpolyhedron3DIntent(text) {
   return BOARD3D_DUALPOLYHEDRON_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+
+/**
+ * D78 长方体表面最短路径 / 蚂蚁爬行（纯追加，不改 D1~D77 的任何内容，也不碰 2D 作图主干）：
+ * 相邻两面沿公共棱摊平为矩形，对角顶点表面最短路为三展开 √((p+q)²+s²) 之最小；
+ * 折点 F 满足 |A−F|+|F−B|=展开直线长（折叠刚性不变量），勾股/折点在棱/最短=min 原子校验。
+ */
+export const BOARD3D_SURFACEPATH_PROMPT = `
++- 命令 surfacepath3d（长方体表面最短路径 / 蚂蚁爬行 · D78）：给长方体尺寸 w(X)/h(Y)/d(Z) 与中心 center，取一对体对角顶点 A、B（默认 000↔111，可 from/to 指定 0~7 角点，须互为对角），一次画出长方体 12 棱、最短折线 A→F→B、折点 F 与三展开读数。几何核心：把相邻两面沿公共棱摊平为矩形，展开直线即表面最短路；三种展开 U_xy=√((w+h)²+d²)、U_xz=√((w+d)²+h²)、U_yz=√((h+d)²+w²)，最短路径=三者最小。折点 F 为展开直线跨公共棱处，满足关键不变量 |A−F|+|F−B|=展开直线长（折叠是刚性旋转，两段各落一面）。直接服务「蚂蚁沿长方体表面爬行最短路径 / 长方体表面对角顶点最短 / 展开图求最短 / 表面折线最短」考点。sectioncuboid3d 只画截面、solidmetrics3d 只验体积双球、measure3d 量的是穿内部直线距离；2D 的表面展开图（例40）在本分支不认识。
++- 命令格式：{"op":"surfacepath3d","id":"sp3d","w":3,"h":2,"d":1,"center":[0,0,0],"from":0,"to":7,"asBox":true,"asVertices":false,"asEndpoints":true,"asPath":true,"asCandidates":false,"asFold":true,"asReadouts":true,"boxColor":"#94a3b8","pathColor":"#e11d48","candidateColor":"#f59e0b","foldColor":"#7c3aed","vertexColor":"#222222","labelColor":"#222222","opacity":1,"vertexSize":0.08}
+++  · from/to 为角点索引 0~7（bit0=X±、bit1=Y±、bit2=Z±，默认 0↔7），必须互为体对角（三个坐标均相反），否则原子拒绝。
+++  · 守恒（原子校验）：三候选展开长有限且勾股 L²=(p+q)²+s² 成立；每候选 |A−F|+|F−B|=L（等距不变量）；折点落在公共棱上；最短者=三候选之最小；表面最短路≥体对角线 √(w²+h²+d²)。任一失败或脏输入（尺寸/中心/角点/开关/颜色/id/vertexSize 非法）——整条原子拒绝、零副作用。
+++  · 开关：asBox 长方体12棱、asVertices 8顶点球、asEndpoints 起终点高亮球、asPath 最短折线、asCandidates 另两候选淡色折线、asFold 折点球、asReadouts 三展开/最短/体对角线读数；样式可选。
+++  · 示例：
+++  · 经典 3×2×1：{"op":"surfacepath3d","w":3,"h":2,"d":1}（最短=√18≈4.2426，取 yz 展开）。
+++  · 正方体棱长2：{"op":"surfacepath3d","w":2,"h":2,"d":2}（三展开相等=2√5≈4.4721）。
+++  · 只看最短折线与折点：{"op":"surfacepath3d","asBox":false,"asCandidates":true,"asReadouts":false}。
++- 铁律：surfacepath3d 是 3D 命令；只有明确提到「蚂蚁爬行 / 表面最短路径 / 长方体表面 / 展开图最短路径 / 沿表面爬最短 / surfacepath」等专属词才用本命令；2D 表面展开图、长方体截面（sectioncuboid3d）、量两点直线距离（measure3d）、普通画长方体（add3d box）一律不切到本命令。`;
+
+export const BOARD3D_SURFACEPATH_PROMPT_OPS = Object.freeze(['surfacepath3d']);
+
+/**
+ * D78 长方体表面最短路径专属词意图识别（纯追加，不改 D1~D77 的任何意图正则）：
+ * 必须围绕「蚂蚁爬行 / 表面最短路径 / 长方体表面 + 最短/展开/爬」或 surfacepath，
+ * 避免把 2D 展开图、sectioncuboid3d 截面、measure3d 直线距离误切到本命令。
+ */
+export const BOARD3D_SURFACEPATH_INTENT_RE = /(蚂蚁|表面最短|沿表面.{0,6}(最短|爬)|长方体.{0,8}(表面|展开).{0,8}(最短|路径|爬)|(长方体|盒子|立方体).{0,10}展开.{0,8}(最短|路径)|最短.{0,4}(表面|展开)|展开.{0,6}最短|表面.{0,6}(最短路径|最短路)|surfacepath)/i;
+
+/** 判断自然语言是否含 D78 新增的长方体表面最短路径专属意图（截断到前 500 字，防超长输入） */
+export function isSurfacepath3DIntent(text) {
+  return BOARD3D_SURFACEPATH_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
