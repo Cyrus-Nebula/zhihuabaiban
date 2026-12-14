@@ -7200,3 +7200,38 @@ export const BOARD3D_DODECABALLS_INTENT_RE = /(正十二面体.{0,12}(三球|外
 export function isDodecaballs3DIntent(text) {
   return BOARD3D_DODECABALLS_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+
+/**
+ * D77 柏拉图立体对偶嵌套（纯追加，不改 D1~D76 的任何内容，也不碰 2D 作图主干）：
+ * 对偶顶点=原面心（沿原面法向放到 radius 球，默认 radius=r）、对偶棱⊥原棱、
+ * 对偶面心=原顶点方向且距 radius·r/R；拓扑 V↔F 互换、E 不变、欧拉 2。
+ * 正四面体自对偶；正方体↔正八面体；正十二面体↔正二十面体。
+ */
+export const BOARD3D_DUALPOLYHEDRON_PROMPT = `
++- 命令 dualpolyhedron3d（柏拉图立体对偶嵌套 · D77）：给原立体 solid（五种柏拉图立体之一）与棱长 a、中心 center，一次画出原立体棱线与对偶立体棱线、原顶点/对偶顶点/对偶面心小球、原顶点→对偶面心的径向对应线、对偶配对与守恒读数。几何核心（极对偶）：原立体中心 O、外接球 R、内切球 r、顶点 V、棱 E、面 F；对偶顶点 D_f=O+radius·n_f，其中 n_f=(面心_f−O)/r 为原面单位外法向，默认 radius=r（对偶顶点恰落在原面心）；对偶棱由「每条原棱恰被两个原面共享」确定（连接这两个面的对偶顶点），共 E 条；对偶面由「每个原顶点关联的全部原面心」构成，共 F'=V 个。核心守恒：对偶棱⊥原棱、对偶面心方向=原顶点方向、对偶面心距=radius·r/R、拓扑 V'=F/E'=E/F'=V 且欧拉 V'−E'+F'=2。对偶配对：正四面体自对偶、正方体↔正八面体、正十二面体↔正二十面体。直接服务「柏拉图立体对偶 / 对偶多面体顶点面心互换 / 正多面体互为对偶」考点。cubeballs3d/tetraballs3d/octaballs3d/icoballs3d/dodecaballs3d 只画单个立体的三球切接、不做顶点↔面心对偶；polyhedron3d 只画普通立体；solidmetrics3d 只验欧拉与双球。2D 的「对偶三角形 / 线对偶」在本分支不认识。
++- 命令格式：{"op":"dualpolyhedron3d","id":"dp3d","solid":"cube","a":2,"center":[0,0,0],"radius":null,"asOriginal":true,"asDual":true,"asDualCenters":true,"asCorrespondence":true,"asReadouts":true,"originalColor":"#4f6bed","dualColor":"#e11d48","centerColor":"#7c3aed","vertexColor":"#222222","labelColor":"#222222","opacity":1,"vertexSize":0.08}
+++  · solid 取值：cube/正方体、tetrahedron/正四面体、octahedron/正八面体、dodecahedron/正十二面体、icosahedron/正二十面体（默认 cube）；radius 省略或 null 表示取原内切球半径 r，显式数值为对偶外接球半径。
+++  · 守恒（原子校验）：每条原棱恰被 2 个原面共享；对偶棱无重复且垂直对应原棱；对偶顶点到心恒 radius；对偶面心沿原顶点方向、距 O = radius·r/R；拓扑 V'=F/E'=E/F'=V、欧拉 2。任一失败或脏输入（棱长/中心/半径/solid/开关/颜色/id/vertexSize 非法）——整条原子拒绝、零副作用。
+++  · 开关：asOriginal 原棱与原顶点、asDual 对偶棱与对偶顶点、asDualCenters 对偶面心小球、asCorrespondence 原顶点→对偶面心径向线、asReadouts 对偶配对/拓扑/半径/垂直残差读数；样式可选。asOriginal 与 asDual 至少开一个。
+++  · 示例：
+++  · 默认正方体→正八面体：{"op":"dualpolyhedron3d"}（V8/E12/F6 → 对偶 V6/E12/F8）。
+++  · 正方体与正八面体互对偶：{"op":"dualpolyhedron3d","solid":"octahedron"}（对偶为正方体）。
+++  · 正十二面体↔正二十面体：{"op":"dualpolyhedron3d","solid":"dodecahedron"}（对偶 V12/E30/F20）。
+++  · 正四面体自对偶：{"op":"dualpolyhedron3d","solid":"tetrahedron"}（对偶仍为正四面体 V4/E6/F4）。
+++  · 指定对偶大小与只看对偶：{"op":"dualpolyhedron3d","solid":"cube","radius":1.3,"asOriginal":false,"asCorrespondence":false}。
++- 铁律：dualpolyhedron3d 是 3D 命令；只有明确提到「对偶多面体 / 柏拉图立体对偶 / 正多面体对偶 / 正方体与正八面体互为对偶 / 十二面体与二十面体对偶 / dualpolyhedron」等专属词才用本命令；2D 的「对偶三角形」、普通「画正多面体」（polyhedron3d）、单立体「三球切接」（*balls3d）、「正多面体截面」（section*3d）一律不切到本命令。`;
+
+export const BOARD3D_DUALPOLYHEDRON_PROMPT_OPS = Object.freeze(['dualpolyhedron3d']);
+
+/**
+ * D77 柏拉图立体对偶专属词意图识别（纯追加，不改 D1~D76 的任何意图正则）：
+ * 必须围绕「对偶多面体 / 柏拉图立体对偶 / 正多面体对偶 / 五种正多面体 + 对偶」或英文，
+ * 避免把 2D 对偶、polyhedron3d 普通正多面体、section*3d 截面、*balls3d 三球误切到本命令。
+ */
+export const BOARD3D_DUALPOLYHEDRON_INTENT_RE = /(对偶(多面体|立体|正多面体|柏拉图)|(正方体|正八面体|正四面体|正十二面体|正二十面体|十二面体|二十面体|四面体|八面体).{0,8}对偶|对偶.{0,8}(正方体|正八面体|正四面体|正十二面体|正二十面体|十二面体|二十面体)|柏拉图.{0,8}对偶|正多面体.{0,8}对偶|dual.?polyhedron)/i;
+
+/** 判断自然语言是否含 D77 新增的柏拉图立体对偶专属意图（截断到前 500 字，防超长输入） */
+export function isDualpolyhedron3DIntent(text) {
+  return BOARD3D_DUALPOLYHEDRON_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

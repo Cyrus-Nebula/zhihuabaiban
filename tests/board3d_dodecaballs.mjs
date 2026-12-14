@@ -221,7 +221,7 @@ section('九、协作铁律与硬约束静态复核');
   const h = readHead('js/board3d-executor.js').split('\n');
   const n = read('js/board3d-executor.js').split('\n');
   assert(isSubseq(h.filter((l) => !l.includes('Canonical 3D command registry')), n), '执行器历史行完整保留、仅追加式改动');
-  assert(n.some((l) => l.includes('all 76 ops')), '注册表注释随 76 条更新');
+  assert(n.some((l) => l.includes('all 77 ops')), '注册表注释随 77 条更新');
 }
 {
   const ed = read('js/editor.js');

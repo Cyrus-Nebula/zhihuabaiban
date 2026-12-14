@@ -82,6 +82,7 @@ import { resolveExsphere3D } from './board3d-exsphere.js';
 import { resolvePrismatoid3D } from './board3d-prismatoid.js';
 import { resolveIcoballs3D } from './board3d-icoballs.js';
 import { resolveDodecaballs3D } from './board3d-dodecaballs.js';
+import { resolveDualpolyhedron3D } from './board3d-dualpolyhedron.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -455,6 +456,11 @@ export const BOARD3D_ICOBALLS_OPS = Object.freeze(['icoballs3d']);
 // R²+15r²=12ρ² 即 R²−ρ²=a²/4；20 顶点/30 棱/12 面、欧拉 2、V=S·r/3 逐项原子校验）。
 // 单独成组、不并入任何历史契约常量，历史常量逐字不变。
 export const BOARD3D_DODECABALLS_OPS = Object.freeze(['dodecaballs3d']);
+// 2026-12-15 D77：dualpolyhedron3d 柏拉图立体对偶嵌套
+// （对偶顶点=原面心、对偶棱⊥原棱、对偶面心=原顶点方向、对偶面心距=radius·r/R；
+// 拓扑 V↔F 互换、E 不变、欧拉 2，五种柏拉图立体逐项原子校验）。
+// 单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_DUALPOLYHEDRON_OPS = Object.freeze(['dualpolyhedron3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -2728,6 +2734,33 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'dualpolyhedron3d': {
+          // 柏拉图立体对偶嵌套：原棱+对偶棱+原顶点/对偶顶点/对偶面心小球+径向对应线+读数；
+          // 对偶棱⊥原棱、对偶面心=原顶点方向、拓扑 V↔F 互换由纯函数层原子校验。
+          let d3State = {};
+          try { d3State = (a.getState ? a.getState() : {}) || {}; } catch (_) { d3State = {}; }
+          const d3 = resolveDualpolyhedron3D(cmd, d3State);
+          if (!d3.ok) {
+            results.push({ op, ok: false, error: d3.error });
+            break;
+          }
+          const d3Created = [];
+          const d3Failed = [];
+          for (const item of d3.items) {
+            if (known.has(item.id)) { d3Failed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { d3Failed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            d3Created.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: d3Failed.length === 0 && d3Created.length > 0,
+            count: d3.items.length, created: d3Created, meta: d3.meta,
+            ...(d3Failed.length ? { failed: d3Failed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -2739,7 +2772,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 76 ops), the single source of truth. */
+/** Canonical 3D command registry (all 77 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -2817,6 +2850,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'prismatoid3d',
   'icoballs3d',
   'dodecaballs3d',
+  'dualpolyhedron3d',
 ]);
 
 /**

@@ -768,6 +768,12 @@ async function send() {
         const m = db.meta || {};
         appendLog('ai', `已画正十二面体三球切接（棱长 a=${m.a != null ? m.a : '?'}，20 顶点/30 棱/12 面；外接球 R=${m.R != null ? m.R : '?'}≈√3(1+√5)a/4、棱切球 ρ=${m.rho != null ? m.rho : '?'}≈(3+√5)a/4、内切球 r=${m.r != null ? m.r : '?'}≈√(250+110√5)a/20，r<ρ<R；恒等式 R²+15r²−12ρ²=${m.quadResidual != null ? m.quadResidual : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 柏拉图立体对偶嵌套读数（数值以画板返回为准）。
+      for (const d3 of results) {
+        if (!d3.ok || d3.op !== 'dualpolyhedron3d') continue;
+        const m = d3.meta || {};
+        appendLog('ai', `已画柏拉图立体对偶（${m.name != null ? m.name : '?'} ↔ ${m.dualName != null ? m.dualName : '?'}；拓扑 V${m.vertexCount != null ? m.vertexCount : '?'}/E${m.edgeCount != null ? m.edgeCount : '?'}/F${m.faceCount != null ? m.faceCount : '?'} → 对偶 V${m.dualVertexCount != null ? m.dualVertexCount : '?'}/E${m.dualEdgeCount != null ? m.dualEdgeCount : '?'}/F${m.dualFaceCount != null ? m.dualFaceCount : '?'}，欧拉=${m.dualEuler != null ? m.dualEuler : '?'}；对偶棱⊥原棱残差=${m.perpCheck != null ? m.perpCheck : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
