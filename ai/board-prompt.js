@@ -1169,6 +1169,19 @@
  *      内切圆 r=S/s/切线长/九点圆半径恒等式/圆周角/垂径/弦切角/两圆位置关系/圆内接外角/三角形外角/勾股逆定理/全等 SAS/
  *      中点四边形瓦里尼翁（本轮）读数在真实 JSXGraph 落点目视确认；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ *
+ * 本轮（AI作图对标大角几何·增量·2026-12-14 第六十五轮）：只追加 2D 作图主干（例88 等腰三角形两底角相等 +
+ *   三线合一 few-shot）。落实"避免重复劳动"核查：上一轮 TODO 惯性候选 ASA/SSS 全等与例86 SAS 同构、相似面积比
+ *   平方已由例68/70 覆盖；grep 复核确认"等腰三角形两底角相等 + 三线合一"在 2D（例1-87）与 3D 正文均无专门范式
+ *   （仅在轴截面处顺带提及），是高频核心考点。折算路径：两腰等长走 verify distance、两底角相等走两条 verify angle、
+ *   三线合一走 midpoint + verify perpendicular + verify angle + evaluate 内角和，全部复用已上线 op，
+ *   js/executor.js 执行分支零改动；本文件在例87 后追加例88（仍位于 BOARD_SYSTEM_PROMPT 内、3D 追加段之前），
+ *   docs 追加用例 189/190。整数范式 A(0,4)B(-3,0)C(3,0) 由 3-4-5 拼成：AB=AC=5、BC=6、D(0,0)、AD=4、
+ *   BD=DC=3、∠B=∠C≈53.1301°、∠A≈73.7398°、∠BAD=∠CAD≈36.8699°、∠ADB=90°、内角和 180°，全经 Python 核算。
+ * TODO(下一步): ① 下一候选 few-shot：全等三角形 ASA/SSS 判定 / 相似三角形面积比=相似比平方（均需先 grep 复核是否已被
+ *      例86/68/70 覆盖，本轮已因重复改取等腰三线合一，下轮务必换真正未覆盖的高频考点，勿照抄惯性候选）；
+ *   ② 等腰/等边的底角相等、三线合一、等腰直角 45° 读数在真实 JSXGraph 落点目视确认；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -4522,6 +4535,60 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ⑤ 命令顺序：point→polygon→midpoint→polygon→midpoint(对角线)→verify parallel/distance→inspect→evaluate，先创建后引用；
 //   ⑥ 本例与例13（三角形中位线）、例53（梯形中位线）、例62（重心三角形）方向不同：本例是任意四边形四边中点连成平行四边形且面积减半；
 //   ⑦ verify pass:false 多为中点取错边、parallel 点序写成对角线、凹四边形面积相减为负或 expect 沿用旧值，按例6/例10 只重发偏差项、不 clear 整板。
+
+== 例88：等腰三角形两底角相等 + 三线合一（AB=AC ⇒ ∠B=∠C；顶角平分线/底边中线/底边高 三线合一于 AD；协议无 isosceles op、verify 无 kind:isosceles/angleEqual，折算成 distance 两腰等长 + angle 两底角相等 + perpendicular AD⊥BC + 中点重合 + evaluate 内角和；易错：编 kind:isosceles、把底角当中顶角配错 angle 顶点、垂足/中点心算写死 point、三线只验一条就说证完、把 ∠A 当 90°、evaluate 塞 id） ==
+用户："画等腰三角形 A(0,4) B(-3,0) C(3,0)，AB=AC；验证两底角相等，并验证顶角平分线、底边中线、底边高是同一条线。"
+思路：先读画板快照，确认 A/B/C 是否已存在；已存在就复用旧 id 与回读坐标，不重发、不 clear。
+      等腰判定：用 verify distance 回读两腰 AB=AC=5（别心算当已知）；底角相等：verify angle ∠ABC=∠ACB=53.1301°
+      （angle 顶点放中间 B/C，别写到 A）；三线合一：D 用 midpoint 实求底边中点（别写死 point），
+      AD 同时是①底边中线（D 是 BC 中点）②底边高（verify perpendicular AD⊥BC）③顶角平分线
+      （verify angle ∠BAD=∠CAD=36.8699°），三条都回读才算证完；内角和走 evaluate 整数断言。
+      全程坐标数值化：中点一律 midpoint 实求，别心算写死 point（快照顶点一移动就错）；别编不存在的 kind。
+      整数范式 A(0,4) B(-3,0) C(3,0)：AB=AC=5、BC=6、D=mid(B,C)=(0,0)、AD=4、BD=DC=3；
+      ∠B=∠C=arctan(4/3)≈53.1301°，∠A≈73.7398°，∠BAD=∠CAD≈36.8699°=∠A/2，∠ADB=90°，三角和 180°。
+第一轮：建三点/三角形/底边中点/中线 + 等腰与三线合一各项 verify（只读回读，不写死坐标）：
+{"op":"point","id":"A","x":0,"y":4}
+{"op":"point","id":"B","x":-3,"y":0}
+{"op":"point","id":"C","x":3,"y":0}
+{"op":"polygon","id":"tri","points":["A","B","C"]}
+{"op":"midpoint","id":"D","of":["B","C"]}
+{"op":"segment","id":"AD","from":"A","to":"D"}
+// 自检①两腰相等：verify distance 回读两腰，别把口述坐标当已知
+{"op":"verify","kind":"distance","of":["A","B"],"expect":5,"tol":0.05,"label":"AB=5"}
+{"op":"verify","kind":"distance","of":["A","C"],"expect":5,"tol":0.05,"label":"AC=5"}
+// 自检②两底角相等：angle 顶点放中间的底角顶点 B/C，别写到顶角 A
+{"op":"verify","kind":"angle","of":["A","B","C"],"expect":53.1301,"tol":0.5,"label":"∠ABC=∠B≈53.1301°"}
+{"op":"verify","kind":"angle","of":["A","C","B"],"expect":53.1301,"tol":0.5,"label":"∠ACB=∠C≈53.1301°"}
+// 自检③三线合一·中线：D 是 BC 中点，verify distance BD=DC=3（D 由 midpoint 实求，非心算）
+{"op":"verify","kind":"distance","of":["B","D"],"expect":3,"tol":0.05,"label":"BD=3"}
+{"op":"verify","kind":"distance","of":["D","C"],"expect":3,"tol":0.05,"label":"DC=3"}
+// 自检④三线合一·高：AD⊥BC（perpendicular of 为两条线上的点对，残差=|夹角-90°|）
+{"op":"verify","kind":"perpendicular","of":["A","D","B","C"],"expect":0,"tol":0.5,"label":"AD⊥BC（底边高）"}
+// 自检⑤三线合一·顶角平分线：∠BAD=∠CAD=36.8699°（顶点放顶角 A）
+{"op":"verify","kind":"angle","of":["B","A","D"],"expect":36.8699,"tol":0.5,"label":"∠BAD≈36.8699°"}
+{"op":"verify","kind":"angle","of":["C","A","D"],"expect":36.8699,"tol":0.5,"label":"∠CAD≈36.8699°"}
+第二轮：把角关系写成 evaluate（读数只作对照，不进 x/expect；整数式/恒等式 tol 用 0.001）：
+{"op":"verify","kind":"evaluate","expr":"53.1301-53.1301","x":0,"expect":0,"tol":0.001,"label":"∠B−∠C=0（两底角相等）"}
+{"op":"verify","kind":"evaluate","expr":"36.8699*2-73.7398","x":0,"expect":0,"tol":0.001,"label":"∠BAD+∠CAD=∠A（顶角被平分）"}
+{"op":"verify","kind":"evaluate","expr":"53.1301+53.1301+73.7398-180","x":0,"expect":0,"tol":0.001,"label":"内角和=180°"}
+// message："等腰△ABC 中 AB=AC=5 ⇒ ∠B=∠C≈53.1301°；底边中点 D(0,0) 使 AD 同时是底边中线（BD=DC=3）、
+//   底边高（AD⊥BC）与顶角平分线（∠BAD=∠CAD≈36.8699°），三线合一于 AD。各关系由 verify 回读、角恒等式由 evaluate 交叉确认。"
+// 变式 A（快照已有三角形/顶点被拖动）：不重发已有 A~C，先读快照坐标确认 AB=AC 是否仍成立（不成立就按题意 move 顶点），
+//   按回读坐标重算 D、∠B、∠BAD 与 expect，别沿用 5/53.1301/36.8699；收到【自检回读】按例6只重发偏差项，不 clear 整板。
+// 变式 B（换顶角顶点/等腰方向）：若 AB=BC（顶角在 B），则三线合一的中线/高/平分线从 B 落到 AC 中点；
+//   verify angle 顶点要跟着顶角换，别把底角顶点写回 A/C；别沿用本例 D 在 BC 上的点序。
+// 变式 C（等边三角形退化）：AB=BC=CA 时任意一边都可作三线合一，∠A=∠B=∠C=60°、∠BAD=30°；
+//   此时内心/外心/重心/垂心/五心合一（见四心辨析例），但别把等边专属 60° 写回一般等腰。
+// 变式 D（顶角 90° 的等腰直角）：A(0,3) B(-3,0) C(3,0) 时 ∠A=90°、∠B=∠C=45°、∠BAD=45°；
+//   别把"等腰直角"的 ∠A=90° 当一般等腰结论，只有顶角确为直角才套。
+// 要点：① 协议无等腰 op、verify 无 kind:isosceles/angleEqual：等腰折算成 distance 两腰等长，底角相等折算成两条 angle，
+//   三线合一折算成 midpoint+perpendicular+angle+evaluate，别编 kind；
+//   ② verify angle 的 of=["A","B","C"] 顶点放中间（∠B），两底角是 ["A","B","C"] 与 ["A","C","B"]，写成 ["B","A","C"] 是顶角 ∠A，错；
+//   ③ 底边中点必须由 midpoint 实求（of:[两端点]），别心算写死 point（快照顶点一移动就错）；
+//   ④ 三线合一必须三条都验：中线（BD=DC）+ 高（AD⊥BC）+ 顶角平分线（∠BAD=∠CAD），只验一条不足以称"合一"；
+//   ⑤ 命令顺序：point→polygon→midpoint→segment→verify distance/angle/perpendicular→evaluate，先创建后引用；
+//   ⑥ 本例与例1（一般三角形高线）、例2（∠B 角平分线）、例54（直角斜边中线）方向不同：本例是等腰三角形里三条线合一，勿互相顶替；
+//   ⑦ verify pass:false 多为两腰配错、angle 顶点放成顶角、垂足/中点心算写死、只验一条线或 expect 沿用旧值，按例6/例10 只重发偏差项、不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
