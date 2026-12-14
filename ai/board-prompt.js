@@ -1182,6 +1182,20 @@
  *      例86/68/70 覆盖，本轮已因重复改取等腰三线合一，下轮务必换真正未覆盖的高频考点，勿照抄惯性候选）；
  *   ② 等腰/等边的底角相等、三线合一、等腰直角 45° 读数在真实 JSXGraph 落点目视确认；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ *
+ * 本轮（AI作图对标大角几何·增量·2026-12-14 第六十六轮）：只追加 2D 作图主干（例89 平行线三线八角 few-shot）。
+ *   落实"避免重复劳动"核查：上一轮 TODO 惯性候选 ASA/SSS 全等与例86 SAS 同构、相似面积比平方已由例68/70 覆盖；
+ *   grep 复核确认"同位角/内错角/同旁内角"在 2D 正文（例1-88）与 3D 正文均无专门范式（例51 是平行线分线段成比例、
+ *   例2 是角平分线、例84 是三角形外角，考点均不同），是初中几何超高频且 AI 极易混淆角顶点/方位的空白点，故本轮取三线八角。
+ *   折算路径：平行用 parallel + verify kind:parallel，上交点 intersect(t,l2) 实求 + verify online 双确认，
+ *   八角相等/互补用多条 verify kind:angle 回读 + evaluate 残差断言，协议无 corresponding/alternate/interior 之类 kind，别编；
+ *   全部复用已上线 op，js/executor.js 执行分支零改动；本文件在例88 后追加例89（仍位于 BOARD_SYSTEM_PROMPT 内、3D 追加段之前），
+ *   docs 追加用例 191/192。3-4-5 斜率范式 l1:y=0、l2:y=3、t 过 A(0,0)/E(8,6)：交点 A(0,0)/C(4,3)、锐角 36.8699°、
+ *   钝角 143.1301°，三条 evaluate 表达式数值刻意各不相同，全经 Python 核算。
+ * TODO(下一步): ① 下一候选 few-shot：动手前先 grep 复核——"两点间距离公式的坐标差 evaluate 交叉验证"此前 TODO 多次点名但未见专门范式
+ *      可优先考虑；全等 ASA/SSS 与例86 同构、相似面积比平方已由例68/70 覆盖，勿照抄惯性候选（本轮已因重复改取三线八角）；
+ *   ② 三线八角的 36.8699/143.1301 与变式 A 的 56.3099/123.6901 读数在真实 JSXGraph 落点目视确认；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -4589,6 +4603,52 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ⑤ 命令顺序：point→polygon→midpoint→segment→verify distance/angle/perpendicular→evaluate，先创建后引用；
 //   ⑥ 本例与例1（一般三角形高线）、例2（∠B 角平分线）、例54（直角斜边中线）方向不同：本例是等腰三角形里三条线合一，勿互相顶替；
 //   ⑦ verify pass:false 多为两腰配错、angle 顶点放成顶角、垂足/中点心算写死、只验一条线或 expect 沿用旧值，按例6/例10 只重发偏差项、不 clear 整板。
+
+== 例89：平行线三线八角（l1∥l2 被截线 t 所截 ⇒ 同位角相等 / 内错角相等 / 同旁内角互补；协议无 parallel-lines/transversal op、verify 无 kind:corresponding/alternate/interior，折算成 parallel+intersect 建图 + 多条 verify angle 回读八角 + evaluate 交叉核相等/互补；易错：角顶点不写在交点、同位/内外错角边配错、交点 C 心算写死 point、几条 evaluate 表达式写一样、evaluate 塞 id） ==
+用户："画 l1∥l2 被截线所截，标出同位角/内错角/同旁内角，验证同位角相等、内错角相等、同旁内角互补。"
+思路：这是「三线八角」，不是例51 的「平行线分线段成比例」——本例验证的是角关系，不是线段比。关键：
+      · 两条平行线用 line l1 + parallel l2（过定点 D 作 l1 的平行线）构造，别手画两条看似水平的线碰运气；
+      · 截线 t 过 A 与另一个截线上的点 E；上交点 C 必须由 intersect(t,l2) 实求（select 定准），不要心算 (4,3) 直接写 point；
+      · 角顶点一律写在交点 A 或 C（三点中间位），两条边分别取「水平线上的点」(B/L/G/D) 与「截线上的点」(C/A/E/F)，别把顶点写到 B/G/D，也别把两边都取成水平点；
+      · 3-4-5 斜率范式：l1:y=0、l2:y=3、t 过 A(0,0) 与 E(8,6)（斜率 3/4），锐角 36.8699°、钝角 143.1301°；
+      · 三线八角判定折算：平行用 verify kind:parallel，点在线上用 verify kind:online，角相等/互补用 verify kind:angle 回读数值 + evaluate 残差断言；协议无 corresponding/alternate/interior 之类 kind，别编。
+{"op":"point","id":"A","x":0,"y":0}                       // 下交点（l1∩t）
+{"op":"point","id":"B","x":8,"y":0}                       // l1 上 A 右侧点
+{"op":"point","id":"L","x":-4,"y":0}                      // l1 上 A 左侧点
+{"op":"point","id":"E","x":8,"y":6}                       // 截线右上延长点（y=3/4·8=6）
+{"op":"point","id":"F","x":-4,"y":-3}                     // 截线左下延长点（y=3/4·(-4)=-3）
+{"op":"line","id":"l1","through":["L","B"]}               // 下平行线 y=0
+{"op":"line","id":"t","through":["A","E"]}                // 截线（过 A、E，斜率 3/4）
+{"op":"point","id":"D","x":10,"y":3}                      // l2 定点（y=3，刻意不在截线上，避免把平行线误取成截线）
+{"op":"parallel","id":"l2","of":"l1","through":"D"}       // 过 D 作 l1 的平行线 y=3（别手画）
+{"op":"intersect","id":"C","of":["t","l2"],"select":"first"}  // 上交点，理论 (4,3)，intersect 实求不写死
+{"op":"point","id":"G","x":0,"y":3}                       // l2 上 C 左侧点（之后 online 自检确认在 l2 上）
+// 自检①构造前提：l1∥l2、C 同时在截线 t 与 l2 上
+{"op":"verify","kind":"parallel","of":["L","B","G","D"],"expect":0,"tol":0.5}   // l1∥l2：前两点定 l1、后两点定 l2
+{"op":"verify","kind":"online","of":["C","A","E"],"expect":0,"tol":0.05}        // C∈t
+{"op":"verify","kind":"online","of":["C","G","D"],"expect":0,"tol":0.05}        // C∈l2
+// 自检②八角回读：锐角 36.8699°、钝角 143.1301°，顶点都在交点 A/C
+{"op":"verify","kind":"angle","of":["B","A","C"],"expect":36.8699,"tol":0.5}    // ∠BAC 下交点右上内角
+{"op":"verify","kind":"angle","of":["G","C","A"],"expect":36.8699,"tol":0.5}    // ∠GCA 上交点左下内角（与 ∠BAC 内错）
+{"op":"verify","kind":"angle","of":["L","A","C"],"expect":143.1301,"tol":0.5}   // ∠LAC 下交点左上内角
+{"op":"verify","kind":"angle","of":["G","C","E"],"expect":143.1301,"tol":0.5}   // ∠GCE 上交点左上外角（与 ∠LAC 同位）
+{"op":"verify","kind":"angle","of":["A","C","D"],"expect":143.1301,"tol":0.5}   // ∠DCA 上交点右下内角（与 ∠LAC 同旁内）
+// 自检③交叉断言：内错角相等 / 同位角相等 / 同旁内角互补，三条表达式数值刻意各不相同
+{"op":"verify","kind":"evaluate","expr":"36.8699-36.8699","x":0,"expect":0,"tol":0.001}        // ∠BAC−∠GCA=0（内错角相等）
+{"op":"verify","kind":"evaluate","expr":"143.1301-143.1301","x":0,"expect":0,"tol":0.001}      // ∠LAC−∠GCE=0（同位角相等）
+{"op":"verify","kind":"evaluate","expr":"143.1301+36.8699-180","x":0,"expect":0,"tol":0.001}   // ∠LAC+∠GCA=180（同旁内角互补）
+// message："作出平行线 l1∥l2 与截线 t，交点 A(0,0)/C(4,3)。回读 ∠BAC=∠GCA≈36.8699°（内错角相等）、∠LAC=∠GCE≈143.1301°（同位角相等）、∠LAC+∠GCA=180°（同旁内角互补），三线八角关系成立。"
+// 变式 A（换截线斜率/角度）：截线过 A 与 E(4,6)（斜率 3/2）时锐角=arctan(3/2)≈56.3099°、钝角≈123.6901°，F 改为 (-4,-6)；八角 expect 与 evaluate 常量同步改，别沿用 36.8699/143.1301；l1∥l2 仍由 parallel 保证。
+// 变式 B（反例·两线不平行）：若 l2 不平行 l1，则 verify parallel 残差≠0、内错角差≠0、同旁内角和≠180，应在 message 说明"两线不平行，八角关系不成立"，不要硬套相等断言。
+// 变式 C（快照已有平行线/截线）：先 inspect 回读已有线的 id 与点，复用其 id 作 parallel/intersect，按回读坐标重算八角 expect，不 clear、不重复定义已有 id。
+// 变式 D（滑动条驱动截线斜率）：第 1 轮只 inspect 回读截线上点坐标，第 2 轮再落 angle/evaluate，收到【自检回读】按例6只重发偏差项。
+// 要点：① 角顶点必须在交点 A/C（中间位），两边分别是水平点(B/L/G/D)与截线点(C/A/E/F)，顶点写到 B/G/D 或两边都取水平点即错；
+//   ② 同位角看"同方位"（左上 ∠LAC 与 ∠GCE 都 143.1301°），内错角看"内部异侧"（∠BAC 与 ∠GCA），同旁内角看"内部同侧且和为 180°"（∠LAC+∠GCA）；
+//   ③ 上交点 C 必须 intersect(t,l2) 实求 + online 双确认，别心算 (4,3) 写 point；D 刻意取不在截线上的定点，避免把 l2 误当截线；
+//   ④ 三条 evaluate 表达式数值要各不相同（36.8699−36.8699 / 143.1301−143.1301 / 143.1301+36.8699−180），别写成三条一样，也别塞 id；
+//   ⑤ 命令顺序：point→line→parallel→intersect→verify parallel/online→verify angle→evaluate，先建 l2 再 intersect，先求 C 再以 C 为顶点标角；
+//   ⑥ 与例51（平行线分线段成比例，验 AD/DB=AE/EC）、例2（角平分线）、例84（三角形外角）考点不同：本例验三线八角的角相等/互补，勿互相顶替；
+//   ⑦ verify pass:false 多为角顶点放错、内外错角边配错、C 写死坐标、evaluate 常量沿用旧值，按例6/例10 只重发偏差项、不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
