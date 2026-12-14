@@ -762,6 +762,12 @@ async function send() {
         const m = ib.meta || {};
         appendLog('ai', `已画正二十面体三球切接（棱长 a=${m.a != null ? m.a : '?'}，12 顶点/30 棱/20 面；外接球 R=${m.R != null ? m.R : '?'}≈√(10+2√5)a/4、棱切球 ρ=${m.rho != null ? m.rho : '?'}≈(1+√5)a/4、内切球 r=${m.r != null ? m.r : '?'}≈√3(3+√5)a/12，r<ρ<R；恒等式 R²+3r²−4ρ²=${m.quadResidual != null ? m.quadResidual : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 正十二面体三球切接读数（数值以画板返回为准）。
+      for (const db of results) {
+        if (!db.ok || db.op !== 'dodecaballs3d') continue;
+        const m = db.meta || {};
+        appendLog('ai', `已画正十二面体三球切接（棱长 a=${m.a != null ? m.a : '?'}，20 顶点/30 棱/12 面；外接球 R=${m.R != null ? m.R : '?'}≈√3(1+√5)a/4、棱切球 ρ=${m.rho != null ? m.rho : '?'}≈(3+√5)a/4、内切球 r=${m.r != null ? m.r : '?'}≈√(250+110√5)a/20，r<ρ<R；恒等式 R²+15r²−12ρ²=${m.quadResidual != null ? m.quadResidual : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
