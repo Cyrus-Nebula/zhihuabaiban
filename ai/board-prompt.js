@@ -7632,3 +7632,37 @@ export const BOARD3D_INSCRIBEDTETRA_INTENT_RE = /(正方体|立方体|cube).{0,1
 export function isInscribedtetra3DIntent(text) {
   return BOARD3D_INSCRIBEDTETRA_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D82 空间四边形瓦里尼翁平行四边形（varignon3d）：给四点不共面的空间四边形 A/B/C/D，
+ * 一次画出空间四边形 4 边、四边中点 E/F/G/H 连成的中点平行四边形 4 边、两条对角线 AC/BD、
+ * 可选两条中点对角线 EG/FH、顶点/中点小球、标注与读数。几何核心：EF=AC/2、FG=BD/2、
+ * 对边平行等长、两中点对角线互相平分于四点重心 O=(A+B+C+D)/4；周长 P=|AC|+|BD|；
+ * 面积 S=|AC×BD|/4=½·空间四边形向量面积(|AC×BD|/2)；四中点恒共面 det 校验；
+ * 四点必须严格不共面（共面属 2D 平面四边形，本 3D 分支原子拒绝）。
+ */
+export const BOARD3D_VARIGNON_PROMPT = `
++- 命令 varignon3d（空间四边形瓦里尼翁平行四边形 / 四边中点共面 · D82）：给四点不共面的空间四边形 A/B/C/D（points 或默认异面四边形），一次画出空间四边形 4 边、四边中点 E=(A+B)/2 / F=(B+C)/2 / G=(C+D)/2 / H=(D+A)/2 连成的中点平行四边形 4 边、两条对角线 AC/BD、可选两条中点对角线 EG/FH、顶点与中点小球、标注与读数。几何核心：EF=AC/2、FG=BD/2、GH=−EF、HE=−FG（对边平行且相等、闭合环和为 0）；两条中点对角线 EG/FH 互相平分于四点重心 O=(A+B+C+D)/4；中点四边形周长 P=2(|EF|+|FG|)=|AC|+|BD|（空间四边形两条对角线长之和）；面积 S=|EF×FG|=|AC×BD|/4，恰为空间四边形向量面积 |AC×BD|/2 的一半；E/F/G/H 即便面对异面四边形仍恒共面，(G−E)·n=(H−E)·n=0（n=EF×FG）。直接服务「空间四边形四边中点连成平行四边形 / 异面四边形中点平行四边形 / 中点四边形共面 / 周长等于两对角线之和 / 面积是空间四边形向量面积一半」考点。
++- 命令格式：{"op":"varignon3d","id":"vr3d","points":[[0,0,0],[2,0,0],[2,2,1],[0,2,0]],"asQuad":true,"asParallelogram":true,"asDiagonals":true,"asCenterLines":false,"asVertices":true,"asLabels":true,"asReadouts":true,"quadColor":"#94a3b8","paraColor":"#e11d48","diagColor":"#0ea5e9","centerColor":"#7c3aed","vertexColor":"#f59e0b","labelColor":"#222222","opacity":1,"vertexSize":0.08,"labelLift":0.2}
+++  · points 为 4 个三维点 [A,B,C,D] 依次连成空间四边形；可省略取默认异面四边形 A(0,0,0)/B(2,0,0)/C(2,2,1)/D(0,2,0)（AC=3、BD=2√2、P=3+2√2≈5.828、S=√4.5≈2.121）。
+++  · 守恒（原子校验）：对边平行等长 EF+GH=0/FG+HE=0；四边闭合；边长 |EF|=|AC|/2、|FG|=|BD|/2；两中点对角线互相平分于重心；四中点共面残差≈0；周长 P=|AC|+|BD|；面积 S=|AC×BD|/4；四点严格不共面 det(B−A,C−A,D−A)≠0。任一失败或脏输入（points 非法/共面/顶点重合/对角线平行/开关/颜色/id/vertexSize/labelLift 非法）——整条原子拒绝、零副作用。
+++  · 开关：asQuad 空间四边形 4 边、asParallelogram 中点平行四边形 4 边、asDiagonals 对角线 AC/BD、asCenterLines 中点对角线 EG/FH+重心小球、asVertices 顶点/中点小球、asLabels A/B/C/D+E/F/G/H 标注、asReadouts 读数；样式可选。
+++  · 示例：
+++  · 默认异面四边形：{"op":"varignon3d"}。
+++  · 带中点对角线教学：{"op":"varignon3d","asCenterLines":true}。
+++  · 自定义四点：{"op":"varignon3d","points":[[0,0,0],[3,0,0],[3,2,2],[0,2,1]]}。
++- 铁律：varignon3d 是 3D 命令；只有明确提到「空间四边形 / 异面四边形 / 四点不共面 + 四边中点 / 中点平行四边形 / 空间瓦里尼翁 / varignon3d」等专属词才用本命令；2D 的瓦里尼翁定理·中点四边形（平面四边形、例87）、measure3d 点距、centroid3d 点集重心、polyhedron3d 正多面体线框一律不切到本命令。`;
+
+export const BOARD3D_VARIGNON_PROMPT_OPS = Object.freeze(['varignon3d']);
+
+/**
+ * D82 空间四边形瓦里尼翁专属词意图识别（纯追加，不改 D1~D81 的任何意图正则）：
+ * 必须含「空间/异面/不共面/三维」+「四边形/四点」+「中点/平行四边形/瓦里尼翁」或 varignon3d，
+ * 避免把 2D 瓦里尼翁定理·中点四边形（例87，平面四边形）误切到本 3D 命令。
+ */
+export const BOARD3D_VARIGNON_INTENT_RE = /(空间|异面|不共面|三维).{0,10}(四边形|四点|四个点).{0,24}(中点|平行四边形|瓦里尼翁|瓦里尼)|(四点|四个点).{0,6}(不共面|异面).{0,16}(中点|平行四边形|瓦里尼翁)|(中点四边形|瓦里尼翁|平行四边形).{0,16}(空间|异面|不共面)|空间四边形|异面四边形|varignon.?3d/i;
+
+/** 判断自然语言是否含 D82 空间四边形瓦里尼翁专属意图（截断到前 500 字，防超长输入） */
+export function isVarignon3DIntent(text) {
+  return BOARD3D_VARIGNON_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

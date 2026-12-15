@@ -798,6 +798,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画正方体内接正四面体（相间顶点；棱长 a=${m.edge != null ? m.edge : '?'} 面对角线 s=a√2=${m.s != null ? m.s : '?'} 外接球 R=√3a/2=${m.R != null ? m.R : '?'} 内切球 r=R/3=${m.r != null ? m.r : '?'}；体积 V=a³/3=${m.V != null ? m.V : '?'}、4 角四面体各=${m.cornerV != null ? m.cornerV : '?'}、V+4角=a³=${m.cubeVol != null ? m.cubeVol : '?'}；取向=${m.orientation != null ? m.orientation : '?'}，欧拉=${m.euler != null ? m.euler : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 空间四边形瓦里尼翁平行四边形读数（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'varignon3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画空间四边形瓦里尼翁平行四边形（四边中点共面；对角线 |AC|=${m.AC != null ? m.AC : '?'} / |BD|=${m.BD != null ? m.BD : '?'}；周长 P=|AC|+|BD|=${m.perimeter != null ? m.perimeter : '?'}，面积 S=|AC×BD|/4=${m.area != null ? m.area : '?'}（空间四边形向量面积 ${m.vectorArea != null ? m.vectorArea : '?'} 之半）；中点对角线交于重心=${m.center != null ? m.center.join(',') : '?'},四点不共面 det=${m.volume6 != null ? m.volume6 : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
