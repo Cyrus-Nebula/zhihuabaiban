@@ -88,6 +88,7 @@ import { resolveCylunfold3D } from './board3d-cylunfold.js';
 import { resolveConeunfold3D } from './board3d-coneunfold.js';
 import { resolveInscribedtetra3D } from './board3d-inscribedtetra.js';
 import { resolveVarignon3D } from './board3d-varignon.js';
+import { resolveFrustunfold3D } from './board3d-frustunfold.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -492,6 +493,12 @@ export const BOARD3D_INSCRIBEDTETRA_OPS = Object.freeze(['inscribedtetra3d']);
 // 面积=|AC×BD|/4=½·空间四边形向量面积、四中点共面、四点严格不共面逐项原子校验）。
 // 单独成组、不并入任何历史契约常量，历史常量逐字不变。
 export const BOARD3D_VARIGNON_OPS = Object.freeze(['varignon3d']);
+// 2026-12-16 D83：frustunfold3d 圆台侧面展开最短路径（蚂蚁绕台 / 环扇形展开 / 台面测地线）
+// （补成整圆锥 ratio=(R−r)/L、母线 L=√((R−r)²+h²)、环扇形 ρ_top=r/ratio ρ_bottom=R/ratio
+//  张角 Φ=2π(R−r)/L、每绕行余弦定理 + |Δφ|≤π + 展开直线不得穿进上底孔 minρ≥ρ_top、
+//  展开直线=台面测地线三维弧长等距不变量、侧面路≥穿内部弦长逐项原子校验）。
+// 单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_FRUSTUNFOLD_OPS = Object.freeze(['frustunfold3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -2936,6 +2943,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'frustunfold3d': {
+          // 圆台侧面展开最短路径：台体线框 + 最短测地线（展开直线细分映射回台面）+ 环扇形展开
+          // 示意 + 端点球 + 读数；母线勾股、相似比 ρ·ratio=径向、环扇形弧长守恒、每绕行余弦定理、
+          // |Δφ|≤π、展开直线不穿进上底孔 minρ≥ρ_top、展开直线=台面测地线弧长、侧面路≥穿内部弦长
+          // 均由纯函数层原子校验。
+          let fuState = {};
+          try { fuState = (a.getState ? a.getState() : {}) || {}; } catch (_) { fuState = {}; }
+          const fu = resolveFrustunfold3D(cmd, fuState);
+          if (!fu.ok) {
+            results.push({ op, ok: false, error: fu.error });
+            break;
+          }
+          const fuCreated = [];
+          const fuFailed = [];
+          for (const item of fu.items) {
+            if (known.has(item.id)) { fuFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { fuFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            fuCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: fuFailed.length === 0 && fuCreated.length > 0,
+            count: fu.items.length, created: fuCreated, meta: fu.meta,
+            ...(fuFailed.length ? { failed: fuFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -2947,7 +2983,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 82 ops), the single source of truth. */
+/** Canonical 3D command registry (all 83 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -3031,6 +3067,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'coneunfold3d',
   'inscribedtetra3d',
   'varignon3d',
+  'frustunfold3d',
 ]);
 
 /**

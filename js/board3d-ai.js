@@ -804,6 +804,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画空间四边形瓦里尼翁平行四边形（四边中点共面；对角线 |AC|=${m.AC != null ? m.AC : '?'} / |BD|=${m.BD != null ? m.BD : '?'}；周长 P=|AC|+|BD|=${m.perimeter != null ? m.perimeter : '?'}，面积 S=|AC×BD|/4=${m.area != null ? m.area : '?'}（空间四边形向量面积 ${m.vectorArea != null ? m.vectorArea : '?'} 之半）；中点对角线交于重心=${m.center != null ? m.center.join(',') : '?'},四点不共面 det=${m.volume6 != null ? m.volume6 : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 圆台侧面展开最短路径读数（蚂蚁绕台 / 环扇形 / 台面测地线）
+      for (const it of results) {
+        if (!it.ok || it.op !== 'frustunfold3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画圆台侧面展开最短路径（R=${m.bottomRadius != null ? m.bottomRadius : '?'} r=${m.topRadius != null ? m.topRadius : '?'} h=${m.height != null ? m.height : '?'}；母线 L=${m.slant != null ? m.slant : '?'} ratio=(R−r)/L=${m.ratio != null ? m.ratio : '?'} 环扇形张角 Φ=${m.sectorAngle != null ? m.sectorAngle : '?'}rad ρ_top=${m.rhoTop != null ? m.rhoTop : '?'} ρ_bottom=${m.rhoBottom != null ? m.rhoBottom : '?'}；最短=${m.shortest != null ? m.shortest : '?'}（k=${m.best && m.best.k != null ? m.best.k : '?'}，合法候选 ${m.candidates != null ? m.candidates.length : '?'} 个、过孔拒绝 ${m.holeReject != null ? m.holeReject : '?'} 个）；展开直线=台面测地线弧长残差=${m.arcErr != null ? m.arcErr : '?'}≈0，穿内部弦长=${m.chord3D != null ? m.chord3D : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

@@ -7666,3 +7666,40 @@ export const BOARD3D_VARIGNON_INTENT_RE = /(空间|异面|不共面|三维).{0,1
 export function isVarignon3DIntent(text) {
   return BOARD3D_VARIGNON_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D83 圆台侧面展开最短路径（frustunfold3d）：给正圆台（下底圆心 center、轴 axis=x/y/z 默认 z、
+ * 下底半径 bottomRadius R、上底半径 topRadius r 严格小于 R、高 height h），补成整圆锥后沿母线
+ * 剪开侧面摊平为环扇形（内半径 ρ_top=r/ratio、外半径 ρ_bottom=R/ratio、张角 Φ=2π(R−r)/L，
+ * ratio=(R−r)/L、母线 L=√((R−r)²+h²)）；侧面上两点 A（母线分数 fromT=0 下底~1 上底、方位角
+ * fromAngle°）、B（toT, toAngle°），一次画出圆台线框（上下底圈+母线）、最短台面测地线、展开
+ * 环扇形示意（外弧 2πR、内弧 2πr、展开对角线）、A/B 端点球与读数。最短测地线 = 展开直线，
+ * L_k=√(ρ_A²+ρ_B²−2·ρ_A·ρ_B·cos(φ_B+kΦ−φ_A))（k∈[-wind,wind]），须满足 |Δφ|≤π 且展开直线
+ * 不穿进被截去的上底孔（到 apex 最小距 minρ≥ρ_top），最短=合法候选之最小；展开直线细分映射回
+ * 台面的三维弧长=展开直线长（刚性等距），侧面最短路≥穿内部弦长。
+ */
+export const BOARD3D_FRUSTUNFOLD_PROMPT = `
++- 命令 frustunfold3d（圆台侧面展开最短路径 / 蚂蚁绕台 / 环扇形展开 / 台面测地线 · D83）：给正圆台（下底圆心 center、轴 axis=x/y/z 默认 z、下底半径 bottomRadius=R、上底半径 topRadius=r 严格小于 R、高 height h；ratio=(R−r)/L、母线 L=√((R−r)²+h²)）与侧面两点 A（母线分数 fromT：0=下底、1=上底，方位角 fromAngle°）、B(toT, toAngle°)，一次画出圆台线框（下底圈、上底圈、若干母线）、最短台面测地线（展开直线细分映射回台面）、展开环扇形示意（内半径 ρ_top=r/ratio、外半径 ρ_bottom=R/ratio、张角 Φ=2π(R−r)/L、外弧长 2πR、内弧长 2πr、展开对角线 A'→B'_k）、A/B 端点球与读数。把圆台补成整圆锥 apex 后沿母线剪开：展开平面极坐标 (ρ=ρ_bottom−t·L, φ=θ·ratio)，A/B 第 k 副本展开角 φ_B+kΦ（k∈[-wind,wind]），展开直线 L_k=√(ρ_A²+ρ_B²−2·ρ_A·ρ_B·cos(φ_B+kΦ−φ_A))。**合法绕行两条件**：实际张角 |Δφ|≤π；展开直线不得穿进上底孔（线段上到 apex 最小距 minρ=ρ_Aρ_B|sinΔφ|/L_k≥ρ_top）。最短=所有合法候选之最小，平局取 |k| 小者、再取 k≥0。直接服务「圆台侧面展开 / 蚂蚁绕圆台 / 圆台表面最短路径 / 环扇形张角 / 台面测地线 / 圆台展开图」考点。
++- 命令格式：{"op":"frustunfold3d","id":"fr3d","center":[0,0,0],"axis":"z","bottomRadius":2,"topRadius":1,"height":1.7320508,"fromAngle":0,"toAngle":180,"fromT":0,"toT":0,"wind":2,"asFrustum":true,"asGeodesic":true,"asUnfold":true,"asEndpoints":true,"asVertices":false,"asReadouts":true,"frustumColor":"#94a3b8","pathColor":"#e11d48","unfoldColor":"#f59e0b","endpointColor":"#7c3aed","vertexColor":"#222222","labelColor":"#222222","opacity":1,"vertexSize":0.08,"circleSegments":16,"meridians":8,"geoSegments":64}
+++  · bottomRadius R 需 0.2~20；topRadius r 需 0.1~R−0.1（严格小于下底半径，等径请用 cylunfold3d、r=0 请用 coneunfold3d）；height h 需 0.2~20；axis 为 x/y/z；可省略取默认 R=2 r=1 h=√3：L=2、ratio=0.5、ρ_bottom=4、ρ_top=2、Φ=π、(fromT=0,toT=0,fromAngle=0,toAngle=180) 最短 4√2≈5.657、穿内部弦长 4。
+++  · 守恒（原子校验）：母线勾股 L²=(R−r)²+h²；相似比 ρ·ratio=径向（ρ_bottom·ratio=R、ρ_top·ratio=r）；环扇形弧长 ρ_bottom·Φ=2πR、ρ_top·Φ=2πr；ρ_bottom−ρ_top=L；每候选余弦定理与平面弦长一致；最短=合法候选之最小；展开直线细分映射回台面三维弧长≈展开直线长（等距不变量）；端点径向=R−t(R−r)、轴向=t·h、到 apex 母线距=ρ；侧面最短路≥穿内部弦长。任一失败或脏输入（非法半径/高/轴/角度/分数/圈数/开关/颜色/id/尺寸，或上底圈两点展开直线穿进孔内）——整条原子拒绝、零副作用。
+++  · 开关：asFrustum 台体线框、asGeodesic 最短测地线、asUnfold 展开环扇形（含展开对角线与端点）、asEndpoints 侧面端点球、asVertices 上下底圈顶点球、asReadouts 读数；样式可选（5 色数组 colors）。
+++  · 示例：
+++  · 默认圆台：{"op":"frustunfold3d"}。
+++  · 蚂蚁从下底爬到上底对侧：{"op":"frustunfold3d","fromT":0,"toT":1,"fromAngle":0,"toAngle":180}。
+++  · 自定义圆台：{"op":"frustunfold3d","bottomRadius":3,"topRadius":1,"height":4,"toAngle":120}。
++- 铁律：frustunfold3d 是 3D 命令；只有明确提到「圆台 / 台体 + 侧面展开 / 蚂蚁绕台 / 圆台表面最短 / 环扇形 / 台面测地线 / frustunfold」等专属词才用本命令；圆锥侧面展开（coneunfold3d）、圆柱侧面展开（cylunfold3d）、长方体表面最短（surfacepath3d）、棱台（frustum3d 多边形）、普通螺旋（helix3d）、球面大圆（greatcircle3d）、量穿内部直线（measure3d）以及 2D 表面展开图（例40）一律不切到本命令。`;
+
+export const BOARD3D_FRUSTUNFOLD_PROMPT_OPS = Object.freeze(['frustunfold3d']);
+
+/**
+ * D83 圆台侧面展开专属词意图识别（纯追加，不改 D1~D82 的任何意图正则）：
+ * 必须含「圆台/台体」且带展开/最短/测地线/环扇形/绕行语境，或 frustunfold；
+ * 避免把圆锥展开（coneunfold3d）、圆柱展开（cylunfold3d）、2D 展开图误切到本 3D 命令。
+ */
+export const BOARD3D_FRUSTUNFOLD_INTENT_RE = /(圆台|台体).{0,20}(侧面展开|展开|最短|测地线|蚂蚁|环扇形|绕|表面|母线)|(侧面展开|展开|最短路径|测地线|蚂蚁绕|环扇形|表面最短).{0,12}(圆台|台体)|台面.{0,4}(测地线|展开|最短)|frustum.?unfold.?3d|frustunfold/i;
+
+/** 判断自然语言是否含 D83 圆台侧面展开专属意图（截断到前 500 字，防超长输入） */
+export function isFrustunfold3DIntent(text) {
+  return BOARD3D_FRUSTUNFOLD_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
