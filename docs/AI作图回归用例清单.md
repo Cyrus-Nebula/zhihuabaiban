@@ -2041,3 +2041,30 @@
 - 跨象限整数范式 A(-3,-1)/B(5,7) → M(1,3)、|AB|=√128≈11.3137、|AM|=|MB|=√32≈5.6569，全经 Python 核算；变式 B(-4,-1)、变式 C(3,0.5)。
 - 本例与例54（直角三角形斜边中点当外心）、例87（瓦里尼翁中点四边形）方向不同：那两例把 midpoint 当构造手段，本例专核"中点=端点平均"公式。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 199（第七十轮 · 例93 线段垂直平分线性质 · 正向范式）
+- 自然语言：线段端点 A(-3,0)、B(3,0)，作出 AB 的垂直平分线，在上面取一点 P 并验证 P 到 A、B 的距离相等。
+- 期望命令序列：point A(-3,0)/B(3,0) → segment sAB → midpoint M of:["A","B"]（实求 M(0,0)）→ line lAB through:["A","B"] → perpendicular m of:"lAB" through:"M"（过中点而非端点）→ point P(0,4) → verify distance P,A expect 5 与 P,B expect 5 → verify distance A,M expect 3 与 M,B expect 3 → verify evaluate "5-5" expect 0 → verify online P on m。
+- 判定要点：协议无 perpendicularBisector op、verify 无 kind:perpendicularBisector/equidistant；中垂线须 midpoint+perpendicular 实求，性质靠 distance 等距 + evaluate 残差 + online 归属三路交叉，不塞 id；perpendicular 的 through 必须是中点 M（过端点即错）；整数范式 A(-3,0)/B(3,0)→M(0,0)、P(0,4)、|PA|=|PB|=5、|AM|=|MB|=3 全经 Python 核算。
+
+## 用例 200（第七十轮 · 例93 变式 · 斜线段/快照/负小数取点/反向判定）
+- 自然语言变式：①中垂线非坐标轴（斜线段）；②快照已有线段被拖动；③在负半轴/非整数点取 P；④反向——已知到两端等距求证点在中垂线上。
+- 期望行为：
+  - 变式 A（斜线段）：A(0,6)/B(8,0) → midpoint 实求 M(4,3)、perpendicular m of:lAB through:M（斜率 4/3），取 P(7,7)（(8,−6)·(3,4)=0 故 PM⊥AB）；verify distance P,A 与 P,B 均 expect √50≈7.0711、evaluate "7.0711-7.0711"=0、online P on m；别因斜率非整数就心算写死 P。
+  - 变式 B（快照）：不重发已有 A/B/lAB，读快照回读两端当前坐标 → midpoint 重算 M、perpendicular 重作 m、重算 P 与所有 expect，别沿用 0/4/5；收到【自检回读】按例6只重发偏差项、不 clear 整板。
+  - 变式 C（负/小数取点）：m 为 x=0 时取 P(0,−2)（|PA|=|PB|=√13≈3.6056）或 P(0,4.5)（≈5.4083），evaluate "3.6056-3.6056"=0；负号/小数别写进 id、别塞中文符号串。
+  - 变式 D（反向判定）：先 distance 实回读 |PA|=|PB|，再 midpoint+perpendicular 作 m，最后 online P on m 落归属；别只报等距不做 online。
+- 判定要点：只用 point/segment/midpoint/line/perpendicular/verify 既有 op，不编 kind；through 必须是中点 M。
+
+## TODO 交接更新（2026-12-15 第七十轮）
+1. [本轮已完成] 例93 线段垂直平分线性质 few-shot + docs 用例 199/200（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选 few-shot：动手前先 grep 复核——"两点关于直线对称/对称轴坐标"（例4c reflect 只有构造、未核对称点坐标公式）、"中点坐标逆用（已知中点与一端求另一端）"（例92 变式 D 已覆盖，须复核避免重复）、"直角三角形斜边中线=斜边一半"（例54 已覆盖斜边中点，须复核）等空白高频点；勿照抄惯性候选（ASA/SSS 全等与例86 同构、相似面积比平方已由例68/70 覆盖）。
+3. [待办] 例93 的 P(0,4)、|PA|=5 与变式 P(7,7)、√50≈7.0711 读数在真实 JSXGraph 落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第七十轮追加）
+- 例93（用例 199/200）：协议无 perpendicularBisector op、`verify` 无 `kind:perpendicularBisector`/`kind:equidistant`；中垂线由 `midpoint` 实求中点 + `perpendicular` 过中点作垂线构造，"线上点等距"靠 `verify kind:distance` 两段回读 + `verify kind:evaluate` 残差 + `verify kind:online` 归属交叉，别编 kind。
+- `perpendicular` 的 `through` 必须是中点 M（过端点的垂线不是中垂线）；M 须 `midpoint` 实求、P 坐标数值化但必须 `online P on m` 机器确认归属，不能只报坐标。
+- 整数范式 A(-3,0)/B(3,0) → M(0,0)、中垂线 x=0、P(0,4)、|PA|=|PB|=5、|AM|=|MB|=3；斜线段变式 A(0,6)/B(8,0) → M(4,3)、P(7,7)、|PA|=|PB|=√50≈7.0711，全经 Python 核算。
+- 本例与例92（中点坐标公式）、例11（斜边中点当外心）、例80（垂径定理作直径）方向不同：那几例核坐标公式/用中点/用垂径，本例专核"中垂线上点到两端等距"性质。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
