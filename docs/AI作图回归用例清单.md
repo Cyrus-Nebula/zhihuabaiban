@@ -2068,3 +2068,31 @@
 - 整数范式 A(-3,0)/B(3,0) → M(0,0)、中垂线 x=0、P(0,4)、|PA|=|PB|=5、|AM|=|MB|=3；斜线段变式 A(0,6)/B(8,0) → M(4,3)、P(7,7)、|PA|=|PB|=√50≈7.0711，全经 Python 核算。
 - 本例与例92（中点坐标公式）、例11（斜边中点当外心）、例80（垂径定理作直径）方向不同：那几例核坐标公式/用中点/用垂径，本例专核"中垂线上点到两端等距"性质。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 201（第七十一轮 · 例94 两点关于直线对称/对称点坐标 · 正向范式）
+- 自然语言：点 A(1,4)，直线 l 经过 O(0,0)、C(3,3)（y=x），作 A 关于 l 的对称点 A'，验证 A' 坐标并确认 l 确为对称轴。
+- 期望命令序列：point O(0,0)/C(3,3) → line l through:["O","C"] → point A(1,4) → perpendicular n of:"l" through:"A"（through 必须是 A）→ intersect M of:["n","l"]（实求 M(2.5,2.5)，不心算写死）→ transform Aprime of:"A" type:"reflect" axis:"l"（复用例4c 既有 op，得 A'(4,1)）→ segment sAAp → verify distance A,M expect 2.1213 与 Aprime,M expect 2.1213 → verify evaluate "(1+4)-2*2.5" expect 0 与 "(4+1)-2*2.5" expect 0 → verify evaluate "3*3+(-3)*3" expect 0 → verify online M on l。
+- 判定要点：协议无 symmetricPoint op、verify 无 kind:reflection/symmetry/axis；垂足须 perpendicular+intersect 实求、对称点须 transform reflect 实求，性质靠 distance 等距 + evaluate 两维中点坐标残差 + evaluate 方向点积 + online 垂足归属五路交叉，不塞 id；axis 必须是对称轴 l、of 必须是已建点 A；整数范式 l:y=x、A(1,4)→M(2.5,2.5)、A'(4,1)、|AM|=|A'M|=√4.5≈2.1213、点积 (3,−3)·(3,3)=0 全经 Python 核算。
+
+## 用例 202（第七十一轮 · 例94 变式 · 斜轴/坐标轴/快照/反向求轴）
+- 自然语言变式：①对称轴非 y=x（斜轴一般情形）；②对称轴为坐标轴；③快照已有图形被拖动；④反向——由 A 与 A' 求对称轴。
+- 期望行为：
+  - 变式 A（斜轴）：l 过 O(0,0)/C(4,2)（斜率 1/2）、A(1,5) → perpendicular+intersect 实求 M(2.8,1.4)、transform 得 A'(4.6,-2.2)；verify distance |AM|=|A'M|=√16.2≈4.0249、evaluate "(1+4.6)-2*2.8"=0 与 "(5+(-2.2))-2*1.4"=0、点积 "3.6*4+(-7.2)*2"=0、online M on l；别心算写死 A'。
+  - 变式 B（坐标轴轴）：l 为 x 轴 O(0,0)/C(1,0)、A(3,4) → M(3,0)、A'(3,-4)、|AM|=4、evaluate "(3+3)-2*3"=0 与 "(4+(-4))-2*0"=0；轴为坐标轴也须机器回读。
+  - 变式 C（快照）：对称轴端点 C 或点 A 被拖动 → 不重发已有 O/C/l，读快照回读坐标 → perpendicular 重作 n、intersect 重算 M、transform 重算 A' 与所有 expect，别沿用 2.5/4/2.1213；收到【自检回读】按例6只重发偏差项、不 clear 整板。
+  - 变式 D（反向求轴）：给 A(1,4)、A'(4,1) → midpoint 实求 M(2.5,2.5)、line lAA' through:["A","Aprime"]、perpendicular l of:lAA' through:M 得对称轴 → online O(0,0) on l、evaluate "(1+4)-2*2.5"=0 与 "3*3+(-3)*3"=0；别把连线当对称轴却不验垂直与过中点。
+- 判定要点：只用 point/line/perpendicular/intersect/transform/segment/midpoint/verify 既有 op，不编 kind；perpendicular through=A、transform axis=l/of=A；evaluate 全数字字面量、负数加括号、不塞 id。
+
+## TODO 交接更新（2026-12-15 第七十一轮）
+1. [本轮已完成] 例94 两点关于直线对称/对称点坐标 few-shot + docs 用例 201/202（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选 few-shot：动手前先 grep 复核——"两点间斜率公式 k=(y2−y1)/(x2−x1) 与平行/垂直判定"（grep 正文 0 次）、"点到直线距离公式"、"两平行线间距离"等空白高频点；避开已覆盖的例56 对角互补、例54 斜边中线、例92 中点逆用；勿照抄惯性候选（ASA/SSS 全等与例86 同构、相似面积比平方已由例68/70 覆盖）。
+3. [待办] 例94 的 A'(4,1)、M(2.5,2.5)、|AM|=2.1213 与变式 A'(4.6,-2.2)、√16.2≈4.0249 读数在真实 JSXGraph 落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第七十一轮追加）
+- 例94（用例 201/202）：协议无 symmetricPoint op、`verify` 无 `kind:reflection`/`kind:symmetry`/`kind:axis`；对称点由 `perpendicular` 实求垂足 + `intersect` 实求 M + `transform of:A type:reflect axis:l` 实求 A'，性质靠 `verify kind:distance` 两段回读 + `verify kind:evaluate` 两维中点坐标残差 + 方向点积残差 + `verify kind:online` 垂足归属交叉，别编 kind。
+- `perpendicular` 的 `through` 必须是 A（过 A 作 l 的垂线，垂足才是 AA' 中点），`transform` 的 `axis` 必须是对称轴 l、`of` 必须是已建点 A；M/A' 坐标数值化但必须 distance/evaluate/online 机器确认归属，不能只报坐标。
+- evaluate expr 只吃数字字面量（负数加括号如 `3*3+(-3)*3`、`5+(-2.2)`），别塞 id，也别塞中文符号串；中点公式分 x/y 两维各核一条 evaluate，另加一条方向点积 evaluate 核 AA'⊥l。
+- 整数范式 l:y=x、A(1,4) → M(2.5,2.5)、A'(4,1)、|AM|=|A'M|=√4.5≈2.1213；斜轴变式 l 过 (0,0)/(4,2)、A(1,5) → M(2.8,1.4)、A'(4.6,-2.2)、|AM|≈4.0249，全经 Python 核算。
+- 本例与例4c（reflect 只构造三角形对称图形）、例92（中点坐标公式）、例93（中垂线上点等距）方向不同：那几例只构造/核中点/核等距，本例专核"对称点坐标公式 x'=2xM−xA、y'=2yM−yA 与 AA'⊥l、M 为中点"的机器验证。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。

@@ -1263,6 +1263,25 @@
  *      勿照抄惯性候选（ASA/SSS 全等与例86 同构、相似面积比平方已由例68/70 覆盖）；
  *   ② 例93 的 P(0,4)、|PA|=5 与变式 P(7,7)、√50≈7.0711 读数在真实 JSXGraph 落点目视确认；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ *
+ * 本轮（AI作图对标大角几何·增量·2026-12-15 第七十一轮）：只追加 2D 作图主干（例94 两点关于直线对称/对称点坐标 few-shot）。
+ *   落实上一轮 TODO 交接项①——"两点关于直线对称/对称轴坐标"基础高频空白点；动手前 grep 复核：例4c（行1737）仅有
+ *   transform reflect 构造轴对称图形、未核对称点坐标公式；"对称轴坐标"[TODO 2 处]/"对称点坐标"[TODO 1 处]正文 0 次，
+ *   2D 正文（例1-93）与 3D 正文均无"对称点坐标 + AA'⊥轴 + 垂足为中点"的专门验证范式，本轮取该空白点；
+ *   避开已覆盖候选（"直角三角形斜边中线=斜边一半"例54 已覆盖、"中点坐标逆用"例92 变式 D 已覆盖、
+ *   "圆内接四边形对角互补"例56 已覆盖）；勿照抄惯性候选（ASA/SSS 全等与例86 同构、相似面积比平方已由例68/70 覆盖）。
+ *   折算路径：协议无 symmetricPoint op、verify 无 kind:reflection/symmetry/axis，别编；
+ *   perpendicular of:l through:A 实求垂线 → intersect 得垂足 M（=AA' 中点且在对称轴上）→
+ *   transform of:A type:reflect axis:l 得对称点 A'（复用例4c 既有 op）→
+ *   verify distance |AM|=|A'M| + evaluate 两维中点坐标残差 + evaluate 方向点积 AA'·l=0 + online M on l 五路交叉自证。
+ *   整数范式：l 过 O(0,0)/C(3,3)（y=x）、A(1,4) → M(2.5,2.5)、A'(4,1)、|AM|=|A'M|=√4.5≈2.1213，全经 Python 核算；
+ *   斜线段变式 l 过 O(0,0)/C(4,2)、A(1,5) → M(2.8,1.4)、A'(4.6,-2.2)、|AM|≈4.0249，点积 3.6*4+(-7.2)*2=0；
+ *   js/executor.js 执行分支零改动；本文件在例93 之后、"# 画板规范"之前追加例94（2D 正文纯追加），docs 追加用例 201/202。
+ * TODO(下一步): ① 下一候选 few-shot：动手前先 grep 复核——"两点间斜率公式 k=(y2−y1)/(x2−x1) 与平行/垂直判定"
+ *      （grep 正文 0 次）、"点到直线距离公式"、"两平行线间距离"等空白高频点；避开已覆盖的例56 对角互补、
+ *      例54 斜边中线、例92 中点逆用；勿照抄惯性候选（ASA/SSS 全等与例86 同构、相似面积比平方已由例68/70 覆盖）；
+ *   ② 例94 的 A'(4,1)、M(2.5,2.5)、|AM|=2.1213 与变式 A'(4.6,-2.2)、√16.2≈4.0249 读数在真实 JSXGraph 落点目视确认；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -4878,6 +4897,62 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //      例92 核"中点=端点平均"、例11 用中点为外心、例80 用垂径，本例专核"中垂线上点到两端等距"这一性质，勿互相顶替；
 //   ⑥ verify pass:false 多为 through 误写端点、M/P 心算写死与实求不符、P 不在 m 上却报等距、expect 沿用旧坐标，
 //      按例6/例10 只重发偏差项、不 clear 整板。
+
+== 例94：两点关于直线对称 / 对称点坐标（协议无 symmetricPoint op、verify 无 kind:reflection/symmetry/axis，折算成 perpendicular 实求垂足 M + transform reflect 实求 A' + distance 等距 + evaluate 中点坐标/方向点积残差 + online 垂足归属五路交叉；补全例4c 只构造未验证；与例92 中点坐标、例93 中垂线性质方向不同） ==
+用户："点 A(1,4)，直线 l 经过 O(0,0)、C(3,3)（即 y=x）。作 A 关于 l 的对称点 A'，并验证 A' 坐标、确认 l 确为对称轴。"
+思路：协议没有 symmetricPoint/reflection 原生 op、verify 也没有 kind:reflection/symmetry/axis，别编；
+      例4c 只教了 transform reflect 构造、没核对称点坐标公式，本例补全"实求 + 机器回读"闭环。
+      轴对称的判定 = 垂足 M 是 AA' 的中点（M 在对称轴 l 上）且 AA'⊥l、|AM|=|A'M|：
+      先 perpendicular of:l through:A 得垂线 n → intersect n,l 得垂足 M（即 AA' 中点，落在对称轴上）→
+      transform of:A type:reflect axis:l 得副本 A'（复用例4c 既有 op，axis 必须是对称轴 l、of 必须是已建的点 A）。
+      A'(4,1)、M(2.5,2.5) 由规划阶段算好写成数值，但"对称"结论必须由 distance 等距 + evaluate 两维中点坐标残差 +
+      evaluate 方向点积 + online 垂足归属交叉得出，不能只在 message 里口头报 A' 坐标。
+      整数范式：l 过 O(0,0)/C(3,3)（y=x，方向 (3,3)）、A(1,4) → M(2.5,2.5)、A'(4,1)、
+      |AM|=|A'M|=√[(1.5)²+(1.5)²]=√4.5≈2.1213，中点 x：1+4−2×2.5=0、y：4+1−2×2.5=0，
+      方向点积 AA'·l=(3,−3)·(3,3)=9−9=0，全经 Python 核算。
+第一轮：建对称轴 l、点 A、过 A 作垂线、实求垂足 M、transform 反射得 A'、连 AA'：
+{"op":"point","id":"O","x":0,"y":0}
+{"op":"point","id":"C","x":3,"y":3}
+{"op":"line","id":"l","through":["O","C"]}
+{"op":"point","id":"A","x":1,"y":4}
+{"op":"perpendicular","id":"n","of":"l","through":"A"}   // 过 A 作 l 的垂线；through 必须是 A，垂足才是 AA' 中点
+{"op":"intersect","id":"M","of":["n","l"]}               // 执行器实求垂足 M(2.5,2.5)，别自己 point 一个 M
+{"op":"transform","id":"Aprime","of":"A","type":"reflect","axis":"l"}  // 反射副本 A'(4,1)；of=点 A、axis=对称轴 l
+{"op":"segment","id":"sAAp","from":"A","to":"Aprime"}
+第二轮：把"等距 + 中点坐标 + 垂直 + 垂足归属"写成 distance/evaluate/online 交叉（坐标残差用数字字面量）：
+{"op":"verify","kind":"distance","of":["A","M"],"expect":2.1213,"tol":0.05,"label":"|AM|=√4.5≈2.1213"}
+{"op":"verify","kind":"distance","of":["Aprime","M"],"expect":2.1213,"tol":0.05,"label":"|A'M|=2.1213（等距）"}
+{"op":"verify","kind":"evaluate","expr":"(1+4)-2*2.5","x":0,"expect":0,"tol":0.001,"label":"中点x: xA+xA'-2xM=0"}
+{"op":"verify","kind":"evaluate","expr":"(4+1)-2*2.5","x":0,"expect":0,"tol":0.001,"label":"中点y: yA+yA'-2yM=0"}
+{"op":"verify","kind":"evaluate","expr":"3*3+(-3)*3","x":0,"expect":0,"tol":0.001,"label":"AA'⊥l: 方向点积=0"}
+{"op":"verify","kind":"online","of":["M","l"],"expect":0,"tol":0.05,"label":"垂足M在对称轴l上"}
+// message："A 关于 l 的对称点是 A'(4,1)；|AM|=|A'M|=2.1213 两条 distance 实回读相等，
+//   两维中点坐标残差与方向点积 evaluate 均为 0、online 确认垂足 M 在 l 上，轴对称五路交叉成立。"
+// 变式 A（斜轴·一般情形）：l 过 O(0,0)/C(4,2)（方向 (4,2)，斜率 1/2）、A(1,5) → perpendicular+intersect 实求
+//   M(2.8,1.4)、transform reflect 得 A'(4.6,-2.2)；verify distance |AM|=|A'M|=√16.2≈4.0249、
+//   evaluate "(1+4.6)-2*2.8"=0 与 "(5+(-2.2))-2*1.4"=0、点积 "3.6*4+(-7.2)*2"=0、online M on l；
+//   别因轴不是 y=x 就心算写死 A'，仍要 perpendicular 实求 M + transform 实求 A'。
+// 变式 B（坐标轴对称轴）：l 为 x 轴 O(0,0)/C(1,0)、A(3,4) → M(3,0)、A'(3,-4)、|AM|=4、
+//   evaluate "(3+3)-2*3"=0 与 "(4+(-4))-2*0"=0；轴为坐标轴时最简，但仍须机器回读、不能只报坐标。
+// 变式 C（快照已有图形被拖动）：对称轴端点 C 或点 A 被拖动：不重发已有 O/C/l，读快照回读当前坐标 →
+//   perpendicular 重作 n、intersect 重算 M、transform 重算 A' 与所有 expect，别沿用 2.5/4/2.1213；
+//   收到【自检回读】按例6只重发偏差项、不 clear 整板。
+// 变式 D（反向·由两点求对称轴）：给 A(1,4)、A'(4,1)，求证 l（y=x）是对称轴：先 midpoint 实求 M(2.5,2.5)、
+//   line lAA' through:["A","Aprime"]、perpendicular l of:lAA' through:M 得对称轴 → verify online O(0,0) on l、
+//   evaluate "(1+4)-2*2.5"=0 与 "3*3+(-3)*3"=0；别把"连线"当"对称轴"却不做垂直与过中点验证。
+// 要点：① 协议无 symmetricPoint op、verify 无 kind:reflection/symmetry/axis：对称点靠 perpendicular 实求垂足 +
+//   transform reflect 实求 A'，性质靠 distance 等距 + evaluate 中点/点积残差 + online 归属交叉，别编 kind；
+//   ② perpendicular 的 through 必须是 A（过 A 作 l 的垂线，垂足才是 AA' 中点），transform 的 axis 必须是对称轴 l、
+//   of 必须是已建点 A；先建点/线再引用，别把 axis 写成线段 AA'；
+//   ③ A'/M 坐标由规划算好写成数值字面量，但"对称"结论必须 distance/evaluate/online 机器确认，不能只报坐标；
+//   evaluate 只塞数字（负数加括号如 (-3)*3），别塞 id，也别塞中文符号串；
+//   ④ 命令顺序：point O/C→line l→point A→perpendicular n(through=A)→intersect M→transform Aprime(of=A,axis=l)
+//   →segment sAAp→distance×2→evaluate×3→online，先创建后引用；
+//   ⑤ 本例与例4c（reflect 只构造三角形对称图形）、例92（中点坐标公式）、例93（中垂线上点等距）方向不同：
+//   例4c 只画不验、例92 核"中点=端点平均"、例93 核"中垂线上点等距"，本例专核"对称点坐标公式 x'=2xM−xA、
+//   y'=2yM−yA 与 AA'⊥l、M 为中点"的机器验证，勿互相顶替；
+//   ⑥ verify pass:false 多为 through/axis 写错、M/A' 心算写死与实求不符、evaluate 塞 id 或负数没加括号、
+//   expect 沿用旧坐标，按例6/例10 只重发偏差项、不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
