@@ -85,6 +85,7 @@ import { resolveDodecaballs3D } from './board3d-dodecaballs.js';
 import { resolveDualpolyhedron3D } from './board3d-dualpolyhedron.js';
 import { resolveSurfacePath3D } from './board3d-surfacepath.js';
 import { resolveCylunfold3D } from './board3d-cylunfold.js';
+import { resolveConeunfold3D } from './board3d-coneunfold.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -473,6 +474,12 @@ export const BOARD3D_SURFACEPATH_OPS = Object.freeze(['surfacepath3d']);
 // 勾股、端点在柱面、侧面路≥穿内部弦长逐项原子校验）。
 // 单独成组、不并入任何历史契约常量，历史常量逐字不变。
 export const BOARD3D_CYLUNFOLD_OPS = Object.freeze(['cylunfold3d']);
+// 2026-12-15 D80：coneunfold3d 圆锥侧面展开 / 蚂蚁绕锥最短路径（测地线）
+// （扇形张角 Φ=2πr/L，L=√(r²+h²)，L_k=√(s_A²+s_B²−2·s_A·s_B·cos(φ_B+kΦ−φ_A)) 按缠绕 k 取最小；
+// 展开直线=锥面测地线三维弧长、母线勾股、扇形弧长=底面周长、余弦定理、端点在锥面、
+// 侧面路≥穿内部弦长逐项原子校验）。
+// 单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_CONEUNFOLD_OPS = Object.freeze(['coneunfold3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -2829,6 +2836,36 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'coneunfold3d': {
+          // 圆锥侧面展开 / 蚂蚁绕锥最短路径（测地线）：锥体线框、最短锥面测地线、
+          // 展开扇形示意、端点球与读数；母线 L=√(r²+h²)、扇形张角 Φ=2πr/L、
+          // L_k=√(s_A²+s_B²−2·s_A·s_B·cos(φ_B+kΦ−φ_A)) 按缠绕 k 取最小，
+          // 展开直线=锥面测地线三维弧长、母线勾股、扇形弧长=周长、余弦定理、
+          // 端点在锥面、侧面路≥穿内部弦长由纯函数层原子校验。
+          let cnState = {};
+          try { cnState = (a.getState ? a.getState() : {}) || {}; } catch (_) { cnState = {}; }
+          const cn = resolveConeunfold3D(cmd, cnState);
+          if (!cn.ok) {
+            results.push({ op, ok: false, error: cn.error });
+            break;
+          }
+          const cnCreated = [];
+          const cnFailed = [];
+          for (const item of cn.items) {
+            if (known.has(item.id)) { cnFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { cnFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            cnCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: cnFailed.length === 0 && cnCreated.length > 0,
+            count: cn.items.length, created: cnCreated, meta: cn.meta,
+            ...(cnFailed.length ? { failed: cnFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -2840,7 +2877,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 79 ops), the single source of truth. */
+/** Canonical 3D command registry (all 80 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -2921,6 +2958,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'dualpolyhedron3d',
   'surfacepath3d',
   'cylunfold3d',
+  'coneunfold3d',
 ]);
 
 /**

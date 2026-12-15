@@ -7299,3 +7299,38 @@ export const BOARD3D_CYLUNFOLD_INTENT_RE = /(圆柱.{0,14}(展开|最短|测地�
 export function isCylunfold3DIntent(text) {
   return BOARD3D_CYLUNFOLD_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+
+/**
+ * D80 圆锥侧面展开 / 蚂蚁绕圆锥最短路径（纯追加，不改 D1~D79 的任何内容，也不碰 2D 作图主干）：
+ * 母线 L=√(r²+h²)，侧面摊平为半径 L、弧长 2πr 的扇形，张角 Φ=2πr/L；
+ * 两点测地线=展开直线 L_k=√(s_A²+s_B²−2·s_A·s_B·cos(φ_B+kΦ−φ_A)) 按缠绕 k 取最小；
+ * 展开直线=锥面测地线三维弧长（等距不变量）、母线勾股、扇形弧长=底面周长、余弦定理、
+ * 端点在锥面、侧面路≥穿内部弦长逐项原子校验。
+ */
+export const BOARD3D_CONEUNFOLD_PROMPT = `
++- 命令 coneunfold3d（圆锥侧面展开 / 蚂蚁绕锥最短路径 · D80）：给正圆锥（底面圆心 center、轴 axis=x/y/z 默认 z、半径 radius r、高 height h；母线 L=√(r²+h²)）与侧面两点 A（母线分数 fromT=从顶点起 s/L、方位角 fromAngle°）、B（toT, toAngle°），一次画出锥体线框、最短锥面测地线、展开扇形示意（半径 L、张角 Φ=2πr/L）、A/B 端点球与各缠绕候选读数。几何核心：侧面沿一条母线摊平为半径 L、弧长 2πr 的扇形，扇形张角 Φ=2πr/L（因 r<L 故 Φ<2π）；展开平面极坐标 (ρ=s, φ=θ·r/L)，B 的第 k 个副本展开角 φ_B+k·Φ（k∈[-wind,wind]）；展开直线 L_k=√(s_A²+s_B²−2·s_A·s_B·cos(φ_B+kΦ−φ_A))，最短路径=所有 k 候选之最小；展开直线映射回锥面是锥面测地线。直接服务「蚂蚁绕圆锥表面爬行最短路径 / 圆锥侧面展开图求最短 / 锥面测地线 / 扇形张角 2πr/L / 绕锥螺旋最短」考点。cone3d 只画锥体线框不算展开与最短、cylunfold3d 是圆柱侧面展开（矩形非扇形）、surfacepath3d 是长方体多面平面展开、helix3d 是普通螺旋、greatcircle3d 是球面大圆、measure3d 量穿内部直线；2D 的表面展开图（例40）在本分支不认识。
++- 命令格式：{"op":"coneunfold3d","id":"cn3d","radius":1,"height":1.732,"center":[0,0,0],"axis":"z","fromAngle":0,"toAngle":180,"fromT":1,"toT":1,"wind":2,"circleSegments":16,"meridians":6,"geoSegments":64,"asCone":true,"asGeodesic":true,"asUnfold":true,"asEndpoints":true,"asVertices":false,"asReadouts":true,"coneColor":"#94a3b8","pathColor":"#e11d48","sectorColor":"#f59e0b","endpointColor":"#7c3aed","vertexColor":"#222222","labelColor":"#222222","opacity":1,"vertexSize":0.08}
+++  · fromT/toT 为母线分数 0~1（0=顶点 1=底圈）；fromAngle/toAngle 为绕轴方位角 0~360°；wind 为绕行圈数上限 0~8 的整数（默认 2，候选 k=−wind…wind，最短自动取最小）。
+++  · 守恒（原子校验）：母线勾股 L²=r²+h² 成立；扇形弧长 L·Φ=2πr（展开无撕裂）；每候选余弦定理 L²=s_A²+s_B²−2·s_A·s_B·cos(Δφ_k) 与展开平面弦长一致；展开直线长=锥面测地线细分折线三维弧长（相对残差<0.5%）；最短者=所有 k 候选之最小；A/B 到顶点母线距离恒 s、到轴径向距离恒 s·r/L；侧面最短路≥穿内部弦长 |AB|。任一失败或脏输入（尺寸/中心/轴/角度/母线分数/wind/分段/开关/颜色/id/vertexSize 非法）——整条原子拒绝、零副作用。
+++  · 开关：asCone 锥体底圈+母线、asGeodesic 最短锥面测地线、asUnfold 展开扇形+两条半径边+弧+展开对角线+展开端点、asEndpoints A/B 高亮球、asVertices 顶点与底圈顶点球、asReadouts 各候选/最短/弦长读数；样式可选。
+++  · 示例：
+++  · 默认母线 L=2：{"op":"coneunfold3d"}（r=1 h=√3，A/B 在底圈相差 180°，扇形张角 Φ=π，k=0 最短 L=2√2≈2.8284）。
+++  · 近整周绕行：{"op":"coneunfold3d","fromAngle":0,"toAngle":270}（展开角差跨多个副本，k 自动取使 L 最小的绕行副本）。
+++  · 只看测地线与展开扇形：{"op":"coneunfold3d","asCone":false,"asVertices":false}。
++- 铁律：coneunfold3d 是 3D 命令；只有明确提到「蚂蚁绕圆锥 / 圆锥侧面展开 / 圆锥表面最短 / 锥面测地线 / 锥面展开求最短 / 绕锥最短 / 扇形张角 / coneunfold」等专属词才用本命令；2D 展开图、普通螺旋（helix3d）、画圆锥（cone3d）、圆柱侧面展开（cylunfold3d）、球大圆（greatcircle3d）、空间直线距离（measure3d）、长方体表面展开（surfacepath3d）一律不切到本命令。`;
+
+export const BOARD3D_CONEUNFOLD_PROMPT_OPS = Object.freeze(['coneunfold3d']);
+
+/**
+ * D80 圆锥侧面展开最短路径专属词意图识别（纯追加，不改 D1~D79 的任何意图正则）：
+ * 必须围绕「圆锥/锥面」+「展开/最短/测地线/蚂蚁绕/扇形张角」或 coneunfold，
+ * 避免把 2D 展开图、helix3d 普通螺旋、cone3d 锥体、cylunfold3d 圆柱侧面展开、
+ * surfacepath3d 长方体表面最短误切到本命令。
+ */
+export const BOARD3D_CONEUNFOLD_INTENT_RE = /(圆锥.{0,14}(展开|最短|测地线|蚂蚁|绕.{0,4}爬|爬.{0,4}锥)|锥面.{0,10}(展开|最短|测地线)|蚂蚁.{0,8}绕.{0,4}锥|绕锥.{0,6}(最短|爬|展开)|绕.{0,4}(圆锥|锥体).{0,8}(最短|爬|展开)|(展开|摊平).{0,10}圆锥|扇形.{0,6}(张角|展开).{0,8}锥|最短.{0,8}(绕锥|锥面|圆锥侧)|coneunfold)/i;
+
+/** 判断自然语言是否含 D80 新增的圆锥侧面展开最短路径专属意图（截断到前 500 字，防超长输入） */
+export function isConeunfold3DIntent(text) {
+  return BOARD3D_CONEUNFOLD_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

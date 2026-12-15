@@ -786,6 +786,12 @@ async function send() {
         const m = cu.meta || {};
         appendLog('ai', `已画圆柱侧面展开最短路径（蚂蚁绕柱；r=${m.radius != null ? m.radius : '?'}/h=${m.height != null ? m.height : '?'} 周长=${m.circumference != null ? m.circumference : '?'}；角差 ${m.fromAngle != null ? m.fromAngle : '?'}°→${m.toAngle != null ? m.toAngle : '?'}°；候选绕圈 ${m.candidates ? m.candidates.map((c) => c.k).join('/') : '?'} → 最短=${m.shortest != null ? m.shortest : '?'}（k=${m.best != null ? m.best.k : '?'}）；螺旋弧长残差=${m.arcErr != null ? m.arcErr : '?'}≈0，穿内部弦长=${m.chord3D != null ? m.chord3D : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 圆锥侧面展开最短路径读数（数值以画板返回为准）。
+      for (const cn of results) {
+        if (!cn.ok || cn.op !== 'coneunfold3d') continue;
+        const m = cn.meta || {};
+        appendLog('ai', `已画圆锥侧面展开最短路径（蚂蚁绕锥；r=${m.radius != null ? m.radius : '?'}/h=${m.height != null ? m.height : '?'} 母线 L=${m.slant != null ? m.slant : '?'} 扇形张角 Φ=${m.sectorAngle != null ? m.sectorAngle : '?'}rad；母线分数 ${m.fromT != null ? m.fromT : '?'}→${m.toT != null ? m.toT : '?'}、方位 ${m.fromAngle != null ? m.fromAngle : '?'}°→${m.toAngle != null ? m.toAngle : '?'}°；候选绕圈 ${m.candidates ? m.candidates.map((c) => c.k).join('/') : '?'} → 最短=${m.shortest != null ? m.shortest : '?'}（k=${m.best != null ? m.best.k : '?'}）；锥面测地线弧长残差=${m.arcErr != null ? m.arcErr : '?'}≈0，穿内部弦长=${m.chord3D != null ? m.chord3D : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
