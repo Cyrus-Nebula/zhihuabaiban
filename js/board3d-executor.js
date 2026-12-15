@@ -86,6 +86,7 @@ import { resolveDualpolyhedron3D } from './board3d-dualpolyhedron.js';
 import { resolveSurfacePath3D } from './board3d-surfacepath.js';
 import { resolveCylunfold3D } from './board3d-cylunfold.js';
 import { resolveConeunfold3D } from './board3d-coneunfold.js';
+import { resolveInscribedtetra3D } from './board3d-inscribedtetra.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -480,6 +481,11 @@ export const BOARD3D_CYLUNFOLD_OPS = Object.freeze(['cylunfold3d']);
 // 侧面路≥穿内部弦长逐项原子校验）。
 // 单独成组、不并入任何历史契约常量，历史常量逐字不变。
 export const BOARD3D_CONEUNFOLD_OPS = Object.freeze(['coneunfold3d']);
+// 2026-12-16 D81：inscribedtetra3d 正方体内接正四面体（相间顶点 / 星状八面体）
+// （棱长 s=a√2、外接球 R=√3a/2、内切球 r=R/3、体积 V=a³/3、4 角四面体各 a³/6，
+// 混合积体积、六棱等长、面对角线、顶点等距、重心=中心、V+4·角=a³、欧拉 2 逐项原子校验）。
+// 单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_INSCRIBEDTETRA_OPS = Object.freeze(['inscribedtetra3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -2866,6 +2872,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'inscribedtetra3d': {
+          // 正方体内接正四面体（相间顶点 / 星状八面体）：正方体 12 棱、所选四面体 6 棱、
+          // 顶点球、可选外接/内切球大圆、顶点标注与读数；棱长 s=a√2、外接球 R=√3a/2、
+          // 内切球 r=R/3、体积 V=a³/3、4 角四面体各 a³/6，混合积体积、六棱等长、
+          // 面对角线、顶点等距、重心=中心、V+4·角=a³、欧拉 2 由纯函数层原子校验。
+          let itState = {};
+          try { itState = (a.getState ? a.getState() : {}) || {}; } catch (_) { itState = {}; }
+          const it = resolveInscribedtetra3D(cmd, itState);
+          if (!it.ok) {
+            results.push({ op, ok: false, error: it.error });
+            break;
+          }
+          const itCreated = [];
+          const itFailed = [];
+          for (const item of it.items) {
+            if (known.has(item.id)) { itFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { itFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            itCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: itFailed.length === 0 && itCreated.length > 0,
+            count: it.items.length, created: itCreated, meta: it.meta,
+            ...(itFailed.length ? { failed: itFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -2877,7 +2912,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 80 ops), the single source of truth. */
+/** Canonical 3D command registry (all 81 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -2959,6 +2994,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'surfacepath3d',
   'cylunfold3d',
   'coneunfold3d',
+  'inscribedtetra3d',
 ]);
 
 /**

@@ -792,6 +792,12 @@ async function send() {
         const m = cn.meta || {};
         appendLog('ai', `已画圆锥侧面展开最短路径（蚂蚁绕锥；r=${m.radius != null ? m.radius : '?'}/h=${m.height != null ? m.height : '?'} 母线 L=${m.slant != null ? m.slant : '?'} 扇形张角 Φ=${m.sectorAngle != null ? m.sectorAngle : '?'}rad；母线分数 ${m.fromT != null ? m.fromT : '?'}→${m.toT != null ? m.toT : '?'}、方位 ${m.fromAngle != null ? m.fromAngle : '?'}°→${m.toAngle != null ? m.toAngle : '?'}°；候选绕圈 ${m.candidates ? m.candidates.map((c) => c.k).join('/') : '?'} → 最短=${m.shortest != null ? m.shortest : '?'}（k=${m.best != null ? m.best.k : '?'}）；锥面测地线弧长残差=${m.arcErr != null ? m.arcErr : '?'}≈0，穿内部弦长=${m.chord3D != null ? m.chord3D : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 正方体内接正四面体读数（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'inscribedtetra3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画正方体内接正四面体（相间顶点；棱长 a=${m.edge != null ? m.edge : '?'} 面对角线 s=a√2=${m.s != null ? m.s : '?'} 外接球 R=√3a/2=${m.R != null ? m.R : '?'} 内切球 r=R/3=${m.r != null ? m.r : '?'}；体积 V=a³/3=${m.V != null ? m.V : '?'}、4 角四面体各=${m.cornerV != null ? m.cornerV : '?'}、V+4角=a³=${m.cubeVol != null ? m.cubeVol : '?'}；取向=${m.orientation != null ? m.orientation : '?'}，欧拉=${m.euler != null ? m.euler : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

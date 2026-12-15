@@ -7598,3 +7598,37 @@ export const BOARD3D_CONEUNFOLD_INTENT_RE = /(圆锥.{0,14}(展开|最短|测地
 export function isConeunfold3DIntent(text) {
   return BOARD3D_CONEUNFOLD_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D81 正方体内接正四面体（相间顶点 / 星状八面体）inscribedtetra3d：
+ * 给正方体中心 center 与棱长 edge=a，8 顶点 (±a/2,±a/2,±a/2) 按坐标符号积
+ * 分成两组各 4 个相间顶点（积=+1 与 =−1），每组构成一个正四面体，二者穿插成星状八面体。
+ * 棱长 s=a√2（正方体面对角线）、外接球 R=√3a/2、内切球 r=R/3、体积 V=a³/3，
+ * 4 角四面体各 a³/6，混合积体积、六棱等长、面对角线、顶点等距、重心=中心、
+ * V+4·角=a³、欧拉 2 逐项原子校验。
+ */
+export const BOARD3D_INSCRIBEDTETRA_PROMPT = `
++- 命令 inscribedtetra3d（正方体内接正四面体 / 相间顶点 / 星状八面体 · D81）：给正方体中心 center 与棱长 edge=a，一次画出正方体 12 棱、所选正四面体 6 棱（orientation=plus/minus/both）、顶点球、可选外接球/内切球大圆线框、顶点标注 A/B/C/D 与读数。几何核心：8 顶点 (±a/2,±a/2,±a/2) 按坐标符号积分两组各 4 个相间顶点（'+'组 (+,+,+)/(+,−,−)/(−,+,−)/(−,−,+)，'−'组为其对补），同组任两点恰差 2 个符号、共享一个相同坐标 ⇒ 该棱是正方体某面的面对角线，长 s=a√2，6 条棱对应 6 个面的面对角线。两组各成一正四面体，合起来是正方体全部 8 顶点、穿插成星状八面体（stella octangula）。外接球 R=√3a/2、内切球 r=R/3、体积 V=a³/3、4 个角四面体各 a³/6、V+4·角=a³、欧拉 4−6+4=2、二面角 cosθ=1/3、重心=外心=center。直接服务「正方体内接正四面体 / 相间顶点连成正四面体 / 星状八面体 / 正方体里两个穿插的正四面体 / 面对角线构成正四面体」考点。cubeballs3d 是正方体三球同心（无顶点对偶四面体）、dualpolyhedron3d 是面心极对偶（正方体↔正八面体）、medialtetrahedron3d 是中点八面体体积四分割、tetrahedronvolume3d 只求体积、polyhedron3d 只画线框；2D 的正方形内接三角形在本分支不认识。
++- 命令格式：{"op":"inscribedtetra3d","id":"it3d","edge":2,"center":[0,0,0],"orientation":"both","circleSegments":24,"asCube":true,"asTetra":true,"asVertices":true,"asSpheres":false,"asLabels":true,"asReadouts":true,"cubeColor":"#94a3b8","plusColor":"#e11d48","minusColor":"#7c3aed","vertexColor":"#f59e0b","sphereColor":"#0ea5e9","labelColor":"#222222","opacity":1,"vertexSize":0.08,"labelLift":0.2}
+++  · edge 棱长 a 范围 0.2~20；orientation=plus 只画 '+'组四面体、minus 只画 '−'组、both 两组穿插（默认 both）。
+++  · 守恒（原子校验）：六棱等长 a√2；每条棱是正方体面对角线（两端恰固定一个坐标）；4 顶点到中心等距 R=√3a/2；混合积实算体积=a³/3；重心=中心；V+4·(a³/6)=a³；R=3r；欧拉 2。任一失败或脏输入（棱长/中心/orientation/分段/开关/颜色/id/vertexSize/labelLift 非法）——整条原子拒绝、零副作用。
+++  · 开关：asCube 正方体12棱、asTetra 四面体6棱、asVertices 顶点球、asSpheres 外接球+内切球各3正交大圆、asLabels 顶点 A/B/C/D 标注、asReadouts 读数；样式可选。
+++  · 示例：
+++  · 默认两组穿插：{"op":"inscribedtetra3d"}（a=2，s=2√2≈2.828，R=√3≈1.732，r≈0.577，V=8/3≈2.667）。
+++  · 只看单个正四面体：{"op":"inscribedtetra3d","orientation":"plus","asCube":false}。
+++  · 带外接球/内切球教学：{"op":"inscribedtetra3d","orientation":"plus","asSpheres":true}。
++- 铁律：inscribedtetra3d 是 3D 命令；只有明确提到「正方体内接正四面体 / 相间顶点 / 星状八面体 / 两个穿插正四面体 / 面对角线正四面体 / inscribedtetra」等专属词才用本命令；正方体三球（cubeballs3d）、面心对偶（dualpolyhedron3d）、中点八面体（medialtetrahedron3d）、普通正多面体（polyhedron3d）、2D 正方形内接图形一律不切到本命令。`;
+
+export const BOARD3D_INSCRIBEDTETRA_PROMPT_OPS = Object.freeze(['inscribedtetra3d']);
+
+/**
+ * D81 正方体内接正四面体专属词意图识别（纯追加，不改 D1~D80 的任何意图正则）：
+ * 必须围绕「正方体/立方体」+「内接正四面体/相间顶点/星状八面体/穿插/面对角线」或 inscribedtetra，
+ * 避免把正方体三球（D69）、面心对偶（D77）、中点八面体（D70）、2D 正方形内接误切。
+ */
+export const BOARD3D_INSCRIBEDTETRA_INTENT_RE = /(正方体|立方体|cube).{0,12}(内接|相间|交错|穿插).{0,8}(正四面体|四面体)|(相间|交错|隔点|互不相邻).{0,8}(顶点|四点).{0,8}(正四面体|四面体)|星状八面体|星形八面体|stella.{0,4}octangula|两个.{0,8}(穿插|内接|正交).{0,4}正四面体|两个.{0,6}正四面体.{0,6}(穿插|内接|正方体)|面对角线.{0,8}(正四面体|四面体)|inscribed.?tetra/i;
+
+/** 判断自然语言是否含 D81 正方体内接正四面体专属意图（截断到前 500 字，防超长输入） */
+export function isInscribedtetra3DIntent(text) {
+  return BOARD3D_INSCRIBEDTETRA_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
