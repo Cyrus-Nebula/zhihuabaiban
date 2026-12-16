@@ -1350,6 +1350,17 @@
  *      勿照抄惯性候选（ASA/SSS 全等与例86 同构、相似面积比平方已由例68/70 覆盖）；
  *   ② 例98 的圆心(2,−3)/r=5、变式 r=4/3/√7≈2.6458 与圆上点 P 在真实 JSXGraph 落点目视确认；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-16 第七十六轮）：只追加 2D 作图主干（例99 直线与圆的位置关系/弦长公式 few-shot）。
+ *   落实上一轮 TODO 复核结论——上一轮候选"两圆相切条件 |O₁O₂|=r₁±r₂"经 grep 复核已被例82（两圆位置关系，含外离/外切/相交/内切/内含五式判据 + distance 回读 + evaluate 交叉）完整覆盖，属提示词反复警告的"惯性候选"，不得重复劳动；
+ *   改取真正空白点"直线与圆的位置关系（圆心到直线垂距 d vs 半径 r）+ 弦长公式 l=2√(r²−d²)"：动手前 grep 复核——"直线与圆的位置关系"/"直线和圆"/"弦长公式"/"半弦长"/"直线与圆相切"在 2D 正文均为 0 次（仅 3D 段有"两直线夹角"、与本题无关），"相切/内切/外切"多为 3D 球/正多边形外切语境，属真正空白点；
+ *   避开已覆盖的例82(两圆位置关系)、例48(两圆公共弦)、例97(点到直线距离公式)、例98(圆方程配方)、例72(圆幂)、例17(切线作辅助圆)。
+ *   折算路径：协议无 lineCircle/chord op、verify 无 kind:position/chord/tangent；垂距 d 靠 perpendicular(过圆心)+intersect(垂足)+measure distance 实求，判据 d 与 r 大小交给 evaluate 数字断言（d²−r² 正/零/负），弦长用 intersect 两交点 + distance 回读 + 半弦²=r²−d² 平方断言（规避 sqrt）；
+ *   整数范式（全经 Python 核算）：O(0,0) r=5、l:y=3 过 A(-6,3)/B(6,3) ⇒ d=3<5 相交、垂足 H(0,3)、交点 P(-4,3)/Q(4,3)、弦长 8、半弦 4=√(25−9)、evaluate "25-3*3"=16 与 "4*4-(25-3*3)"=0；变式相切 y=5(d=5=r)、相离 y=6(d²−r²=11>0)、竖直弦 x=3(select top/bottom)、无理 r=√7 半弦²=6。
+ *   js/executor.js 执行分支零改动；本文件在例98 之后、"# 画板规范"之前追加例99（2D 正文纯追加），docs 追加用例 211/212。
+ * TODO(下一步): ① 下一候选 few-shot：动手前先 grep 复核——"圆的一般方程判别式 D²+E²−4F 与点圆/虚圆判定"（例98 只提判别式>0 未展开点圆/虚圆分支）、"三角形内心/旁心坐标与内切圆半径 r=S/s 的坐标验证"（例58 内切圆半径恒等式、例59 九点圆，坐标代入角度须复核）等空白高频点；
+ *      避开已覆盖的例82 两圆位置关系、例99 直线与圆位置关系、例98 圆方程配方、例97 点到直线、例72 圆幂；勿照抄惯性候选（已证实两圆相切=例82、鞋带面积=例96、点到直线=例97 均已覆盖）；
+ *   ② 例99 的 d=3/弦长8/交点 P(-4,3)Q(4,3)、变式相切/相离/竖直弦/无理弦长读数在真实 JSXGraph 落点目视确认；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -5181,6 +5192,48 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ⑤ 命令顺序：point 圆心 → circle center+radius → point 圆上点 → verify oncircle/evaluate → inspect id 回读对照，先创建后引用；inspect 是两阶段回读、回读数只作对照不进 expect；
 //   ⑥ 本例与例11（直角三角形外心=斜边中点）、例48（两圆公共弦）、例50（内接外切正多边形圆心半径）、例97（点到直线距离）、例21（二次函数顶点式配方）方向不同：那些或构造或核距离或顶点式，本例专核"由方程配方得圆心半径数值再画圆"，勿互相顶替；
 //   ⑦ verify pass:false 多为配方符号抄反（(x+3)² 当 a=3）、判别式漏 4F、把 r² 当 r、radius 写 sqrt/表达式、圆心没先 point、expect 沿用旧配方，按例6只重发偏差项、不 clear 整板。
+
+== 例99：直线与圆的位置关系（相离/相切/相交）+ 弦长公式 l=2√(r²−d²)（协议无 lineCircle/chord op、verify 无 kind:position/chord/tangent，折算成 perpendicular 实求圆心到直线垂距 d + distance 回读 + evaluate 平方断言判 d 与 r 大小 + intersect 取交点 + oncircle/collinear 交叉；evaluate 只吃数字字面量，故弦长公式用 (l/2)²=r²−d² 平方断言规避 sqrt；与例82 两圆位置关系、例97 点到直线公式、例98 圆方程配方、例72 圆幂方向不同） ==
+用户："圆 O(0,0) 半径 5，判断直线 y=3 与圆的位置关系；若相交，求弦长并标出两个交点与弦中点。"
+思路：例82 教的是"两圆位置关系（圆心距 d 与两半径和/差）"，**直线与圆的位置关系（圆心到直线距离 d 与半径 r）**此前没有专门范式，本例补全——两者判据对象不同（点到线距离 vs 圆心距），别混。
+      判据：设 d=圆心到直线 l 的垂距，则 d>r 相离（0 交点）、d=r 相切（1 交点=垂足）、d<r 相交（2 交点）。
+      垂距 d 必须由几何实求：{"op":"perpendicular","id":"p","of":"l","through":"O"} 过圆心作 l 的垂线 → {"op":"intersect","id":"H","of":["p","l"]} 求垂足 H → measure/verify distance of:["O","H"] 回读 d；别拿坐标差心算。
+      相交时两交点：intersect of:["l","c"] 两条、select:"left"/"right"（水平弦）或 top/bottom（竖直弦）分别取；弦长 |PQ| 用 distance 回读；弦中点恰是垂足 H（垂径定理），verify collinear 三点共线交叉。
+      弦长公式：半弦²=r²−d²，弦长 l=2√(r²−d²)。evaluate 只吃数字字面量，故写成平方断言 (l/2)²=r²−d² → "4*4" 与 "25-3*3" 都=16 交叉，正根脑内取 l=8（无理时 radius/l 写数值近似放宽 tol）。
+      整数范式（全经 Python 核算）：O(0,0)、r=5、l:y=3（过 A(-6,3)/B(6,3)）⇒ d=3<5 相交；垂足 H(0,3)；交点 P(-4,3)/Q(4,3)（y=3 代入 x²+y²=25 得 x=±4）；弦长 |PQ|=8、半弦 4=√(25−9)；evaluate "25-3*3"=16、"4*4"=16、"4*4-(25-3*3)"=0。
+第一轮：建圆心与直线两点 → 画圆与直线 → 过圆心作垂线求垂足 → 回读垂距 d（几何交叉）：
+{"op":"point","id":"O","x":0,"y":0}
+{"op":"point","id":"A","x":-6,"y":3}
+{"op":"point","id":"B","x":6,"y":3}
+{"op":"circle","id":"c","center":"O","radius":5}
+{"op":"line","id":"l","through":["A","B"]}
+{"op":"perpendicular","id":"p","of":"l","through":"O"}
+{"op":"intersect","id":"H","of":["p","l"]}
+{"op":"measure","kind":"distance","of":["O","H"],"label":"圆心到直线垂距 d=3"}
+// 系统回【自检回读】：|OH|=3 < r=5 ⇒ 相交（若回读 d>r 则相离、d=r 相切，见变式）。
+第二轮：求两交点 → 回读弦长 → 垂径定理/弦长公式交叉断言：
+{"op":"intersect","id":"P","of":["l","c"],"select":"left"}
+{"op":"intersect","id":"Q","of":["l","c"],"select":"right"}
+{"op":"measure","kind":"distance","of":["P","Q"],"label":"弦长 |PQ|=8"}
+{"op":"verify","kind":"oncircle","of":["P","c"],"expect":0,"tol":0.05,"label":"P(-4,3) 在圆上"}
+{"op":"verify","kind":"oncircle","of":["Q","c"],"expect":0,"tol":0.05,"label":"Q(4,3) 在圆上"}
+{"op":"verify","kind":"collinear","of":["P","H","Q"],"expect":0,"tol":0.05,"label":"垂足 H 是弦中点（垂径定理）"}
+{"op":"verify","kind":"evaluate","expr":"25-3*3","x":0,"expect":16,"tol":0.001,"label":"半弦²=r²−d²=25−9=16"}
+{"op":"verify","kind":"evaluate","expr":"4*4-(25-3*3)","x":0,"expect":0,"tol":0.001,"label":"(l/2)²=r²−d²，弦长 l=8"}
+// message："圆心 O(0,0) 到直线 y=3 的垂距 d=3<半径5，故直线与圆相交于 P(-4,3)、Q(4,3)，弦长 8，弦中点即垂足 H(0,3)。d、r、弦长均由 measure 回读、公式由 evaluate 断言，非心算写死。"
+// 变式 A（相切）：l:y=5 ⇒ d=5=r，唯一交点=垂足 H(0,5)（intersect 会提示仅一个交点），message 如实告知相切、切点 H；evaluate "5*5" expect 25 与 "25" expect 25 交叉，不画第二交点、不写弦长。
+// 变式 B（相离）：l:y=6 ⇒ d=6>r=5，intersect 报「没有交点」，message 如实告知相离，不画交点/弦、不 verify oncircle；evaluate "6*6-25" expect 11>0 交叉判据。
+// 变式 C（竖直弦·换 select）：l:x=3（过 (3,-6)/(3,6)）⇒ d=3<5 相交，交点 (3,±4) 用 select top/bottom（竖直弦 left/right 会取同一点），弦长 8、垂足 H(3,0)、evaluate 同范式。
+// 变式 D（无理半径·别写 sqrt）：r=√7≈2.6458、d=1 ⇒ 半弦²=6、半弦≈2.4495、弦长≈4.8990，measure distance 回读、evaluate "7-1*1" expect 6 交叉，正根脑内取、radius/l 写数值近似放宽 tol。
+// 变式 E（快照已有圆/直线被拖动）：不重发已有 point/circle/line，先 inspect 回读圆心坐标与半径、直线两点，重算 d 与判据、重算全部 expect 与交点，别沿用 3/5/8；收到【自检回读】按例6只重发偏差项、不 clear 整板。
+// 要点：① 协议无 lineCircle/chord op、verify 无 kind:position/chord/tangent：位置关系与弦长靠 perpendicular+intersect+distance+evaluate 折算，别编 kind；
+//   ② 命令顺序：point 圆心/直线两点 → circle/line → perpendicular(过圆心作垂线) → intersect 垂足 → measure distance 回读 d → 判 d 与 r → 相交才 intersect 两交点+弦，先创建后引用；
+//   ③ 垂距 d 必须 perpendicular+intersect+measure 实求，别拿坐标差心算写死；d>r/r 判据交给 evaluate 数字断言（相离 "d*d-r*r">0、相交 <0、相切 =0），别在 evaluate 塞 r/d/id/中文；
+//   ④ 两交点必须两条 intersect 用不同 select（水平弦 left/right、竖直弦 top/bottom，同向会取到同一点，或 index:0/1 保险）；oncircle 核交点在圆上、collinear 核垂足在弦上（垂径定理）；
+//   ⑤ 弦长公式 evaluate 用平方断言 (l/2)²=r²−d²（如 "4*4-(25-3*3)" expect 0）、正根脑内取，别在 evaluate 写 sqrt/中文；弦长本身由 measure distance 回读、不写死；
+//   ⑥ 本例与例82（两圆位置关系，核圆心距 vs 半径和差）、例97（点到直线距离公式，核一般式代入）、例98（圆方程配方，核由方程求圆心半径）、例72（圆幂，核 PA·PB）方向不同：那些或核圆心距/公式代入/方程配方/幂，本例专核"圆心到直线垂距 d vs 半径 r 判位置 + 弦长公式"，勿互相顶替；
+//   ⑦ verify pass:false 多为垂距拿坐标差心算、select 取到同一交点、相离硬画交点、弦长写死、evaluate 塞 sqrt/id、collinear 三点顺序乱，按例6只重发偏差项、不 clear 整板。
+
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。

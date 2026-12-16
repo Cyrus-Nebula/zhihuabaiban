@@ -2209,3 +2209,34 @@
 - 标准方程 (x−a)²+(y−b)²=r² 圆心是 (a,b)：(x+3)²⇒a=−3、(x−2)²⇒a=2，符号抄反是最常见错误，配方后展开核常数项自检。
 - 整数范式 x²+y²−4x+6y−12=0 → 圆心(2,−3)、判别式100、r²=25、r=5、配方 (x−2)²+(y+3)²=25、圆上点 P(7,−3)；变式 (x+3)²+(y−1)²=16 → (−3,1)/4；x²+y²+2x−8y+8=0 → (−1,4)/3；x²+y²−2x−4y−2=0 → (1,2)/√7≈2.6458，全经 Python 核算。
 - 本例与例11（直角三角形外心）、例48（两圆公共弦）、例50（内接外切正多边形圆心半径）、例97（点到直线距离）、例21（顶点式配方）方向不同，勿互相顶替；本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+
+## 用例 211（第七十六轮 · 例99 直线与圆的位置关系 + 弦长公式 · 正向范式）
+- 自然语言：圆 O(0,0) 半径 5，判断直线 y=3 与圆的位置关系；若相交，求弦长并标出两个交点与弦中点。
+- 期望命令序列：point O(0,0) → point A(-6,3) / B(6,3) → circle c center:["O"] radius:5 → line l through:["A","B"] → perpendicular p of:"l" through:"O" → intersect H of:["p","l"] → measure distance of:["O","H"]（垂距 d=3 回读）→（d<r 相交）intersect P of:["l","c"] select:"left" → intersect Q of:["l","c"] select:"right" → measure distance of:["P","Q"]（弦长 8 回读）→ verify kind:oncircle of:["P","c"] expect 0 → verify oncircle of:["Q","c"] expect 0 → verify kind:collinear of:["P","H","Q"] expect 0（垂足=弦中点）→ verify kind:evaluate expr:"25-3*3" expect 16 → verify evaluate expr:"4*4-(25-3*3)" expect 0。
+- 判定要点：协议无 lineCircle/chord op、verify 无 kind:position/chord/tangent；垂距 d 靠 perpendicular+intersect+measure 实求、不拿坐标差心算；判据 d 与 r 交给 evaluate 数字断言（相离 d²−r²>0 / 相切=0 / 相交<0）；两交点两条 intersect 用不同 select（水平弦 left/right、竖直弦 top/bottom）；弦长公式用平方断言 (l/2)²=r²−d²、正根脑内取规避 sqrt，弦长本身由 measure 回读不写死；evaluate expr 只塞数字字面量、不塞 r/d/id/sqrt/中文；交点 P(-4,3)/Q(4,3)、垂足 H(0,3)、弦长 8、半弦 4=√(25−9)，全经 Python 核算。
+
+## 用例 212（第七十六轮 · 例99 变式 · 相切/相离/竖直弦/无理半径/快照）
+- 自然语言变式：①直线与圆相切；②相离；③竖直弦；④无理半径弦长；⑤快照已有图形被拖动。
+- 期望行为：
+  - 变式 A（相切）：l:y=5 → d=5=r，intersect 仅一个交点=垂足 H(0,5)，message 如实告知相切、不画第二交点/不写弦长；evaluate "5*5" expect 25 与 "25" expect 25 交叉。
+  - 变式 B（相离）：l:y=6 → d=6>r=5，intersect 报「没有交点」，message 如实告知相离、不画交点/弦、不 verify oncircle；evaluate "6*6-25" expect 11>0 交叉判据。
+  - 变式 C（竖直弦）：l:x=3 过 (3,-6)/(3,6) → d=3<5 相交，交点 (3,±4) 用 select top/bottom（竖直弦 left/right 会取同一点），弦长 8、垂足 H(3,0)。
+  - 变式 D（无理半径）：r=√7≈2.6458、d=1 → 半弦²=6、半弦≈2.4495、弦长≈4.8990，measure distance 回读、evaluate "7-1*1" expect 6 交叉，正根脑内取、radius/l 写数值近似放宽 tol。
+  - 变式 E（快照）：圆/直线/点被拖动 → 不重发已有 id，inspect 回读圆心/半径/直线两点，重算 d、判据、交点、expect 与弦长，别沿用 3/5/8；收到【自检回读】按例6只重发偏差项、不 clear 整板。
+- 判定要点：只用 point/circle/line/perpendicular/intersect/measure/verify/inspect 既有 op，不编 kind；相切/相离时如实 message、不硬画交点；两交点 select 必须互补；evaluate 全数字字面量、不塞 sqrt/id/中文；本例与例82（两圆位置关系）、例97（点到直线公式）、例98（圆方程配方）、例72（圆幂）方向不同，勿互相顶替。
+
+## TODO 交接更新（2026-12-16 第七十六轮）
+1. [本轮已完成] 例99 直线与圆的位置关系/弦长公式 few-shot + docs 用例 211/212（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [已复核] 上一轮候选"两圆相切条件 |O₁O₂|=r₁±r₂"经 grep 确认已被例82（两圆位置关系五式判据 + distance + evaluate）完整覆盖，属惯性候选，本轮不重复。
+3. [待办] 下一候选 few-shot：动手前先 grep 复核——"圆的一般方程判别式 D²+E²−4F 与点圆/虚圆判定"（例98 只提判别式>0 未展开分支）、"三角形内心/旁心坐标与内切圆半径 r=S/s 坐标验证"（例58/59 相关，坐标代入角度须复核）等空白点；避开已覆盖的例82、例99、例98、例97、例72。
+4. [待办] 例99 的 d=3/弦长8/交点 P(-4,3)Q(4,3)、变式相切/相离/竖直弦/无理半径读数在真实 JSXGraph 落点目视确认。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第七十六轮追加）
+- 例99（用例 211/212）：协议无 lineCircle/chord op、verify 无 kind:position/chord/tangent；位置关系与弦长靠 perpendicular+intersect+distance+evaluate 折算，别编 kind。
+- 垂距 d 必须过圆心 perpendicular + intersect 垂足 + measure distance 实求，别拿坐标差心算写死；判据 d 与 r 交给 evaluate 数字断言（d²−r² 正/零/负），evaluate 只塞数字字面量、不塞 r/d/id/sqrt/中文。
+- 两交点必须两条 intersect 用互补 select（水平弦 left/right、竖直弦 top/bottom，同向取到同一点，或 index:0/1 保险）；相切只有 1 交点=垂足、相离无交点，message 如实告知、不硬画。
+- 弦长公式用平方断言 (l/2)²=r²−d²（如 "4*4-(25-3*3)" expect 0）、正根脑内取规避 sqrt；弦长本身由 measure distance 回读、不写死；无理半径写数值近似放宽 tol。
+- 整数范式 O(0,0) r=5、l:y=3 → d=3<5 相交、H(0,3)、P(-4,3)/Q(4,3)、弦长 8、半弦 4=√(25−9)；变式相切 y=5、相离 y=6(d²−r²=11)、竖直弦 x=3、r=√7 半弦²=6，全经 Python 核算。
+- 本例与例82（两圆位置关系）、例97（点到直线公式）、例98（圆方程配方）、例72（圆幂）、例17（切线辅助圆）方向不同，勿互相顶替；本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
