@@ -2151,3 +2151,32 @@
 - 整数范式 A(0,0)/B(6,0)/C(2,4) → F=24、S=12；负坐标变式 A(-3,-1)/B(5,2)/C(-1,4) → S=17；斜三角变式 A(1,1)/B(6,2)/C(2,5) → S=9.5；四边形变式 → S=32，全经 Python 核算。
 - 底高÷2 交叉只在"高恰为坐标轴差"的直角/水平底边情形成立，斜三角形以鞋带 evaluate 为主判；本例与例68/69/70（面积比）、例75（正弦/海伦面积式）、例87（中点四边形面积减半）方向不同，勿互相顶替。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+
+## 用例 207（第七十四轮 · 例97 点到直线的距离公式坐标代入 · 正向范式）
+- 自然语言：直线过 A(4,0)、B(0,3)，点 P(1,1)，用点到直线距离公式求 P 到该直线的距离并作图验证；再画一条与之平行、距离为 2 的直线。
+- 期望命令序列：point A(4,0)/B(0,3)/P(1,1) → line l through:["A","B"] → perpendicular m of:"l" through:"P" → intersect H of:["l","m"] → segment PH from:"P" to:"H" → measure distance of:["P","H"] → verify evaluate "(3*1+4*1-12)*(3*1+4*1-12)/(3*3+4*4)" expect 1 → verify online of:["H","l"] expect 0 → verify perpendicular of:["P","H","A","B"] expect 0。两平行线追加：point C(2,-1)/D(-2,2) → line l2 through:["C","D"] → verify parallel of:["A","B","C","D"] expect 0 → evaluate "(-12-(-2))*(-12-(-2))/(3*3+4*4)" expect 4 → perpendicular m2 of:"l" through:"C" → intersect H2 of:["l","m2"] → measure distance of:["C","H2"]（回读 2）。
+- 判定要点：由两点推一般式——方向 (B−A)=(−4,3)⇒法向 n=(3,4)⇒l:3x+4y−12=0（A=3/B=4/C=−12、A²+B²=25）；协议无 distanceFormula op、verify 无 kind:pointLine，公式距离靠 evaluate 平方式 d²=(Ax₀+By₀+C)²/(A²+B²) 落地、正根脑内取；evaluate expr 只塞数字字面量、负数加括号、别塞 abs/sqrt/id/中文串；只有垂距（过 P 垂线 + intersect 垂足 H + measure distance）才等于点到线距，of:[P,A] 是到线上某点不算。整数范式分子 −5、d=1、垂足 H(1.6,1.8)、|PH|=1，两平行线 |C₁−C₂|/5=2，全经 Python 核算。
+
+## 用例 208（第七十四轮 · 例97 变式 · 换点/无理根/竖直线/快照）
+- 自然语言变式：①同一直线换点；②一般式系数非勾股数（√无理）；③竖直线；④快照已有图形被拖动。
+- 期望行为：
+  - 变式 A（换点另一侧）：P(2,4) → 分子 3*2+4*4−12=10、d=2、d²=4；evaluate "(3*2+4*4-12)*(3*2+4*4-12)/(3*3+4*4)" expect 4，measure 垂距回读 2 交叉。
+  - 变式 B（√无理）：l:x+y−3=0（过 (3,0)/(0,3)）、P(0,0) → evaluate "(-3)*(-3)/(1*1+1*1)" expect 4.5（d²=4.5 ⇒ d=3/√2≈2.1213 脑内取正根），measure 垂距回读≈2.1213 tol 放宽 0.01；别在 evaluate 里写 sqrt。
+  - 变式 C（竖直线 B=0）：l:x−2=0（1x+0y−2=0，过 (2,0)/(2,3)）、P(5,1) → evaluate "(1*5+0*1-2)*(1*5+0*1-2)/(1*1+0*0)" expect 9（d²=9 ⇒ d=3）；B=0 时公式仍成立，别因"斜率不存在"放弃公式路径。
+  - 变式 D（快照）：直线或点被拖动 → 不重发已有 point/line，读快照坐标重推法向 (−(y_B−y_A), x_B−x_A) 得 A/B/C、重算分子与全部 expect，别沿用 −5/1/2/4；收到【自检回读】按例6只重发偏差项、不 clear 整板。
+- 判定要点：只用 point/line/perpendicular/intersect/segment/measure/verify 既有 op，不编 kind；evaluate 全数字字面量、负数加括号、不塞 id/sqrt；平方式输出的是 d² 而非 d，正根脑内取后与 measure distance 垂距回读交叉；两平行线须先 verify parallel 排除相交线且 A/B 一致才能直接减 C。
+
+## TODO 交接更新（2026-12-16 第七十四轮）
+1. [本轮已完成] 例97 点到直线的距离公式与两平行线间距离坐标代入 few-shot + docs 用例 207/208（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [待办] 下一候选 few-shot：动手前先 grep 复核——"圆的标准方程/一般方程配方求圆心半径"（executor 有 circle 但 AI 由方程作图易错）、"两圆相切条件 |O₁O₂|=r₁±r₂ 的 evaluate 判定" 等空白高频点；避开已覆盖的例47 点到直线距离、例48 两圆公共弦、例90 两点距离、例96 鞋带面积、例97 点到直线公式；勿照抄惯性候选（ASA/SSS 全等与例86 同构、相似面积比平方已由例68/70 覆盖）。
+3. [待办] 例97 的 d=1/2、d²=4.5→≈2.1213、垂足 H(1.6,1.8) 与变式读数在真实 JSXGraph 落点目视确认。
+4. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第七十四轮追加）
+- 例97（用例 207/208）：协议无 distanceFormula op、`verify` 无 `kind:pointLine`/`kind:pointLineDistance`；公式距离靠 `verify kind:evaluate` 平方式 d²=(Ax₀+By₀+C)²/(A²+B²) 落地、正根脑内取，再由 perpendicular+intersect 实求垂足 H + `measure distance` 回读垂距交叉。
+- evaluate expr 只吃数字字面量（负数加括号如 `3*1+4*1-12`、`-12-(-2)`，x 写 0），别塞点 id、别塞 abs/sqrt/Ax₀/中文符号串；A/B/C 必须由两点坐标推出（法向取 (−(y_B−y_A), x_B−x_A)）、不能凭空写。
+- 两点求一般式只定法向与 C（过两点），直线不唯一确定比例——evaluate 里 A/B/C 取整数最简（本例 3/4/−12）即自洽；平方式对 A/B/C 同乘常数仍等价，但 evaluate expr 与 expect 必须用同一组系数。
+- 整数范式 l:3x+4y−12=0、P(1,1) → 分子 −5、d=1、H(1.6,1.8)、|PH|=1；两平行线 l2:3x+4y−2=0 → 距离 2；变式 B x+y−3=0 → d²=4.5、d≈2.1213；变式 C x−2=0 → d=3，全经 Python 核算。
+- 只有垂距才等于点到直线距离；`measure distance of:[P,A]` 量的是到线上某点、不是垂距；两平行线距离须先 `verify parallel` 排除相交线、且两线 A/B 一致才用 |C₁−C₂|/√(A²+B²)；本例与例47（垂距构造）、例90（两点距离）、例95（斜率/平行垂直）方向不同，勿互相顶替。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。

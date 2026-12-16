@@ -1320,6 +1320,21 @@
  *      勿照抄惯性候选（ASA/SSS 全等与例86 同构、相似面积比平方已由例68/70 覆盖）；
  *   ② 例96 的 S=12/17/9.5 与变式读数在真实 JSXGraph 落点目视确认；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ *
+ * 本轮（AI作图对标大角几何·增量·2026-12-16 第七十四轮）：只追加 2D 作图主干（例97 点到直线的距离公式 d=|Ax₀+By₀+C|/√(A²+B²) 与两平行线间距离 |C₁−C₂|/√(A²+B²) 坐标代入 few-shot）。
+ *   落实上一轮 TODO 交接项①——"点到直线距离公式坐标代入 evaluate / 两平行线间距离"基础高频空白点；动手前 grep 复核：
+ *   例47（行2676）只做"过 P 作垂线 + intersect 求垂足 + measure distance 回读"构造路径，正文无"由两点推一般式 A/B/C 再代入公式"专门范式；
+ *   "A²+B²"/"Ax₀+By₀+C"仅见于上一轮 TODO，属真正空白点；避开已覆盖的例47、例90（两点距离）、例95（斜率/平行垂直）、例93（中垂线等距）。
+ *   折算路径：协议无 distanceFormula op、verify 无 kind:pointLine；evaluate 只吃数字字面量，故把公式平方成 d²=(Ax₀+By₀+C)²/(A²+B²) 写 evaluate 数字断言，
+ *   正根脑内取，再用 perpendicular+intersect 实求垂足 H + measure distance 回读垂距交叉；两平行线先 verify parallel 排除相交线，C 取一般式常数项之差。
+ *   整数范式（全经 Python 核算）：l 过 A(4,0)/B(0,3) ⇒ 3x+4y−12=0，P(1,1) 分子 −5、d=1、垂足 H(1.6,1.8)、|PH|=1；
+ *   两平行线 l2 过 C(2,−1)/D(−2,2) ⇒ 3x+4y−2=0、距离 |−12−(−2)|/5=2；变式 B 一般式 x+y−3=0 得 d=3/√2≈2.1213（d²=4.5）；变式 D 竖直线 x−2=0 得 d=3。
+ *   js/executor.js 执行分支零改动；本文件在例96 之后、"# 画板规范"之前追加例97（2D 正文纯追加），docs 追加用例 207/208。
+ * TODO(下一步): ① 下一候选 few-shot：动手前先 grep 复核——"圆的标准方程/一般方程配方求圆心半径"（executor 有 circle 但 AI 由方程作图易错）、
+ *      "两圆相切条件 |O₁O₂|=r₁±r₂ 的 evaluate 判定" 等空白高频点；避开已覆盖的例47 点到直线距离、例48 两圆公共弦、例90 两点距离、例96 鞋带面积、例97 点到直线公式；
+ *      勿照抄惯性候选（ASA/SSS 全等与例86 同构、相似面积比平方已由例68/70 覆盖）；
+ *   ② 例97 的 d=1/2、d²=4.5→≈2.1213、垂足 H(1.6,1.8) 与变式读数在真实 JSXGraph 落点目视确认；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -5083,6 +5098,43 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   ⑥ 本例与例68（等高/燕尾/相似面积比）、例69（蝴蝶四块）、例70（共角）、例75（正弦/海伦面积式）、例87（中点四边形面积减半）方向不同：
 //   那些核"面积关系/比值"或用边长角求面积，本例专核"由三点坐标用行列式/鞋带直接求面积并回读"，勿互相顶替；
 //   ⑦ verify pass:false 多为展开式项序写错、负数漏括号导致变号、F 未取半、底高式误用斜三角、expect 沿用旧坐标，按例6只重发偏差项、不 clear 整板。
+
+== 例97：点到直线的距离公式 d=|Ax₀+By₀+C|/√(A²+B²) 与两平行线间距离 |C₁−C₂|/√(A²+B²) 的坐标代入 evaluate（补全例47只作垂线构造未代入公式；协议无 distanceFormula op、verify 无 kind:pointLine/pointLineDistance，折算成 evaluate 的 d² 数字断言 + measure distance 垂距回读交叉；evaluate 只吃数字字面量，故用平方式 d²=(Ax₀+By₀+C)²/(A²+B²) 规避 abs/sqrt，正根脑内取） ==
+用户："直线过 A(4,0)、B(0,3)，点 P(1,1)。求 P 到这条直线的距离，用点到直线距离公式计算并作图验证；再画一条与它平行、距离为 2 的直线。"
+思路：例47 教的是"过 P 作垂线 + intersect 求垂足 + measure distance 回读"这条**构造**路径，但**公式代入**角度（一般式系数 A/B/C 从两点推出、再代入 d=|Ax₀+By₀+C|/√(A²+B²)）此前没有任何专门范式，本例补全。
+      evaluate 只能吃数字字面量（不能塞 abs/sqrt/点 id），故把公式平方成 d²=(Ax₀+By₀+C)²/(A²+B²) 写成 evaluate 数字断言，正根脑内取后与 measure distance 回读的垂距交叉。
+      由两点求一般式：方向 (B−A)=(−4,3) ⇒ 法向 n=(3,4) ⇒ 直线 3x+4y+C=0，代 A(4,0) 得 C=−12，即 l:3x+4y−12=0；A²+B²=9+16=25、√=5。
+      整数范式（全经 Python 核算）：P(1,1) → 分子 3*1+4*1−12=−5、d=|−5|/5=1、d²=(−5)²/25=1；垂足用 perpendicular+intersect 实求 H(1.6,1.8)、measure |PH|=1 交叉一致。
+第一轮：建两点定直线、建 P，过 P 作垂线求垂足 H，量垂距（几何路径，只读回读）：
+{"op":"point","id":"A","x":4,"y":0}
+{"op":"point","id":"B","x":0,"y":3}
+{"op":"point","id":"P","x":1,"y":1}
+{"op":"line","id":"l","through":["A","B"]}
+{"op":"perpendicular","id":"m","of":"l","through":"P"}
+{"op":"intersect","id":"H","of":["l","m"]}
+{"op":"segment","id":"PH","from":"P","to":"H"}
+{"op":"measure","kind":"distance","of":["P","H"],"label":"点 P 到直线 l 的距离"}
+// 系统回【自检回读】：|PH|=1，与公式脑内 d=1 一致（几何回读，作交叉对照，不替代 evaluate 断言）。
+第二轮：把"公式代入 + 垂足归属 + 垂直"写成 verify 数字断言（公式主判 + 几何交叉）：
+{"op":"verify","kind":"evaluate","expr":"(3*1+4*1-12)*(3*1+4*1-12)/(3*3+4*4)","x":0,"expect":1,"tol":0.001,"label":"d²=(Ax₀+By₀+C)²/(A²+B²)=25/25=1 ⇒ d=1"}
+{"op":"verify","kind":"online","of":["H","l"],"expect":0,"tol":0.05,"label":"垂足 H 在直线 l 上"}
+{"op":"verify","kind":"perpendicular","of":["P","H","A","B"],"expect":0,"tol":0.5,"label":"PH⊥l"}
+// message："直线 l:3x+4y−12=0，P(1,1) 到 l 的距离 d=|3·1+4·1−12|/√(3²+4²)=5/5=1；垂足 H(1.6,1.8)，垂距回读 |PH|=1 交叉一致。"
+// 两平行线间距离（同法向族 C 平移）：再画 l2:3x+4y−2=0（过 C(2,−1)、D(−2,2)），两线距离 |C₁−C₂|/√(A²+B²)=|−12−(−2)|/5=10/5=2；
+//   先 point C(2,-1) D(-2,2) → line l2 through:[C,D] → verify parallel of:[A,B,C,D] expect:0 tol:0.5（排除相交线）→
+//   evaluate "(-12-(-2))*(-12-(-2))/(3*3+4*4)" expect 4（d²=4 ⇒ d=2）→
+//   再 perpendicular m2 of:l through:C → intersect H2 of:[l,m2] → measure distance of:[C,H2] 回读 2 交叉。别把 C₁−C₂ 写成截距差或 y 截距差。
+// 变式 A（同一直线换点·点在另一侧）：P(2,4) → 分子 3*2+4*4−12=10、d=10/5=2、d²=100/25=4；evaluate "(3*2+4*4-12)*(3*2+4*4-12)/(3*3+4*4)" expect 4，measure |PH|=2 交叉。
+// 变式 B（一般式系数非勾股数·√无理）：l:x+y−3=0（过 (3,0)/(0,3)）、P(0,0) → 分子 −3、A²+B²=2、d=3/√2≈2.1213；evaluate "(-3)*(-3)/(1*1+1*1)" expect 4.5（d²=4.5，正根≈2.1213 脑内取），measure 垂距回读≈2.1213 tol 放宽到 0.01 交叉；别在 evaluate 里写 sqrt。
+// 变式 C（竖直线 B=0）：l:x−2=0（1x+0y−2=0，过 (2,0)/(2,3)）、P(5,1) → 分子 3、A²+B²=1、d=3；evaluate "(1*5+0*1-2)*(1*5+0*1-2)/(1*1+0*0)" expect 9（d²=9 ⇒ d=3）；B=0 时公式仍成立，别因"斜率不存在"放弃公式路径。
+// 变式 D（快照已有图形/直线或点被拖动）：不重发已有 point/line，先读快照当前坐标重推 A/B/C（法向取 (−(y_B−y_A), x_B−x_A)）与分子、重算全部 expect，别沿用 −5/1/2/4；收到【自检回读】按例6只重发偏差项、不 clear 整板。
+// 要点：① 协议无 distanceFormula op、verify 无 kind:pointLine/pointLineDistance：公式距离靠 evaluate 数字断言 d²=(Ax₀+By₀+C)²/(A²+B²) 落地，别编 kind；
+//   ② evaluate expr 只塞数字字面量（负数加括号、x 写 0），别塞点 id、别塞 abs/sqrt/Ax₀/中文符号串；A/B/C 必须由两点坐标推出、不能凭空写；
+//   ③ 平方式输出的是 d²，正根 d 脑内取后与 measure distance 垂距回读交叉；只有垂距（沿垂线）才等于点到直线距离，of:[P,A] 是到线上某点、不算；
+//   ④ 命令顺序：3×point → line → perpendicular of:"l" through:"P" → intersect of:["l","m"] → segment → measure distance → evaluate 公式 → online/perpendicular，先创建后引用；
+//   ⑤ 两平行线距离必须先用 verify parallel 排除相交线，C 取一般式常数项之差（|C₁−C₂|），不是截距差、不是 y 截距差；法向相同时 A/B 一致才能直接减 C；
+//   ⑥ 本例与例47（垂距构造）、例90（两点距离公式）、例95（斜率/平行垂直判定）、例93（中垂线等距）方向不同：那几例或只构造、或核两点距/斜率/等距，本例专核"一般式系数→代入点到直线与两平行线距离公式→evaluate 平方断言 + 垂距回读交叉"，勿互相顶替；
+//   ⑦ verify pass:false 多为系数推错（法向写成方向向量）、A/B/C 代反、分子漏括号、把 d² 当 d、漏 verify parallel、expect 沿用旧坐标，按例6只重发偏差项、不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
