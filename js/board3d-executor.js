@@ -90,6 +90,7 @@ import { resolveInscribedtetra3D } from './board3d-inscribedtetra.js';
 import { resolveVarignon3D } from './board3d-varignon.js';
 import { resolveFrustunfold3D } from './board3d-frustunfold.js';
 import { resolveDisphenoid3D } from './board3d-disphenoid.js';
+import { resolvePlatonicdihedral3D } from './board3d-platonicdihedral.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -506,6 +507,11 @@ export const BOARD3D_FRUSTUNFOLD_OPS = Object.freeze(['frustunfold3d']);
 //  单面面积 2√(x²y²+x²z²+y²z²)、欧拉 2、R≥3r 逐项原子校验）。
 // 单独成组、不并入任何历史契约常量，历史常量逐字不变。
 export const BOARD3D_DISPHENOID_OPS = Object.freeze(['disphenoid3d']);
+// 2026-12-17 D85：platonicdihedral3d 正多面体二面角对照表
+// （tetra/cube/octa/dodeca/icosa 五种柏拉图立体，欧拉 V−E+F=2、顶点共外接球、棱等长、
+//  逐棱内二面角 cosθ=−(n₁·n₂) 相等且=理论 1/3,0,−1/3,−√5/5,−√5/3 逐项原子校验）。
+// 单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_PLATONICDIHEDRAL_OPS = Object.freeze(['platonicdihedral3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -3007,6 +3013,34 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'platonicdihedral3d': {
+          // 正多面体二面角对照表：所有棱 + 面心/顶点球 + 代表棱两侧面法向箭头与二面角圆弧 +
+          // 标注读数；V−E+F=2、顶点共外接球、棱等长、逐棱 cosθ=−(n₁·n₂) 相等且=理论值
+          // 均由纯函数层原子校验。
+          let pdhState = {};
+          try { pdhState = (a.getState ? a.getState() : {}) || {}; } catch (_) { pdhState = {}; }
+          const pdh = resolvePlatonicdihedral3D(cmd, pdhState);
+          if (!pdh.ok) {
+            results.push({ op, ok: false, error: pdh.error });
+            break;
+          }
+          const pdhCreated = [];
+          const pdhFailed = [];
+          for (const item of pdh.items) {
+            if (known.has(item.id)) { pdhFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { pdhFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            pdhCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: pdhFailed.length === 0 && pdhCreated.length > 0,
+            count: pdh.items.length, created: pdhCreated, meta: pdh.meta,
+            ...(pdhFailed.length ? { failed: pdhFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -3018,7 +3052,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 84 ops), the single source of truth. */
+/** Canonical 3D command registry (all 85 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -3104,6 +3138,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'varignon3d',
   'frustunfold3d',
   'disphenoid3d',
+  'platonicdihedral3d',
 ]);
 
 /**

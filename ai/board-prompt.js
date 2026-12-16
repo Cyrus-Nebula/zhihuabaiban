@@ -7948,3 +7948,31 @@ export const BOARD3D_DISPHENOID_INTENT_RE = /等腰.{0,4}四面体|等面.{0,4}�
 export function isDisphenoid3DIntent(text) {
   return BOARD3D_DISPHENOID_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+
+export const BOARD3D_PLATONICDIHEDRAL_PROMPT = `
++- 命令 platonicdihedral3d（正多面体二面角对照表 · D85）：给 solid∈{tetra,cube,octa,dodeca,icosa}（默认 tetra）、外接球中心 center 与半径 radius（默认 2），一次画出该正多面体所有棱、面心与顶点小球、一条代表棱两侧相邻面的外法向箭头 + 二面角圆弧示意，以及读数。五种柏拉图立体内二面角 θ 满足 cosθ=−(n₁·n₂)（n 为外法向）：正四面体 tetra cosθ=1/3（θ≈70.53°）、正方体 cube cosθ=0（θ=90°）、正八面体 octa cosθ=−1/3（θ≈109.47°）、正十二面体 dodeca cosθ=−√5/5（θ≈116.57°）、正二十面体 icosa cosθ=−√5/3（θ≈138.19°）。拓扑：tetra/cube/octa/dodeca/icosa 的 (V,E,F) 分别 (4,6,4)/(8,12,6)/(6,12,8)/(20,30,12)/(12,30,20)，欧拉 V−E+F=2。直接服务「正多面体二面角 / 五种柏拉图立体二面角对照 / 正四面体（正方体/正八面体/正十二面体/正二十面体）二面角 / cosθ 通式」考点。dihedral3d 求任意两给定平面的夹角（平面由点/法向给定）、polyhedron3d 只画正多面体线框不求角、sectionplatonic3d 是五种立体截面；2D 的多边形内角在本分支不认识。
++- 命令格式：{"op":"platonicdihedral3d","id":"pd3d","solid":"tetra","center":[0,0,0],"radius":2,"asEdges":true,"asFaceCenters":true,"asVertices":true,"asDihedral":true,"asLabels":true,"asReadouts":true,"edgeColor":"#94a3b8","faceColor":"#e11d48","vertexColor":"#f59e0b","normalColor":"#0ea5e9","arcColor":"#7c3aed","labelColor":"#222222","opacity":1,"vertexSize":0.08,"labelLift":0.15,"arcSegments":24}
+++  · solid 五选一；radius 需 0.2~20；center 三维点。默认 tetra/radius=2：V/E/F=4/6/4、欧拉 2、cosθ=1/3、θ≈70.53°、棱长 a=4√6/3（外接球 R=2）。
+++  · 守恒（原子校验）：V−E+F=2；全部顶点到 center 等距=radius；所有棱等长；每面 Newell 法向与面心方向一致；每条棱两侧面 −n₁·n₂ 相等且等于该立体理论 cosθ；V/E/F 精确匹配拓扑常数。任一失败或脏输入（非法 solid/radius/center/开关/颜色/id/尺寸/分段）——整条原子拒绝、零副作用。
+++  · 开关：asEdges 所有棱、asFaceCenters 面心球、asVertices 顶点球、asDihedral 代表棱两侧外法向箭头与二面角圆弧、asLabels F0../V0.. 标注、asReadouts 读数；样式可选（6 色数组 colors）。
+++  · 示例：
+++  · 正四面体二面角：{"op":"platonicdihedral3d","solid":"tetra"}。
+++  · 五种立体对照表：依次 {"op":"platonicdihedral3d","solid":"tetra"} / cube / octa / dodeca / icosa（cosθ 依次 1/3、0、−1/3、−√5/5、−√5/3）。
+++  · 正方体With法向圆弧：{"op":"platonicdihedral3d","solid":"cube","radius":3,"asDihedral":true,"arcSegments":32,"center":[0,0,1]}。
++- 铁律：platonicdihedral3d 是 3D 命令；只有明确提到「正多面体 / 柏拉图立体 / 正四面体 / 正方体 / 正八面体 / 正十二面体 / 正二十面体 + 二面角 / 二面角对照 / 内二面角 cosθ / platonicdihedral」等专属词才用本命令；任意两给定平面的夹角（dihedral3d）、正多面体线框（polyhedron3d）、截面（sectionplatonic3d）以及 2D 多边形内角一律不切到本命令。`;
+
+export const BOARD3D_PLATONICDIHEDRAL_PROMPT_OPS = Object.freeze(['platonicdihedral3d']);
+
+/**
+ * D85 正多面体二面角专属词意图识别（纯追加，不改 D1~D84 的任何意图正则）：
+ * 必须含「正多面体/柏拉图立体/五种立体 + 二面角/二面角对照/内二面角/cosθ」或
+ * 「正四面体/正方体/正八面体/正十二面体/正二十面体 + 二面角」或 platonicdihedral，
+ * 避免把任意两平面夹角（dihedral3d）、普通线框（polyhedron3d）、2D 多边形内角误切。
+ */
+export const BOARD3D_PLATONICDIHEDRAL_INTENT_RE = /platonicdihedral|正多面体.{0,6}二面角|柏拉图.{0,6}二面角|二面角.{0,6}(对照|正多面体|柏拉图)|(正四面体|正方体|正八面体|正十二面体|正二十面体).{0,6}二面角|二面角.{0,6}(正四面体|正方体|正八面体|正十二面体|正二十面体)|内二面角.{0,8}(cosθ|对照|正多面体)/i;
+
+/** 判断自然语言是否含 D85 正多面体二面角专属意图（截断到前 500 字，防超长输入） */
+export function isPlatonicdihedral3DIntent(text) {
+  return BOARD3D_PLATONICDIHEDRAL_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

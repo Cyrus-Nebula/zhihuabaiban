@@ -816,6 +816,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画等腰四面体（等面四面体；半轴 x=${m.x != null ? m.x : '?'}/y=${m.y != null ? m.y : '?'}/z=${m.z != null ? m.z : '?'}；对棱 |AB|=|CD|=${m.edges && m.edges.AB != null ? m.edges.AB : '?'}, |AC|=|BD|=${m.edges && m.edges.AC != null ? m.edges.AC : '?'}, |AD|=|BC|=${m.edges && m.edges.AD != null ? m.edges.AD : '?'}；四 face 全等 S_face=${m.Sface != null ? m.Sface : '?'}、S=${m.S != null ? m.S : '?'}；体积 V=8xyz/3=${m.V != null ? m.V : '?'}、外接球 R=${m.R != null ? m.R : '?'}、内切球 r=3V/S=${m.r != null ? m.r : '?'}；外心=重心、欧拉=${m.euler != null ? m.euler : '?'}、R−3r=${m.ineqMargin != null ? m.ineqMargin : '?'}≥0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 正多面体二面角对照表读数（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'platonicdihedral3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画正多面体二面角对照（${m.solidCn != null ? m.solidCn : '?'} solid=${m.solid != null ? m.solid : '?'}；拓扑 V=${m.V != null ? m.V : '?'}/E=${m.E != null ? m.E : '?'}/F=${m.F != null ? m.F : '?'} 欧拉=${m.euler != null ? m.euler : '?'}=2；外接球 R=${m.radius != null ? m.radius : '?'}、棱长 a=${m.edgeLength != null ? m.edgeLength : '?'}；内二面角 cosθ=−(n₁·n₂)=${m.cosTheta != null ? m.cosTheta : '?'}（理论 ${m.cosTheory != null ? m.cosTheory : '?'}）、θ=${m.thetaDeg != null ? m.thetaDeg : '?'}°）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
