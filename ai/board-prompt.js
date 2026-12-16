@@ -7703,3 +7703,38 @@ export const BOARD3D_FRUSTUNFOLD_INTENT_RE = /(圆台|台体).{0,20}(侧面展�
 export function isFrustunfold3DIntent(text) {
   return BOARD3D_FRUSTUNFOLD_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D84 等腰四面体 / 等面四面体（disphenoid3d）：给三个正半轴 x/y/z 与中心 center，
+ * 四顶点取 (x,y,z)、(x,−y,−z)、(−x,y,−z)、(−x,−y,z)（坐标符号乘积为 +1 的四个相间顶点），
+ * 一次画出四面体 6 棱、三组对棱高亮、外接球（半径 R=√(x²+y²+z²)，球心=重心=center）与内切球
+ * （半径 r=3V/S）、顶点/中心小球、A/B/C/D/O 标注与读数。三组对棱相等、四 face 全等（等面四面体），
+ * 体积 V=8xyz/3（混合积实算与公式双算）、单面面积 2√(x²y²+x²z²+y²z²)、总表面积 S=4·S_face、
+ * 内切球 r=xyz/√(x²y²+x²z²+y²z²)=3V/S、欧拉 4−6+4=2、欧拉不等式 R≥3r（x=y=z 正四面体取等）。
+ */
+export const BOARD3D_DISPHENOID_PROMPT = `
++- 命令 disphenoid3d（等腰四面体 / 等面四面体 / 三组对棱相等 · D84）：给三个正半轴 x/y/z（默认 1/2/3）与中心 center，四顶点取 center+(x,y,z)、center+(x,−y,−z)、center+(−x,y,−z)、center+(−x,−y,z)（坐标符号乘积为 +1 的四个相间顶点）。一次画出四面体 6 棱、三组对棱高亮 AB=CD / AC=BD / AD=BC、外接球与内切球各 3 正交大圆线框、顶点与中心小球、A/B/C/D/O 标注与读数。几何核心：三组对棱分别相等 |AB|=|CD|=2√(y²+z²)、|AC|=|BD|=2√(x²+z²)、|AD|=|BC|=2√(x²+y²)，故四个面全等（等面四面体 disphenoid）；外接球心=重心=center，四顶点等距 R=√(x²+y²+z²)；体积 V=|det(B−A,C−A,D−A)|/6=8xyz/3；单面面积 S_face=2√(x²y²+x²z²+y²z²)，总表面积 S=4·S_face；内切球 r=3V/S=xyz/√(x²y²+x²z²+y²z²)；欧拉 4−6+4=2；欧拉不等式 R≥3r（三半轴相等的正四面体取等）。直接服务「等腰四面体 / 等面四面体 / 三组对棱相等的四面体 / 四面全等 / 外心重心重合 / 四面体内切球半径 3V/S / 欧拉不等式 R≥3r」考点。inscribedtetra3d 只画正方体内接正四面体（x=y=z 特例且主体是正方体）、tetrahedronvolume3d 只求一般体积、tetrahedronortho3d 是直角四面体、circumsphere3d/insphere3d 是一般四面体的单球、polyhedron3d 只画正多面体线框；2D 的等腰三角形/三角形五心在本分支不认识。
++- 命令格式：{"op":"disphenoid3d","id":"dsp3d","x":1,"y":2,"z":3,"center":[0,0,0],"asTetra":true,"asOpposite":false,"asCircumSphere":false,"asInSphere":false,"asVertices":true,"asLabels":true,"asReadouts":true,"tetraColor":"#94a3b8","oppositeColor":"#e11d48","circumColor":"#0ea5e9","inColor":"#7c3aed","vertexColor":"#f59e0b","labelColor":"#222222","opacity":1,"vertexSize":0.08,"labelLift":0.2,"circleSegments":24}
+++  · x/y/z 各需 0.2~20；可省略取默认 x=1 y=2 z=3：对棱 2√13≈7.211 / 2√10≈6.325 / 2√5≈4.472，V=16、R=√14≈3.742、S_face=14、S=56、r=6/7≈0.857、R−3r≈1.170>0。
+++  · 守恒（原子校验）：三组对棱严格等长；四面全等且边长组 {a,b,c} 一致；四顶点等距 R 且球心=重心=center；体积混合积=8xyz/3；四面面积相等且=2√(x²y²+x²z²+y²z²)；内切球 r=3V/S 与 xyz/√(…) 双算一致；欧拉 2；R≥3r。任一失败或脏输入（非法半轴/中心/开关/颜色/id/尺寸/分段）——整条原子拒绝、零副作用。
+++  · 开关：asTetra 四面体 6 棱、asOpposite 三组对棱高亮、asCircumSphere 外接球 3 正交大圆、asInSphere 内切球 3 正交大圆、asVertices 顶点/中心小球、asLabels A/B/C/D/O 标注、asReadouts 读数；样式可选（6 色数组 colors）。
+++  · 示例：
+++  · 默认等腰四面体：{"op":"disphenoid3d"}（x=1 y=2 z=3）。
+++  · 正四面体特例（R=3r 取等）：{"op":"disphenoid3d","x":1,"y":1,"z":1,"asCircumSphere":true,"asInSphere":true}。
+++  · 带对棱高亮与自定义中心：{"op":"disphenoid3d","x":2,"y":3,"z":4,"center":[0,0,1],"asOpposite":true}。
++- 铁律：disphenoid3d 是 3D 命令；只有明确提到「等腰四面体 / 等面四面体 / 三组对棱相等 / 四面全等 / disphenoid / 外心与重心重合的四面体 / 四面体内切球 3V/S / 欧拉不等式 R≥3r」等专属词才用本命令；正方体内接正四面体（inscribedtetra3d）、一般体积（tetrahedronvolume3d）、直角四面体（tetrahedronortho3d）、一般外接/内切球（circumsphere3d/insphere3d）、正多面体线框（polyhedron3d）以及 2D 等腰三角形/三角形五心一律不切到本命令。`;
+
+export const BOARD3D_DISPHENOID_PROMPT_OPS = Object.freeze(['disphenoid3d']);
+
+/**
+ * D84 等腰四面体专属词意图识别（纯追加，不改 D1~D83 的任何意图正则）：
+ * 必须含「等腰四面体/等面四面体/三组对棱相等/四面全等/disphenoid」或
+ * 「四面体 + 外心重心重合 / 内切球 3V/S / 欧拉不等式 R≥3r」语境，或 disphenoid3d，
+ * 避免把正方体内接正四面体（inscribedtetra3d）、一般体积/直角四面体、2D 等腰三角形误切。
+ */
+export const BOARD3D_DISPHENOID_INTENT_RE = /等腰.{0,4}四面体|等面.{0,4}四面体|三组.{0,4}对棱|对棱.{0,4}(相等|等长)|四面.{0,4}全等|disphenoid|四面体.{0,16}(外心|重心|内切球|R.{0,4}3r|欧拉不等式)|(外心|重心).{0,10}(重合|等于).{0,8}四面体/i;
+
+/** 判断自然语言是否含 D84 等腰四面体专属意图（截断到前 500 字，防超长输入） */
+export function isDisphenoid3DIntent(text) {
+  return BOARD3D_DISPHENOID_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

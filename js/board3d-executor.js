@@ -89,6 +89,7 @@ import { resolveConeunfold3D } from './board3d-coneunfold.js';
 import { resolveInscribedtetra3D } from './board3d-inscribedtetra.js';
 import { resolveVarignon3D } from './board3d-varignon.js';
 import { resolveFrustunfold3D } from './board3d-frustunfold.js';
+import { resolveDisphenoid3D } from './board3d-disphenoid.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -499,6 +500,12 @@ export const BOARD3D_VARIGNON_OPS = Object.freeze(['varignon3d']);
 //  展开直线=台面测地线三维弧长等距不变量、侧面路≥穿内部弦长逐项原子校验）。
 // 单独成组、不并入任何历史契约常量，历史常量逐字不变。
 export const BOARD3D_FRUSTUNFOLD_OPS = Object.freeze(['frustunfold3d']);
+// 2026-12-16 D84：disphenoid3d 等腰四面体 / 等面四面体
+// （顶点 (x,y,z)(x,−y,−z)(−x,y,−z)(−x,−y,z)，三组对棱相等、四 face 全等、
+//  外接球心=重心=center R=√(x²+y²+z²)、体积 V=8xyz/3、内切球 r=3V/S、
+//  单面面积 2√(x²y²+x²z²+y²z²)、欧拉 2、R≥3r 逐项原子校验）。
+// 单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_DISPHENOID_OPS = Object.freeze(['disphenoid3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -2972,6 +2979,34 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'disphenoid3d': {
+          // 等腰四面体 / 等面四面体：四面体 6 棱、三组对棱高亮、外接球/内切球大圆、
+          // 顶点/中心小球、标注与读数；三组对棱相等、四面全等、外心=重心、R=√(x²+y²+z²)、
+          // V=8xyz/3、r=3V/S、欧拉 2、R≥3r 均由纯函数层原子校验。
+          let dpState = {};
+          try { dpState = (a.getState ? a.getState() : {}) || {}; } catch (_) { dpState = {}; }
+          const dp = resolveDisphenoid3D(cmd, dpState);
+          if (!dp.ok) {
+            results.push({ op, ok: false, error: dp.error });
+            break;
+          }
+          const dpCreated = [];
+          const dpFailed = [];
+          for (const item of dp.items) {
+            if (known.has(item.id)) { dpFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { dpFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            dpCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: dpFailed.length === 0 && dpCreated.length > 0,
+            count: dp.items.length, created: dpCreated, meta: dp.meta,
+            ...(dpFailed.length ? { failed: dpFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -2983,7 +3018,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 83 ops), the single source of truth. */
+/** Canonical 3D command registry (all 84 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -3068,6 +3103,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'inscribedtetra3d',
   'varignon3d',
   'frustunfold3d',
+  'disphenoid3d',
 ]);
 
 /**

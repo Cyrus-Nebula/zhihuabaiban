@@ -810,6 +810,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画圆台侧面展开最短路径（R=${m.bottomRadius != null ? m.bottomRadius : '?'} r=${m.topRadius != null ? m.topRadius : '?'} h=${m.height != null ? m.height : '?'}；母线 L=${m.slant != null ? m.slant : '?'} ratio=(R−r)/L=${m.ratio != null ? m.ratio : '?'} 环扇形张角 Φ=${m.sectorAngle != null ? m.sectorAngle : '?'}rad ρ_top=${m.rhoTop != null ? m.rhoTop : '?'} ρ_bottom=${m.rhoBottom != null ? m.rhoBottom : '?'}；最短=${m.shortest != null ? m.shortest : '?'}（k=${m.best && m.best.k != null ? m.best.k : '?'}，合法候选 ${m.candidates != null ? m.candidates.length : '?'} 个、过孔拒绝 ${m.holeReject != null ? m.holeReject : '?'} 个）；展开直线=台面测地线弧长残差=${m.arcErr != null ? m.arcErr : '?'}≈0，穿内部弦长=${m.chord3D != null ? m.chord3D : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 等腰四面体 / 等面四面体读数（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'disphenoid3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画等腰四面体（等面四面体；半轴 x=${m.x != null ? m.x : '?'}/y=${m.y != null ? m.y : '?'}/z=${m.z != null ? m.z : '?'}；对棱 |AB|=|CD|=${m.edges && m.edges.AB != null ? m.edges.AB : '?'}, |AC|=|BD|=${m.edges && m.edges.AC != null ? m.edges.AC : '?'}, |AD|=|BC|=${m.edges && m.edges.AD != null ? m.edges.AD : '?'}；四 face 全等 S_face=${m.Sface != null ? m.Sface : '?'}、S=${m.S != null ? m.S : '?'}；体积 V=8xyz/3=${m.V != null ? m.V : '?'}、外接球 R=${m.R != null ? m.R : '?'}、内切球 r=3V/S=${m.r != null ? m.r : '?'}；外心=重心、欧拉=${m.euler != null ? m.euler : '?'}、R−3r=${m.ineqMargin != null ? m.ineqMargin : '?'}≥0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
