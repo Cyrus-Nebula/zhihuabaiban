@@ -822,6 +822,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画正多面体二面角对照（${m.solidCn != null ? m.solidCn : '?'} solid=${m.solid != null ? m.solid : '?'}；拓扑 V=${m.V != null ? m.V : '?'}/E=${m.E != null ? m.E : '?'}/F=${m.F != null ? m.F : '?'} 欧拉=${m.euler != null ? m.euler : '?'}=2；外接球 R=${m.radius != null ? m.radius : '?'}、棱长 a=${m.edgeLength != null ? m.edgeLength : '?'}；内二面角 cosθ=−(n₁·n₂)=${m.cosTheta != null ? m.cosTheta : '?'}（理论 ${m.cosTheory != null ? m.cosTheory : '?'}）、θ=${m.thetaDeg != null ? m.thetaDeg : '?'}°）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 阿波罗尼斯球读数（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'apollonius3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画阿波罗尼斯球（k=${m.k != null ? m.k : '?'}、A=(${m.A ? m.A.join(',') : '?'})、B=(${m.B ? m.B.join(',') : '?'})；球心 C=(${m.center ? m.center.join(',') : '?'})、半径 r=${m.radius != null ? m.radius : '?'}；球心分比 |CA|/|CB|=k²=${m.ratioCenter != null ? m.ratioCenter : '?'}(理论 ${m.k2 != null ? m.k2 : '?'})、内分点定比=${m.ratioInterior != null ? m.ratioInterior : '?'}、外分点定比=${m.ratioExterior != null ? m.ratioExterior : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

@@ -7976,3 +7976,30 @@ export const BOARD3D_PLATONICDIHEDRAL_INTENT_RE = /platonicdihedral|正多面体
 export function isPlatonicdihedral3DIntent(text) {
   return BOARD3D_PLATONICDIHEDRAL_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+
+export const BOARD3D_APOLLONIUS_PROMPT = `
++- 命令 apollonius3d（空间阿波罗尼斯球 / 到两定点距离成定比的轨迹球 · D86）：给两定点 A、B（默认 A=(0,0,0)、B=(3,0,0)）与比值 k>0 且 k≠1（默认 2），一次画出满足 |PA|/|PB|=k 的球面（三个正交大圆线框）、A—B 轴、球心 C 与半径、AB 内分点 P₁ 与外分点 P₂、赤道采样点与读数。球心 C=(A−k²·B)/(1−k²) 落在直线 AB 上，半径 r=k·|AB|/|1−k²|；内分点 P₁=(A+k·B)/(1+k)、外分点 P₂=(A−k·B)/(1−k) 均在球面上且各自满足 |PA|/|PB|=k；球心分比 |CA|/|CB|=k²。k=1 时轨迹退化为 AB 中垂面（非唯一球），本命令原子拒绝。直接服务「阿波罗尼斯球 / 阿氏球 / 到两定点距离成定比的轨迹（球）/ 内外分点」考点。circumsphere3d / insphere3d 是给定点集求唯一外接/内切球、spheresphere3d 是两球交线、spherical* 是球面上的量；2D 的定比圆（阿波罗尼斯圆）在本分支不认识。
++- 命令格式：{"op":"apollonius3d","id":"apo3d","A":[0,0,0],"B":[3,0,0],"k":2,"segments":24,"samples":8,"asSphere":true,"asAxis":true,"asPoints":true,"asRatioPoints":true,"asSamples":true,"asLabels":true,"asReadouts":true,"sphereColor":"#94a3b8","ratioColor":"#e11d48","axisColor":"#f59e0b","centerColor":"#0ea5e9","sampleColor":"#7c3aed","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15}
+++  · A、B 为三维点，k∈{0.1~10} 且 |k−1|>0.05；默认 A=(0,0,0)/B=(3,0,0)/k=2 得球心 C=(4,0,0)、半径 r=2、内分点 P₁=(2,0,0)、外分点 P₂=(6,0,0)、球心分比 k²=4。
+++  · 守恒（原子校验）：球心 C 落在 AB 直线上（|(C−A)×(B−A)|≈0）；|CA|/|CB|=k²；P₁、P₂ 落在球面上且 |P₁A|/|P₁B|=|P₂A|/|P₂B|=k；赤道大圆均匀采样点逐点满足 |P−C|=r 且 |PA|/|PB|=k。任一失败或脏输入（k=1 / k 越界 / A=B / 非法点/开关/颜色/id/尺寸/分段）——整条原子拒绝、零副作用。
+++  · 开关：asSphere 三正交大圆线框、asAxis A—B 轴与半径线、asPoints A/B/C 小球、asRatioPoints 内外分点、asSamples 赤道采样点、asLabels A/B/C/P₁/P₂ 标注、asReadouts 读数；样式可选（6 色数组 colors）。
+++  · 示例：
+++  · 默认阿氏球：{"op":"apollonius3d"}。
+++  · 定比 k=1/2：{"op":"apollonius3d","A":[0,0,0],"B":[4,0,0],"k":0.5}。
+++  · 空间斜置 A/B：{"op":"apollonius3d","A":[1,2,3],"B":[5,2,3],"k":3,"segments":32,"samples":12}。
++- 铁律：apollonius3d 是 3D 命令；只有明确提到「阿波罗尼斯（阿氏）球 / 到两定点距离成定比的轨迹（球）/ 定比分点球 / apollonius」等专属词才用本命令；给定点集的外接/内切球（circumsphere3d/insphere3d）、两球交线（spheresphere3d）以及 2D 定比圆一律不切到本命令。`;
+
+export const BOARD3D_APOLLONIUS_PROMPT_OPS = Object.freeze(['apollonius3d']);
+
+/**
+ * D86 阿波罗尼斯球专属词意图识别（纯追加，不改 D1~D85 的任何意图正则）：
+ * 必须含「阿波罗尼斯/阿氏 + 球」或「到两定点/两定点距离 + 定比/比值 + 球/轨迹」
+ * 或 apollonius，避免把外接/内切球、球面交线、2D 定比圆误切。
+ */
+export const BOARD3D_APOLLONIUS_INTENT_RE = /apollonius|阿波罗尼.{0,8}(球|定比|轨迹)|阿氏球|(到|距).{0,8}(两定点|两定.?点|A.{0,3}B).{0,10}(定比|比值|成比).{0,8}(球|轨迹)|定比.{0,6}(轨迹球|分点球)/i;
+
+/** 判断自然语言是否含 D86 阿波罗尼斯球专属意图（截断到前 500 字，防超长输入） */
+export function isApollonius3DIntent(text) {
+  return BOARD3D_APOLLONIUS_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

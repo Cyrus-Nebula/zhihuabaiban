@@ -91,6 +91,7 @@ import { resolveVarignon3D } from './board3d-varignon.js';
 import { resolveFrustunfold3D } from './board3d-frustunfold.js';
 import { resolveDisphenoid3D } from './board3d-disphenoid.js';
 import { resolvePlatonicdihedral3D } from './board3d-platonicdihedral.js';
+import { resolveApollonius3D } from './board3d-apollonius.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -512,6 +513,11 @@ export const BOARD3D_DISPHENOID_OPS = Object.freeze(['disphenoid3d']);
 //  逐棱内二面角 cosθ=−(n₁·n₂) 相等且=理论 1/3,0,−1/3,−√5/5,−√5/3 逐项原子校验）。
 // 单独成组、不并入任何历史契约常量，历史常量逐字不变。
 export const BOARD3D_PLATONICDIHEDRAL_OPS = Object.freeze(['platonicdihedral3d']);
+// 2026-12-17 D86：apollonius3d 空间阿波罗尼斯球（到两定点距离成定比的轨迹球）
+// （球心 C=(A−k²B)/(1−k²)、半径 r=k|AB|/|1−k²|、内外分点定比=k、球心分比=k²、
+//  赤道大圆采样点轨迹恒等式逐点成立，脏输入与 k≈1 退化原子拒绝）。
+// 单独成组、不并入任何历史契约常量，历史常量逐字不变。
+export const BOARD3D_APOLLONIUS_OPS = Object.freeze(['apollonius3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -3041,6 +3047,34 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'apollonius3d': {
+          // 空间阿波罗尼斯球：球面三正交大圆线框 + A—B 轴 + 球心半径 + 内外分点 +
+          // 赤道采样点 + 标注读数；球心在 AB 线上、球心分比=k²、内外分点定比=k、
+          // 球面采样轨迹恒等式均由纯函数层原子校验。
+          let apoState = {};
+          try { apoState = (a.getState ? a.getState() : {}) || {}; } catch (_) { apoState = {}; }
+          const apo = resolveApollonius3D(cmd, apoState);
+          if (!apo.ok) {
+            results.push({ op, ok: false, error: apo.error });
+            break;
+          }
+          const apoCreated = [];
+          const apoFailed = [];
+          for (const item of apo.items) {
+            if (known.has(item.id)) { apoFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { apoFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            apoCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: apoFailed.length === 0 && apoCreated.length > 0,
+            count: apo.items.length, created: apoCreated, meta: apo.meta,
+            ...(apoFailed.length ? { failed: apoFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -3052,7 +3086,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 85 ops), the single source of truth. */
+/** Canonical 3D command registry (all 86 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -3139,6 +3173,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'frustunfold3d',
   'disphenoid3d',
   'platonicdihedral3d',
+  'apollonius3d',
 ]);
 
 /**
