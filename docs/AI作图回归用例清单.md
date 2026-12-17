@@ -2270,3 +2270,34 @@
 - r=√Δ'/2 取正根数值写进 circle、r²=Δ'/4 用 evaluate 断言规避 sqrt；配方展开常数 cx²+cy²−r²=F 可交叉自检。
 - 整数范式 x²+y²+6x−8y=0 → Δ'=100、圆心(−3,4)、r=5、P(2,4)；x²+y²+4x−6y+13=0 → Δ'=0 点圆(−2,3)；x²+y²+2x+4y+20=0 → Δ'=−60 虚圆，全经 Python 核算。
 - 本例与例98（圆方程配方）、例99（直线与圆位置）、例82（两圆位置）、例97（点到直线）方向不同，勿互相顶替；本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+
+## 用例 215（第七十八轮 · 例101 一次函数与坐标轴围成三角形面积 · 正向范式）
+- 自然语言：画出一次函数 y=2x+4 与 x 轴、y 轴围成的三角形，并求它的面积。
+- 期望命令序列：function f1 expr:"2*x+4" from:-6 to:2 → point O(0,0) → point A(0,4) → point B(-2,0) → polygon tri points:["O","A","B"] → verify evaluate expr:"2*0+4" expect 4（A 在直线上）→ verify evaluate expr:"2*(-2)+4" expect 0（B 在直线上）→ verify distance of:["O","A"] expect 4（|OA|=|b|）→ verify distance of:["O","B"] expect 2（|OB|=|−b/k|）→ verify evaluate expr:"4*2/2" expect 4（面积 S）→ inspect ids:["A","B","f1"]。
+- 判定要点：协议无 intercept/triangleArea op、verify 无 kind:area/intercept；截距靠算数值写 point、面积靠 evaluate 数字断言，别编 op/kind；y 轴截距 A(0,b)、x 轴截距 B(−b/k,0)，别把 b 当 x 截距、B.x 含负号与除 k；坐标写数值（先创建后引用）；evaluate expr 只塞数字字面量（负数加括号 2*(−2)+4）、不塞 k/b/x/id/中文；必须交叉验证两截距点都在直线上（evaluate 代入）再谈面积；A(0,4)/B(−2,0)/|OA|=4/|OB|=2/S=4 全经 Python 核算。
+
+## 用例 216（第七十八轮 · 例101 变式 · 负斜率/分数截距/退化/快照）
+- 自然语言变式：①y=−2x+6；②y=(2/3)x+2；③y=2x（退化）；④快照已有直线被拖动。
+- 期望行为：
+  - 变式 A（负斜率）：y=−2x+6 ⇒ A(0,6)、B(3,0)、|OA|=6、|OB|=3、面积 9；evaluate "(−2)*0+6" expect 6 / "(−2)*3+6" expect 0 / "6*3/2" expect 9；x 轴截距落正半轴，别因负号把 B 写成 (−3,0)。
+  - 变式 B（分数截距）：y=(2/3)x+2 ⇒ A(0,2)、B(−3,0)、面积 3；function expr "2/3*x+2"（JSXGraph 可用分数），evaluate 只塞数字 "2*(−3)/3+2" expect 0 / "2*3/2" expect 3。
+  - 变式 C（退化）：y=2x 过原点、围不成三角形；不画 polygon，message 如实说明面积 0；evaluate "2*0+0" expect 0；k=0 水平线同理。
+  - 变式 D（快照）：直线被拖动 → inspect 回读 function expr/定义域，重推 k/b 与截距、重算 expect，别沿用 4/2/4 与旧顶点；收到【自检回读】按例6只重发偏差项、不 clear 整板。
+- 判定要点：只用 function/point/polygon/verify/inspect 既有 op，不编 op/kind；退化情形如实告知不画 polygon；evaluate 全数字字面量；本例与例98/99/100/92/90 方向不同，勿互相顶替。
+
+## TODO 交接更新（2026-12-17 第七十八轮）
+1. [本轮已完成] 例101 一次函数与坐标轴围成三角形面积 few-shot + docs 用例 215/216（纯提示词、纯追加、0 删除行、executor/3D/前端/appId 零改动）。
+2. [已复核] 候选"轨迹方程（距离和/差→椭圆/双曲线）"经 grep 确认已被 conic 命令（例23/24）覆盖，属惯性候选，本轮不重复；"一次函数与坐标轴围成三角形面积"为真正空白点（正文 0 次）。
+3. [待办] 下一候选 few-shot：动手前先 grep 复核——"因式分解十字相乘求函数零点/与 x 轴交点"、"待定系数法求一次函数解析式"等空白点；避开例82/98/99/100/97/96 已覆盖主题与 conic 已覆盖的圆锥曲线轨迹。
+4. [待办] 例101 的 A(0,4)/B(−2,0)/面积4、变式负斜率/分数截距/退化 b=0 在真实 JSXGraph 落点目视确认。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第七十八轮追加）
+- 例101（用例 215/216）：协议无 intercept/triangleArea op、verify 无 kind:area/intercept；截距靠算数值写 point、面积靠 evaluate 数字断言，别编 kind/op。
+- evaluate expr 只吃数字字面量、负数加括号（如 2*(−2)+4），别塞 k/b/x/id/中文；面积断言 S=|OA|·|OB|/2 用 "4*2/2" 纯数字，别写 b/k。
+- y 轴截距 A(0,b)、x 轴截距 B(−b/k,0)；负斜率时 B.x 为正、分数斜率除 k 保留；退化 b=0（过原点）/k=0（水平线）围不成三角形，如实告知、不画 polygon。
+- 必须交叉验证两截距点都在直线上（evaluate 代入得 b 与 0）再谈面积；distance 回读两直角边与 evaluate 面积三路交叉，只报面积不验点在直线上是典型错。
+- 整数范式 y=2x+4 → A(0,4)/B(−2,0)/S=4；y=−2x+6 → A(0,6)/B(3,0)/S=9；y=(2/3)x+2 → A(0,2)/B(−3,0)/S=3，全经 Python 核算。
+- 本例与例98（圆方程配方）、例99（直线与圆位置）、例100（判别式三分支）、例92（中点坐标）、例90（两点距离公式）方向不同，勿互相顶替；本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
