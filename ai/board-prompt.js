@@ -1412,6 +1412,23 @@
  *      避开例82/98/99/100/101/102 已覆盖主题与 conic 已覆盖的圆锥曲线轨迹；
  *   ② 例102 的 k=2/−3/0.5/1、b=1/10/2/−1 与各变式代入残差在真实 JSXGraph 落点目视确认；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ *
+ * 本轮（AI作图对标大角几何·增量·2026-12-17 第八十轮）：只追加 2D 作图主干（例103 二次函数顶点式由顶点与一点反求 a few-shot）。
+ *   落实上一轮 TODO①候选——"二次函数顶点式 y=a(x−h)²+k 由顶点与一点求解析式"；动手前 grep 复核：
+ *   "顶点与一点"/"由顶点与一点"/"已知顶点.*一点"在 2D 正文(1417–5400) 0 次，属真正空白点；
+ *   例3（已知 a/h/k 直接画顶点式）与本例方向对偶、例21（一般式配方求顶点）与本例方向相反、例102（一次函数待定系数）与本例呼应但对象不同，均非重复劳动。
+ *   折算路径：协议无 vertexCoeff/quadraticExpr op、verify 无 kind:a/vertexCoeff；a=(y0−k)/(x0−h)² 先算成数值 →
+ *   point V/P + function expr:"a*(x−h)²+k"（a<0 写成 k−|a|*(x−h)² 避负号幂歧义、h<0 时 x−h 写成 x+|h|）+ verify evaluate
+ *   a 计算式 + 顶点/已知点代入断言 + inspect 回读；x0==h 退化（分母 0、a 无法确定）如实告知不写 function。
+ *   整数范式（全经 Python 核算）：V(2,3)P(4,11) ⇒ a=(11−3)/(4−2)²=2、y=2(x−2)²+3、f(2)=3、f(4)=11；
+ *   变式 V(1,5)P(3,−3)⇒a=−2 expr "5-2*(x-1)^2"；V(−1,2)P(1,6)⇒a=1 expr "(x+1)^2+2"；V(0,1)P(2,3)⇒a=0.5 expr "0.5*x^2+1"。
+ *   js/executor.js 执行分支零改动（point/function/verify evaluate/inspect 均已支持，evaluate ^→** 已核实）；本文件在例102 之后、
+ *   "# 画板规范"之前追加例103（2D 正文纯追加），docs 追加用例 219/220。
+ * TODO(下一步): ① 下一候选 few-shot：动手前先 grep 复核——"两点式/截距式求直线方程"、
+ *      "因式分解十字相乘求零点（须区别于例42/43 roots/zeros）"、"圆的切线方程（过圆上/圆外一点）"等空白高频点；
+ *      避开例3/21/82/98/99/100/101/102/103 已覆盖主题与 conic 已覆盖圆锥曲线轨迹；
+ *   ② 例103 的 a=2/−2/1/0.5 与各变式代入残差在真实 JSXGraph 落点目视确认；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -5378,6 +5395,33 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑥ x1==x2 是竖直线退化：不是一次函数，如实告知、用 line 画、不写 function，别硬编 k=∞；
      ⑦ 本例与例101（已知解析式求截距/面积）方向对偶：那例由 k/b 求截距点，本例由两点反求 k/b，勿互相顶替；与例95（斜率判平行垂直）不同：那例用斜率判平行垂直，本例用两点定解析式；
      ⑧ verify pass:false 多为 k 写反/符号错、b 心算写死、evaluate 塞 k/b/id、负数忘括号、竖直线硬写 function，按例6只重发偏差项、不 clear 整板。
+
+== 例103：二次函数顶点式 y=a(x−h)²+k 由顶点与一点反求 a（待定系数法；协议无 vertexCoeff/quadraticExpr op、verify 无 kind:a/vertexCoeff，折算成"先按 a=(y0−k)/(x0−h)² 算数值 → point V/P + function expr:"a*(x−h)²+k"（a、h、k 数值化，a<0 写成 k−|a|*(x−h)² 避负号/幂歧义）→ verify evaluate 断言 a 计算式 + 顶点/已知点代入 + inspect 回读"；与例3 已知 a,h,k 直接画方向对偶、与例21 一般式配方求顶点方向相反、与例102 一次函数待定系数呼应） ==
+用户："已知抛物线顶点是 V(2,3)，且经过点 P(4,11)，求它的解析式并画出图像验证。"
+// 读状态→规划：题目已给顶点与一点，直接定 h=2、k=3；代入 P 待定 a=(11−3)/(4−2)²=2；解析式 y=2(x−2)²+3。a/h/k 必须化成数值再写命令。（若来自快照，先 inspect 回读 V/P 精确坐标再算。）
+// 助手回合 → {"message":"由顶点 V(2,3) 与点 P(4,11) 待定系数得 a=2，解析式 y=2(x−2)²+3；已画出抛物线并回读验证。","commands":[
+{"op":"point","id":"V","x":2,"y":3}
+{"op":"point","id":"P","x":4,"y":11}
+{"op":"function","id":"f1","expr":"2*(x-2)^2+3","from":-2,"to":6}
+{"op":"verify","kind":"evaluate","expr":"(11-3)/(4-2)^2","x":0,"expect":2,"tol":0.001,"label":"待定系数 a=(y0-k)/(x0-h)^2=2"}
+{"op":"verify","kind":"evaluate","expr":"2*(x-2)^2+3","x":2,"expect":3,"tol":0.001,"label":"顶点 V(2,3)：f(2)=3"}
+{"op":"verify","kind":"evaluate","expr":"2*(x-2)^2+3","x":4,"expect":11,"tol":0.001,"label":"P(4,11) 在曲线上：f(4)=11"}
+{"op":"inspect","ids":["V","P","f1"]}
+// ]}
+// inspect 回读 V(2,3)/P(4,11)/f1 表达式作对照；a 由 evaluate 断言给出，非心算写死。需要画板给配方时另发 inspect kind:vertex 读顶点式（例21，两阶段）。
+变式 A（a<0 开口向下）：V(1,5) P(3,−3) ⇒ a=(−3−5)/(3−1)²=−8/4=−2、y=−2(x−1)²+5；function expr 按例3 写成 "5-2*(x-1)^2"（把负号收进减号，避免 "-2*(x-1)^2+5" 前置负号+幂歧义）；verify evaluate "(-3-5)/(3-1)^2" expect −2 / "5-2*(x-1)^2" x:1 expect 5 / x:3 expect −3。别把 a 写成正 2、别把 k 与 h 抄反。
+变式 B（a=1 与 y=x² 同形）：V(−1,2) P(1,6) ⇒ a=(6−2)/(1−(−1))²=4/4=1、y=(x+1)²+2；function expr "(x+1)^2+2"（h=−1 时 x−h=x+1）；verify evaluate "(6-2)/(1-(-1))^2" expect 1 / "(x+1)^2+2" x:-1 expect 2 / x:1 expect 6。h 为负写成 x+1，别裸写 x−(−1) 进 expr。
+变式 C（分数 a）：V(0,1) P(2,3) ⇒ a=(3−1)/(2−0)²=2/4=0.5、y=0.5x²+1；function expr "0.5*x^2+1"；verify evaluate "(3-1)/(2-0)^2" expect 0.5 / "0.5*x^2+1" x:0 expect 1 / x:2 expect 3，evaluate 只塞数字字面量。
+变式 D（退化无法确定 a）：若 x0==h（P 与顶点同横坐标），(x0−h)²=0、分母为 0，a 无法确定（顶点式抛物线不唯一）；若同时 y0≠k 则无解、y0==k 则 P 就是顶点有无穷多解。如实告知"仅凭顶点与同横坐标的点无法确定抛物线"，别硬编 a=0/∞、别写 function。
+变式 E（快照顶点/点被拖动）：先 inspect 回读 V/P 当前精确坐标，重算 a 与解析式、重算 expect，别沿用旧 a/h/k；收到【自检回读】按例6只重发偏差项、不 clear 整板。
+要点：① 协议无 vertexCoeff/quadraticExpr op、verify 无 kind:a/vertexCoeff：a、h、k 先算成数值，解析式靠 function expr、验证靠 evaluate 数字断言，别编 op/kind；
+     ② 命令顺序：先 point V/P（坐标数值化）→ function expr（a、h、k 写成数值）→ verify evaluate → inspect；先创建后引用；
+     ③ 待定系数 a=(y0−k)/(x0−h)² 别写反成 (k−y0)/(x0−h)² 或忘平方，(x0−h)² 恒正；a 要用 evaluate 断言给出，别心算写死；
+     ④ a<0 时 function expr 写成 "k−|a|*(x−h)²"（如 "5-2*(x-1)^2"），别用 "-2*(x-1)^2+5" 前置负号+幂引歧义（例3 同理）；h<0 时 x−h 写成 x+|h|（如 x+1），别裸写 x−(−1)；
+     ⑤ evaluate expr 只吃数字字面量（负数加括号如 (-3-5)、(1-(-1))），不塞 a/h/k/x0/y0/id/中文；顶点 f(h)=k 与已知点 f(x0)=y0 各 evaluate 交叉验证，只报解析式不验两点是典型错；
+     ⑥ x0==h 退化：分母为 0、a 无法确定，如实告知、别写 function、别编 a=0/∞；
+     ⑦ 本例与例3（已知 a/h/k 直接画顶点式）方向对偶、与例21（一般式配方求顶点）方向相反、与例102（一次函数待定系数）对象不同，勿互相顶替；
+     ⑧ verify pass:false 多为 a 写反/忘平方、符号错、负 a 幂歧义、h 负号抄错、evaluate 塞 a/h/id、退化硬写 function，按例6只重发偏差项、不 clear 整板。
 
 
 # 画板规范
