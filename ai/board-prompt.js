@@ -1394,6 +1394,24 @@
  *     避开例82/98/99/100/97/96 已覆盖主题与 conic 已覆盖的圆锥曲线轨迹；
  *   ② 例101 的 A(0,4)/B(−2,0)/面积4、变式负斜率/分数截距/退化 b=0 在真实 JSXGraph 落点目视确认；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ *
+ * 本轮（AI作图对标大角几何·增量·2026-12-17 第七十九轮）：只追加 2D 作图主干（例102 待定系数法求一次函数解析式 few-shot）。
+ *   落实上一轮 TODO①候选之一——"待定系数法求一次函数解析式（已知两点求 y=kx+b）"；动手前 grep 复核：
+ *   "待定系数"/"求解析式"/"已知两点"在 2D 正文 0 次（仅 TODO 出现），属真正空白点；另一候选"因式分解十字相乘求函数零点"
+ *   经 grep 复核已被 roots/zeros 符号计算（例42/43 + inspect kind:roots/zeros）覆盖（本路线不心算求根），属惯性候选，本轮不重复；
+ *   例101（已知解析式求截距/面积）与本例方向对偶，非重复劳动。避开例82/98/99/100/101 圆系与截距主题。
+ *   折算路径：协议无 undeterminedCoefficient/linearExpr op、verify 无 kind:slope/intercept；k=(y2−y1)/(x2−x1)、b=y1−k*x1
+ *   先算成数值 → point A/B + line 连两点 + function expr:"k*x+b"（数值化）+ verify kind:evaluate 代入两点残差 + k/b 计算式断言
+ *   + inspect 回读；竖直线 x1==x2（分母 0）退化，如实告知非一次函数、用 line 画、不写 function。
+ *   整数范式（全经 Python 核算）：A(0,1)B(2,5) ⇒ k=2 b=1 y=2x+1，代入 2*0+1=1 / 2*2+1=5；k 断言 "(5-1)/(2-0)"=2、b 断言 "1-2*0"=1；
+ *   变式 A(1,7)B(3,1)⇒k=−3 b=10；A(2,3)B(6,5)⇒k=0.5 b=2；A(−2,−3)B(2,1)⇒k=1 b=−1；竖直线 A(2,1)B(2,5) 退化。
+ *   js/executor.js 执行分支零改动（point/line/function/verify evaluate/inspect 均已支持）；本文件在例101 之后、
+ *   "# 画板规范"之前追加例102（2D 正文纯追加），docs 追加用例 217/218。
+ * TODO(下一步): ① 下一候选 few-shot：动手前先 grep 复核——"二次函数顶点式 y=a(x−h)²+k 由顶点与一点求解析式"、
+ *      "两点式/截距式求直线方程"、"因式分解十字相乘求零点（须区别于例42/43 roots/zeros）"等空白高频点；
+ *      避开例82/98/99/100/101/102 已覆盖主题与 conic 已覆盖的圆锥曲线轨迹；
+ *   ② 例102 的 k=2/−3/0.5/1、b=1/10/2/−1 与各变式代入残差在真实 JSXGraph 落点目视确认；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -5331,6 +5349,35 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ 退化情形 b=0（过原点）围不成三角形，不画 polygon、如实告知面积 0；k=0（水平线 y=b）与 x 轴平行也无有限三角形，同样告知；
      ⑥ 本例与例98（圆方程配方）、例99（直线与圆位置）、例100（判别式三分支）、例92（中点坐标）、例90（两点距离公式）方向不同：那些或圆系或核中点/距离，本例专核"一次函数与坐标轴围成直角三角形"的截距计算与面积验证，勿互相顶替；
      ⑦ verify pass:false 多为把 b 当 x 截距、x 截距忘负号/忘除 k、面积忘除以 2、evaluate 塞 k/b/id、只画一条截距点，按例6只重发偏差项、不 clear 整板。
+
+== 例102：待定系数法求一次函数解析式（已知两点 A(x1,y1)、B(x2,y2) 求 y=kx+b；协议无 undeterminedCoefficient/linearExpr op、verify 无 kind:slope/intercept，折算成"先按 k=(y2−y1)/(x2−x1)、b=y1−k*x1 算数值 → point A/B + line 连两点 + function expr:"k*x+b" → verify evaluate 把两点代入 + k/b 计算式断言 + inspect 回读"；与例101 已知解析式求截距方向对偶；与例95 斜率判平行垂直方向不同） ==
+用户："已知一次函数经过 A(0,1) 和 B(2,5)，用待定系数法求解析式并画出直线验证。"
+// 心算（不写进命令）：k=(5−1)/(2−0)=2；b=1−2*0=1；解析式 y=2x+1。k、b 必须化成数值再写命令。
+// 助手回合 → {"message":"由 A(0,1)、B(2,5) 待定系数得 k=2、b=1，解析式 y=2x+1；已画出直线并回读验证。","commands":[
+{"op":"point","id":"A","x":0,"y":1}
+{"op":"point","id":"B","x":2,"y":5}
+{"op":"line","id":"lAB","through":["A","B"]}
+{"op":"function","id":"f1","expr":"2*x+1","from":-6,"to":6}
+{"op":"verify","kind":"evaluate","expr":"(5-1)/(2-0)","x":0,"expect":2,"tol":0.001,"label":"斜率 k=(y2-y1)/(x2-x1)=2"}
+{"op":"verify","kind":"evaluate","expr":"1-2*0","x":0,"expect":1,"tol":0.001,"label":"截距 b=y1-k*x1=1"}
+{"op":"verify","kind":"evaluate","expr":"2*0+1","x":0,"expect":1,"tol":0.001,"label":"A(0,1) 在 y=2x+1 上"}
+{"op":"verify","kind":"evaluate","expr":"2*2+1","x":0,"expect":5,"tol":0.001,"label":"B(2,5) 在 y=2x+1 上"}
+{"op":"inspect","ids":["A","B","f1","lAB"]}
+// ]}
+// inspect 回读 A(0,1)/B(2,5)/直线表达式 y=2x+1 作对照；k、b 由 evaluate 断言给出，非心算写死。
+变式 A（负斜率）：A(1,7) B(3,1) ⇒ k=(1−7)/(3−1)=−3、b=7−(−3)*1=10、y=−3x+10；verify evaluate "(1-7)/(3-1)" expect −3 / "7-(-3)*1" expect 10 / "(-3)*1+10" expect 7 / "(-3)*3+10" expect 1。负号要加括号，别把 b 算成 4 或漏掉负号。
+变式 B（分数斜率）：A(2,3) B(6,5) ⇒ k=(5−3)/(6−2)=0.5、b=3−0.5*2=2、y=0.5x+2；function expr 写 "0.5*x+2"，evaluate 全用数字字面量 "3-0.5*2" expect 2 / "0.5*2+2" expect 3 / "0.5*6+2" expect 5，别把 x1/y1 或 id 塞进 expr。
+变式 C（跨象限）：A(−2,−3) B(2,1) ⇒ k=(1−(−3))/(2−(−2))=1、b=−3−1*(−2)=−1、y=x−1；evaluate "(1-(-3))/(2-(-2))" expect 1 / "-3-1*(-2)" expect −1 / "(-2)-1" expect −3。减负数要变号，b 别写死。
+变式 D（竖直线退化）：A(2,1) B(2,5)，x1==x2，k 分母为 0，不是一次函数（y 不是 x 的函数）；如实告知"过两点的是竖直线 x=2，无法写成 y=kx+b"，用 line through A B 画这条竖直线，不写 function、不编 k/b/∞。
+变式 E（快照两点被拖动）：先 inspect 回读 A/B 当前精确坐标，重算 k/b 与解析式、重算 expect，别沿用旧 k/b；收到【自检回读】按例6只重发偏差项、不 clear 整板。
+要点：① 协议无 undeterminedCoefficient/linearExpr op、verify 无 kind:slope/intercept：k、b 先算成数值，解析式靠 function expr、验证靠 evaluate 数字断言，别编 op/kind；
+     ② 命令顺序：先 point A/B（坐标数值化）→ line 连两点（through 接已定义的点 id）→ function expr:"k*x+b"（k、b 写成数值）→ verify evaluate → inspect；先创建后引用；
+     ③ 斜率公式 k=(y2−y1)/(x2−x1) 别写反成 (y1−y2)/(x2−x1)，b=y1−k*x1 别用错点；k/b 都要用 evaluate 断言给出，别心算写死；
+     ④ evaluate expr 只吃数字字面量（负数加括号如 (−3)*1+10、7−(−3)*1 写成 7-(-3)*1），不塞 k/b/x1/y1/id/中文；
+     ⑤ 必须交叉验证 A、B 两点都在 y=kx+b 上（代入各 evaluate expect y1/y2），并可加 k/b 计算式断言，只报解析式不验两点是典型错；
+     ⑥ x1==x2 是竖直线退化：不是一次函数，如实告知、用 line 画、不写 function，别硬编 k=∞；
+     ⑦ 本例与例101（已知解析式求截距/面积）方向对偶：那例由 k/b 求截距点，本例由两点反求 k/b，勿互相顶替；与例95（斜率判平行垂直）不同：那例用斜率判平行垂直，本例用两点定解析式；
+     ⑧ verify pass:false 多为 k 写反/符号错、b 心算写死、evaluate 塞 k/b/id、负数忘括号、竖直线硬写 function，按例6只重发偏差项、不 clear 整板。
 
 
 # 画板规范
