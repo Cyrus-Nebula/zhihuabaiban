@@ -8219,3 +8219,30 @@ export const BOARD3D_ZUHENG_INTENT_RE = /zunheng|祖暅|卡瓦列里|cavalieri|�
 export function isZuheng3DIntent(text) {
   return BOARD3D_ZUHENG_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+export const BOARD3D_ZUHENGZONE_PROMPT = `
++- 命令 zuhengzone3d（祖暅原理 / 卡瓦列里原理 · 球缺/球台体积推导 · D88）：给球半径 R（默认 2，0.2~20）、球心 center（默认 [0,0,0]）、上半球带下底 z1（默认 0，0≤z1<R）、上底 z2（默认 R，z1<z2≤R）、mode∈{both,zone,comparison}（默认 both）、截面采样数 slices（默认 4，1~12），一次画出球带（球缺/球台）线框与「外切圆柱挖去圆锥台」对照体、若干等高截面圆、轴线与读数。核心：任一高度 z 球带水平截面半径 √(R²−z²)、截面积 π(R²−z²)；半径 R 圆柱在高度 z 挖去半径 z 的圆锥台后环形截面积 πR²−πz²=π(R²−z²) 逐层恒等（幂势既同，则积不容异）。故球带体积 V=πR²H−π(z₂³−z₁³)/3（H=z₂−z₁）；z₂=R 时为球缺 V=π(R−z₁)²(2R+z₁)/3=πh²(3R−h)/3；一般球带 V=Vcap(z₁)−Vcap(z₂)。直接服务「祖暅原理推广 / 球缺体积推导 / 球台体积推导 / 球带等高截面积 / 圆柱挖圆锥台」考点。zunheng3d 是整球推导、sphericalcap3d 只画单个球冠球台并标体积、sectioncylinder3d/sectioncone3d 是单截面；2D 的圆面积/梯形面积在本分支不认识。
++- 命令格式：{"op":"zuhengzone3d","id":"zzon3d","radius":2,"center":[0,0,0],"z1":0,"z2":2,"mode":"both","slices":4,"segments":24,"asZone":true,"asComparison":true,"asSlices":true,"asAxis":true,"asVertices":true,"asLabels":true,"asReadouts":true,"zoneColor":"#94a3b8","cylColor":"#0ea5e9","coneColor":"#f59e0b","sliceColor":"#7c3aed","axisColor":"#e11d48","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15}
+++  · radius 需 0.2~20、center 三维点，z1/z2 需 0≤z1<z2≤R，slices 为 1~12 整数；默认 R=2,z1=0,z2=2 得 H=2、V柱=8π≈25.13、V锥台=8π/3≈8.38、V球带=V半球=16π/3≈16.76。
+++  · 守恒（原子校验）：逐采样高度 S球带=π(R²−z²)=S环=πR²−πz²；球截面勾股 r²+z²=R²；圆锥台截面半径 r=z（线性）；V柱−V锥台=V解析；复合 Simpson 积分≈V解析；V球带=Vcap(z₁)−Vcap(z₂) 且球缺公式 Vcap(z)=π(R−z)²(2R+z)/3。任一失败或脏输入（radius/z1/z2/mode/slices/segments/开关/颜色/id/尺寸/抬升非法）——整条原子拒绝、零副作用。
+++  · 开关：asZone 球带线框（上下底圆/纬线/经线/边界点）、asComparison 圆柱挖圆锥台对照体、asSlices 等高截面圆、asAxis 轴线、asVertices 顶点球、asLabels 标注、asReadouts 读数；样式可选（6 色数组 colors）。
+++  · 示例：
+++  · 默认半球带推导：{"op":"zuhengzone3d"}。
+++  · R=2 上半球从 z=1 截得的球缺（h=1）：{"op":"zuhengzone3d","z1":1}。
+++  · z=0 到 z=1 的球台：{"op":"zuhengzone3d","z1":0,"z2":1}。
+++  · 加密截面读数：{"op":"zuhengzone3d","z1":0.5,"z2":1.5,"slices":8,"asReadouts":true}。
++- 铁律：zuhengzone3d 是 3D 命令；只有明确提到「祖暅原理推广到球缺/球台/球带 / 球缺(球台)体积推导 / 球带等高截面积恒等 / 圆柱挖圆锥台 / zuhengzone」等专属词才用本命令；整球体积推导（zunheng3d）、单个球冠球缺（sphericalcap3d）、单个截面（sectioncylinder3d/sectioncone3d）以及 2D 圆面积/梯形面积一律不切到本命令。`;
+
+export const BOARD3D_ZUHENGZONE_PROMPT_OPS = Object.freeze(['zuhengzone3d']);
+
+/**
+ * D88 祖暅球缺/球台体积专属词意图识别（纯追加，不改 D1~D87 的任何意图正则）：
+ * 必须同时含「球缺/球台/球带」与祖暅/体积推导/截面恒等，或含「圆柱挖圆锥台」或 zuhengzone，
+ * 单纯「祖暅原理推导球体积」只归 D87，避免把整球推导、普通球、单个球冠球缺、单个截面、2D 圆面积误切。
+ */
+export const BOARD3D_ZUHENGZONE_INTENT_RE = /zuhengzone|(祖暅|卡瓦列里|cavalieri|幂势既同).{0,14}(球缺|球台|球带)|(球缺|球台|球带).{0,10}(体积|等高截面|截面).{0,8}(推导|恒等|祖暅|卡瓦列里)|圆柱.{0,4}(挖|减|去).{0,4}圆锥台/i;
+
+/** 判断自然语言是否含 D88 祖暅球缺/球台体积专属意图（截断到前 500 字，防超长输入） */
+export function isZuhengzone3DIntent(text) {
+  return BOARD3D_ZUHENGZONE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

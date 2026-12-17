@@ -46,7 +46,7 @@ for (const op of ['add3d', 'sectioncuboid3d', 'skewline3d', 'transform3d', 'cent
 
 // 6. 3D 命令注册表（行为层）包含全部 86 条且冻结
 const { BOARD3D_ALL_CMDS, COMPLETE_PREFIXES } = await import('../js/board3d-executor.js');
-ok(Object.isFrozen(BOARD3D_ALL_CMDS) && BOARD3D_ALL_CMDS.length === 87 && BOARD3D_ALL_CMDS[85] === 'apollonius3d' && BOARD3D_ALL_CMDS[84] === 'platonicdihedral3d', 'BOARD3D_ALL_CMDS 冻结且 87 条，末条为 zunheng3d');
+ok(Object.isFrozen(BOARD3D_ALL_CMDS) && BOARD3D_ALL_CMDS.length === 88 && BOARD3D_ALL_CMDS[85] === 'apollonius3d' && BOARD3D_ALL_CMDS[84] === 'platonicdihedral3d', 'BOARD3D_ALL_CMDS 冻结且 88 条，末条为 zuhengzone3d');
 ok(COMPLETE_PREFIXES.length === 46 && COMPLETE_PREFIXES.every(Object.isFrozen), 'COMPLETE_PREFIXES 46 个快照均冻结');
 ok(new Set(BOARD3D_ALL_CMDS).size === BOARD3D_ALL_CMDS.length, '命令注册表无重复');
 
