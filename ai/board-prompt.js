@@ -8192,3 +8192,30 @@ export const BOARD3D_APOLLONIUS_INTENT_RE = /apollonius|阿波罗尼.{0,8}(球|�
 export function isApollonius3DIntent(text) {
   return BOARD3D_APOLLONIUS_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+export const BOARD3D_ZUHENG_PROMPT = `
++- 命令 zunheng3d（祖暅原理 / 卡瓦列里原理 · 球体积推导 · D87）：给半径 R（默认 2，0.2~20）、底面圆心 center（默认 [0,0,0]）、mode∈{both,hemisphere,comparison}（默认 both）、截面采样数 slices（默认 4，1~12），一次画出上半球线框与「外切圆柱挖去倒立圆锥」对照体、若干等高截面圆、轴线、顶点与读数。核心：任一高度 z 半球水平截面半径 √(R²−z²)、截面积 π(R²−z²)；外切圆柱（半径 R、高 R）挖去顶点在底面圆心的倒立圆锥后，同高度环形截面积 πR²−πz²=π(R²−z²) 逐层恒等（幂势既同，则积不容异）。故半球体积=圆柱−圆锥=πR³−⅓πR³=⅔πR³，整球体积=⁴⁄₃πR³。直接服务「祖暅原理 / 祖暅之术 / 卡瓦列里原理 / 等高截面积相等则体积相等 / 球体积公式推导 / 圆柱挖圆锥」考点。sphere3d / solidmetrics3d 只画球或算度量、sphericalcap3d / spheresector3d 是球冠球缺、sectioncylinder3d / sectioncone3d 是单截面；2D 的圆面积在本分支不认识。
++- 命令格式：{"op":"zunheng3d","id":"zuh3d","radius":2,"center":[0,0,0],"mode":"both","slices":4,"segments":24,"asHemisphere":true,"asComparison":true,"asSlices":true,"asAxis":true,"asVertices":true,"asLabels":true,"asReadouts":true,"hemiColor":"#94a3b8","cylColor":"#0ea5e9","coneColor":"#f59e0b","sliceColor":"#7c3aed","axisColor":"#e11d48","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15}
+++  · radius 需 0.2~20、center 三维点、slices 为 1~12 整数；默认 R=2 得 V柱=8π≈25.13、V锥=8π/3≈8.38、V半球=16π/3≈16.76、V球=32π/3≈33.51。
+++  · 守恒（原子校验）：逐采样高度 S半球=π(R²−z²)=S环=πR²−πz²；半球截面勾股 r²+z²=R²；圆锥截面半径=z（线性）；V柱−V锥=⅔πR³=解析半球体积=Simpson 数值积分；V球=2×V半球=⁴⁄₃πR³。任一失败或脏输入（radius/mode/slices/segments/开关/颜色/id/尺寸/抬升非法）——整条原子拒绝、零副作用。
+++  · 开关：asHemisphere 上半球线框（赤道/纬线/经线/顶点）、asComparison 圆柱挖圆锥对照体、asSlices 等高截面圆（半球截面 + 对照环形）、asAxis 轴线、asVertices 顶点球、asLabels 标注、asReadouts 读数；样式可选（6 色数组 colors）。
+++  · 示例：
+++  · 默认对照推导：{"op":"zunheng3d"}。
+++  · 只画半球：{"op":"zunheng3d","mode":"hemisphere","radius":3}。
+++  · 加密截面读数：{"op":"zunheng3d","slices":8,"asReadouts":true}。
++- 铁律：zunheng3d 是 3D 命令；只有明确提到「祖暅原理 / 祖暅之术 / 卡瓦列里原理 / 等高截面积 / 幂势既同积不容异 / 球体积推导 / 圆柱挖圆锥 / zunheng」等专属词才用本命令；普通球与球度量（sphere3d/solidmetrics3d）、球冠球缺（sphericalcap3d/spheresector3d）、单个截面（sectioncylinder3d/sectioncone3d）以及 2D 圆面积一律不切到本命令。`;
+
+export const BOARD3D_ZUHENG_PROMPT_OPS = Object.freeze(['zunheng3d']);
+
+/**
+ * D87 祖暅原理球体积推导专属词意图识别（纯追加，不改 D1~D86 的任何意图正则）：
+ * 必须含「祖暅/祖暅之术/卡瓦列里/Cavalieri」或「等高截面(积)+(相等/体积/球)」
+ * 或「球体积(公式)?推导/圆柱挖圆锥/幂势既同」或 zunheng，
+ * 避免把普通球、球冠球缺、单截面、2D 圆面积误切。
+ */
+export const BOARD3D_ZUHENG_INTENT_RE = /zunheng|祖暅|卡瓦列里|cavalieri|幂势既同|等高截面.{0,8}(相等|体积|球|面积)|(球体积|体积).{0,6}(推导|公式推导)|圆柱.{0,4}(挖|减|去).{0,4}圆锥|球.{0,4}体积.{0,4}推导/i;
+
+/** 判断自然语言是否含 D87 祖暅原理球体积专属意图（截断到前 500 字，防超长输入） */
+export function isZuheng3DIntent(text) {
+  return BOARD3D_ZUHENG_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

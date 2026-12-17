@@ -828,6 +828,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画阿波罗尼斯球（k=${m.k != null ? m.k : '?'}、A=(${m.A ? m.A.join(',') : '?'})、B=(${m.B ? m.B.join(',') : '?'})；球心 C=(${m.center ? m.center.join(',') : '?'})、半径 r=${m.radius != null ? m.radius : '?'}；球心分比 |CA|/|CB|=k²=${m.ratioCenter != null ? m.ratioCenter : '?'}(理论 ${m.k2 != null ? m.k2 : '?'})、内分点定比=${m.ratioInterior != null ? m.ratioInterior : '?'}、外分点定比=${m.ratioExterior != null ? m.ratioExterior : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 祖暅原理球体积推导读数（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'zunheng3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画祖暅原理球体积推导（R=${m.R != null ? m.R : '?'};等高截面 S(z)=π(R²−z²)=πR²−πz² 逐层恒等；V柱=${m.Vcyl != null ? m.Vcyl : '?'}−V锥=${m.Vcone != null ? m.Vcone : '?'}=${m.Vring != null ? m.Vring : '?'}=V半球=⅔πR³，数值积分=${m.VhemiNumeric != null ? m.VhemiNumeric : '?'};V球=⁴⁄₃πR³=${m.Vsphere != null ? m.Vsphere : '?'}=2×V半球）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
