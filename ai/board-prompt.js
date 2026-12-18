@@ -8518,3 +8518,30 @@ export const BOARD3D_ARCHIMEDES_INTENT_RE = /archimedes|阿基米德.{0,16}(球�
 export function isArchimedes3DIntent(text) {
   return BOARD3D_ARCHIMEDES_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+
+export const BOARD3D_PARABOLOID_PROMPT = `
++- 命令 paraboloid3d（阿基米德旋转抛物体体积定理 · 同底同高圆柱的一半 · D92）：给底半径 R（默认 2，0.2~20）、高 h（默认 2，0.2~20）、底面圆心 center（默认 [0,0,0]）、极轴 axis∈{x,y,z}（默认 z）、mode∈{both,paraboloid,comparison}（默认 both）、等高截面采样数 slices（默认 4，1~12），一次画出正置旋转抛物体（底圆 R + 纬线圈 + 抛物母线 + 顶点 V）、外接圆柱（底半径 R 高 h、上下底圆 + 母线）、与抛物体共底的倒置抛物体（顶点在顶面、底面半径 R、抛物母线）、同底同高内接圆锥（顶点 V、底圆 R、母线）、若干等高截面圆（S抛/S逆/S柱/S锥）、极轴与体积/比值读数。核心：自顶点沿轴距离 t∈[0,h]，抛物线母线 r²=R²t/h，正置截面积 S抛=πR²t/h，倒置截面积 S逆=πR²(h−t)/h，逐高度 S抛(t)+S逆(t)=πR²=S柱(t)（幂势既同则积不容异），故 V抛+V逆=V柱=πR²h，V抛=½πR²h（外接圆柱的一半），又 V锥=⅓πR²h，V抛=(3/2)V锥，V抛:V锥:V柱=3:2:6。直接服务「旋转抛物体/抛物面体体积 / 阿基米德抛物体定理 / 抛物体是外接圆柱一半 / 抛物体是内接圆锥的 3/2 倍 / 抛物线旋转体」考点。revolve3d 只做一般旋转体、cone3d/cylinder3d 单实体、archimedes3d 球+双锥=柱、zunheng* 球体积祖暅推导、solidmetrics3d 只算度量；2D 抛物线在本分支不认识。
++- 命令格式：{"op":"paraboloid3d","id":"par3d","radius":2,"height":2,"center":[0,0,0],"axis":"z","mode":"both","slices":4,"segments":24,"asParaboloid":true,"asComparison":true,"asInverse":true,"asCone":true,"asSlices":true,"asAxis":true,"asVertices":true,"asLabels":true,"asReadouts":true,"paraboloidColor":"#94a3b8","cylColor":"#0ea5e9","inverseColor":"#f59e0b","coneColor":"#7c3aed","sliceColor":"#e11d48","axisColor":"#222222","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15}
+++  · radius/height 均需 0.2~20、center 三维点、axis 为 x/y/z、slices 为 1~12 整数；默认 R=2,h=2 得 V抛=4π≈12.57、V柱=8π≈25.13、V逆=4π、V锥=8π/3≈8.38，比值 3:2:6。
+++  · 守恒（原子校验）：抛物线母线 r²·h−R²t≈0；逐采样 S抛+S逆=πR²t/h+πR²(h−t)/h=πR²=S柱；倒置抛物体母线 r逆²·h−R²(h−t)≈0；圆锥截面半径 r锥=R·t/h 线性；V抛=½πR²h、V抛+V逆=V柱、V抛=(3/2)V锥、Simpson 积分 ∫₀ʰ πR²(t/h)dt≈½πR²h。任一失败或脏输入（radius/height/center/axis/mode/slices/segments/开关/颜色/id/尺寸/抬升非法）——整条原子拒绝、零副作用。
+++  · 开关：asParaboloid 正置抛物体线框、asComparison 外接圆柱+倒置抛物体+内接圆锥对照体、asInverse 倒置抛物体、asCone 内接圆锥、asSlices 等高截面圆、asAxis 极轴、asVertices 顶点球、asLabels 标注、asReadouts 读数；样式可选（6 色数组 colors）。
+++  · 示例：
+++  · 默认旋转抛物体体积定理：{"op":"paraboloid3d"}。
+++  · 只画抛物体本体：{"op":"paraboloid3d","mode":"paraboloid"}。
+++  · 沿 x 轴、加密截面并只画祖暅对照体：{"op":"paraboloid3d","axis":"x","slices":8,"mode":"comparison","asReadouts":true}。
++- 铁律：paraboloid3d 是 3D 命令；只有明确提到「旋转抛物体 / 抛物面体体积 / 阿基米德抛物体 / 抛物体体积是圆柱一半 / 抛物体与内接圆锥 3:2 / paraboloid」等专属词才用本命令；一般旋转体（revolve3d）、球+双锥墓碑定理（archimedes3d）、祖暅球体积推导（zunheng*）、单个圆锥圆柱（cone3d/cylinder3d）以及 2D 抛物线一律不切到本命令。`;
+
+export const BOARD3D_PARABOLOID_PROMPT_OPS = Object.freeze(['paraboloid3d']);
+
+/**
+ * D92 旋转抛物体体积专属词意图识别（纯追加，不改 D1~D91 的任何意图正则）：
+ * 含 paraboloid，或含抛物面/抛物体/旋转抛物体 且含体积/圆柱/圆锥/一半/3:2/阿基米德；
+ * 单纯「画抛物线」或一般旋转体不误切，避免把 archimedes3d/zunheng* 与 2D 抛物线切过来。
+ */
+export const BOARD3D_PARABOLOID_INTENT_RE = /paraboloid|(抛物面体|旋转抛物体|抛物体).{0,16}(体积|阿基米德|外接圆柱|圆柱一半|内接圆锥|3[:：]?2)|阿基米德.{0,10}(抛物体|抛物面)|抛物体.{0,10}(圆柱的一半|一半|3[:：]?2)/i;
+
+/** 判断自然语言是否含 D92 旋转抛物体体积专属意图（截断到前 500 字，防超长输入） */
+export function isParaboloid3DIntent(text) {
+  return BOARD3D_PARABOLOID_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

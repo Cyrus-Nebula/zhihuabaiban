@@ -858,6 +858,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画阿基米德球体积定理（R=${m.R != null ? m.R : '?'}，轴=${m.axis || '?'}；S球=π(R²−w²)+S锥=πw²=S柱=πR² 逐层恒等；V球=${m.Vsphere != null ? m.Vsphere : '?'} + V双锥=${m.Vcone != null ? m.Vcone : '?'}=V柱=${m.Vcyl != null ? m.Vcyl : '?'}，比值 ${m.ratio || '?'}，数值积分=${m.Vnumeric != null ? m.Vnumeric : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 阿基米德旋转抛物体体积定理读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'paraboloid3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画旋转抛物体体积定理（R=${m.R != null ? m.R : '?'}，高 h=${m.h != null ? m.h : '?'}，轴=${m.axis || '?'}；S抛=πR²t/h+S逆=πR²(h−t)/h=S柱=πR² 逐层恒等；V抛=${m.Vpara != null ? m.Vpara : '?'}=½πR²h=(3/2)·V锥=${m.Vcone != null ? m.Vcone : '?'}，V抛+V逆=${m.Vinv != null ? m.Vinv : '?'}=V柱=${m.Vcyl != null ? m.Vcyl : '?'}，比值 ${m.ratio || '?'}，数值积分=${m.Vnumeric != null ? m.Vnumeric : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
