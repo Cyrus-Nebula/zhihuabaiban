@@ -8246,3 +8246,30 @@ export const BOARD3D_ZUHENGZONE_INTENT_RE = /zuhengzone|(祖暅|卡瓦列里|cav
 export function isZuhengzone3DIntent(text) {
   return BOARD3D_ZUHENGZONE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+export const BOARD3D_ZUHENGWEDGE_PROMPT = `
++- 命令 zuhengwedge3d（祖暅原理 / 卡瓦列里原理 · 球楔体积推导 · D89）：给球半径 R（默认 2，0.2~20）、球心 center（默认 [0,0,0]）、公共直径二面角 angle 度（默认 90，1~360）、公共直径轴 axis∈{x,y,z}（默认 z）、mode∈{both,wedge,comparison}（默认 both）、截面采样数 slices（默认 4，1~12），一次画出球楔（两边界半大圆 + 内部经线肋 + 赤道弧 + 采样纬线弧 + 极点）与「扇形柱挖去双圆锥扇形」对照体（扇形柱上下底扇形弧/径向边/母线 + 双圆锥扇形母线，两圆锥共顶点于球心、底面半径 R 线性）、若干等高截面扇形、轴线与读数。核心：高度 w 处球楔截面是半径 √(R²−w²)、圆心角 θ 的圆扇形，面积 S_W(w)=θ(R²−w²)/2；扇形柱截面积 θR²/2 挖去双圆锥扇形截面积 θw²/2 后得 S_K(w)=θR²/2−θw²/2=θ(R²−w²)/2=S_W(w) 逐层恒等（幂势既同，则积不容异）。故球楔体积 = 扇形柱 − 双圆锥扇形 = θR³−θR³/3=(2/3)θR³ = (angle/360)·(⁴⁄₃πR³)。直接服务「祖暅原理推广 / 球楔体积推导 / 球楔等高截面积 / 扇形柱挖双圆锥 / 球瓣占全球比例」考点。sphericalwedge3d 只画单个球楔并标体积面积（不做祖暅截面积分对照）、zunheng3d 是整球推导、zuhengzone3d 是球缺/球台推导；2D 的扇形面积在本分支不认识。
++- 命令格式：{"op":"zuhengwedge3d","id":"zwdg3d","radius":2,"center":[0,0,0],"angle":90,"axis":"z","mode":"both","slices":4,"segments":24,"asWedge":true,"asComparison":true,"asSlices":true,"asAxis":true,"asVertices":true,"asLabels":true,"asReadouts":true,"wedgeColor":"#94a3b8","cylColor":"#0ea5e9","coneColor":"#f59e0b","sliceColor":"#7c3aed","axisColor":"#e11d48","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15}
+++  · radius 需 0.2~20、center 三维点、angle 需 1~360 度、axis 为 x/y/z、slices 为 1~12 整数；默认 R=2,angle=90° 得 θ=π/2、V扇形柱=4π≈12.57、V双圆锥扇形=4π/3≈4.19、V楔=8π/3≈8.38（占全球 25%）。
+++  · 守恒（原子校验）：逐采样高度 S楔=θ(R²−w²)/2=S环=θR²/2−θw²/2；球截面勾股 r²+w²=R²；圆锥截面半径=|w|（线性）；V扇形柱−V双圆锥扇形=V解析=(2/3)θR³；复合 Simpson 积分≈V解析；V楔=(angle/360)·(⁴⁄₃πR³)。任一失败或脏输入（radius/center/angle/axis/mode/slices/segments/开关/颜色/id/尺寸/抬升非法）——整条原子拒绝、零副作用。
+++  · 开关：asWedge 球楔线框（边界半大圆/经线肋/赤道弧/纬线弧/极点）、asComparison 扇形柱挖双圆锥扇形对照体、asSlices 等高截面扇形、asAxis 轴线、asVertices 顶点球、asLabels 标注、asReadouts 读数；样式可选（6 色数组 colors）。
+++  · 示例：
+++  · 默认直角球楔祖暅推导：{"op":"zuhengwedge3d"}。
+++  · 半球楔（angle=180°，V=16π/3）：{"op":"zuhengwedge3d","angle":180}。
+++  · 沿 x 轴公共直径的球楔：{"op":"zuhengwedge3d","axis":"x"}。
+++  · 加密截面读数：{"op":"zuhengwedge3d","angle":120,"slices":8,"asReadouts":true}。
++- 铁律：zuhengwedge3d 是 3D 命令；只有明确提到「祖暅/卡瓦列里原理推广到球楔 / 球楔体积(截面积)推导 / 球楔等高截面积恒等 / 扇形柱挖双圆锥 / zuhengwedge」等专属词才用本命令；整球体积推导（zunheng3d）、球缺/球台推导（zuhengzone3d）、单个球楔（sphericalwedge3d）以及 2D 扇形面积一律不切到本命令。`;
+
+export const BOARD3D_ZUHENGWEDGE_PROMPT_OPS = Object.freeze(['zuhengwedge3d']);
+
+/**
+ * D89 祖暅球楔体积专属词意图识别（纯追加，不改 D1~D88 的任何意图正则）：
+ * 必须同时含「球楔」与祖暅/卡瓦列里/体积推导/截面积恒等，或含 zuhengwedge，
+ * 单纯「画一个球楔」只归 sphericalwedge3d，避免把整球推导、球缺/球台推导、普通球楔、2D 扇形误切。
+ */
+export const BOARD3D_ZUHENGWEDGE_INTENT_RE = /zuhengwedge|(祖暅|卡瓦列里|cavalieri|幂势既同).{0,14}球楔|球楔.{0,10}(体积|等高截面|截面).{0,8}(推导|恒等|祖暅|卡瓦列里|积分|公式)/i;
+
+/** 判断自然语言是否含 D89 祖暅球楔体积专属意图（截断到前 500 字，防超长输入） */
+export function isZuhengwedge3DIntent(text) {
+  return BOARD3D_ZUHENGWEDGE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

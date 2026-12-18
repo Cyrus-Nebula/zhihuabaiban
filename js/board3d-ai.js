@@ -840,6 +840,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画祖暅球缺/球台体积推导（R=${m.R != null ? m.R : '?'}，z₁=${m.z1 != null ? m.z1 : '?'}，z₂=${m.z2 != null ? m.z2 : '?'}；等高截面 S(z)=π(R²−z²)=πR²−πz² 逐层恒等；V柱=${m.Vcyl != null ? m.Vcyl : '?'}−V锥台=${m.Vfrustum != null ? m.Vfrustum : '?'}=V球带=${m.Vzone != null ? m.Vzone : '?'}=Vcap(z₁)−Vcap(z₂)=${m.capDiff != null ? m.capDiff : '?'}，数值积分=${m.Vnumeric != null ? m.Vnumeric : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 祖暅球楔体积推导读数（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'zuhengwedge3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画祖暅球楔体积推导（R=${m.R != null ? m.R : '?'}，夹角=${m.angle != null ? m.angle : '?'}°，轴=${m.axis || '?'}；等高截面 S(w)=θ(R²−w²)/2=θR²/2−θw²/2 逐层恒等；V扇形柱=${m.Vcyl != null ? m.Vcyl : '?'}−V双圆锥扇形=${m.Vcone != null ? m.Vcone : '?'}=V楔=${m.Vwedge != null ? m.Vwedge : '?'}=占比×球体积，数值积分=${m.Vnumeric != null ? m.Vnumeric : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
