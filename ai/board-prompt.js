@@ -1466,6 +1466,23 @@
  *      避开例3/17/21/42/43/72/77/81/82/98/99/100/101/102/103/104/105 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例105 的分解根 −3/−2、0.5/3、重根 3、不可分解 Δ=−3 各分支在真实 JSXGraph 落点与 roots 回读目视确认；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ *
+ * 本轮（AI作图对标大角几何·增量·2026-12-18 第八十三轮）：只追加 2D 作图主干（例106 待定系数法求反比例函数 y=k/x few-shot）。
+ *   落实上一轮 TODO①候选——"待定系数法求反比例函数 y=k/x"；动手前 grep 复核：
+ *   "反比例"在 2D 正文仅例34 一处（给定 k=1 的分段裁剪，方向相反），"待定系数"/"求解析式"已见例102/103（一次/二次），
+ *   由已知一点反求 k=x₀y₀ 的反比例待定系数范式 0 次，属真正空白点；"两点式/截距式"与例101/102 高度同构、"圆外点切线代数法"与例17 构造法结果重合，均跳过。
+ *   差异化：例34 是"已知 k 画 y=1/x 并分段裁剪"，本例是"已知一点 A(x₀,y₀) 反求 k=x₀y₀ 再画 y=k/x"；
+ *   与例102（一次待定系数 y=kx+b）、例103（二次顶点式待定系数）构成待定系数法三件套。
+ *   折算路径：无原生 op/kind，复用 function expr:"k/x"（k 数值化）+ segments 断面避渐近线（例34 机制）+ verify evaluate（k 计算式 + A 代入 + 另一分支代入）+ inspect 回读。
+ *   Python 核算：A(2,3)⇒k=6,y=6/x,f(2)=3,f(−2)=−3；A(−1,4)⇒k=−4,y=−4/x,f(−1)=4,f(1)=−4；
+ *   A(0.5,3)⇒k=1.5,y=1.5/x,f(0.5)=3；退化 A(0,3) x₀=0 反比例无定义、A(3,0) k=0 非反比例，如实告知别写 function。
+ *   js/executor.js 执行分支零改动（function segments/verify evaluate/inspect ids 均已支持）；
+ *   本文件在例105 之后、"# 画板规范"之前追加例106（2D 正文纯追加），docs 追加用例 225/226。
+ * TODO(下一步): ① 下一候选 few-shot：动手前先 grep 复核——"两点式/截距式求直线方程"（与例101/102 高度同构，需确认差异化点）、
+ *      "圆外一点的切线方程（代数法，与例17 构造法互补）"、"三点定抛物线一般式 y=ax²+bx+c 待定系数"（与例103 顶点式对偶）等空白点；
+ *      避开例3/17/21/34/42/43/72/77/81/82/98/99/100/101/102/103/104/105/106 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例106 的 k=6/−4/1.5 各变式代入残差在真实 JSXGraph 落点与 segments 断面目视确认；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -5517,6 +5534,33 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑥ Δ=0 重根只画一个 point、Δ<0 实数不可分解只画 function 不画交点，如实 message；
      ⑦ 本例与例42（roots 求根）、例43（zeros 求根）、例21（vertex 配方求顶点）方向不同，勿互相顶替；
      ⑧ verify pass:false 多为分解符号错、根写反、重根画两点、Δ<0 硬画交点、evaluate 塞变量/id，按例6 只重发偏差项、不 clear 整板。
+
+== 例106：待定系数法求反比例函数 y=k/x（已知一点 A(x₀,y₀) 反求 k=x₀y₀；协议无 inverseProportion/undeterminedCoefficient op、verify 无 kind:k，折算成"先算 k=x₀y₀ → point A + function expr:"k/x"（segments 断面避渐近线，见例34）→ verify evaluate 断言 k 计算式 + A 代入 + 另一分支代入 → inspect 回读"；与例34 已知 k 分段裁剪方向相反、与例102 一次/例103 二次待定系数同系列对象不同） ==
+用户："反比例函数 y=k/x 的图像经过点 A(2,3)，用待定系数法求 k 并画出图像验证。"
+// 读状态→规划：已知一点 A(x₀,y₀)=(2,3)，代入 y=k/x 得 k=x₀y₀=2*3=6；解析式 y=6/x。
+// k 先算成数值再写命令；x=0 是渐近线、不能把两段连起来，function 用 segments 把 [-6,6] 断成 [-6,-1] 与 [1,6] 两段（例34 机制），
+// A(2,3) 落在 [1,6] 段内。verify evaluate 用数字字面量核 k 计算式与两点代入，inspect 回读表达式作对照。
+{"op":"point","id":"A","x":2,"y":3}
+{"op":"function","id":"f1","expr":"6/x","from":-6,"to":6,"segments":[[-6,-1],[1,6]]}
+{"op":"verify","kind":"evaluate","expr":"2*3","x":0,"expect":6,"tol":0.001,"label":"待定系数 k=x₀y₀=2*3=6"}
+{"op":"verify","kind":"evaluate","expr":"6/x","x":2,"expect":3,"tol":0.001,"label":"A(2,3) 在 y=6/x 上：f(2)=3"}
+{"op":"verify","kind":"evaluate","expr":"6/x","x":-2,"expect":-3,"tol":0.001,"label":"另一分支 x=−2：f(−2)=−3（k>0 在一三象限）"}
+{"op":"inspect","ids":["A","f1"]}
+// ]}
+// inspect 回读 A(2,3)/f1 表达式 y=6/x 作对照；k 由 evaluate 断言给出，非心算写死；两段之间自动断开，不会在 x=0 处连竖线。
+变式 A（k<0 二四象限）：A(−1,4) ⇒ k=(−1)*4=−4、y=−4/x；function expr:"-4/x"（无幂运算，前置负号安全），from:−6 to:6 segments:[[-6,-1],[1,6]]；verify evaluate "(-1)*4" expect −4 / "-4/x" x:−1 expect 4 / x:1 expect −4；别把 k 写成正 4、别把 A 落到错误分支。
+变式 B（小数 k）：A(0.5,3) ⇒ k=0.5*3=1.5、y=1.5/x；expr:"1.5/x"；verify evaluate "0.5*3" expect 1.5 / "1.5/x" x:0.5 expect 3；evaluate 只写数字字面量，别把 x₀/y₀/k/id 塞进 expr。
+变式 C（k>0 第三象限已知点）：A(−2,−3) ⇒ k=(−2)*(−3)=6、y=6/x（与正向同解析式）；verify evaluate "(-2)*(-3)" expect 6 / "6/x" x:−2 expect −3；负负得正别算成 −6。
+变式 D（退化：横/纵坐标为 0）：A(0,3) 时 x₀=0，y=k/x 在 x=0 无定义，不存在这样的反比例函数；A(3,0) 时 y₀=0 ⇒ k=0，y=0 不是反比例函数（k≠0）。如实 message 说明、不写 function、不编 k=∞ 或 k=0。
+变式 E（快照点被拖动）：先 inspect 回读 A 当前精确坐标，重算 k=x₀y₀ 与解析式、重算 expect，别沿用旧 k=6；收到【自检回读】按例6只重发偏差项、不 clear 整板。
+要点：① 协议无 inverseProportion/undeterminedCoefficient op、verify 无 kind:k：k 先算成数值，图像靠 function expr:"k/x"、验证靠 evaluate 数字断言，别编 op/kind；
+     ② 命令顺序：先 point A（坐标数值化）→ function expr:"k/x"（k 数值化、segments 断面）→ verify evaluate → inspect；先创建后引用；
+     ③ 待定系数 k=x₀y₀（由 xy=k 变形）别写成 k=x₀+y₀、k=x₀/y₀ 或 k=y₀/x₀；k 要用 evaluate 断言给出，别心算写死；
+     ④ function expr 把 k 写成数字（"6/x"、"-4/x"、"1.5/x"），别写 "k/x" 或把 A 的坐标/id 塞进 expr；x=0 用 segments/exclude 断开（例34），别让两段在渐近线处连竖线；
+     ⑤ verify evaluate 用 expr+x 形式（例42/43/105 同款）：k 计算式 + A 代入 + 另一分支代入三条各不同，别写成三条一样；负数加括号如 (-1)*4、(-2)*(-3)；
+     ⑥ 本例与例34（已知 k 画 y=1/x 并分段裁剪，方向相反）对偶、与例102（一次函数两点待定系数）、例103（二次函数顶点式待定系数）同系列但对象不同，勿互相顶替；
+     ⑦ 退化：x₀==0 或 y₀==0（k=0）无合格反比例函数，如实告知、别写 function、别编 k=∞；
+     ⑧ verify pass:false 多为 k 写成加/除、符号错（k<0 写成正）、expr 写 k/x 变量、渐近线连竖线、evaluate 塞变量/id，按例6只重发偏差项、不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
