@@ -1429,6 +1429,26 @@
  *      避开例3/21/82/98/99/100/101/102/103 已覆盖主题与 conic 已覆盖圆锥曲线轨迹；
  *   ② 例103 的 a=2/−2/1/0.5 与各变式代入残差在真实 JSXGraph 落点目视确认；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ *
+ * 本轮（AI作图对标大角几何·增量·2026-12-18 第八十一轮）：只追加 2D 作图主干（例104 过圆上一点的切线方程 few-shot）。
+ *   落实上一轮 TODO①候选——"圆的切线方程（过圆上/圆外一点）"；动手前 grep 复核：
+ *   "切线方程"在 2D 正文(1417–5420) 0 次（仅 TODO 注释提及），属真正空白点；
+ *   例17（过圆外点作切线·辅助圆求切点，切点未知靠构造）与本例（切点已知求代数方程）方向对偶；
+ *   例72/77/81 是切线定理、例98/100 是圆方程配方/判别式，方向均不同，非重复劳动。
+ *   折算路径：协议无 tangentEquation op、verify 无 kind:tangent；圆心 O(a,b)、圆上点 P(x0,y0)，令 u=x0−a、v=y0−b，
+ *   切线 u(x−a)+v(y−b)=r² → v≠0 时 y=kx+m（k=−u/v、m=(r²+v·b+u·a)/v 先算成数值）→
+ *   point O/P + circle + verify oncircle（相切前提）+ line OP + perpendicular 切线 + function expr + verify evaluate（切点/截距点/斜率积）+ inspect 回读；
+ *   v==0（P 与圆心同纵坐标）切线竖直 x=a±r，function 无法表达 y=kx+m，如实告知、只画 perpendicular、不写 function、不编 k=∞。
+ *   整数范式（全经 Python 核算）：O(0,0) r=5 P(3,4) ⇒ u=3,v=4,k=−0.75,m=6.25、切线 y=−0.75x+6.25（即 3x+4y=25），
+ *   切点代入 3*3+4*4−25=0、截距点 3*0+4*6.25−25=0、斜率积 (−0.75)*(4/3)+1=0、圆心到线距²=25=r²；
+ *   变式 O(1,2) P(4,6)⇒y=−0.75x+9、O(0,0) P(0,5)⇒y=5、O(0,0) P(5,0)⇒x=5（竖直退化）。
+ *   js/executor.js 执行分支零改动（point/circle/line/perpendicular/function/verify oncircle+evaluate/inspect 均已支持）；
+ *   本文件在例103 之后、"# 画板规范"之前追加例104（2D 正文纯追加），docs 追加用例 221/222。
+ * TODO(下一步): ① 下一候选 few-shot：动手前先 grep 复核——"两点式/截距式求直线方程"（与例101/102 高度同构，需确认差异化点）、
+ *      "因式分解十字相乘求零点（须区别于例42/43 roots/zeros）"、"圆外一点的切线方程（代数法，与例17 构造法互补）"等空白点；
+ *      避开例3/17/21/72/77/81/82/98/99/100/101/102/103/104 已覆盖主题与 conic 已覆盖圆锥曲线轨迹；
+ *   ② 例104 的 k=−0.75/m=6.25/9/5 与各变式代入残差在真实 JSXGraph 落点目视确认；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -5423,6 +5443,35 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑦ 本例与例3（已知 a/h/k 直接画顶点式）方向对偶、与例21（一般式配方求顶点）方向相反、与例102（一次函数待定系数）对象不同，勿互相顶替；
      ⑧ verify pass:false 多为 a 写反/忘平方、符号错、负 a 幂歧义、h 负号抄错、evaluate 塞 a/h/id、退化硬写 function，按例6只重发偏差项、不 clear 整板。
 
+== 例104：过圆上一点的切线方程（代数法求切线 y=kx+m；协议无 tangentEquation op、verify 无 kind:tangent，折算成"按 (x₀−a)(x−a)+(y₀−b)(y−b)=r² 算 k/m 数值 → point O/P + circle + verify oncircle + line OP + perpendicular 切线 + function expr + verify evaluate + inspect 回读"；与例17 辅助圆法求圆外点切点、例72/77/81 切线定理、例98/100 圆方程方向不同） ==
+用户："画圆 O(0,0) 半径 5，点 P(3,4) 在圆上，求过 P 的切线方程并画出来，验证它确实是切线。"
+// 读状态→规划：圆心 O(a,b)=(0,0)、圆上点 P(x0,y0)=(3,4)，u=x0−a=3、v=y0−b=4；切线 u(x−a)+v(y−b)=r² 即 3x+4y=25；
+// 化成 y=kx+m：k=−u/v=−0.75、m=(r²+v·b+u·a)/v=25/4=6.25。k/m 先算成数值再写命令；先 verify oncircle 确认 P 在圆上（相切前提）。
+{"op":"point","id":"O","x":0,"y":0}
+{"op":"circle","id":"c1","center":"O","radius":5}
+{"op":"point","id":"P","x":3,"y":4}
+{"op":"verify","kind":"oncircle","of":["P","c1"],"expect":0,"tol":0.05,"label":"P 在圆上（相切前提）"}
+{"op":"line","id":"lOP","through":["O","P"]}
+{"op":"perpendicular","id":"tg","of":"lOP","through":"P"}
+{"op":"function","id":"f1","expr":"6.25-0.75*x","from":-8,"to":8}
+{"op":"verify","kind":"evaluate","expr":"3*3+4*4-25","expect":0,"tol":0.001,"label":"P(3,4) 在切线 3x+4y=25 上"}
+{"op":"verify","kind":"evaluate","expr":"3*0+4*6.25-25","expect":0,"tol":0.001,"label":"y 截距点 (0,6.25) 在切线上"}
+{"op":"verify","kind":"evaluate","expr":"(-0.75)*(4/3)+1","expect":0,"tol":0.001,"label":"切线斜率×半径斜率=−1（垂直）"}
+{"op":"inspect","ids":["O","P","c1","tg","f1"]}
+// perpendicular 构造与 function 方程图像是同一条切线（重合），三条 evaluate 残差为 0 即相切；inspect 回读 O/P/c1/f1 对照。
+变式 A（圆心平移）：O(1,2) r=5 P(4,6) ⇒ u=3,v=4,k=−0.75,m=(25+4*2+3*1)/4=9、切线 y=9−0.75x（即 3x+4y=36）；verify oncircle 后 evaluate "3*4+4*6-36" expect 0（切点在切线上）/ "3*1+4*2-36" expect −25（圆心代入左端）/ "(-25)^2/25" expect 25=r²（圆心到线距离平方）；圆心不在原点别漏 u·a、v·b 项。
+变式 B（水平切线）：O(0,0) r=5 P(0,5) ⇒ u=0,v=5,k=0,m=25/5=5、切线 y=5（function expr "5"）；evaluate "5*5-25" expect 0；水平切线别画成竖直线。
+变式 C（竖直切线退化）：O(0,0) r=5 P(5,0) ⇒ v=0、切线竖直 x=5，function 无法写成 y=kx+m；只画 perpendicular of:lOP through:P（几何保证垂直），message 如实说明"切线为竖直线 x=5，无 y=kx+b 形式"，不写 function、不编 k=∞；与例102 竖直线退化同处理。
+变式 D（切点在圆外/圆内）：P 到圆心距离≠r 时不适用本例——圆外点切线不唯一（两条，走例17 辅助圆法求切点）、圆内点无切线；如实告知，别硬套 u(x−a)+v(y−b)=r²。
+变式 E（快照切点被拖动）：先 inspect 回读 P 当前精确坐标并 verify oncircle 确认仍在圆上（滑出圆即不再适用），再重算 u/v/k/m 与 expect，别沿用 3/4/6.25；收到【自检回读】按例6只重发偏差项、不 clear 整板。
+要点：① 协议无 tangentEquation op、verify 无 kind:tangent：切线靠 perpendicular（几何垂直）+ function expr（数值 k/m）呈现，验证靠 oncircle + evaluate，别编 op/kind；
+     ② 命令顺序：先 point O/P → circle → verify oncircle（切点在圆上是相切前提）→ line lOP → perpendicular 切线 → function expr（k/m 数值化）→ verify evaluate → inspect；先创建后引用；
+     ③ 公式 u=x0−a、v=y0−b，切线 u(x−a)+v(y−b)=r²；k=−u/v（别写成 −v/u），m=(r²+v·b+u·a)/v（圆心不在原点时别漏 u·a、v·b），k/m 靠 evaluate 断言给出、别心算写死；
+     ④ evaluate expr 只吃数字字面量（负数加括号如 (-25)^2/25），不塞 u/v/k/m/x0/y0/id/中文；三条 evaluate 各不相同（切点代入 / 截距点代入 / 斜率积=−1 或圆心到线距²=r²），别写成三条一样；
+     ⑤ 必须先 verify oncircle 确认 P 在圆上：圆外点切线不唯一（走例17 辅助圆法）、圆内点无切线，别硬套本例公式；
+     ⑥ v==0（P 与圆心同纵坐标）时切线竖直 x=a±r，function 无法表达 y=kx+m：只画 perpendicular、message 如实说明、不写 function、不编 k=∞；
+     ⑦ 本例与例17（过圆外点作切线·辅助圆求切点，切点未知）、例72/77/81（切线定理）、例98/100（圆方程配方/判别式）方向不同，勿互相顶替；
+     ⑧ verify pass:false 多为 u/v 写反、m 心算写死、圆心不在原点漏 u·a 项、evaluate 塞 k/m/id、未在圆上硬套、竖直硬写 function，按例6只重发偏差项、不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
