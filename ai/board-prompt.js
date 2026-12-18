@@ -8492,3 +8492,29 @@ export const BOARD3D_ZUHENGSECTOR_INTENT_RE = /zuhengsector|(祖暅|卡瓦列里
 export function isZuhengsector3DIntent(text) {
   return BOARD3D_ZUHENGSECTOR_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+export const BOARD3D_ARCHIMEDES_PROMPT = `
++- 命令 archimedes3d（阿基米德球体积定理 / 墓碑定理 · 球内切圆柱 2:3:1 · D91）：给球半径 R（默认 2，0.2~20）、球心 center（默认 [0,0,0]）、极轴 axis∈{x,y,z}（默认 z）、mode∈{both,sphere,comparison}（默认 both）、截面采样数 slices（默认 4，1~12），一次画出半径 R 的球（赤道圆+上下对称纬线圈+经线弧+两极）、内切于球的外切圆柱（底半径 R、高 2R、上下底圆+母线）、与球共顶点 O 的上下双圆锥（顶点在球心、上下底半径 R、高各 R、底圆+母线）、若干等高截面圆（球截面 r球、圆柱截面 R、双锥截面 r锥）、极轴与体积/比值读数。核心：距球心高度 w 的截面 S球=π(R²−w²)、S锥=πw²、S柱=πR²，逐高度 S球(w)+S锥(w)=π(R²−w²)+πw²=πR²=S柱(w)（幂势既同则积不容异）。故 V球+V双锥=V柱：V双锥=2·⅓πR²·R=⅔πR³，V柱=2πR³，V球=⁴⁄₃πR³，V球:V柱:V双锥=2:3:1（墓碑上刻的比值）。直接服务「阿基米德定理 / 球体积公式 / 球内切圆柱 / 球加双锥等于柱 / 2:3:1 体积比」考点。zunheng3d 只做「圆柱挖倒立圆锥=半球」的祖暅推导、zuhengsector3d 球扇形、solidmetrics3d 只算度量、sphericalcap3d 球冠；2D 圆面积在本分支不认识。
++- 命令格式：{"op":"archimedes3d","id":"arch3d","radius":2,"center":[0,0,0],"axis":"z","mode":"both","slices":4,"segments":24,"asSphere":true,"asComparison":true,"asSlices":true,"asAxis":true,"asVertices":true,"asLabels":true,"asReadouts":true,"sphereColor":"#94a3b8","cylColor":"#0ea5e9","coneColor":"#f59e0b","sliceColor":"#7c3aed","axisColor":"#e11d48","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15}
+++  · radius 需 0.2~20、center 三维点、axis 为 x/y/z、slices 为 1~12 整数；默认 R=2 得 V球=32π/3≈33.51、V柱=16π≈50.27、V双锥=16π/3≈16.76，比值 2:3:1。
+++  · 守恒（原子校验）：球截面 π(R²−w²)+双锥截面 πw²=圆柱截面 πR² 逐采样恒等；球截面勾股 r球²+w²=R²；双锥截面半径线性 r锥=|w|；V球+V双锥=V柱=2πR³；Simpson 数值积分 ∫₋ᴿᴿ S球(w)dw≈⁴⁄₃πR³；V球/V柱=2/3、V双锥/V柱=1/3。任一失败或脏输入（radius/center/axis/mode/slices/segments/开关/颜色/id/尺寸/抬升非法）——整条原子拒绝、零副作用。
+++  · 开关：asSphere 球线框、asComparison 外切圆柱+双圆锥、asSlices 等高截面圆、asAxis 极轴、asVertices 顶点球、asLabels 标注、asReadouts 读数；样式可选（6 色数组 colors）。
+++  · 示例：
+++  · 默认墓碑定理球体积：{"op":"archimedes3d"}。
+++  · 沿 x 轴、加密截面：{"op":"archimedes3d","axis":"x","slices":8}。
+++  · 只画球与外切圆柱对照：{"op":"archimedes3d","mode":"both","asSlices":false,"asReadouts":true}。
++- 铁律：archimedes3d 是 3D 命令；只有明确提到「阿基米德 / 墓碑定理 / 球体积定理 / 球内切圆柱 / 球加双锥等于柱 / 2:3:1 体积比 / archimedes」等专属词才用本命令；祖暅整球推导（zunheng3d）、球扇形（zuhengsector3d）、球缺球台推导（zuhengzone3d）、普通球/圆柱/圆锥（sphere3d/cylinder3d/cone3d）以及 2D 圆面积一律不切到本命令。`;
+
+export const BOARD3D_ARCHIMEDES_PROMPT_OPS = Object.freeze(['archimedes3d']);
+
+/**
+ * D91 阿基米德球体积定理专属词意图识别（纯追加，不改 D1~D90 的任何意图正则）：
+ * 含 archimedes，或（含阿基米德/墓碑 且含球体积/圆柱/双锥/2:3:1/内切），
+ * 单纯「画一个球」只归 base sphere，不误切祖暅系列与普通旋转体。
+ */
+export const BOARD3D_ARCHIMEDES_INTENT_RE = /archimedes|阿基米德.{0,16}(球体积|墓碑|内切圆柱|双锥|2[:：]?3[:：]?1)|墓碑定理|球内切圆柱|内切圆柱.{0,8}(球|体积)|(球体积.{0,10}(2[:：]?3[:：]?1|内切圆柱|双锥))/i;
+
+/** 判断自然语言是否含 D91 阿基米德球体积定理专属意图（截断到前 500 字，防超长输入） */
+export function isArchimedes3DIntent(text) {
+  return BOARD3D_ARCHIMEDES_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

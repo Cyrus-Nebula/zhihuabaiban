@@ -852,6 +852,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画祖暅球扇形体积推导（R=${m.R != null ? m.R : '?'}，冠高 h=${m.h != null ? m.h : '?'}，z₁=${m.z1 != null ? m.z1 : '?'}，r₁=${m.r1 != null ? m.r1 : '?'}；锥段 πρ²=πr₁²(w/z₁)² 与球段 π(R²−w²)=πR²−πw² 逐层恒等；V锥=${m.Vcone != null ? m.Vcone : '?'} + V冠=${m.Vcap != null ? m.Vcap : '?'}=V扇形=${m.Vanalytic != null ? m.Vanalytic : '?'}=⅔πR²h，祖暅对照 V柱−V锥台=${m.Vcompare != null ? m.Vcompare : '?'}，球冠面积 S=${m.Scap != null ? m.Scap : '?'}·R/3，数值积分=${m.Vnumeric != null ? m.Vnumeric : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 阿基米德球体积定理（墓碑 2:3:1）读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'archimedes3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画阿基米德球体积定理（R=${m.R != null ? m.R : '?'}，轴=${m.axis || '?'}；S球=π(R²−w²)+S锥=πw²=S柱=πR² 逐层恒等；V球=${m.Vsphere != null ? m.Vsphere : '?'} + V双锥=${m.Vcone != null ? m.Vcone : '?'}=V柱=${m.Vcyl != null ? m.Vcyl : '?'}，比值 ${m.ratio || '?'}，数值积分=${m.Vnumeric != null ? m.Vnumeric : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

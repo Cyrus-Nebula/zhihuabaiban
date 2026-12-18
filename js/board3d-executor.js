@@ -96,6 +96,7 @@ import { resolveZuheng3D } from './board3d-zunheng.js';
 import { resolveZuhengzone3D } from './board3d-zuhengzone.js';
 import { resolveZuhengwedge3D } from './board3d-zuhengwedge.js';
 import { resolveZuhengsector3D } from './board3d-zuhengsector.js';
+import { resolveArchimedes3D } from './board3d-archimedes.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -546,6 +547,11 @@ export const BOARD3D_ZUHENGWEDGE_OPS = Object.freeze(['zuhengwedge3d']);
 //  逐项原子校验，脏输入原子拒绝）。
 // 单独成组、不并入任何历史契约常量，历史常量逐字不变。
 export const BOARD3D_ZUHENGSECTOR_OPS = Object.freeze(['zuhengsector3d']);
+// 2026-12-19 D91：archimedes3d 阿基米德球体积定理（墓碑定理 2:3:1）
+// （球截面 π(R²−w²)+双圆锥截面 πw²=圆柱截面 πR² 逐层恒等、勾股、锥半径线性、
+//  V球+V双锥=V柱=2πR³、V球:V柱:V锥=2:3:1、Simpson 积分四路互校，
+//  脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
+export const BOARD3D_ARCHIMEDES_OPS = Object.freeze(['archimedes3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -3215,6 +3221,34 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'archimedes3d': {
+          // 阿基米德球体积定理（墓碑定理 2:3:1）：球线框 + 外切圆柱 + 共顶点双圆锥
+          // + 等高截面圆 + 极轴 + 标注与体积/比值读数；截面对照、勾股、锥半径线性、
+          // 体积恒等、Simpson 积分、2:3:1 比值均由纯函数层原子校验。mode=both 画两者。
+          let arState = {};
+          try { arState = (a.getState ? a.getState() : {}) || {}; } catch (_) { arState = {}; }
+          const ar = resolveArchimedes3D(cmd, arState);
+          if (!ar.ok) {
+            results.push({ op, ok: false, error: ar.error });
+            break;
+          }
+          const arCreated = [];
+          const arFailed = [];
+          for (const item of ar.items) {
+            if (known.has(item.id)) { arFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { arFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            arCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: arFailed.length === 0 && arCreated.length > 0,
+            count: ar.items.length, created: arCreated, meta: ar.meta,
+            ...(arFailed.length ? { failed: arFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -3226,7 +3260,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 90 ops), the single source of truth. */
+/** Canonical 3D command registry (all 91 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -3318,6 +3352,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'zuhengzone3d',
   'zuhengwedge3d',
   'zuhengsector3d',
+  'archimedes3d',
 ]);
 
 /**
