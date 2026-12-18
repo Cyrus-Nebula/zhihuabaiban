@@ -8465,3 +8465,30 @@ export const BOARD3D_ZUHENGWEDGE_INTENT_RE = /zuhengwedge|(祖暅|卡瓦列里|c
 export function isZuhengwedge3DIntent(text) {
   return BOARD3D_ZUHENGWEDGE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+export const BOARD3D_ZUHENGSECTOR_PROMPT = `
++- 命令 zuhengsector3d（祖暅原理 / 卡瓦列里原理 · 球扇形体积推导 · D90）：给球半径 R（默认 2，0.2~20）、球心 center（默认 [0,0,0]）、球冠高 capHeight h（默认 1，0.01~R）、极轴 axis∈{x,y,z}（默认 z）、mode∈{both,sector,comparison}（默认 both）、截面采样数 slices（默认 4，1~12），一次画出球扇形（以球心 O 为锥顶、顶角球冠为底的旋转体：圆锥段底圆 + 锥顶母线，球冠段纬线圈 + 经线弧 + 北极）与分段祖暅对照体（圆锥段同底同高圆锥 + 球冠段「半径 R 圆柱挖去顶点 O、高度 w 截面半径 w 的圆锥台」）、若干等高截面圆、轴线与读数。核心：球扇形截面积 S(w) 在 0≤w≤z₁=R−h 为 πρ²=πw²r₁²/z₁²（r₁=√(R²−z₁²)=√(2Rh−h²)，截面半径线性），在 z₁<w≤R 为 π(R²−w²)=πR²−πw²（球截面 = 圆柱截面 − 锥台截面），两段在 w=z₁ 处同为 πr₁² 连续（幂势既同，则积不容异）。体积 V扇形 = V圆锥 + V球冠 = πr₁²z₁/3 + πh²(3R−h)/3 = (2/3)πR²h；祖暅对照 V圆锥 + (V柱段 − V锥台段) = πr₁²z₁/3 + [πR²h − π(R³−z₁³)/3] 同值；且 = 球冠面积 S冠·R/3（S冠=2πRh），Simpson 分段数值积分一致。h=R 时球冠=半球、z₁=0、锥段退化，V=(2/3)πR³ 即半球体积。直接服务「祖暅原理 / 球扇形体积推导 / 球冠面积与体积 / 圆锥+球冠分解」考点。spheresector3d 只画单个球扇形并标体积（不做祖暅截面积分对照）、zunheng3d 整球、zuhengzone3d 球缺/球台、zuhengwedge3d 球楔推导；2D 扇形面积在本分支不认识。
++- 命令格式：{"op":"zuhengsector3d","id":"zsgd3d","radius":2,"center":[0,0,0],"capHeight":1,"axis":"z","mode":"both","slices":4,"segments":24,"asSector":true,"asComparison":true,"asSlices":true,"asAxis":true,"asVertices":true,"asLabels":true,"asReadouts":true,"sectorColor":"#94a3b8","coneColor":"#0ea5e9","cylColor":"#f59e0b","frustumColor":"#7c3aed","sliceColor":"#e11d48","axisColor":"#222222","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15}
+++  · radius 需 0.2~20、capHeight 需 0.01~R、center 三维点、axis 为 x/y/z、slices 为 1~12 整数；默认 R=2,h=1 得 z₁=1、r₁=√3、V圆锥=π≈3.14、V球冠=5π/3≈5.24、V扇形=8π/3≈8.38；h=R=2 得半球 V=16π/3≈16.76。
+++  · 守恒（原子校验）：锥段 πρ²=πr₁²(w/z₁)² 与球段 π(R²−w²)=πR²−πw² 逐采样恒等；勾股 r₁²+z₁²=R² 与 z₁+h=R；锥段截面半径线性；V圆锥+V球冠=V解析=(2/3)πR²h=V祖暅对照=S冠·R/3≈Simpson 积分。任一失败或脏输入（radius/capHeight/center/axis/mode/slices/segments/开关/颜色/id/尺寸/抬升非法，尤其 capHeight>R 或 ≤0）——整条原子拒绝、零副作用。
+++  · 开关：asSector 球扇形线框、asComparison 分段祖暅对照体、asSlices 等高截面圆、asAxis 轴线、asVertices 顶点球、asLabels 标注、asReadouts 读数；样式可选（6 色数组 colors）。
+++  · 示例：
+++  · 默认球扇形祖暅推导：{"op":"zuhengsector3d"}。
+++  · 半球球扇形（capHeight=R=2，V=16π/3）：{"op":"zuhengsector3d","capHeight":2}。
+++  · 浅冠球扇形（h=0.5）：{"op":"zuhengsector3d","capHeight":0.5}。
+++  · 沿 x 轴、加密截面并只画对照体：{"op":"zuhengsector3d","axis":"x","slices":8,"mode":"comparison","asReadouts":true}。
++- 铁律：zuhengsector3d 是 3D 命令；只有明确提到「祖暅/卡瓦列里原理推广到球扇形 / 球扇形体积(截面积)推导 / 球冠面积与体积关系 / 圆锥加球冠分解 / zuhengsector」等专属词才用本命令；整球推导（zunheng3d）、球缺/球台推导（zuhengzone3d）、球楔推导（zuhengwedge3d）、单个球扇形（spheresector3d）以及 2D 扇形面积一律不切到本命令。`;
+
+export const BOARD3D_ZUHENGSECTOR_PROMPT_OPS = Object.freeze(['zuhengsector3d']);
+
+/**
+ * D90 祖暅球扇形体积专属词意图识别（纯追加，不改 D1~D89 的任何意图正则）：
+ * 必须同时含「球扇形」与祖暅/卡瓦列里/体积推导/截面积恒等/球冠面积，或含 zuhengsector，
+ * 单纯「画一个球扇形」只归 spheresector3d，避免把整球/球缺球台/球楔推导、普通球扇形、2D 扇形误切。
+ */
+export const BOARD3D_ZUHENGSECTOR_INTENT_RE = /zuhengsector|(祖暅|卡瓦列里|cavalieri|幂势既同).{0,14}球扇形|球扇形.{0,12}(体积|等高截面|截面|球冠面积).{0,10}(推导|恒等|祖暅|卡瓦列里|积分|公式|关系)/i;
+
+/** 判断自然语言是否含 D90 祖暅球扇形体积专属意图（截断到前 500 字，防超长输入） */
+export function isZuhengsector3DIntent(text) {
+  return BOARD3D_ZUHENGSECTOR_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}

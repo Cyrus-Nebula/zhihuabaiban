@@ -846,6 +846,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画祖暅球楔体积推导（R=${m.R != null ? m.R : '?'}，夹角=${m.angle != null ? m.angle : '?'}°，轴=${m.axis || '?'}；等高截面 S(w)=θ(R²−w²)/2=θR²/2−θw²/2 逐层恒等；V扇形柱=${m.Vcyl != null ? m.Vcyl : '?'}−V双圆锥扇形=${m.Vcone != null ? m.Vcone : '?'}=V楔=${m.Vwedge != null ? m.Vwedge : '?'}=占比×球体积，数值积分=${m.Vnumeric != null ? m.Vnumeric : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 祖暅球扇形体积推导读数（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'zuhengsector3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画祖暅球扇形体积推导（R=${m.R != null ? m.R : '?'}，冠高 h=${m.h != null ? m.h : '?'}，z₁=${m.z1 != null ? m.z1 : '?'}，r₁=${m.r1 != null ? m.r1 : '?'}；锥段 πρ²=πr₁²(w/z₁)² 与球段 π(R²−w²)=πR²−πw² 逐层恒等；V锥=${m.Vcone != null ? m.Vcone : '?'} + V冠=${m.Vcap != null ? m.Vcap : '?'}=V扇形=${m.Vanalytic != null ? m.Vanalytic : '?'}=⅔πR²h，祖暅对照 V柱−V锥台=${m.Vcompare != null ? m.Vcompare : '?'}，球冠面积 S=${m.Scap != null ? m.Scap : '?'}·R/3，数值积分=${m.Vnumeric != null ? m.Vnumeric : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
