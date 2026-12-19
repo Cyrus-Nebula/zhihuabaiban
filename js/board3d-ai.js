@@ -870,6 +870,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画帕普斯质心旋转体体积定理（R=${m.R != null ? m.R : '?'}，母圆 r=${m.radius != null ? m.radius : '?'}，轴=${m.axis || '?'}；形心路程 Lc=2πR=${m.Lc != null ? m.Lc : '?'}、面积 A=πr²=${m.A != null ? m.A : '?'}、周长 s=2πr=${m.s != null ? m.s : '?'}；V=A·Lc=${m.V != null ? m.V : '?'}=2π²Rr²、S=s·Lc=${m.S != null ? m.S : '?'}=4π²Rr、V/S=${m.ratio != null ? m.ratio : '?'}=r/2）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 牟合方盖体积定理读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'steinmetz3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画牟合方盖（r=${m.r != null ? m.r : '?'}，极轴=${m.axis || '?'}；逐层 S方/S球=4/π 恒定；V盖=16r³/3=${m.Vcap != null ? m.Vcap : '?'}、V球=(π/4)V盖=${m.Vsphere != null ? m.Vsphere : '?'}，V盖=${m.cubeRatio != null ? m.cubeRatio : '?'}=2/3 外接立方体）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

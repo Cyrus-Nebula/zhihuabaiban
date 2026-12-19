@@ -8694,3 +8694,30 @@ export const BOARD3D_PAPPUS_PROMPT = `
 +- 铁律：pappus3d 是 3D 命令；只有明确提到「帕普斯 / 古尔丁 / 质心定理 / 形心路程 / 旋转体体积=面积×形心路程 / 圆环体体积表面积 / pappus」等专属词才用本命令；普通圆环面（torus3d）、一般旋转体（revolve3d）、球+双锥墓碑定理（archimedes3d）、祖暅球体积推导（zunheng*）以及 2D 圆面积/抛物线一律不切到本命令。`;
 
 export const BOARD3D_PAPPUS_PROMPT_OPS = Object.freeze(['pappus3d']);
+
+
+/**
+ * D94 牟合方盖（Steinmetz solid，两正交圆柱公共体）专属词意图识别（纯追加，不改 D1~D93 的任何意图正则）：
+ * 含 steinmetz，或含牟合方盖/方盖，或含两正交圆柱公共体/正交圆柱交，或含祖暅/卡瓦列里 + 球体积/方盖；
+ * 单纯「画一个球」(sphere3d)、圆柱圆锥(cylinder/cone)、2D 正方形不误切。
+ */
+export const BOARD3D_STEINMETZ_INTENT_RE = /steinmetz|牟合方盖|方盖|牟合|两正交圆柱.{0,6}公共|正交圆柱.{0,4}(交|公共|体)|(祖暅|卡瓦列里).{0,10}(球体积|方盖)/i;
+
+/** 判断自然语言是否含 D94 牟合方盖专属意图（截断到前 500 字，防超长输入） */
+export function isSteinmetz3DIntent(text) {
+  return BOARD3D_STEINMETZ_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_STEINMETZ_PROMPT = `
++- 命令 steinmetz3d（牟合方盖体积定理 · 两正交圆柱公共体 · 祖暅求球体积经典对照体 · D94）：给公共体半径 radius=r（默认 2，0.2~20，两圆柱半径相同）、公共中心 center（默认 [0,0,0]）、极轴 axis∈{x,y,z}（默认 z）、mode∈{both,solid,comparison}（默认 both）、截面采样数 slices（默认 4，1~12），一次画出两圆柱赤道大圆、方盖双椭圆交线、内切球线框（赤道+经线+纬线圈）、方形截面（高 w 处边长 2√(r²−w²)）、内切球圆形截面（同高半径 √(r²−w²)）、极轴与体积/比值读数。核心口径：距中心高度 w 处方形截面 S方=4(r²−w²)、内切球圆截面 S球=π(r²−w²)，逐层恒定 S方/S球=4/π（幂势既同则积不容异，祖暅原理）；故 V盖=∫₋ᵣʳ4(r²−w²)dw=16r³/3，V球=(π/4)·V盖=4πr³/3，V球:V盖=π:4，V盖占外接立方体(8r³)的 2/3。直接服务「牟合方盖 / 两正交圆柱公共体 / 祖暅原理求球体积 / 方盖截面积 4:π 恒定」考点。zunheng*（圆柱挖圆锥推半球）、archimedes3d（球+双锥=柱 2:3:1）、paraboloid3d（旋转抛物体=圆柱一半）、pappus3d（面积×形心路程）针对不同对象；2D 圆面积/2D 正方形在本分支不认识。
++- 命令格式：{"op":"steinmetz3d","id":"stz3d","radius":2,"center":[0,0,0],"axis":"z","mode":"both","slices":4,"segments":32,"asCap":true,"asCylinderEq":true,"asSphere":true,"asSquares":true,"asCircles":true,"asAxis":true,"asVertices":true,"asLabels":true,"asReadouts":true,"capColor":"#f59e0b","sphereColor":"#0ea5e9","squareColor":"#7c3aed","circleColor":"#e11d48","axisColor":"#222222","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15}
+++  · radius 需 0.2~20、center 三维点、axis 为 x/y/z、slices 为 1~12 整数；默认 r=2 得 V盖=128/3≈42.67、V球=32π/3≈33.51、V盖/V立=2/3、V球/V盖=π/4≈0.7854。
+++  · 守恒（原子校验）：勾股 a²+w²=r²；逐层 S方=4(r²−w²)、S球=π(r²−w²)、S方/S球=4/π 恒定；V盖=16r³/3、V球=(π/4)V盖=4πr³/3、V球:V盖=π:4、V盖/V立=2/3；V盖与 V球 Simpson 积分（∫₋ᵣʳ 截面）≈解析式。任一失败或脏输入（radius/center/axis/mode/slices/segments/开关/颜色/id/尺寸/抬升非法）——整条原子拒绝、零副作用。
+++  · 开关：asCap 方盖交线、asCylinderEq 两圆柱赤道大圆、asSphere 内切球线框、asSquares 方形截面、asCircles 圆形截面、asAxis 极轴、asVertices 顶点球、asLabels 标注、asReadouts 读数；样式可选（6 色数组 colors）。mode=solid 突出方盖实体（含内切球），mode=comparison 只留赤道大圆与方盖交线对照。
+++  · 示例：
+++  · 默认牟合方盖体积定理：{"op":"steinmetz3d"}。
+++  · 只画方盖实体与内切球：{"op":"steinmetz3d","mode":"solid"}。
+++  · 沿 x 轴、r=3、加密截面：{"op":"steinmetz3d","axis":"x","radius":3,"slices":8}。
++- 铁律：steinmetz3d 是 3D 命令；只有明确提到「牟合方盖 / 方盖 / 两正交圆柱公共体 / 祖暅原理求球体积 / 正交圆柱交 / steinmetz」等专属词才用本命令；普通球（sphere3d）、圆柱/圆锥（cylinder3d/cone3d）、祖暅半球推导（zunheng*）、阿基米德墓碑球（archimedes3d）、帕普斯圆环（pappus3d）以及 2D 圆/正方形一律不切到本命令。`;
+
+export const BOARD3D_STEINMETZ_PROMPT_OPS = Object.freeze(['steinmetz3d']);
