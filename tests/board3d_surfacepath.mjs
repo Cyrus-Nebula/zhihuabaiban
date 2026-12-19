@@ -56,7 +56,7 @@ const isSubseq = (subArr, arr) => {
 section('一、常量与历史契约');
 assert(BOARD3D_OPS.length === 7 && BOARD3D_ALL_OPS.length === 8 && BOARD3D_FULL_OPS.length === 9, '基础契约 7/8/9 条');
 assert(COMPLETE_PREFIXES.length === 46 && COMPLETE_PREFIXES[0].length === 10 && COMPLETE_PREFIXES[45].length === 54, 'COMPLETE_PREFIXES 冻结快照 10~54 条不变');
-assert(BOARD3D_ALL_CMDS.length === 92 && BOARD3D_ALL_CMDS[78] === 'cylunfold3d' && BOARD3D_ALL_CMDS[77] === 'surfacepath3d', 'canonical 注册表第 80 条，D78/D79 仍保留');
+assert(BOARD3D_ALL_CMDS.length === 93 && BOARD3D_ALL_CMDS[78] === 'cylunfold3d' && BOARD3D_ALL_CMDS[77] === 'surfacepath3d', 'canonical 注册表第 80 条，D78/D79 仍保留');
 assert(BOARD3D_ALL_CMDS[76] === 'dualpolyhedron3d' && BOARD3D_ALL_CMDS[75] === 'dodecaballs3d', 'D76/D77 末条仍保留、仅追加');
 assert(BOARD3D_SURFACEPATH_OPS.length === 1 && BOARD3D_SURFACEPATH_OPS[0] === 'surfacepath3d', '新命令独立成组');
 assert(!COMPLETE_PREFIXES.some((ops) => ops.includes('surfacepath3d')), '新命令未并入任何历史冻结前缀');
@@ -226,7 +226,7 @@ section('十、协作铁律与硬约束静态复核');
   const h = readHead('js/board3d-executor.js').split('\n');
   const n = read('js/board3d-executor.js').split('\n');
   assert(isSubseq(h.filter((l) => !l.includes('Canonical 3D command registry')), n), '执行器历史行完整保留、仅追加式改动');
-  assert(n.some((l) => l.includes('all 92 ops')), '注册表注释随 78 条更新');
+  assert(n.some((l) => l.includes('all 93 ops')), '注册表注释随 78 条更新');
 }
 {
   const ed = read('js/editor.js');

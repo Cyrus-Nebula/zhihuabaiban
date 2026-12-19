@@ -8545,3 +8545,29 @@ export const BOARD3D_PARABOLOID_INTENT_RE = /paraboloid|(抛物面体|旋转抛�
 export function isParaboloid3DIntent(text) {
   return BOARD3D_PARABOLOID_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
 }
+
+/**
+ * D93 帕普斯质心旋转体体积定理专属词意图识别（纯追加，不改 D1~D92 的任何意图正则）：
+ * 含 pappus/guldinus，或含帕普斯/古尔丁/质心定理/形心路程，且含体积/表面积/旋转体/圆环；
+ * 单纯「画一个圆环」(torus3d)、一般旋转体(revolve3d)、2D 圆面积不误切。
+ */
+export const BOARD3D_PAPPUS_INTENT_RE = /pappus|guldinus|帕普斯|古尔丁|质心定理|形心.{0,6}(路程|定理)|(面积|弧长).{0,8}(形心|质心).{0,8}(路程|旋转)|(旋转体|圆环).{0,10}(形心|质心|帕普斯)/i;
+
+/** 判断自然语言是否含 D93 帕普斯质心定理专属意图（截断到前 500 字，防超长输入） */
+export function isPappus3DIntent(text) {
+  return BOARD3D_PAPPUS_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_PAPPUS_PROMPT = `
++- 命令 pappus3d（帕普斯-古尔丁质心旋转体体积定理 · 体积=面积×形心路程 · D93）：给形心到旋转轴距离 R（默认 3，0.2~30）、母圆半径 radius=r（默认 1，0.2~20，须 R≥1.05r 保证母圆不与轴相交）、母圆圆心 center（默认 [0,0,0]）、旋转轴 axis∈{x,y,z}（默认 z）、mode∈{both,volume,surface}（默认 both）、切片采样数 slices（默认 4，1~12），一次画出生成圆（母圆）、形心点与形心路程圆（半径 R）、圆环体线框（外/内赤道圆 R±r、若干子午圆、若干纬线圈）、切片环（内外圆）、旋转轴与体积/表面积读数。核心两条定理：形心路程 Lc=2πR、生成圆面积 A=πr²、圆周长 s=2πr；第一定理 V=A·Lc=2π²Rr²（旋转体体积），第二定理 S=s·Lc=4π²Rr（旋转曲面面积），比值 V/S=r/2。直接服务「帕普斯质心定理 / 古尔丁定理 / 旋转体体积=面积×形心路程 / 圆环体体积表面积 / 形心绕轴路程」考点。torus3d 只按参数方程画圆环面线框、revolve3d 只做一般旋转体（需手写母线）、solidmetrics3d 只算度量、archimedes3d/zunheng*/paraboloid3d 针对不同对象；2D 圆面积/2D 帕普斯在本分支不认识。
++- 命令格式：{"op":"pappus3d","id":"pap3d","R":3,"radius":1,"center":[0,0,0],"axis":"z","mode":"both","slices":4,"segments":24,"asGenerator":true,"asCentroid":true,"asTorus":true,"asSlices":true,"asAxis":true,"asVertices":true,"asLabels":true,"asReadouts":true,"generatorColor":"#f59e0b","pathColor":"#7c3aed","torusColor":"#0ea5e9","sliceColor":"#e11d48","axisColor":"#222222","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15}
+++  · R 需 0.2~30、radius 需 0.2~20 且 R≥1.05·radius、center 三维点、axis 为 x/y/z、slices 为 1~12 整数；默认 R=3,r=1 得 A=π≈3.14、s=2π≈6.28、Lc=6π≈18.85、V=6π²≈59.22、S=12π²≈118.44、V/S=0.5。
+++  · 守恒（原子校验）：Lc=2πR、A=πr²、s=2πr；V=A·Lc=2π²Rr²、S=s·Lc=4π²Rr、V/S=r/2；体积 Simpson 积分（换元 z=r·sin u，核 4πRr²cos²u）≈V、表面积 Simpson 积分 ∫₀^{2π}2π(R+r cosθ)r dθ≈S；切片截面积=4πR·halfChord。任一失败或脏输入（R/radius/center/axis/mode/slices/segments/开关/颜色/id/尺寸/抬升非法、R≤1.05r）——整条原子拒绝、零副作用。
+++  · 开关：asGenerator 生成圆、asCentroid 形心与路程圆、asTorus 圆环体线框、asSlices 切片环、asAxis 旋转轴、asVertices 顶点球、asLabels 标注、asReadouts 读数；样式可选（6 色数组 colors）。mode=volume 只突出形心/切片，mode=surface 去掉形心与切片。
+++  · 示例：
+++  · 默认帕普斯圆环体积定理：{"op":"pappus3d"}。
+++  · 只画表面积定理相关：{"op":"pappus3d","mode":"surface"}。
+++  · 沿 x 轴、R=5、r=1、加密切片：{"op":"pappus3d","axis":"x","R":5,"radius":1,"slices":8}。
++- 铁律：pappus3d 是 3D 命令；只有明确提到「帕普斯 / 古尔丁 / 质心定理 / 形心路程 / 旋转体体积=面积×形心路程 / 圆环体体积表面积 / pappus」等专属词才用本命令；普通圆环面（torus3d）、一般旋转体（revolve3d）、球+双锥墓碑定理（archimedes3d）、祖暅球体积推导（zunheng*）以及 2D 圆面积/抛物线一律不切到本命令。`;
+
+export const BOARD3D_PAPPUS_PROMPT_OPS = Object.freeze(['pappus3d']);

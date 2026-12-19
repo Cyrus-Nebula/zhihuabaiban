@@ -98,6 +98,7 @@ import { resolveZuhengwedge3D } from './board3d-zuhengwedge.js';
 import { resolveZuhengsector3D } from './board3d-zuhengsector.js';
 import { resolveArchimedes3D } from './board3d-archimedes.js';
 import { resolveParaboloid3D } from './board3d-paraboloid.js';
+import { resolvePappus3D } from './board3d-pappus.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -558,6 +559,11 @@ export const BOARD3D_ARCHIMEDES_OPS = Object.freeze(['archimedes3d']);
 //  =圆柱截面积 πR² 逐层恒等、V抛=½πR²h=(3/2)·内接锥、V抛+V逆=V柱、Simpson 积分
 //  四路互校，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
 export const BOARD3D_PARABOLOID_OPS = Object.freeze(['paraboloid3d']);
+// 2026-12-19 D93：pappus3d 帕普斯质心旋转体体积定理
+// （生成圆面积 A=πr²、圆周长 s=2πr、形心路程 Lc=2πR，第一定理 V=A·Lc=2π²Rr²、
+//  第二定理 S=s·Lc=4π²Rr、V/S=r/2、体积与表面积 Simpson 积分四路互校，
+//  脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
+export const BOARD3D_PAPPUS_OPS = Object.freeze(['pappus3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -3283,6 +3289,34 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'pappus3d': {
+          // 帕普斯质心旋转体体积定理：母圆 + 形心与路程圆 + 圆环体线框 + 切片环
+          // + 旋转轴 + 标注与体积/表面积读数；形心路程、面积/弧长、V=A·Lc、S=s·Lc、
+          // V/S=r/2、Simpson 积分均由纯函数层原子校验。mode=both 画全部。
+          let ppState = {};
+          try { ppState = (a.getState ? a.getState() : {}) || {}; } catch (_) { ppState = {}; }
+          const pp = resolvePappus3D(cmd, ppState);
+          if (!pp.ok) {
+            results.push({ op, ok: false, error: pp.error });
+            break;
+          }
+          const ppCreated = [];
+          const ppFailed = [];
+          for (const item of pp.items) {
+            if (known.has(item.id)) { ppFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { ppFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            ppCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: ppFailed.length === 0 && ppCreated.length > 0,
+            count: pp.items.length, created: ppCreated, meta: pp.meta,
+            ...(ppFailed.length ? { failed: ppFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -3294,7 +3328,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 92 ops), the single source of truth. */
+/** Canonical 3D command registry (all 93 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -3388,6 +3422,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'zuhengsector3d',
   'archimedes3d',
   'paraboloid3d',
+  'pappus3d',
 ]);
 
 /**
