@@ -9075,3 +9075,27 @@ export const BOARD3D_DANDELIN_PROMPT = `
 +- 铁律：dandelin3d 是 3D 命令；只有明确提到「丹德林双球 / Dandelin / 圆锥截椭圆的焦点 / 椭圆焦点来源 / 双球焦点 / PF₁+PF₂=2a / 椭圆离心率 cosβ/cosα / dandelin」等专属词才用本命令；普通平面截圆锥截面（sectioncone3d）、2D 椭圆焦点/2D 圆锥曲线、截球（sectionsphere3d）、球带面积（spherezone3d）、普通圆锥（cone3d）一律不切到本命令。`;
 
 export const BOARD3D_DANDELIN_PROMPT_OPS = Object.freeze(['dandelin3d']);
+
+// ============================================================
+// 2026-12-21 D98 增量：dandelinhyper3d 丹德林双球定理·双曲线分支（圆锥截双曲线的焦点来源）
+// 纯末尾追加，以上 D1~D97 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const BOARD3D_DANDELINHYPER_INTENT_RE = /dandelin\s*hyper(bola(3d)?)?|dandelinhyper3d|丹德林.{0,6}双曲线|双曲线.{0,8}(焦点来源|丹德林|双球|离心率)|圆锥截双曲线|双球.{0,6}双曲线|PF₁.{0,4}[−-].{0,4}PF₂|双曲线.{0,10}2a/i;
+export function isDandelinHyper3DIntent(text) {
+  return BOARD3D_DANDELINHYPER_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_DANDELINHYPER_PROMPT = `
++- 命令 dandelinhyper3d（丹德林双球定理·双曲线分支 · 圆锥截双曲线的焦点来源 · D98）：给圆锥半顶角 alpha=α（默认 30，5~70 度）、截平面与轴夹角 beta=β（默认 20，5~65 度，须 β≤α−2 才截得双曲线）、截平面与轴交点到顶点距离 d（默认 3，0.2~20）、轴 axis∈{x,y,z}（默认 z）、顶点 apex（默认 [0,0,0]）、mode∈{both,hyperbola,comparison}（默认 both）、每分支采样点数 samples（默认 16，6~64），一次画出双圆锥母线、两内切球（各一大圆）、球与锥面切圆、双曲线两分支、两焦点与读数。核心口径：截平面同时切上下两叶，每叶各有一个内切球与截平面相切，两切点即双曲线焦点 F₁、F₂；双曲线上任意点 P 满足 |PF₁−PF₂|=2a（恒定）。设 sA=sinα、cA=cosα、sB=sinβ、cB=cosβ：上球心 h₁=d·sB/(sB+sA)>0、下球心 h₂=d·sB/(sB−sA)<0，半径 ρ₁=h₁·sA、ρ₂=−h₂·sA；焦点 Fᵢ=Cᵢ+ρᵢ·n，n=(cB,0,sB)，即 F₁=(ρ₁cB,0,h₁+ρ₁sB)、F₂=(ρ₂cB,0,h₂+ρ₂sB)；令 t=tanα、A=t²cB²−sB²=sin(α−β)sin(α+β)/cA²>0，则实半轴 a=d·t·sB/A、虚半轴 b=d·t·sB/√A、离心率 e=c/a=cosβ/cosα>1、c²=a²+b²。默认 α=30、β=20、d=3：a=3.34、b≈1.407、c≈3.624、e≈1.0851、2a=6.68、h₁≈1.219、h₂≈−6.494。直接服务「圆锥截双曲线的焦点来源 / 丹德林双球双曲线 / |PF₁−PF₂|=2a / 双曲线离心率 cosβ/cosα」考点。
++- 命令格式：{"op":"dandelinhyper3d","id":"dhny3d","alpha":30,"beta":20,"d":3,"axis":"z","apex":[0,0,0],"mode":"both","samples":16,"slices":24,"generators":12,"asAxis":true,"asCone":true,"asPlane":true,"asBalls":true,"asHyperbola":true,"asFoci":true,"asTangents":true,"asLabels":true,"asReadouts":true,"coneColor":"#0ea5e9","hyperColor":"#7c3aed","upperBallColor":"#f59e0b","lowerBallColor":"#16a34a","focusColor":"#e11d48","planeColor":"#64748b","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15}
+++  · alpha 需 5~70°、beta 需 5~65° 且 β≤α−2、d 需 0.2~20、samples 需 6~64 整数、apex 三维点、axis 为 x/y/z；默认 α=30、β=20、d=3 得 a=3.34、b≈1.407、c≈3.624、e≈1.0851=cos20°/cos30°、2a=6.68。
+++  · 守恒（原子校验）：焦点恒等式 | |PF₁|−|PF₂| |=2a 逐采样点恒定（两分支均成立）；切线长相等 |PTᵢ|=|PFᵢ|（Tᵢ 为球 i 与 P 所在母线切点，Dandelin 证明核心）；离心率 c/a=cosβ/cosα>1；c²=a²+b²；焦点落在截平面、球心到焦点距离=ρᵢ；采样点落在锥面 ρ=|w|·tanα 与截平面 cB·a+sB·(w−d)=0 上；换轴/平移不变性。任一失败或脏输入（alpha/beta/d/axis/apex/mode/samples/slices/generators/开关/颜色/id/尺寸/抬升非法）——整条原子拒绝、零副作用。
+++  · 开关：asAxis 锥轴、asCone 双圆锥母线、asPlane 截平面示意、asBalls 两内切球、asHyperbola 双曲线两分支、asFoci 两焦点、asTangents 球锥切圆、asLabels 标注、asReadouts 读数；样式可选（6 色数组 colors）。mode=hyperbola 只突出双曲线与焦点、去圆锥母线/截平面/球/切圆；mode=comparison 保留完整对照。
+++  · 示例：
+++  · 默认丹德林双球双曲线：{"op":"dandelinhyper3d"}。
+++  · 只画双曲线与焦点：{"op":"dandelinhyper3d","mode":"hyperbola"}。
+++  · 高离心率细长双曲线（β=5）：{"op":"dandelinhyper3d","beta":5}。
+++  · 沿 x 轴、陡锥、加密采样：{"op":"dandelinhyper3d","axis":"x","alpha":50,"beta":10,"samples":32}。
++- 铁律：dandelinhyper3d 是 3D 命令；只有明确提到「丹德林双球·双曲线 / Dandelin 双曲线 / 圆锥截双曲线的焦点 / 双曲线焦点来源 / 双曲线丹德林 / |PF₁−PF₂|=2a / 双曲线离心率 cosβ/cosα / dandelinhyper3d」等专属词才用本命令；椭圆分支（dandelin3d，PF₁+PF₂=2a）、平面截圆锥截面（sectioncone3d）、2D 双曲线/2D 圆锥曲线、截球（sectionsphere3d）、球带面积（spherezone3d）、普通圆锥（cone3d）一律不切到本命令。`;
+
+export const BOARD3D_DANDELINHYPER_PROMPT_OPS = Object.freeze(['dandelinhyper3d']);

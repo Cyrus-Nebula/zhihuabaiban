@@ -894,6 +894,13 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画丹德林双球定理（α=${m.alpha != null ? m.alpha : '?'}°、β=${m.beta != null ? m.beta : '?'}°、d=${m.d != null ? m.d : '?'}、轴=${m.axis || '?'}；PF₁+PF₂=2a=${m.focusSum != null ? m.focusSum : '?'}（恒定）；a=${m.a != null ? m.a : '?'}、c=${m.c != null ? m.c : '?'}、b=${m.b != null ? m.b : '?'}；e=c/a=${m.e != null ? m.e : '?'}=cosβ/cosα=${m.eTheory != null ? m.eTheory : '?'};两球 ρ₁=${m.rho1 != null ? m.rho1 : '?'}、ρ₂=${m.rho2 != null ? m.rho2 : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+
+      // 丹德林双球定理·双曲线分支读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'dandelinhyper3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画丹德林双球·双曲线（α=${m.alpha != null ? m.alpha : '?'}°、β=${m.beta != null ? m.beta : '?'}°、d=${m.d != null ? m.d : '?'}、轴=${m.axis || '?'}；|PF₁−PF₂|=2a=${m.focusDiff != null ? m.focusDiff : '?'}（恒定）；a=${m.a != null ? m.a : '?'}、b=${m.b != null ? m.b : '?'}、c=${m.c != null ? m.c : '?'}；e=c/a=${m.e != null ? m.e : '?'}=cosβ/cosα=${m.eTheory != null ? m.eTheory : '?'};两球 ρ₁=${m.rho1 != null ? m.rho1 : '?'}、ρ₂=${m.rho2 != null ? m.rho2 : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
