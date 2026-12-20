@@ -1566,6 +1566,26 @@
  *      避开例3/11/17/21/34/38/42/43/48/72/77/81/82/98/99/100/101/102/103/104/105/106/107/108/109/110 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例110 的 m=±0.75/±1.3333 与八条 oncircle/四条 online 残差在真实 JSXGraph 落点目视确认；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ *
+ * 本轮（AI作图对标大角几何·增量·2026-12-20 第八十八轮）：只追加 2D 作图主干（例111 指数函数与对数函数图象·互为反函数关于 y=x 对称 few-shot）。
+ *   落实 TODO 候选空白点——动手前 grep 复核："指数函数/对数函数/幂函数/绝对值函数"在 2D 正文均 0 次（真正空白），
+ *   而"两点式/截距式"与例101/102 同构、"两圆相切/相交条件"已被例82 完整覆盖（惯性候选，不重复劳动）。
+ *   差异化：例21 二次函数顶点式、例34 分段裁剪、例37 不等式区域、例101/102/106/107 待定系数函数均非指对函数；
+ *   本例补齐高中高频"指数 y=a^x 与对数 y=log_a x 互为反函数、图象关于 y=x 对称"的可照抄范式。
+ *   折算路径：协议无 exp/log/inverse op、verify 无 kind:exp/log/symmetry：
+ *   function expr 用幂写法 "2^x"（JessieCode 与 JS 降级 ^→** 都支持）+ 换底 "ln(x)/ln(2)"；
+ *   对数定义域 x>0 用 from:0.05 避开 x=0 渐近线（同例34 分段裁剪机制）；
+ *   point 定点 P(1,2)/P'(2,1) 与中点 D(1.5,1.5)、line 对称轴 y=x；
+ *   verify evaluate 五条（f(0)=1、f(1)=2、f(2)=4、g(1)=0、g(2)=1）+ distance 两条（|PD|=|P'D|=0.7071）
+ *   + collinear（P/D/P' 共线）+ perpendicular（PP'⊥y=x）+ online（D 在 y=x 上）+ inspect 回读。
+ *   Python 核算：2^0=1、2^1=2、2^2=4、ln1/ln2=0、ln2/ln2=1、|PD|=|P'D|=√0.5≈0.70711、共线叉积 0、垂直点积 0。
+ *   js/executor.js 执行分支零改动（function/line/point/verify 的 evaluate|distance|collinear|perpendicular|online/inspect 均已支持）；
+ *   本文件在例110 之后、"# 画板规范"之前追加例111（2D 正文纯追加），docs 追加用例 235/236。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"幂函数 y=x^n 图象（n=2/3/−1 奇偶与定义域）"、
+ *      "绝对值函数 y=|x| 与分段函数图象"、"函数 y=f(x) 与 y=|f(x)| 图象变换"等空白点；
+ *      避开例21/34/37/82/101/102/106/107/108/109/110/111 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例111 的 ln(x)/ln(2) 在真实 JSXGraph JessieCode 环境落点目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -5824,6 +5844,45 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑦ 位置关系决定条数：外离 4 条（2 外+2 内）、外切 3 条（内切线 1 条可能竖直）、相交 2 条（仅外公切线）、内切 1 条、内含 0 条；竖直切线 function 写不出时只画 perpendicular、不编 k=∞，按 d 与 r1±r2 如实告知；
      ⑧ 本例与例17（辅助圆求切点·几何构造）、例104（圆上点唯一切线·公式法）、例109（圆外点两条切线·判别式）方向不同，勿互相顶替；
      ⑨ verify pass:false 多为位似中心公式记反（外除 r1−r2、内除 r1+r2）、截距漏 y0、m 心算写死、切点当垂足、evaluate 塞 id、退化仍硬画四条，按例6只重发偏差项、不 clear 整板。
+
+== 例111：指数函数与对数函数图象（互为反函数·关于 y=x 对称；协议无 exp/log/inverse op、verify 无 kind:exp/log/symmetry，折算成"function expr 用幂写法 2^x 与换底 ln(x)/ln(2) + 对数定义域 from 避开 x=0 渐近线 + point 定点与对称点对 + line y=x + verify evaluate 核定点 + distance/collinear/perpendicular/online 核关于 y=x 对称 + inspect 回读"；与例21 顶点式、例34 分段裁剪、例37 不等式区域、例101/102/106/107 待定系数函数方向不同） ==
+用户："在同一坐标系画指数函数 y=2^x 和它的反函数对数函数 y=log₂x，并验证两个图象关于直线 y=x 对称。"
+// 读状态→规划：底数 a=2>1，指数、对数都单调递增、互为反函数；指数过 (0,1)、值域 y>0（x 轴为水平渐近线），
+//   对数过 (1,0)、定义域 x>0（y 轴为垂直渐近线，from 设 0.05 避开 x=0，别从负数起画）。
+// 对称点对：指数上 P(1,2)（2^1=2）↔ 对数上 P'(2,1)（log₂2=1）；中点 D(1.5,1.5) 落在 y=x 上、PP'⊥y=x。
+{"op":"function","id":"f1","expr":"2^x","from":-4,"to":4}
+{"op":"function","id":"g1","expr":"ln(x)/ln(2)","from":0.05,"to":5}
+{"op":"point","id":"Q","x":-4,"y":-4}
+{"op":"point","id":"R","x":4,"y":4}
+{"op":"line","id":"diag","through":["Q","R"]}
+{"op":"point","id":"P","x":1,"y":2}
+{"op":"point","id":"P2","x":2,"y":1}
+{"op":"point","id":"D","x":1.5,"y":1.5}
+{"op":"verify","kind":"evaluate","expr":"2^0","expect":1,"tol":0.001,"label":"指数过定点 (0,1)：f(0)=1"}
+{"op":"verify","kind":"evaluate","expr":"2^1","expect":2,"tol":0.001,"label":"指数 P(1,2)：f(1)=2"}
+{"op":"verify","kind":"evaluate","expr":"2^2","expect":4,"tol":0.001,"label":"f(2)=4"}
+{"op":"verify","kind":"evaluate","expr":"ln(1)/ln(2)","expect":0,"tol":0.001,"label":"对数过定点 (1,0)：g(1)=0"}
+{"op":"verify","kind":"evaluate","expr":"ln(2)/ln(2)","expect":1,"tol":0.001,"label":"对数 P'(2,1)：g(2)=1"}
+{"op":"verify","kind":"distance","of":["P","D"],"expect":0.7071,"tol":0.05,"label":"|PD|=√0.5"}
+{"op":"verify","kind":"distance","of":["P2","D"],"expect":0.7071,"tol":0.05,"label":"|P'D|=√0.5，与 |PD| 相等"}
+{"op":"verify","kind":"collinear","of":["P","D","P2"],"expect":0,"tol":0.05,"label":"P、D、P' 共线"}
+{"op":"verify","kind":"perpendicular","of":["P","P2","Q","R"],"expect":0,"tol":0.5,"label":"PP'⊥对称轴 y=x"}
+{"op":"verify","kind":"online","of":["D","Q","R"],"expect":0,"tol":0.05,"label":"中点 D 在对称轴 y=x 上"}
+{"op":"inspect","ids":["f1","g1","diag","Q","R","P","P2","D"]}
+// 要点：指数与对数互为反函数、图象关于 y=x 对称——靠"定点 + 对称点对中点落在轴上 + 连线垂直轴 + 等距 + 共线"五路交叉核，别编 op/kind。
+变式 A（底数 0<a<1，如 a=0.5）：指数 y=0.5^x 与对数 y=ln(x)/ln(0.5) 均单调递减，但仍互为反函数、关于 y=x 对称；定点仍是 (0,1)/(1,0)，对称点对 P(−1,2)（0.5^(−1)=2）↔ P'(2,−1)（log₀.₅2=−1）；ln(0.5)<0，换底分母写 ln(0.5)、别写成 ln(2) 或 0.5。
+变式 B（底数 e）：指数 y=e^x 写 function expr:"e^x"（E_ 降级把 e 换成 Math.E）、对数 y=ln x 写 expr:"ln(x)"；f(0)=1、g(1)=0、f(1)=e≈2.7183、g(e)=1；对称点对 (1,e)↔(e,1)。
+变式 C（含滑动条底数 a）：滑动条 a 取 1.5~3（避开 a=1 退化）→ function expr:"a^x" 与 expr:"ln(x)/ln(a)" 拖动联动；a=1 时指数退化为 y=1、对数不存在，如实 message，不硬画。
+变式 D（快照被拖动）：先 inspect 回读两条函数当前 expr 与定义域、确认仍互为反函数与对称点对，别沿用 2/0.7071；【自检回读】后按例6只发修正项、不 clear 整板。
+要点：① 协议无 exp/log/inverse op、verify 无 kind:exp/log/symmetry：指对函数靠 function expr（幂写法 2^x 与换底 ln(x)/ln(2)）呈现，对称性靠 evaluate 定点 + distance/collinear/perpendicular/online 断言，别编 op/kind；
+     ② 命令顺序：function f1 指数 → function g1 对数 → point Q/R → line diag(y=x) → point P/P'/D → verify evaluate×5 → verify distance×2 → verify collinear → verify perpendicular → verify online → inspect；先创建后引用；
+     ③ 表达式写法：指数用幂写法 "2^x"（JessieCode 与 JS 降级 ^→** 都支持），别写 "exp(2*x)" 这类错式；对数无原生 log_a op，用换底 ln(x)/ln(a)，a 写数值、底数写 2 别写 0.5 当分母；
+     ④ 定义域：对数 x>0、from 设 0.05 避开 x=0 渐近线（同例34 分段裁剪机制），别从负数起画、别硬连过 x=0；指数 y>0、x 轴是渐近线；
+     ⑤ 对称验证：取指数上一点 P(1,2) 与对数上对应点 P'(2,1)，中点 D 在 y=x 上（online expect 0）、P/D/P' 共线（collinear expect 0）、PP'⊥y=x（perpendicular expect 0）、|PD|=|P'D|=√0.5≈0.7071（distance 相等），四路交叉才过；
+     ⑥ verify evaluate 用 expr 直接求值（例42/43/105~110 同款）：f(0)/f(1)/f(2)/g(1)/g(2) 五条各不相同、残差全 0 才算过；换底 ln(1)/ln(2)=0 别心算写死、g(2)=ln(2)/ln(2)=1；
+     ⑦ 底数 0<a<1 两函数递减但定点与对称性不变、ln(a)<0 别写错；a=1 退化（指数 y=1、对数不存在）如实说明，别画；
+     ⑧ 本例与例21（二次函数顶点式）、例34（分段裁剪）、例37（不等式区域）、例101/102/106/107（待定系数函数）方向不同，勿互相顶替；
+     ⑨ verify pass:false 多为对数表达式写错（换底漏 ln、底数写反）、定义域从负数起画、对称点配对错、evaluate 塞 id，按例6只重发偏差项、不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
