@@ -101,6 +101,7 @@ import { resolveParaboloid3D } from './board3d-paraboloid.js';
 import { resolvePappus3D } from './board3d-pappus.js';
 import { resolveSteinmetz3D } from './board3d-steinmetz.js';
 import { resolveTricylinder3D } from './board3d-tricylinder.js';
+import { resolveSpherezone3D } from './board3d-spherezone.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -577,6 +578,10 @@ export const BOARD3D_STEINMETZ_OPS = Object.freeze(['steinmetz3d']);
 //  V=(3/2)(2−√2)·V牟=(2−√2)·8r³、Simpson 积分与 shoelace 截面积互校，
 //  脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
 export const BOARD3D_TRICYLINDER_OPS = Object.freeze(['tricylinder3d']);
+// 2026-12-21 D96：spherezone3d 球带面积定理（阿基米德 zone theorem，球带侧面积=外接圆柱侧面积）
+//  （S=2πRh 只与带高有关、面积元 2πρ·R/ρ 恒为 2πR、Simpson 积分、全球 S=4πR²、S/S柱=1，
+//  换轴/平移不变，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
+export const BOARD3D_SPHEREZONE_OPS = Object.freeze(['spherezone3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -3387,6 +3392,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'spherezone3d': {
+          // 球带面积定理（阿基米德 zone theorem）：球大圆 + 上下边界圆 + 球带经线
+          // + 采样纬圈 + 同高外接圆柱对照 + 面积读数；面积元 2πρ·R/ρ 恒为 2πR、
+          // S=2πRh 只与带高有关、与外接圆柱侧面积相等、全球 S=4πR²、Simpson 积分
+          // 与换轴/平移不变性均由纯函数层原子校验。
+          let szState = {};
+          try { szState = (a.getState ? a.getState() : {}) || {}; } catch (_) { szState = {}; }
+          const sz = resolveSpherezone3D(cmd, szState);
+          if (!sz.ok) {
+            results.push({ op, ok: false, error: sz.error });
+            break;
+          }
+          const szCreated = [];
+          const szFailed = [];
+          for (const item of sz.items) {
+            if (known.has(item.id)) { szFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { szFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            szCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: szFailed.length === 0 && szCreated.length > 0,
+            count: sz.items.length, created: szCreated, meta: sz.meta,
+            ...(szFailed.length ? { failed: szFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -3398,7 +3432,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 95 ops), the single source of truth. */
+/** Canonical 3D command registry (all 96 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -3495,6 +3529,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'pappus3d',
   'steinmetz3d',
   'tricylinder3d',
+  'spherezone3d',
 ]);
 
 /**

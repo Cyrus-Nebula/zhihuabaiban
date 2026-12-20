@@ -882,6 +882,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画三圆柱公共体（r=${m.r != null ? m.r : '?'}，极轴=${m.axis || '?'}；A(0)=πr²、|w|=r/√2 分段连续；V=8(2−√2)r³=${m.V != null ? m.V : '?'}、V/V牟=${m.ratio != null ? m.ratio : '?'}=(3/2)(2−√2)、V/(8r³)=${m.cubeRatio != null ? m.cubeRatio : '?'}=2−√2）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 球带面积定理读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'spherezone3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画球带面积定理（R=${m.r != null ? m.r : '?'}，极轴=${m.axis || '?'}；带高 h=${m.h != null ? m.h : '?'}；S=2πRh=${m.S != null ? m.S : '?'}、S柱=2πRh=${m.Scyl != null ? m.Scyl : '?'}、S/S柱=${m.ratio != null ? m.ratio : '?'}=1；全球 4πR²=${m.Sfull != null ? m.Sfull : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

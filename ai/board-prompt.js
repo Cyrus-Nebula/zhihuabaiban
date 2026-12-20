@@ -9022,3 +9022,32 @@ export const BOARD3D_TRICYLINDER_PROMPT = `
 +- 铁律：tricylinder3d 是 3D 命令；只有明确提到「三圆柱公共体 / 三正交圆柱 / 三条两两正交圆柱 / 牟合方盖推广 / tricylinder」等专属词才用本命令；单纯牟合方盖（steinmetz3d）、普通球（sphere3d）、圆柱/圆锥（cylinder3d/cone3d）、祖暅半球推导（zunheng*）、阿基米德墓碑球（archimedes3d）、帕普斯圆环（pappus3d）以及 2D 圆/正方形一律不切到本命令。`;
 
 export const BOARD3D_TRICYLINDER_PROMPT_OPS = Object.freeze(['tricylinder3d']);
+
+
+/**
+ * D96 球带面积定理（spherezone，阿基米德 zone theorem / 球台侧面积定理）专属词意图识别（纯追加，不改 D1~D95 的任何意图正则）：
+ * 含 spherezone / 球带面积 / 球带侧面积 / 球台侧面积 / 球面带面积 / 球被两平行平面截出的侧面积 / 球面积等于外切圆柱侧面积 / 2πRh 等专属词；
+ * 单纯球冠/球缺体积（sphericalcap3d/zuhengzone3d）、阿基米德球体积墓碑（archimedes3d）、帕普斯圆环（pappus3d）、普通球（sphere3d）、2D 圆面积不误切。
+ */
+export const BOARD3D_SPHEREZONE_INTENT_RE = /spherezone|球带.{0,6}(面积|侧面积|表面积)|球台.{0,6}侧面积|球面带.{0,6}面积|球带定理|球面积.{0,8}(外切|外接).{0,6}圆柱|外切圆柱.{0,8}球面积|2π.?Rh|zone.?theorem/i;
+
+/** 判断自然语言是否含 D96 球带面积定理专属意图（截断到前 500 字，防超长输入） */
+export function isSpherezone3DIntent(text) {
+  return BOARD3D_SPHEREZONE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_SPHEREZONE_PROMPT = `
++- 命令 spherezone3d（球带面积定理 · 阿基米德 zone theorem · 球台/球带侧面积 · 2πRh · D96）：给球半径 radius=R（默认 2，0.2~20）、中心 center（默认 [0,0,0]）、极轴 axis∈{x,y,z}（默认 z）、两截平面沿极轴坐标 z1/z2（默认 −R/2 与 R/2，须 −R≤z1<z2≤R，带高 h=z2−z1）、mode∈{both,zone,comparison}（默认 both）、纬圈采样数 slices（默认 6，1~12），一次画出球大圆、球带上下边界圆、球带经线、采样纬圈、同高外接圆柱对照与面积读数。核心口径：球被两平行平面截出的球面带，侧面积只与两平面间距（带高 h=z2−z1）有关，与带在球上的位置无关，S=2πR·h。环带面积元：高度 w 处纬圈半径 ρ=√(R²−w²)，弧长元 ds=R/ρ·dw，故 dS=2πρ·ds=2πρ·R/ρ·dw=2πR·dw（被积函数恒为常数 2πR），积分得 S=2πRh。它与同高、同半径 R 的外接圆柱侧面积 S柱=2πRh 恰好相等（阿基米德「球面积等于外切圆柱侧面积」墓碑定理的面积版本）：全球 h=2R 时 S=4πR²；球冠（z2=R）时 S=2πR(R−z1)=2πRh。直接服务「球带侧面积 / 球台侧面积 / 球冠侧面积 / 外接圆柱侧面积相等 / 2πRh」考点。
++- 命令格式：{"op":"spherezone3d","id":"sz3d","radius":2,"center":[0,0,0],"axis":"z","z1":-1,"z2":1,"mode":"both","slices":6,"segments":32,"asAxis":true,"asSphere":true,"asZone":true,"asParallels":true,"asCylinder":true,"asLabels":true,"asReadouts":true,"zoneColor":"#f59e0b","equatorColor":"#0ea5e9","boundaryColor":"#7c3aed","parallelColor":"#16a34a","cylinderColor":"#e11d48","axisColor":"#222222","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15}
+++  · radius 需 0.2~20、center 三维点、axis 为 x/y/z、z1/z2 满足 −R≤z1<z2≤R、slices 为 1~12 整数；默认 R=2、h=2 得 S=2π·2·2=8π≈25.13、S柱=8π、全球 4πR²=16π≈50.27。
+++  · 守恒（原子校验）：逐层勾股 ρ²+w²=R²；面积元被积函数逐点恒为 2πR（2πρ·R/ρ，ρ→0 取极限 2πR）；Simpson 数值积分 ∫_{z1}^{z2}2πρ·R/ρ dw≈2πRh；全球特例 S(−R,R)=4πR²；S/S柱=1；S=2πRh 解析式与换轴/平移不变性。任一失败或脏输入（radius/center/axis/z1/z2/mode/slices/segments/开关/颜色/id/尺寸/抬升非法）——整条原子拒绝、零副作用。
+++  · 开关：asAxis 极轴、asSphere 球大圆、asZone 球带边界圆与经线、asParallels 采样纬圈、asCylinder 同高外接圆柱对照、asLabels 标注、asReadouts 读数；样式可选（6 色数组 colors）。mode=zone 只突出球带，mode=comparison 保留外接圆柱对照、去球大圆与纬圈。
+++  · 示例：
+++  · 默认球带（R=2、h=2）：{"op":"spherezone3d"}。
+++  · 只画球带与经线：{"op":"spherezone3d","mode":"zone"}。
+++  · 球冠（z2=R、h=1）：{"op":"spherezone3d","z1":1,"z2":2}。
+++  · 全球（z1=−R、z2=R、h=2R）：{"op":"spherezone3d","z1":-2,"z2":2}。
+++  · 沿 x 轴、R=3、加密纬圈：{"op":"spherezone3d","axis":"x","radius":3,"slices":10,"mode":"comparison"}。
++- 铁律：spherezone3d 是 3D 命令；只有明确提到「球带面积 / 球带侧面积 / 球台侧面积 / 球面带面积 / 球面积等于外切圆柱侧面积 / 2πRh / spherezone」等专属词才用本命令；单纯球冠/球缺体积（sphericalcap3d/zuhengzone3d）、阿基米德球体积墓碑（archimedes3d）、帕普斯圆环（pappus3d）、普通球（sphere3d）、祖暅球体积推导（zunheng*）以及 2D 圆面积一律不切到本命令。`;
+
+export const BOARD3D_SPHEREZONE_PROMPT_OPS = Object.freeze(['spherezone3d']);
