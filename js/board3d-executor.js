@@ -100,6 +100,7 @@ import { resolveArchimedes3D } from './board3d-archimedes.js';
 import { resolveParaboloid3D } from './board3d-paraboloid.js';
 import { resolvePappus3D } from './board3d-pappus.js';
 import { resolveSteinmetz3D } from './board3d-steinmetz.js';
+import { resolveTricylinder3D } from './board3d-tricylinder.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -570,6 +571,12 @@ export const BOARD3D_PAPPUS_OPS = Object.freeze(['pappus3d']);
 //  V盖=16r³/3、V球=(π/4)V盖=4πr³/3、V盖/V立=2/3、Simpson 积分四路互校，
 //  脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
 export const BOARD3D_STEINMETZ_OPS = Object.freeze(['steinmetz3d']);
+// 2026-12-20 D95：tricylinder3d 三圆柱公共体（牟合方盖推广，三条两两正交圆柱公共体）
+// （分段截面积 A(w)=4(r²−w²)（|w|≥r/√2）或 4|w|a+πr²−4r²arcsin(|w|/r)（切角）、
+//  极心 A(0)=πr²、|w|=r/√2 两段连续同为 2r²、V=8(2−√2)r³、
+//  V=(3/2)(2−√2)·V牟=(2−√2)·8r³、Simpson 积分与 shoelace 截面积互校，
+//  脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
+export const BOARD3D_TRICYLINDER_OPS = Object.freeze(['tricylinder3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -3351,6 +3358,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'tricylinder3d': {
+          // 三圆柱公共体体积定理（牟合方盖推广）：三条正交圆柱赤道大圆 + 六条两两交线
+          // + 分段截面轮廓 + 牟合方盖方形截面 + 六极点 + 标注与体积比值读数；勾股、
+          // 截面积分段解析式与 shoelace 互校、极心 A(0)=πr²、分界连续、V=8(2−√2)r³、
+          // 与牟合方盖/外接立方体比值、Simpson 积分均由纯函数层原子校验。
+          let tcState = {};
+          try { tcState = (a.getState ? a.getState() : {}) || {}; } catch (_) { tcState = {}; }
+          const tc = resolveTricylinder3D(cmd, tcState);
+          if (!tc.ok) {
+            results.push({ op, ok: false, error: tc.error });
+            break;
+          }
+          const tcCreated = [];
+          const tcFailed = [];
+          for (const item of tc.items) {
+            if (known.has(item.id)) { tcFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { tcFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            tcCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: tcFailed.length === 0 && tcCreated.length > 0,
+            count: tc.items.length, created: tcCreated, meta: tc.meta,
+            ...(tcFailed.length ? { failed: tcFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -3362,7 +3398,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 94 ops), the single source of truth. */
+/** Canonical 3D command registry (all 95 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -3458,6 +3494,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'paraboloid3d',
   'pappus3d',
   'steinmetz3d',
+  'tricylinder3d',
 ]);
 
 /**

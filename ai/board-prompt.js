@@ -8721,3 +8721,30 @@ export const BOARD3D_STEINMETZ_PROMPT = `
 +- 铁律：steinmetz3d 是 3D 命令；只有明确提到「牟合方盖 / 方盖 / 两正交圆柱公共体 / 祖暅原理求球体积 / 正交圆柱交 / steinmetz」等专属词才用本命令；普通球（sphere3d）、圆柱/圆锥（cylinder3d/cone3d）、祖暅半球推导（zunheng*）、阿基米德墓碑球（archimedes3d）、帕普斯圆环（pappus3d）以及 2D 圆/正方形一律不切到本命令。`;
 
 export const BOARD3D_STEINMETZ_PROMPT_OPS = Object.freeze(['steinmetz3d']);
+
+
+/**
+ * D95 三圆柱公共体（tricylinder，牟合方盖的自然推广）专属词意图识别（纯追加，不改 D1~D94 的任何意图正则）：
+ * 含 tricylinder / 三圆柱公共体 / 三正交圆柱 / 三条两两正交圆柱 / 三圆柱交(公共体)，或含「牟合方盖推广/牟合方盖三圆柱」；
+ * 单纯「牟合方盖」(steinmetz3d)、普通球(sphere3d)、圆柱圆锥(cylinder/cone)、2D 正方形不误切。
+ */
+export const BOARD3D_TRICYLINDER_INTENT_RE = /tricylinder|三圆柱公共体|三正交圆柱|三条.{0,4}正交圆柱|三圆柱.{0,4}(交|公共|体)|牟合方盖.{0,6}(推广|三圆柱)/i;
+
+/** 判断自然语言是否含 D95 三圆柱公共体专属意图（截断到前 500 字，防超长输入） */
+export function isTricylinder3DIntent(text) {
+  return BOARD3D_TRICYLINDER_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_TRICYLINDER_PROMPT = `
++- 命令 tricylinder3d（三圆柱公共体体积定理 · 三条两两正交圆柱交集 · 牟合方盖推广 · D95）：给公共体半径 radius=r（默认 2，0.2~20，三条圆柱半径相同）、公共中心 center（默认 [0,0,0]）、极轴 axis∈{x,y,z}（默认 z）、mode∈{both,solid,comparison}（默认 both）、截面采样数 slices（默认 4，1~12），一次画出三条圆柱赤道大圆、六条两两交线、分段截面轮廓（正方形∩圆盘）、同高度牟合方盖方形截面、六极点与体积/比值读数。核心口径：距中心高度 w（|w|≤r）截面 = 边长 2a 的正方形 ∩ 半径 r 圆盘，a=√(r²−w²)；|w|≥r/√2 时圆盘不切角 A(w)=4(r²−w²)，|w|<r/√2 时切去四角 A(w)=4|w|a+πr²−4r²arcsin(|w|/r)，两段在 |w|=r/√2 连续同为 2r²，极心 A(0)=πr²。故 V=∫₋ᵣʳA(w)dw=8(2−√2)r³；牟合方盖 V牟=16r³/3，V/V牟=(3/2)(2−√2)≈0.87868；外接立方体 8r³，V/(8r³)=2−√2≈0.58579。直接服务「三圆柱公共体 / 三正交圆柱交 / 牟合方盖推广 / 分段截面积」考点。
++- 命令格式：{"op":"tricylinder3d","id":"tri3d","radius":2,"center":[0,0,0],"axis":"z","mode":"both","slices":4,"segments":32,"asAxis":true,"asCylinderEq":true,"asRidges":true,"asSections":true,"asBicylSquare":false,"asVertices":true,"asLabels":true,"asReadouts":true,"ridgeColor":"#f59e0b","equatorColor":"#0ea5e9","sectionColor":"#7c3aed","bicylColor":"#e11d48","axisColor":"#222222","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15}
+++  · radius 需 0.2~20、center 三维点、axis 为 x/y/z、slices 为 1~12 整数；默认 r=2 得 V=64(2−√2)≈37.49、V牟=128/3≈42.67、V/(8r³)=2−√2≈0.5858。
+++  · 守恒（原子校验）：勾股 a²+w²=r²；截面积分段解析式、极心 A(0)=πr²、|w|=r/√2 两段连续同为 2r²；极坐标边界 ρ(θ)=min(a/|cosθ|,a/|sinθ|,r) 的 shoelace 截面积≈解析式；V=8(2−√2)r³、V=(3/2)(2−√2)·V牟=(2−√2)·8r³、V<V牟（子集）；V 的 Simpson 积分≈解析式。任一失败或脏输入（radius/center/axis/mode/slices/segments/开关/颜色/id/尺寸/抬升非法）——整条原子拒绝、零副作用。
+++  · 开关：asAxis 极轴、asCylinderEq 三赤道大圆、asRidges 六条两两交线、asSections 分段截面轮廓、asBicylSquare 牟合方盖方形截面（对照切角）、asVertices 极点、asLabels 标注、asReadouts 读数；样式可选（6 色数组 colors）。mode=solid 突出公共体实体（去赤道大圆），mode=comparison 保留赤道大圆与方盖方形截面、去分段截面。
+++  · 示例：
+++  · 默认三圆柱公共体：{"op":"tricylinder3d"}。
+++  · 只画公共体实体与分段截面：{"op":"tricylinder3d","mode":"solid"}。
+++  · 沿 x 轴、r=3、加密截面并与牟合方盖对照：{"op":"tricylinder3d","axis":"x","radius":3,"slices":8,"mode":"comparison"}。
++- 铁律：tricylinder3d 是 3D 命令；只有明确提到「三圆柱公共体 / 三正交圆柱 / 三条两两正交圆柱 / 牟合方盖推广 / tricylinder」等专属词才用本命令；单纯牟合方盖（steinmetz3d）、普通球（sphere3d）、圆柱/圆锥（cylinder3d/cone3d）、祖暅半球推导（zunheng*）、阿基米德墓碑球（archimedes3d）、帕普斯圆环（pappus3d）以及 2D 圆/正方形一律不切到本命令。`;
+
+export const BOARD3D_TRICYLINDER_PROMPT_OPS = Object.freeze(['tricylinder3d']);
