@@ -1586,6 +1586,26 @@
  *      避开例21/34/37/82/101/102/106/107/108/109/110/111 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例111 的 ln(x)/ln(2) 在真实 JSXGraph JessieCode 环境落点目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ *
+ * 本轮（AI作图对标大角几何·增量·2026-12-20 第八十九轮）：只追加 2D 作图主干（例112 菱形的判定与作图·对角线互相垂直平分 few-shot）。
+ *   落实 TODO 候选空白点——动手前 grep 复核："菱形"在 2D 正文仅点型样式 face:diamond 与瓦里尼翁变式 C 提及，
+ *   无独立"菱形作图/判定"例题（真正空白点）；上一轮候选"幂函数 y=x^n / 绝对值函数 y=|x|"虽亦空白，
+ *   但本轮优先补任务点名的"易错几何图形"类：菱形判定靠 distance×4 + perpendicular + midpoint 重合 + evaluate
+ *   多维自检，最能体现"读状态→规划→分步构造→自检"完整闭环，幂函数/绝对值函数留作下一轮。
+ *   差异化：例30（朝三角形内侧补正方形）、例50（圆内接正方形）、例87（瓦里尼翁中点四边形）、例29（给定边补正多边形）均非"对角线互相垂直平分求菱形"。
+ *   折算路径：协议无 rhombus op、verify 无 kind:rhombus：
+ *   先按勾股 BO=√(s²−AO²)=√(25−9)=4 算半条对角线 → point A(−3,0)/C(3,0)/O(0,0)/B(0,4)/D(0,−4)
+ *   + segment AC/BD + polygon rh(A,B,C,D) + midpoint M1/M2；
+ *   verify distance 四边=5 ×4 + perpendicular AC⊥BD + distance(M1,M2)=0（对角线互相平分）
+ *   + evaluate "3^2+4^2"=25（勾股）与 "6*8/2"=24（面积）+ inspect 回读。
+ *   Python 核算：AO=3、BO=4、AB=BC=CD=DA=5、AC·BD 点积=0、M1=M2=(0,0)、勾股 25、面积 24 全中。
+ *   js/executor.js 执行分支零改动（point/segment/polygon/midpoint/verify 的 distance|perpendicular|evaluate/inspect 均已支持）；
+ *   本文件在例111 之后、"# 画板规范"之前追加例112（2D 正文纯追加），docs 追加用例 237/238。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"幂函数 y=x^n 图象（n=2/3/−1 奇偶与定义域）"、
+ *      "绝对值函数 y=|x| 与分段函数图象"、"函数 y=f(x) 与 y=|f(x)| 图象变换"等空白点；
+ *      避开例21/30/34/37/50/82/87/101/102/106/107/108/109/110/111/112 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例112 的 B(0,4)/D(0,−4) 与四边=5、对角线垂直在真实 JSXGraph 落点目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -5883,6 +5903,45 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑦ 底数 0<a<1 两函数递减但定点与对称性不变、ln(a)<0 别写错；a=1 退化（指数 y=1、对数不存在）如实说明，别画；
      ⑧ 本例与例21（二次函数顶点式）、例34（分段裁剪）、例37（不等式区域）、例101/102/106/107（待定系数函数）方向不同，勿互相顶替；
      ⑨ verify pass:false 多为对数表达式写错（换底漏 ln、底数写反）、定义域从负数起画、对称点配对错、evaluate 塞 id，按例6只重发偏差项、不 clear 整板。
+
+== 例112：菱形的判定与作图（对角线互相垂直平分 ⇒ 四边相等；协议无 rhombus op、verify 无 kind:rhombus，折算成"勾股算半对角线→point 四顶点+线段+polygon→verify distance 四边等长 + perpendicular 对角线垂直 + midpoint 重合 + evaluate 面积/勾股断言 + inspect 回读"；与例30 补正方形、例50 圆内接正方形、例87 瓦里尼翁中点四边形、例29 给定边补正多边形方向不同） ==
+用户："画一个菱形，已知一条对角线 AC：A(−3,0)、C(3,0)，边长 5，求另两个顶点 B、D 并验证它是菱形。"
+// 读状态→规划：菱形对角线互相垂直平分；已知对角线 AC 长 6、中点 O(0,0)，半对角线 AO=3；
+//   设边长 s=5，则半另一对角线 BO=√(s²−AO²)=√(25−9)=4（勾股），故 B(0,4)、D(0,−4)，另条对角线 BD 在 y 轴上、长 8。
+//   四边 AB=BC=CD=DA=√(3²+4²)=5；对角线 AC(x轴)⊥BD(y轴)；两对角线中点都是 O；面积=½·6·8=24。
+{"op":"point","id":"A","x":-3,"y":0}
+{"op":"point","id":"C","x":3,"y":0}
+{"op":"point","id":"O","x":0,"y":0}
+{"op":"point","id":"B","x":0,"y":4}
+{"op":"point","id":"D","x":0,"y":-4}
+{"op":"segment","id":"AC","from":"A","to":"C"}
+{"op":"segment","id":"BD","from":"B","to":"D"}
+{"op":"polygon","id":"rh","points":["A","B","C","D"]}
+{"op":"midpoint","id":"M1","of":["A","C"]}
+{"op":"midpoint","id":"M2","of":["B","D"]}
+{"op":"verify","kind":"distance","of":["A","B"],"expect":5,"tol":0.05,"label":"AB=5"}
+{"op":"verify","kind":"distance","of":["B","C"],"expect":5,"tol":0.05,"label":"BC=5"}
+{"op":"verify","kind":"distance","of":["C","D"],"expect":5,"tol":0.05,"label":"CD=5"}
+{"op":"verify","kind":"distance","of":["D","A"],"expect":5,"tol":0.05,"label":"DA=5（四边相等）"}
+{"op":"verify","kind":"perpendicular","of":["A","C","B","D"],"expect":0,"tol":0.5,"label":"对角线 AC⊥BD"}
+{"op":"verify","kind":"distance","of":["M1","M2"],"expect":0,"tol":0.05,"label":"两对角线中点重合（互相平分）"}
+{"op":"verify","kind":"evaluate","expr":"3^2+4^2","expect":25,"tol":0.001,"label":"勾股：半对角线²+半对角线²=边长²"}
+{"op":"verify","kind":"evaluate","expr":"6*8/2","expect":24,"tol":0.001,"label":"面积=½·对角线积=24"}
+{"op":"inspect","ids":["A","B","C","D","O","M1","M2","AC","BD","rh"]}
+// 要点：菱形判定靠"四边等长 + 对角线垂直 + 对角线互相平分（中点重合）"三路交叉核，别编 op/kind。
+变式 A（给定两条对角线长）：如 AC=6、BD=8，直接以中点 O 为原点放 A(3,0)/C(−3,0)/B(0,4)/D(0,−4)，四边=√(3²+4²)=5、面积=½·6·8=24；对角线给的是长度而非端点时，先建中点再按半长放四顶点。
+变式 B（对角线不与坐标轴平行）：把菱形整体绕 O 旋转 θ，如 θ=30° 时 A=(3cos30°,3sin30°)≈(2.598,1.5)，B=(−4sin30°,4cos30°)=(−2,3.464)，C=−A、D=−B，坐标数值化写进 point，不写 cos/sin 表达式；verify 四边等长与中点重合仍成立。
+变式 C（正方形退化）：当两对角线相等（AC=BD=6）时，四顶点 A(3,0)/B(0,3)/C(−3,0)/D(0,−3) 构成正方形，四边=√18≈4.243、四角=90°，可加 verify angle=90°；别把一般菱形当正方形硬套直角。
+变式 D（快照被拖动）：先 inspect 回读四顶点当前坐标，确认仍满足对角线互相垂直平分与四边等长，别沿用示例的 5/24；【自检回读】后按例6只发修正项、不 clear 整板。
+要点：① 协议无 rhombus op、verify 无 kind:rhombus：菱形判定折算成 distance 四边等长 + perpendicular 对角线垂直 + midpoint 重合 + evaluate 勾股/面积断言 + inspect 回读，别编 op/kind；
+     ② 命令顺序：point A/C/O/B/D → segment AC/BD → polygon rh → midpoint M1/M2 → verify distance×4 → verify perpendicular → verify distance(M1,M2) → verify evaluate×2 → inspect；先创建后引用；
+     ③ 坐标数值化：BO=√(s²−AO²) 必须心算成数值（本例 4）再写 point，不写 "sqrt(25−9)" 或 "√(s²−a²)" 表达式；勾股断言交给 verify evaluate "3^2+4^2"=25；
+     ④ 对角线互相垂直平分是菱形充要条件：四边等长、对角线垂直、对角线中点重合三路都要 verify，只验一路说"是菱形"不够；
+     ⑤ 面积=½·d₁·d₂：evaluate 写 "6*8/2"=24（数字字面量，别塞 id），别心算写死 24 当作已验证；
+     ⑥ verify evaluate 各条各不相同（勾股 25、面积 24），残差全 0 才算过；expect 写数字不写表达式或中文符号串；
+     ⑦ 对角线不与坐标轴平行时，旋转后的顶点坐标仍要数值化（cos/sin 先算成小数），别把表达式塞进 point；正方形退化（两对角线相等）是菱形的特例，可加 angle=90° 但别对一般菱形套直角；
+     ⑧ 本例与例30（朝三角形内侧补正方形）、例50（圆内接正方形）、例87（瓦里尼翁中点四边形）、例29（给定边补正多边形）方向不同，勿互相顶替；
+     ⑨ verify pass:false 多为半对角线算错（把边长当中点距离）、顶点顺序交叉（A/B/C/D 不按环序）、中点引用未建、evaluate 塞 id，按例6只重发偏差项、不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
