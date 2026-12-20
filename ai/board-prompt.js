@@ -9051,3 +9051,27 @@ export const BOARD3D_SPHEREZONE_PROMPT = `
 +- 铁律：spherezone3d 是 3D 命令；只有明确提到「球带面积 / 球带侧面积 / 球台侧面积 / 球面带面积 / 球面积等于外切圆柱侧面积 / 2πRh / spherezone」等专属词才用本命令；单纯球冠/球缺体积（sphericalcap3d/zuhengzone3d）、阿基米德球体积墓碑（archimedes3d）、帕普斯圆环（pappus3d）、普通球（sphere3d）、祖暅球体积推导（zunheng*）以及 2D 圆面积一律不切到本命令。`;
 
 export const BOARD3D_SPHEREZONE_PROMPT_OPS = Object.freeze(['spherezone3d']);
+
+// ============================================================
+// 2026-12-21 D97 增量：dandelin3d 丹德林双球定理（圆锥截椭圆的焦点来源）
+// 纯末尾追加，以上 D1~D96 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const BOARD3D_DANDELIN_INTENT_RE = /dandelin|丹德林.{0,4}双球|圆锥.{0,6}(截|切).{0,6}椭圆.{0,8}焦点|椭圆.{0,6}(焦点|离心率).{0,6}(来源|双球|圆锥)|双球.{0,4}(焦点|切点)|PF₁.{0,4}PF₂|2a.{0,4}(长轴|恒定)/i;
+export function isDandelin3DIntent(text) {
+  return BOARD3D_DANDELIN_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_DANDELIN_PROMPT = `
++- 命令 dandelin3d（丹德林双球定理 · 圆锥截椭圆的焦点来源 · D97）：给圆锥半顶角 alpha=α（默认 30，5~70 度）、截平面与轴夹角 beta=β（默认 60，10~90 度，须 β≥α+2 才截得椭圆）、截平面与轴交点到顶点距离 d（默认 3，0.2~20）、轴 axis∈{x,y,z}（默认 z）、顶点 apex（默认 [0,0,0]）、mode∈{both,ellipse,comparison}（默认 both）、椭圆采样点数 samples（默认 16，6~64），一次画出圆锥母线、两内切球（各一大圆）、球与锥面切圆、椭圆交线、两焦点与读数。核心口径：在椭圆平面两侧各有一个球内切于圆锥且与截平面相切，两切点即椭圆焦点 F₁、F₂；椭圆上任意点 P 满足 PF₁+PF₂=2a（长轴长恒定）。设 sA=sinα、cA=cosα、sB=sinβ、cB=cosβ：上球心 h₁=d·sB/(sB−sA)、下球心 h₂=d·sB/(sB+sA)，半径 ρᵢ=hᵢ·sA；焦点 F₁=(−ρ₁cB,0,h₁−ρ₁sB)、F₂=(ρ₂cB,0,h₂+ρ₂sB)；离心率 e=c/a=cosβ/cosα（β=90° 得圆 e=0、β→α 趋于抛物线 e→1），短轴 b²=a²−c²。直接服务「圆锥截椭圆的焦点来源 / 丹德林双球 / PF₁+PF₂=2a / 椭圆离心率 cosβ/cosα」考点。
++- 命令格式：{"op":"dandelin3d","id":"dln3d","alpha":30,"beta":60,"d":3,"axis":"z","apex":[0,0,0],"mode":"both","samples":16,"slices":24,"generators":12,"asAxis":true,"asCone":true,"asPlane":true,"asBalls":true,"asEllipse":true,"asFoci":true,"asTangents":true,"asLabels":true,"asReadouts":true,"coneColor":"#0ea5e9","ellipseColor":"#7c3aed","upperBallColor":"#f59e0b","lowerBallColor":"#16a34a","focusColor":"#e11d48","planeColor":"#64748b","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15}
+++  · alpha 需 5~70°、beta 需 10~90° 且 β≥α+2、d 需 0.2~20、samples 需 6~64 整数、apex 三维点、axis 为 x/y/z；默认 α=30、β=60、d=3 得 a=2.25、c=1.299、b≈1.837、e=0.577=cos60°/cos30°、2a=4.5。
+++  · 守恒（原子校验）：焦点恒等式 |PF₁|+|PF₂|=2a 逐采样点恒定；切线长相等 |PTᵢ|=|PFᵢ|（Tᵢ 为球 i 与 P 所在母线切点，Dandelin 证明核心）；离心率 c/a=cosβ/cosα；短轴 b²=a²−c²；焦点落在截平面、球心到焦点距离=ρᵢ；采样点落在锥面 ρ=w·tanα 与截平面 cB·a+sB·(w−d)=0 上；换轴/平移不变性。任一失败或脏输入（alpha/beta/d/axis/apex/mode/samples/slices/generators/开关/颜色/id/尺寸/抬升非法）——整条原子拒绝、零副作用。
+++  · 开关：asAxis 锥轴、asCone 圆锥母线、asPlane 截平面示意、asBalls 两内切球、asEllipse 椭圆交线、asFoci 两焦点、asTangents 球锥切圆、asLabels 标注、asReadouts 读数；样式可选（6 色数组 colors）。mode=ellipse 只突出椭圆与焦点、去圆锥母线/截平面/球/切圆；mode=comparison 保留完整对照。
+++  · 示例：
+++  · 默认丹德林双球：{"op":"dandelin3d"}。
+++  · 只画椭圆与焦点：{"op":"dandelin3d","mode":"ellipse"}。
+++  · 近乎圆的截面（β=88°）：{"op":"dandelin3d","beta":88}。
+++  · 沿 x 轴、陡锥、加密采样：{"op":"dandelin3d","axis":"x","alpha":45,"beta":80,"samples":32}。
++- 铁律：dandelin3d 是 3D 命令；只有明确提到「丹德林双球 / Dandelin / 圆锥截椭圆的焦点 / 椭圆焦点来源 / 双球焦点 / PF₁+PF₂=2a / 椭圆离心率 cosβ/cosα / dandelin」等专属词才用本命令；普通平面截圆锥截面（sectioncone3d）、2D 椭圆焦点/2D 圆锥曲线、截球（sectionsphere3d）、球带面积（spherezone3d）、普通圆锥（cone3d）一律不切到本命令。`;
+
+export const BOARD3D_DANDELIN_PROMPT_OPS = Object.freeze(['dandelin3d']);

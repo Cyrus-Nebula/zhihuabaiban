@@ -888,6 +888,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画球带面积定理（R=${m.r != null ? m.r : '?'}，极轴=${m.axis || '?'}；带高 h=${m.h != null ? m.h : '?'}；S=2πRh=${m.S != null ? m.S : '?'}、S柱=2πRh=${m.Scyl != null ? m.Scyl : '?'}、S/S柱=${m.ratio != null ? m.ratio : '?'}=1；全球 4πR²=${m.Sfull != null ? m.Sfull : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 丹德林双球定理读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'dandelin3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画丹德林双球定理（α=${m.alpha != null ? m.alpha : '?'}°、β=${m.beta != null ? m.beta : '?'}°、d=${m.d != null ? m.d : '?'}、轴=${m.axis || '?'}；PF₁+PF₂=2a=${m.focusSum != null ? m.focusSum : '?'}（恒定）；a=${m.a != null ? m.a : '?'}、c=${m.c != null ? m.c : '?'}、b=${m.b != null ? m.b : '?'}；e=c/a=${m.e != null ? m.e : '?'}=cosβ/cosα=${m.eTheory != null ? m.eTheory : '?'};两球 ρ₁=${m.rho1 != null ? m.rho1 : '?'}、ρ₂=${m.rho2 != null ? m.rho2 : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
