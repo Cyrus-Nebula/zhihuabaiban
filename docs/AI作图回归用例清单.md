@@ -2634,3 +2634,33 @@
 - 数值全经 Python 核算：AO=3、BO=4、A(−3,0)/B(0,4)/C(3,0)/D(0,−4)、AB=BC=CD=DA=5、AC·BD 点积=0、M1=M2=(0,0)、3²+4²=25、6·8/2=24 全中；变式旋转 30° 与正方形退化数值按同一口径重算。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
 
+## 用例 239（第九十轮 · 例113 幂函数 y=x^n·n=2/3 偶函数与 n=−1 奇函数定义域分段 · 正向范式）
+- 自然语言：在同一坐标系画幂函数 y=x^(2/3) 和 y=1/x，验证前者是偶函数（图象关于 y 轴对称）、后者是奇函数（图象关于原点对称），并注意各自定义域。
+- 期望命令序列：function f1 expr:"(x^2)^(1/3)" from:-6 to:6 → function f2 expr:"1/x" from:-6 to:-0.1 → function f3 expr:"1/x" from:0.1 to:6 → point P(2,1.5874) → point P2(−2,1.5874) → point M1(0,1.5874) → point O(0,0) → point Y(0,5) → line yaxis through:[O,Y] → midpoint ME of:[P,P2] → point Q(2,0.5) → point Q2(−2,−0.5) → midpoint MO of:[Q,Q2] → verify evaluate "(4)^(1/3)"→1.5874 / "((-2)^2)^(1/3)"→1.5874 / "1/2"→0.5 / "1/(-2)"→−0.5 → verify distance [P,ME]→2 / [P2,ME]→2 / [ME,M1]→0 → verify collinear [P,ME,P2]→0 → verify perpendicular [P,P2,O,Y]→0 → verify online [ME,O,Y]→0 → verify distance [MO,O]→0 → verify distance [Q,O]→2.0616 / [Q2,O]→2.0616 → verify collinear [Q,O,Q2]→0 → inspect ids:[f1,f2,f3,P,P2,M1,O,Y,yaxis,ME,Q,Q2,MO]。
+- 判定要点：协议无 power op、verify 无 kind:parity/domain，别编；分数次幂负底数出 NaN，必须写 (x^2)^(1/3) 而非 x^(2/3) 才覆盖 x<0；y=1/x 定义域 x≠0 须拆两条 from/to（-6~-0.1 与 0.1~6）避开渐近线；偶函数靠对称点对 P/P' + 中点 ME 落 y 轴（online expect 0）+ PP'⊥y 轴（perpendicular expect 0）+ |P−ME|=|P'−ME|=2 + 共线四路交叉核；奇函数靠 Q/Q' 中点 MO 与 O 重合（distance expect 0）+ 共线 + 等距 √4.25≈2.0616；evaluate 四条各不相同、残差全 0 才算过。
+
+## 用例 240（第九十轮 · 例113 变式 · n=2/3/1/2 与滑动条/快照）
+- 自然语言变式：①n=2 抛物线；②n=3 三次函数；③n=1/2 平方根；④滑动条指数 n；⑤快照被拖动。
+- 期望行为：
+  - 变式 A（n=2）：function expr:"x^2" from:-4 to:4，偶函数、过 (0,0)/(±1,1)/(±2,4)；与 x^(2/3) 同为偶，但 x² 在原点光滑、x^(2/3) 有尖点。
+  - 变式 B（n=3）：function expr:"x^3" from:-3 to:3，奇函数、过 (±1,±1)/(±2,±8)，关于原点对称；整数次幂负底数合法，可直接写。
+  - 变式 C（n=1/2）：function expr:"sqrt(x)" from:0 to:6（或 "x^(1/2)" 仅 x≥0），只画右半支、定义域 x≥0；别从负数起画，负底数出 NaN。
+  - 变式 D（滑动条 n）：n 取 0.3~3（避开 n≤0 与无理指数负底数 NaN）→ expr:"(x^2)^(n/2)" 保持偶函数联动；n<0 时拆两段 from/to 避开 x=0。
+  - 变式 E（快照）：先 inspect 回读 f1/f2/f3 当前 expr 与 from/to，确认仍覆盖负半轴与 x=0 两侧断开，别沿用 1.5874/0.5；【自检回读】后按例6只发修正项、不 clear 整板。
+- 判定要点：n>1 增速递增、0<n<1 上凸缓增、n<0 双曲线分两支；分数次幂负半轴改写 (x^2)^(1/3)，n<0 分段 from/to；奇偶交叉核同用例 239，别编 op/kind。
+
+## TODO 交接更新（2026-12-20 第九十轮）
+1. [本轮已完成] 例113 幂函数 y=x^n（n=2/3 偶 / n=−1 奇·定义域分段）few-shot + docs 用例 239/240（纯提示词两文件纯追加、0 删除行、executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "幂函数/绝对值函数/y=|x|"经 grep 在 2D 正文 0 次（仅 TODO 注释提及，真正空白点）；例21/34/37/101/102/106/107/111 方向不同，不重复劳动；本轮选幂函数因同时覆盖"函数定义域范围/分段裁剪"与奇偶性交叉自检，绝对值函数与图象变换留作下一轮。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"绝对值函数 y=|x| 与分段函数图象"、"函数 y=f(x) 与 y=|f(x)| 图象变换"、"三角形高线/角平分线作图"等空白点；避开例21/30/34/37/50/82/87/101/102/106/107/108/109/110/111/112/113 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例113 的 (x^2)^(1/3) 与 1/x 两段定义在真实 JSXGraph JessieCode 环境落点目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第九十轮追加）
+- 例113（用例 239/240）：协议无 power op、verify 无 kind:parity/domain；幂函数靠 function expr + from/to 分段，奇偶靠 distance/collinear/perpendicular/online/evaluate 断言，别编 op/kind。
+- 分数次幂负底数：JessieCode/JS 降级里 x^(2/3) 对 x<0 出 NaN，必须改写 (x^2)^(1/3)；整数次幂 x^2/x^3 可直接写；n=1/2 定义域 x≥0 只画右半支。
+- n<0 的 y=1/x 定义域 x≠0：拆 from:-6 to:-0.1 与 from:0.1 to:6 两条 function，别一条硬连过 x=0 渐近线；同例34 分段裁剪机制。
+- 偶函数交叉核四路缺一不可：对称点对 + 中点落 y 轴（online expect 0）+ 连线垂直轴（perpendicular expect 0）+ 等距（distance 相等）+ 共线；奇函数靠中点与原点重合（distance expect 0）+ 共线 + 等距 √4.25≈2.0616。
+- 数值全经 Python 核算：2^(2/3)=4^(1/3)≈1.5874011、|PM1|=|P'M1|=2、Q(2,0.5)/Q'(−2,−0.5)、|QO|=|Q'O|=√4.25≈2.0616、1/2=0.5、1/(−2)=−0.5 全中。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
