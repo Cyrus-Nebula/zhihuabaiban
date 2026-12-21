@@ -2664,3 +2664,33 @@
 - 数值全经 Python 核算：2^(2/3)=4^(1/3)≈1.5874011、|PM1|=|P'M1|=2、Q(2,0.5)/Q'(−2,−0.5)、|QO|=|Q'O|=√4.25≈2.0616、1/2=0.5、1/(−2)=−0.5 全中。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
 
+## 用例 241（第九十一轮 · 例114 绝对值函数 y=|x| 与 y=|x−2| 分段函数图象 · 正向范式）
+- 自然语言：在同一坐标系画 y=|x| 并验证它是偶函数（图象关于 y 轴对称、V 形顶点在原点），再把它向右平移 2 个单位得 y=|x−2|，验证新图象关于 x=2 对称、顶点在 (2,0)。
+- 期望命令序列：function f1 expr:"-x" from:-5 to:0 → function f2 expr:"x" from:0 to:5 → point V(0,0) → point Y(0,5) → line yaxis through:[V,Y] → point P(3,3) → point P2(−3,3) → midpoint ME of:[P,P2] → function f3 expr:"-(x-2)" from:-3 to:2 → function f4 expr:"x-2" from:2 to:7 → point V2(2,0) → point L(2,5) → line axis2 through:[V2,L] → point Q(5,3) → point Q2(−1,3) → midpoint ME2 of:[Q,Q2] → verify evaluate "-(-3)"→3 / "3"→3 / "-(-1-2)"→3 / "5-2"→3 → verify distance [P,ME]→3 / [P2,ME]→3 / [ME,V]→3 → verify collinear [P,ME,P2]→0 → verify perpendicular [P,P2,V,Y]→0 → verify online [ME,V,Y]→0 → verify distance [V2,V]→2 → verify distance [Q,ME2]→3 / [Q2,ME2]→3 → verify collinear [Q,ME2,Q2]→0 → verify perpendicular [Q,Q2,V2,L]→0 → verify online [ME2,V2,L]→0 → inspect ids:[f1,f2,f3,f4,V,Y,yaxis,P,P2,ME,V2,L,axis2,Q,Q2,ME2]。
+- 判定要点：协议无 abs op、verify 无 kind:abs/parity/vertex，别编；绝对值函数按 x 符号拆两条 function 各自 from/to（左 "-x"、右 "x"），别只写一条 expr；evaluate 只塞数字字面量、脑内取绝对值写正数，别塞 abs/sqrt/id；偶函数靠点对 P/P' + 中点 ME 落 y 轴（online expect 0）+ PP'⊥y 轴（perpendicular expect 0）+ 等距 3 + 共线四路交叉；平移靠 V2(2,0) 与 V 距离 2 + 点对 Q/Q' 中点 ME2(2,3) 落 x=2 轴 + QQ'⊥x=2 + 等距 3；尖点 x=0/x=2 两支同值 0，端点闭区间重叠避免断开。
+
+## 用例 242（第九十一轮 · 例114 变式 · abs 一条写法/翻折/三段/滑动条/快照）
+- 自然语言变式：①y=|x−2| 用 abs 一条；②y=|x²−4| 翻折；③y=|x|+|x−2| 三段；④滑动条平移 a；⑤快照被拖动。
+- 期望行为：
+  - 变式 A（abs 一条）：若引擎支持 abs，试 expr:"abs(x-2)" from:-3 to:7 一条画完（JessieCode/JS 降级多支持）；分段两条更稳、可分别 style，函数表达式长度可控。
+  - 变式 B（y=|x²−4|）：function expr:"x^2-4" from:-5 to:-2 与 from:2 to:5 保留正值段 + expr:"4-x^2" from:-2 to:2 翻折负值段；尖点 (±2,0)，中段峰 (0,4)。
+  - 变式 C（y=|x|+|x−2|）：x<0 时 =−2x+2、0≤x<2 时 =2、x≥2 时 =2x−2，拆三条 function 各自 from/to，verify evaluate 核中间水平段 y=2。
+  - 变式 D（滑动条 a）：a 取 −3~3 → y=|x−a| 拆 expr:"-(x-a)" from:-5 to:(a 当前数值) 与 "x-a" from:(a 当前数值) to:5；端点写数字，别写 "a" 表达式；拖动 a 顶点联动。
+  - 变式 E（快照）：先 inspect 回读 f1~f4 expr 与 from/to，确认尖点 x=0/x=2 未拖断，别沿用 3/2；【自检回读】后按例6只发修正项、不 clear 整板。
+- 判定要点：绝对值翻折=把负值区间翻转符号（负变正），分段边界在零点；别编 op/kind；evaluate 只塞数字字面量；变式 C 三段别漏中间水平段；滑动条端点写当前数值不写标识符。
+
+## TODO 交接更新（2026-12-21 第九十一轮）
+1. [本轮已完成] 例114 绝对值函数 y=|x| 与 y=|x−2| 分段函数图象 few-shot + docs 用例 241/242（纯提示词两文件纯追加、0 删除行、executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "绝对值函数 y=|x|/分段函数图象"经 grep 在 2D 正文 0 次独立例题（仅 TODO 注释与用例11 权宜做法提及，真正空白）；用例11/例21/34/37/101/102/106/107/111/113 方向不同，不重复劳动；本轮选绝对值函数承接上一轮 TODO 首选。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"函数 y=f(x) 与 y=|f(x)| 图象变换"、"三角形高线/角平分线作图"、"几何变换（平移/旋转/对称）"等空白点；避开例21/30/34/37/50/82/87/101/102/106/107/108/109/110/111/112/113/114 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例114 两条 function 在 x=0/x=2 尖点处是否连续无断开、真实 JSXGraph 落点目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第九十一轮追加）
+- 例114（用例 241/242）：协议无 abs op、verify 无 kind:abs/parity/vertex；绝对值靠按 x 符号拆两条 function 各自 from/to，对称性靠 distance/collinear/perpendicular/online/evaluate 断言，别编 op/kind。
+- evaluate expr 只吃数字字面量，脑内取绝对值后写正数，别塞 abs/sqrt/id/中文符号（同例42/43/105~113）。
+- 绝对值函数若只写一条 expr 想当然覆盖全域会漏负半轴：用例11 明确分段函数需两条不同 expr 的 function（左 "-x"、右 "x"），端点 from/to 写数字。
+- 平移 y=|x−a| 顶点从 (0,0) 移到 (a,0)，对称点对中点落 x=a 轴；滑动条 a 的端点写当前数值不写标识符。
+- 数值全经 Python 核算：|3|=|−3|=3、|5−2|=|−1−2|=3、V(0,0)→V2(2,0) 右移 2、ME(0,3)/ME2(2,3) 落轴全中。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+

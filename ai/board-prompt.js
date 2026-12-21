@@ -1625,6 +1625,22 @@
  *      避开例21/30/34/37/50/82/87/101/102/106/107/108/109/110/111/112/113 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例113 的 (x^2)^(1/3) 与 1/x 两段定义在真实 JSXGraph JessieCode 环境落点目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ *
+ * 本轮（AI作图对标大角几何·增量·2026-12-21 第九十一轮）：只追加 2D 作图主干（例114 绝对值函数 y=|x| 与 y=|x−2| 的分段函数图象 few-shot）。
+ *   落实 TODO 首选候选空白点——动手前 grep 复核："绝对值函数 y=|x|/分段函数图象"在 2D 正文 0 次独立例题（仅 TODO 注释与用例11 权宜做法提及，真正空白）；
+ *   差异化：用例11 只点"x<0 画 -x、x≥0 画 x 需两条 function"但无完整例题；例21（二次函数顶点式）、例34（分段裁剪）、例37（不等式区域）、
+ *   例101/102/106/107（待定系数函数）、例111（指对反函数）、例113（幂函数奇偶与定义域）均非"绝对值 V 形折线 + 尖点顶点 + 平移对称轴"主题。
+ *   折算路径：协议无 abs op、verify 无 kind:abs/parity/vertex：y=|x| 拆两条 function（"-x" from:-5 to:0 与 "x" from:0 to:5），
+ *   y=|x−2| 拆 "-(x-2)" from:-3 to:2 与 "x-2" from:2 to:7；偶函数/对称轴靠对称点对 + 中点落轴 + 等距 + 共线 + 垂直交叉核；
+ *   verify evaluate 只塞数字字面量脑内取绝对值（别在 evaluate 写 abs）；inspect 回读四条 function。
+ *   Python 核算：|3|=|−3|=3、|5−2|=|−1−2|=3、V(0,0)→V2(2,0) 右移 2、ME(0,3)/ME2(2,3) 落轴全中。
+ *   js/executor.js 执行分支零改动（function/point/line/midpoint/verify 的 distance|collinear|perpendicular|online|evaluate/inspect 均已支持）；
+ *   本文件在例113 之后、"# 画板规范"之前追加例114（2D 正文纯追加），docs 追加用例 241/242。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"函数 y=f(x) 与 y=|f(x)| 图象变换"、
+ *      "三角形高线/角平分线作图"、"几何变换（平移/旋转/对称）"等空白点；
+ *      避开例21/30/34/37/50/82/87/101/102/106/107/108/109/110/111/112/113/114 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例114 两条 function 在 x=0/x=2 尖点处是否连续无断开、真实 JSXGraph 落点目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -6012,6 +6028,63 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑦ verify evaluate 用 expr 直接求值（例42/43/105~112 同款）：4^(1/3)=1.5874、((-2)^2)^(1/3)=1.5874、1/2=0.5、1/(-2)=−0.5 四条各不相同、残差全 0；负号加括号如 (-2)；
      ⑧ 本例与例21（二次函数顶点式）、例34（分段裁剪）、例37（不等式区域）、例101/102/106/107（待定系数函数）、例111（指数/对数反函数关于 y=x）方向不同，勿互相顶替；
      ⑨ verify pass:false 多为分数次幂写成 x^(2/3) 致负半轴 NaN、1/x 未拆段跨过 x=0、对称点 y 值算错、evaluate 塞 id，按例6只重发偏差项、不 clear 整板。
+
+== 例114：绝对值函数 y=|x| 与 y=|x−2| 的图象（分段函数两条 function + 尖点顶点 + 对称轴；协议无 abs op、verify 无 kind:abs/parity/vertex，折算成"按 x 符号拆两条 function 各自 from/to + point 对称点对与中点 + line 对称轴 + verify distance/collinear/perpendicular/online/evaluate + inspect 回读"；与用例11 权宜做法、例21 顶点式、例34 分段裁剪、例37 不等式区域、例101/102/106/107 待定系数函数、例111 指对反函数、例113 幂函数奇偶方向不同） ==
+用户："在同一坐标系画 y=|x| 并验证它是偶函数（图象关于 y 轴对称、V 形顶点在原点），再把它向右平移 2 个单位得 y=|x−2|，验证新图象关于 x=2 对称、顶点在 (2,0)。"
+// 读状态→规划：先用两条 function 画 y=|x|——左支 x≤0 时 y=−x（expr:"-x" from:-5 to:0），右支 x≥0 时 y=x（expr:"x" from:0 to:5）；
+//   易错点：绝对值函数不能只写一条 expr 想当然覆盖全域——用例11 明确"分段函数仍需两条不同 expr 的 function 各自 from/to"；
+//   evaluate expr 也别塞 abs（只吃数字字面量），脑内取绝对值后写正数；尖点 x=0 处两支同为 0，顶点 V(0,0)。
+//   偶函数取对称点对 P(3,3)/P'(−3,3)：中点 ME=(0,3) 落 y 轴、PP'⊥y 轴、|P−ME|=|P'−ME|=3、三点共线。
+//   y=|x−2| 同样拆两条：左支 x≤2 时 y=−(x−2)（expr:"-(x-2)" from:-3 to:2），右支 x≥2 时 y=x−2（expr:"x-2" from:2 to:7），顶点 V2(2,0)；
+//   对称点对 Q(5,3)/Q'(−1,3)：中点 ME2=(2,3) 落直线 x=2 上、QQ'⊥x=2、|Q−ME2|=|Q'−ME2|=3。
+{"op":"function","id":"f1","expr":"-x","from":-5,"to":0}
+{"op":"function","id":"f2","expr":"x","from":0,"to":5}
+{"op":"point","id":"V","x":0,"y":0}
+{"op":"point","id":"Y","x":0,"y":5}
+{"op":"line","id":"yaxis","through":["V","Y"]}
+{"op":"point","id":"P","x":3,"y":3}
+{"op":"point","id":"P2","x":-3,"y":3}
+{"op":"midpoint","id":"ME","of":["P","P2"]}
+{"op":"function","id":"f3","expr":"-(x-2)","from":-3,"to":2}
+{"op":"function","id":"f4","expr":"x-2","from":2,"to":7}
+{"op":"point","id":"V2","x":2,"y":0}
+{"op":"point","id":"L","x":2,"y":5}
+{"op":"line","id":"axis2","through":["V2","L"]}
+{"op":"point","id":"Q","x":5,"y":3}
+{"op":"point","id":"Q2","x":-1,"y":3}
+{"op":"midpoint","id":"ME2","of":["Q","Q2"]}
+{"op":"verify","kind":"evaluate","expr":"-(-3)","expect":3,"tol":0.001,"label":"x=−3 左支 y=−x=3"}
+{"op":"verify","kind":"evaluate","expr":"3","expect":3,"tol":0.001,"label":"x=3 右支 y=x=3"}
+{"op":"verify","kind":"evaluate","expr":"-(-1-2)","expect":3,"tol":0.001,"label":"y=|x−2| 在 x=−1 左支 =3"}
+{"op":"verify","kind":"evaluate","expr":"5-2","expect":3,"tol":0.001,"label":"y=|x−2| 在 x=5 右支 =3"}
+{"op":"verify","kind":"distance","of":["P","ME"],"expect":3,"tol":0.05,"label":"|P−ME|=3"}
+{"op":"verify","kind":"distance","of":["P2","ME"],"expect":3,"tol":0.05,"label":"|P'−ME|=3（关于 y 轴等距）"}
+{"op":"verify","kind":"distance","of":["ME","V"],"expect":3,"tol":0.05,"label":"中点 ME=(0,3) 落 y 轴且过顶点上方"}
+{"op":"verify","kind":"collinear","of":["P","ME","P2"],"expect":0,"tol":0.05,"label":"P、ME、P' 共线"}
+{"op":"verify","kind":"perpendicular","of":["P","P2","V","Y"],"expect":0,"tol":0.5,"label":"PP'⊥y 轴"}
+{"op":"verify","kind":"online","of":["ME","V","Y"],"expect":0,"tol":0.05,"label":"中点 ME 在对称轴 y 轴上"}
+{"op":"verify","kind":"distance","of":["V2","V"],"expect":2,"tol":0.05,"label":"顶点从 (0,0) 右移到 (2,0)"}
+{"op":"verify","kind":"distance","of":["Q","ME2"],"expect":3,"tol":0.05,"label":"|Q−ME2|=3"}
+{"op":"verify","kind":"distance","of":["Q2","ME2"],"expect":3,"tol":0.05,"label":"|Q'−ME2|=3（关于 x=2 等距）"}
+{"op":"verify","kind":"collinear","of":["Q","ME2","Q2"],"expect":0,"tol":0.05,"label":"Q、ME2、Q' 共线"}
+{"op":"verify","kind":"perpendicular","of":["Q","Q2","V2","L"],"expect":0,"tol":0.5,"label":"QQ'⊥x=2"}
+{"op":"verify","kind":"online","of":["ME2","V2","L"],"expect":0,"tol":0.05,"label":"中点 ME2 在对称轴 x=2 上"}
+{"op":"inspect","ids":["f1","f2","f3","f4","V","Y","yaxis","P","P2","ME","V2","L","axis2","Q","Q2","ME2"]}
+// 要点：绝对值靠"按 x 符号分两支 + 对称点对 + 中点落轴 + 等距 + 共线 + 垂直"交叉核，别编 op/kind。
+变式 A（y=|x−2| 一条 abs 写法）：若引擎支持 abs，可试 expr:"abs(x-2)" from:-3 to:7 一条画完（JessieCode/JS 降级多支持 abs）；但分段两条更稳、可分别 style，且函数表达式长度可控。
+变式 B（y=|x²−4| 翻折）：先画抛物线 y=x²−4，负值段（x∈(−2,2)）翻到上方——拆三条：expr:"x^2-4" from:-5 to:-2 与 from:2 to:5 保留、expr:"4-x^2" from:-2 to:2 翻折；尖点在 (±2,0) 与 (0,4)。
+变式 C（y=|x|+|x−2| 分段三段）：x<0 时 =−2x+2、0≤x<2 时 =2、x≥2 时 =2x−2；拆三条 function 各自 from/to，验证中间水平段 y=2。
+变式 D（滑动条平移 a）：滑动条 a 取 −3~3 → y=|x−a| 拆 expr:"-(x-a)" from:-5 to:(a 当前数值) 与 "x-a" from:(a 当前数值) to:5；端点写数字，别写 "a" 表达式；拖动 a 顶点实时联动。
+变式 E（快照被拖动）：先 inspect 回读 f1~f4 当前 expr 与 from/to，确认尖点 x=0/x=2 与两支衔接未被拖断，别沿用 3/2 这些旧值；【自检回读】后按例6只发修正项、不 clear 整板。
+要点：① 协议无 abs op、verify 无 kind:abs/parity/vertex：绝对值靠"按 x 符号拆两条 function 各自 from/to"，对称性靠 distance/collinear/perpendicular/online 关系断言，别编 op/kind；
+     ② 命令顺序：function f1/f2 → point V/Y/P/P2 → line yaxis → midpoint ME → function f3/f4 → point V2/L/Q/Q2 → line axis2 → midpoint ME2 → verify evaluate×4 → verify distance×3 → collinear → perpendicular → online → distance(V2,V) → distance×2 → collinear → perpendicular → online → inspect；先创建后引用；
+     ③ 绝对值函数别只写一条 expr 想当然覆盖全域：用例11 明确分段函数需两条不同 expr 的 function（左 "-x"、右 "x"），端点 from/to 写数字（0、2、−5、7）不写表达式；
+     ④ verify evaluate 只塞数字字面量（"-(-3)"=3、"3"=3、"-(-1-2)"=3、"5-2"=3），脑内取绝对值后写正数，别在 evaluate 里塞 abs/sqrt/id/中文符号（同例42/43/105~113）；
+     ⑤ 偶函数验证四路交叉：对称点对 P(3,3)/P'(−3,3) 中点 ME(0,3) 落 y 轴（online expect 0）+ PP'⊥y 轴（perpendicular expect 0）+ 等距 3 + 共线；缺一不可；
+     ⑥ 平移验证：顶点 V2(2,0) 与 V(0,0) 距离 2、对称点对 Q(5,3)/Q'(−1,3) 中点 ME2(2,3) 落 x=2 轴、QQ'⊥x=2、等距 3，同四路交叉核；
+     ⑦ 尖点处两支同值（x=0 两支 y=0、x=2 两支 y=0），from/to 端点闭区间重叠一点避免视觉断开，但别让两条曲线在别处相交；
+     ⑧ 本例与用例11（权宜做法）、例21（顶点式）、例34（分段裁剪）、例37（不等式区域）、例101/102/106/107（待定系数函数）、例111（指对反函数）、例113（幂函数奇偶）方向不同，勿互相顶替；
+     ⑨ verify pass:false 多为只画一条 function 漏掉负半轴、evaluate 塞 abs、对称点 y 值算错、平移顶点写错，按例6只重发偏差项、不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
