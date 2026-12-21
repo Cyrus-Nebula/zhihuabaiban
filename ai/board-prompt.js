@@ -9439,3 +9439,26 @@ export const BOARD3D_VIVIANI_PROMPT = `
 +- 铁律：viviani3d 是 3D 命令；只有明确提到「维维亚尼曲线 / 维维亚尼窗口 / Viviani / 球与偏心圆柱交线 / 8 字形空间曲线 / w²=R(R−a) / viviani3d」等专属词才用本命令；牟合方盖（steinmetz3d，两正交圆柱公共体）、三圆柱公共体（tricylinder3d）、平面截球（sectionsphere3d）、两球相交（spheresphere3d）、球带面积（spherezone3d）、圆柱侧面展开（cylunfold3d）、2D 圆/抛物线一律不切到本命令。`;
 
 export const BOARD3D_VIVIANI_PROMPT_OPS = Object.freeze(['viviani3d']);
+
+// ============================================================
+// 2026-12-22 D101 增量：loxodrome3d 球面斜航线（恒向线 / 等角航线 / rhumb line）
+// 纯末尾追加，以上 D1~D100 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const LOXODROME_INTENT_RE = /loxodrome3d|loxodrome|rhumb\s*line|斜航线|恒向线|等角航线|球面等角螺线|球面螺旋线|与(?:所有|每条)?经线.{0,8}(?:恒|等)角|dλ\s*\/\s*dφ/i;
+export function isLoxodrome3DIntent(text) {
+  return LOXODROME_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_LOXODROME_PROMPT = `
++- 命令 loxodrome3d（球面斜航线 · 恒向线 · 等角航线 · rhumb line · D101）：给球半径 R（默认 3，0.5~20）、轴 axis∈{x,y,z}（默认 z）、球心 center（默认 [0,0,0]）、与经线夹角 alpha（默认 45，5~85 度）、起点纬度 lat0（默认 −30，−80~80）、终点纬度 lat1（默认 50，−80~80，|lat1−lat0|≥5）、起点经度 lon0（默认 −60，−360~360）、方向 dir∈{east,west}（默认 east）、mode∈{both,curve,comparison}（默认 both）、曲线采样点数 samples（默认 64，12~256），一次画出球面经纬网、斜航线、起终点经线、三处恒角 α 示范区、大圆最短路对照、墨卡托投影展开直线、特征点与读数。核心口径：球面点 P(φ,λ)=R(cosφ cosλ, cosφ sinλ, sinφ)，局部北向 n̂=(−sinφ cosλ, −sinφ sinλ, cosφ)、东向 ê=(−sinλ, cosλ, 0)；恒角条件 dλ/dφ=σ·tanα/cosφ（σ=+1 东 / −1 西），记 m(φ)=ln tan(π/4+φ/2)=asinh(tanφ) 得 λ(φ)=λ₀+σ·tanα·(m(φ)−m(φ₀))；切向 T=cosα·n̂+σ·sinα·ê 与每条经线恒角 α；墨卡托平面 (Rλ, R·m(φ)) 下展开为直线 dy/dx=σ·cotα；弧长 L=R|φ₁−φ₀|/cosα，必不小于端点大圆最短路 L_gc=R·arccos(u₀·u₁)。默认 R=3、α=45°、φ=−30°→50°、λ₀=−60°、east：λ₁≈29.3808°、L≈5.92384、L_gc≈5.87208，多走约 0.8816%。直接服务「与经线定角的球面曲线 / 恒向线不是最短航线 / 墨卡托投影下为直线 / 弧长 R|Δφ|/cosα」考点。
++- 命令格式：{"op":"loxodrome3d","id":"loxodrome3d","R":3,"axis":"z","center":[0,0,0],"alpha":45,"lat0":-30,"lat1":50,"lon0":-60,"dir":"east","mode":"both","samples":64,"slices":32,"asSphere":true,"asCurve":true,"asMeridians":true,"asBearing":true,"asGreatCircle":true,"asMercator":true,"asAxis":true,"asLabels":true,"asReadouts":true,"sphereColor":"#38bdf8","curveColor":"#e11d48","meridianColor":"#f59e0b","gcColor":"#16a34a","mercColor":"#7c3aed","axisColor":"#64748b","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15,"bearingScale":0.35}
++++  · R 需 0.5~20、alpha 需 5~85、lat0/lat1 需 −80~80 且 |lat1−lat0|≥5、lon0 需 −360~360、dir 为 east/west、axis 为 x/y/z、mode 为 both/curve/comparison、samples 需 12~256 整数、slices 需 8~128 整数、bearingScale 需 0.1~1、center 三维点。
++++  · 守恒（原子校验）：逐采样点落在球面；解析切向与有限差分切向均与局部经线成定角 α；墨卡托平面直线性 (y−y₀)sinα−σ(x−x₀)cosα=0；弧长 L=R|Δφ|/cosα 与 2048 段折线弧长积分核对；端点大圆最短航线下界 L≥L_gc；换轴/平移不变性。任一失败或脏输入（R/alpha/lat0/lat1/lon0/dir/axis/mode/samples/slices/开关/颜色/id/尺寸/抬升/箭头比例非法）——整条原子拒绝、零副作用。
++++  · 开关：asSphere 球面经纬网、asCurve 斜航线本体、asMeridians 起终点经线、asBearing 三处恒角 α 示范区、asGreatCircle 大圆最短路对照、asMercator 墨卡托投影展开直线、asAxis 极轴、asLabels 标注、asReadouts 读数；样式可选（7 色数组 colors）。mode=curve 只画球面与斜航线、mode=comparison 略去球面与经线突出大圆对照和墨卡托直线、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++++  · 示例：
++++  · 默认斜航线：{"op":"loxodrome3d"}。
++++  · 向西航行、夹角 60°、沿 x 轴：{"op":"loxodrome3d","alpha":60,"dir":"west","axis":"x","R":4}。
++++  · 只看曲线与墨卡托直线对照：{"op":"loxodrome3d","mode":"comparison","samples":96}。
++- 铁律：loxodrome3d 是 3D 命令；只有明确提到「斜航线 / 恒向线 / 等角航线 / 球面等角螺线 / 球面螺旋线 / 与经线恒角 / 与每条经线等角 / dλ/dφ / loxodrome / rhumb line / loxodrome3d」等专属词才用本命令；圆柱螺旋线（helix3d）、球面大圆最短路径（greatcircle3d）、曲面测地线（surfacepath3d）、球面三角形（sphericaltriangle3d）、维维亚尼曲线（viviani3d）、2D 螺旋或平面直线一律不切到本命令。`;
+
+export const BOARD3D_LOXODROME_PROMPT_OPS = Object.freeze(['loxodrome3d']);

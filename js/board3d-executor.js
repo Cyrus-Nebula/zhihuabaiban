@@ -106,6 +106,7 @@ import { resolveDandelin3D } from './board3d-dandelin.js';
 import { resolveDandelinHyper3D } from './board3d-dandelinhyper.js';
 import { resolveDandelinPara3D } from './board3d-dandelinpara3d.js';
 import { resolveViviani3D } from './board3d-viviani3d.js';
+import { resolveLoxodrome3D } from './board3d-loxodrome.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -604,6 +605,10 @@ export const BOARD3D_DANDELINPARA_OPS = Object.freeze(['dandelinpara3d']);
 //  上下叶对称、内切点 T=(R,0,0)、球面窗口面积 S=2R²(π−2) Simpson 积分原子校验、
 //  换轴/平移不变，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
 export const BOARD3D_VIVIANI_OPS = Object.freeze(['viviani3d']);
+// 2026-12-22 D101：loxodrome3d 球面斜航线（恒向线 / 等角航线 / rhumb line）
+//  （与每条经线恒角 α、墨卡托投影直线、弧长 R|Δφ|/cosα、大圆最短路下界 L≥L_gc、
+//  换轴/平移不变，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
+export const BOARD3D_LOXODROME_OPS = Object.freeze(['loxodrome3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -3558,6 +3563,34 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'loxodrome3d': {
+          // 球面斜航线（恒向线 / 等角航线）：球面经纬网 + 斜航线 + 起终点经线 +
+          // 三处恒角 α 示范区 + 大圆最短路对照 + 墨卡托展开直线 + 特征点/读数；
+          // 恒角、墨卡托直线性、弧长积分与大圆下界均由纯函数层原子校验。
+          let loxState = {};
+          try { loxState = (a.getState ? a.getState() : {}) || {}; } catch (_) { loxState = {}; }
+          const lox = resolveLoxodrome3D(cmd, loxState);
+          if (!lox.ok) {
+            results.push({ op, ok: false, error: lox.error });
+            break;
+          }
+          const loxCreated = [];
+          const loxFailed = [];
+          for (const item of lox.items) {
+            if (known.has(item.id)) { loxFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { loxFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            loxCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: loxFailed.length === 0 && loxCreated.length > 0,
+            count: lox.items.length, created: loxCreated, meta: lox.meta,
+            ...(loxFailed.length ? { failed: loxFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -3569,7 +3602,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 100 ops), the single source of truth. */
+/** Canonical 3D command registry (all 101 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -3671,6 +3704,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'dandelinhyper3d',
   'dandelinpara3d',
   'viviani3d',
+  'loxodrome3d',
 ]);
 
 /**
