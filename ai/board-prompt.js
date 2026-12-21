@@ -9099,3 +9099,26 @@ export const BOARD3D_DANDELINHYPER_PROMPT = `
 +- 铁律：dandelinhyper3d 是 3D 命令；只有明确提到「丹德林双球·双曲线 / Dandelin 双曲线 / 圆锥截双曲线的焦点 / 双曲线焦点来源 / 双曲线丹德林 / |PF₁−PF₂|=2a / 双曲线离心率 cosβ/cosα / dandelinhyper3d」等专属词才用本命令；椭圆分支（dandelin3d，PF₁+PF₂=2a）、平面截圆锥截面（sectioncone3d）、2D 双曲线/2D 圆锥曲线、截球（sectionsphere3d）、球带面积（spherezone3d）、普通圆锥（cone3d）一律不切到本命令。`;
 
 export const BOARD3D_DANDELINHYPER_PROMPT_OPS = Object.freeze(['dandelinhyper3d']);
+
+// ============================================================
+// 2026-12-21 D99 增量：dandelinpara3d 丹德林单球定理·抛物线（圆锥截抛物线的焦点来源）
+// 纯末尾追加，以上 D1~D98 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const BOARD3D_DANDELINPARA_INTENT_RE = /dandelin\s*para(bola(3d)?)?|dandelinpara3d|丹德林.{0,6}(单球|抛物线)|抛物线.{0,8}(焦点|准线|单球|丹德林)|单球.{0,6}(焦点|准线|抛物线)|PF\s*[=＝].{0,4}准线|焦点.{0,4}准线.{0,4}(等距|相等)/i;
+export function isDandelinPara3DIntent(text) {
+  return BOARD3D_DANDELINPARA_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_DANDELINPARA_PROMPT = `
++- 命令 dandelinpara3d（丹德林单球定理·抛物线 · 圆锥截抛物线的焦点来源 · D99）：给圆锥半顶角 alpha=α（默认 30，5~70 度）、截平面与轴交点到顶点距离 d（默认 3，0.2~20）、轴 axis∈{x,y,z}（默认 z）、顶点 apex（默认 [0,0,0]）、mode∈{both,parabola,comparison}（默认 both）、采样点数 samples（默认 16，6~64），一次画出单叶圆锥母线、单个内切球（各一大圆）、球与锥面切圆、抛物线、焦点与准线、读数。核心口径：截平面平行于一条母线（β=α），只截得抛物线；此时只有一个内切球内切于圆锥且与截平面相切，切点即焦点 F，球与锥面切圆所在平面与截平面的交线即准线；抛物线上任意点 P 满足 |PF|=dist(P,准线)（焦点—准线定义），离心率 e=1。设 sA=sinα、cA=cosα、t=tanα：单球心 h=d/2、半径 ρ=h·sA；焦点 F=(−ρcA,0,h+ρsA)；切圆半径 ρcA、高度 w_c=h·cA²；准线过 a_dir=sA(w_c−d)/cA、w_c；抛物线顶点 x_v=−td/2、焦距参数 p=d·sA²/(2cA)，参数 τ 有 ξ=pτ²、η=2pτ、局部点 (x_v+ξsA, η, d/2+ξcA)，满足 η²=4pξ。默认 α=30、d=3：h=1.5、ρ=0.75、p≈0.433、x_v≈−0.866、F≈(−0.6495,0,1.875)、w_c=1.125、a_dir≈−1.0825。直接服务「圆锥截抛物线的焦点来源 / 丹德林单球 / 抛物线焦点—准线等距 / e=1」考点。
++- 命令格式：{"op":"dandelinpara3d","id":"dpara3d","alpha":30,"d":3,"axis":"z","apex":[0,0,0],"mode":"both","samples":16,"slices":24,"generators":12,"asAxis":true,"asCone":true,"asPlane":true,"asBalls":true,"asParabola":true,"asFoci":true,"asDirectrix":true,"asTangents":true,"asLabels":true,"asReadouts":true,"coneColor":"#0ea5e9","paraColor":"#7c3aed","ballColor":"#f59e0b","focusColor":"#e11d48","directrixColor":"#64748b","tangentColor":"#16a34a","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15}
+++  · alpha 需 5~70°、d 需 0.2~20、samples 需 6~64 整数、apex 三维点、axis 为 x/y/z；默认 α=30、d=3 得 h=1.5、ρ=0.75、p≈0.433、e=1。
+++  · 守恒（原子校验）：焦点—准线等距 |PF|=dist(P,准线) 逐采样点恒定（e=1 的几何本质）；切线长相等 |PF|=√(|PC|²−ρ²)（P 到球心切线长，Dandelin 证明核心）；顶点到焦点距离=p；焦点落在截平面、球心到焦点距离=ρ；采样点落在锥面 ρ=w·tanα 与截平面 cA·a−sA(w−d)=0 上；换轴/平移不变性。任一失败或脏输入（alpha/d/axis/apex/mode/samples/slices/generators/开关/颜色/id/尺寸/抬升非法）——整条原子拒绝、零副作用。
+++  · 开关：asAxis 锥轴、asCone 圆锥母线、asPlane 截平面示意、asBalls 单内切球、asParabola 抛物线、asFoci 焦点/顶点/球心、asDirectrix 准线、asTangents 球锥切圆、asLabels 标注、asReadouts 读数；样式可选（6 色数组 colors）。mode=parabola 只突出抛物线与焦点/准线、去圆锥母线/截平面/球/切圆；mode=comparison 保留完整对照。
+++  · 示例：
+++  · 默认丹德林单球抛物线：{"op":"dandelinpara3d"}。
+++  · 只画抛物线与焦点/准线：{"op":"dandelinpara3d","mode":"parabola"}。
+++  · 平移到指定顶点、沿 x 轴、加密采样：{"op":"dandelinpara3d","apex":[5,-3,7],"axis":"x","samples":32}。
++- 铁律：dandelinpara3d 是 3D 命令；只有明确提到「丹德林单球 / 抛物线焦点来源 / 抛物线准线 / 圆锥截抛物线的焦点 / 单球切点=焦点 / PF=准线距 / e=1 / dandelinpara3d」等专属词才用本命令；椭圆双球（dandelin3d，PF₁+PF₂=2a）、双曲线双球（dandelinhyper3d，|PF₁−PF₂|=2a）、平面截圆锥截面（sectioncone3d）、旋转抛物体（paraboloid3d）、2D 抛物线/抛物线函数、普通圆锥（cone3d）一律不切到本命令。`;
+
+export const BOARD3D_DANDELINPARA_PROMPT_OPS = Object.freeze(['dandelinpara3d']);

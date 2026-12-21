@@ -901,6 +901,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画丹德林双球·双曲线（α=${m.alpha != null ? m.alpha : '?'}°、β=${m.beta != null ? m.beta : '?'}°、d=${m.d != null ? m.d : '?'}、轴=${m.axis || '?'}；|PF₁−PF₂|=2a=${m.focusDiff != null ? m.focusDiff : '?'}（恒定）；a=${m.a != null ? m.a : '?'}、b=${m.b != null ? m.b : '?'}、c=${m.c != null ? m.c : '?'}；e=c/a=${m.e != null ? m.e : '?'}=cosβ/cosα=${m.eTheory != null ? m.eTheory : '?'};两球 ρ₁=${m.rho1 != null ? m.rho1 : '?'}、ρ₂=${m.rho2 != null ? m.rho2 : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 丹德林单球定理·抛物线读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'dandelinpara3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画丹德林单球·抛物线（α=${m.alpha != null ? m.alpha : '?'}°、d=${m.d != null ? m.d : '?'}、轴=${m.axis || '?'}；|PF|=dist(P,准线)、离心率 e=1；球心 h=${m.h != null ? m.h : '?'}、ρ=${m.rho != null ? m.rho : '?'}、焦距参数 p=${m.p != null ? m.p : '?'})：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

@@ -104,6 +104,7 @@ import { resolveTricylinder3D } from './board3d-tricylinder.js';
 import { resolveSpherezone3D } from './board3d-spherezone.js';
 import { resolveDandelin3D } from './board3d-dandelin.js';
 import { resolveDandelinHyper3D } from './board3d-dandelinhyper.js';
+import { resolveDandelinPara3D } from './board3d-dandelinpara3d.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -593,6 +594,10 @@ export const BOARD3D_DANDELIN_OPS = Object.freeze(['dandelin3d']);
 //  （|PF₁−PF₂|=2a 恒定、切线长 |PTᵢ|=|PFᵢ|、e=c/a=cosβ/cosα>1、c²=a²+b²、
 //  焦点在平面/切圆在锥面、换轴/平移不变，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
 export const BOARD3D_DANDELINHYPER_OPS = Object.freeze(['dandelinhyper3d']);
+// 2026-12-21 D99：dandelinpara3d 丹德林单球定理·抛物线（圆锥截抛物线的焦点来源）
+//  （|PF|=dist(P,准线) 焦点—准线等距、切线长 |PF|=√(|PC|²−ρ²)、e=1、顶点焦点距=p、
+//  焦点在平面/准线在平面/切圆在锥面、换轴/平移不变，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
+export const BOARD3D_DANDELINPARA_OPS = Object.freeze(['dandelinpara3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -3490,6 +3495,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'dandelinpara3d': {
+          // 丹德林单球定理·抛物线（圆锥截抛物线的焦点来源）：单叶圆锥母线 + 单内切球
+          // + 切圆 + 抛物线 + 焦点/准线 + 读数；焦点—准线等距 |PF|=dist(P,准线)、
+          // 切线长 |PF|=√(|PC|²−ρ²)、e=1、顶点焦点距=p、焦点/准线在平面与换轴平移不变性
+          // 均由纯函数层原子校验。
+          let dpaState = {};
+          try { dpaState = (a.getState ? a.getState() : {}) || {}; } catch (_) { dpaState = {}; }
+          const dpa = resolveDandelinPara3D(cmd, dpaState);
+          if (!dpa.ok) {
+            results.push({ op, ok: false, error: dpa.error });
+            break;
+          }
+          const dpaCreated = [];
+          const dpaFailed = [];
+          for (const item of dpa.items) {
+            if (known.has(item.id)) { dpaFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { dpaFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            dpaCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: dpaFailed.length === 0 && dpaCreated.length > 0,
+            count: dpa.items.length, created: dpaCreated, meta: dpa.meta,
+            ...(dpaFailed.length ? { failed: dpaFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -3501,7 +3535,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 98 ops), the single source of truth. */
+/** Canonical 3D command registry (all 99 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -3601,6 +3635,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'spherezone3d',
   'dandelin3d',
   'dandelinhyper3d',
+  'dandelinpara3d',
 ]);
 
 /**
