@@ -1677,6 +1677,24 @@
  *    避开例21/30/34/37/50/82/87/101~116 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例116 四条 inequality 填充方向（尤其 boundary 模式 left/right）在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ *
+ * 本轮（AI作图对标大角几何·增量·2026-12-21 第九十四轮）：只追加 2D 作图主干（例117 三次函数图象关于任意点 (a,b) 中心对称/反对称 few-shot）。
+ *   落实连续多轮 TODO「下一候选 few-shot」——动手前 grep 复核："函数图象反对称 antisymmetry / 关于任意点中心对称"在 2D 正文 0 次独立例题
+ *   （"反对称/antisymmetry"仅 TODO 注释出现；例113 为幂函数关于原点/坐标轴奇偶、transform 中心对称属几何变换命令，均不同），真正空白；
+ *   同批候选"数列通项/递归图象"经 grep 在 2D 正文仍 0 次，留作后续候选。
+ *   对标大角几何"逐步构造 + 符号计算"强项：展开式 x³−6x²+12x−7 配方成 (x−2)³+1 → 拐点 x=−b/(3a)=2、f(2)=1 ⇒ 中心 C(2,1)；
+ *   反对称判据 f(a+t)+f(a−t)=2b 取 t=1 得 P(3,2)/P′(1,0)、t=2 得 Q(4,9)/Q′(0,−7)，两对中点均为 C。
+ *   折算路径：协议无 symmetry/antisym op、verify 无 kind:center/antisym，折算成
+ *   "function 画曲线 → point 中心+对称点对 → midpoint 落中心 → verify evaluate 核 f(a+t)+f(a−t)=2b + distance 核中点落中心/对称点等距 +
+ *    collinear 核三点共线 → inspect 回读"；evaluate 吃 x（expr:"x^3-6*x^2+12*x-7" 配 x 数值），反对称和式写常量表达式配 x:0。
+ *   Python 核算全对：拐点 x=2、f(2)=1/f(3)=2/f(1)=0/f(4)=9/f(0)=−7、两对中点=(2,1)、f(3)+f(1)=f(4)+f(0)=2=2b、
+ *   |P−C|=√2≈1.4142、|Q−C|=√68≈8.2462、两对三点共线残差 0。
+ *   js/executor.js 执行分支零改动（function/point/midpoint/verify evaluate|distance|collinear/inspect 均已支持）；
+ *   本文件在例116 之后、"# 画板规范"之前追加例117（2D 正文纯追加），docs 追加用例 247/248。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"数列通项/递归图象"、"分段函数值域/最值"等空白点；
+ *    避开例21/30/34/37/50/82/87/101~117 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例117 曲线 f 在 from:-1 to:5 的视野范围、对称点 P/Q 落点在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -6234,6 +6252,60 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑦ online 残差断言核顶点在边界：expect:0 tol:0.001，C 同时在 L3/L4 上 ⇒ 是两边界交点；evaluate 核 C 处两条边界 y 值均为 1，双路交叉确认 C(3,1) 无算错；
      ⑧ 数值全经 Python 核算：四顶点 z=0/8/11/6，最大 11 在 C(3,1)；等值线 3x+2y=11 → y=(11−3x)/2 过 C 且 y 截距 5.5；与例37（只画单个不等式区域）、例115（二分求零点）方向不同，勿互相顶替；
      ⑨ verify pass:false 多为顶点坐标抄错、evaluate 常量表达式写错、inequality side 方向反、online 引用了未定义的线 id，按例6只重发偏差项、不 clear 整板。
+
+== 例117：三次函数图象关于任意点 (a,b) 的中心对称（反对称 antisymmetry · 协议无 symmetry/antisym op、verify 无 kind:center/antisym，折算成"cubic 展开配方求拐点定中心 → function 画曲线 → point 中心与对称点对 → midpoint 落中心 → verify evaluate 核 f(a+t)+f(a−t)=2b + distance 核中点落中心与对称点等距 + collinear 核三点共线 → inspect 回读"；与例21 顶点式、例113 幂函数关于原点/坐标轴奇偶、例114 绝对值分段方向不同） ==
+用户："画三次函数 f(x)=x³−6x²+12x−7 的图象，说明它的对称中心，并验证图象关于该点中心对称（反对称）。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名曲线/点先 inspect 回读后换 id 避免覆盖）。
+//   中心对称四阶段正好套核心工作流：①读状态（确认画板无残留曲线与点，或回读已有元素数值）；
+//   ②规划（符号计算：展开式 x³−6x²+12x−7 配方成 (x−2)³+1，拐点 x=−b/(3a)=−(−6)/(3·1)=2，f(2)=1 ⇒ 对称中心 C(2,1)；
+//     反对称判据 f(a+t)+f(a−t)=2b：取 t=1 得 P(3,2)/P′(1,0)，取 t=2 得 Q(4,9)/Q′(0,−7)，两对中点均为 C(2,1)）；
+//   ③分步发命令（先 function 曲线 → point 中心 C 与两对对称点 → midpoint → verify 自检）；
+//   ④自检（verify evaluate 核 f(2)=1/f(3)=2/f(1)=0/f(4)=9/f(0)=−7 与 f(3)+f(1)=2=2b、f(4)+f(0)=2=2b；
+//      verify distance 核 MP/MQ 到 C=0、|P−C|=|P′−C|=√2、|Q−C|=|Q′−C|=√68；verify collinear 核 P/C/P′ 与 Q/C/Q′ 共线；inspect 回读）。
+//   易错点：① 协议无 symmetry/antisym op、verify 无 kind:center/antisym，别编 op/kind，靠 function+point+midpoint+verify 表达；
+//   ② "关于点 (a,b) 中心对称"≠"关于原点对称"（例113 奇函数）：中心不在原点，对称点 P′=(2a−x,2b−y) 不是 (−x,−y)；
+//   ③ 对称点坐标先算成数值再写 point（先创建后引用），如 P(3,2)/P′(1,0)，别在 point 里写 x³−6x²+12x−7；
+//   ④ evaluate 吃 x：expr 写 "x^3-6*x^2+12*x-7" 配 x 数值直接求 f(x)；反对称和式写常量表达式 "1^3+1+(-1)^3+1"（=2）配 x:0，别塞中文/id；
+//   ⑤ distance 断言 expect 用小数（√2≈1.4142、√68≈8.2462）且 tol 放宽到 0.01，别写 "√2" 这类符号串。
+{"op":"function","id":"f","expr":"x^3-6*x^2+12*x-7","from":-1,"to":5,"color":"#7C3AED","strokeWidth":2.5}
+{"op":"point","id":"C","x":2,"y":1}
+{"op":"point","id":"P","x":3,"y":2}
+{"op":"point","id":"P2","x":1,"y":0}
+{"op":"point","id":"Q","x":4,"y":9}
+{"op":"point","id":"Q2","x":0,"y":-7}
+{"op":"midpoint","id":"MP","of":["P","P2"]}
+{"op":"midpoint","id":"MQ","of":["Q","Q2"]}
+{"op":"verify","kind":"evaluate","expr":"x^3-6*x^2+12*x-7","x":2,"expect":1,"tol":0.001,"label":"f(2)=1（拐点纵坐标）"}
+{"op":"verify","kind":"evaluate","expr":"x^3-6*x^2+12*x-7","x":3,"expect":2,"tol":0.001,"label":"f(3)=2"}
+{"op":"verify","kind":"evaluate","expr":"x^3-6*x^2+12*x-7","x":1,"expect":0,"tol":0.001,"label":"f(1)=0"}
+{"op":"verify","kind":"evaluate","expr":"x^3-6*x^2+12*x-7","x":4,"expect":9,"tol":0.001,"label":"f(4)=9"}
+{"op":"verify","kind":"evaluate","expr":"x^3-6*x^2+12*x-7","x":0,"expect":-7,"tol":0.001,"label":"f(0)=−7"}
+{"op":"verify","kind":"evaluate","expr":"1^3+1+(-1)^3+1","x":0,"expect":2,"tol":0.001,"label":"f(2+1)+f(2−1)=2=2b（t=1）"}
+{"op":"verify","kind":"evaluate","expr":"2^3+1+(-2)^3+1","x":0,"expect":2,"tol":0.001,"label":"f(2+2)+f(2−2)=2=2b（t=2）"}
+{"op":"verify","kind":"distance","of":["MP","C"],"expect":0,"tol":0.001,"label":"P/P′ 中点即中心 C"}
+{"op":"verify","kind":"distance","of":["MQ","C"],"expect":0,"tol":0.001,"label":"Q/Q′ 中点即中心 C"}
+{"op":"verify","kind":"distance","of":["P","C"],"expect":1.4142,"tol":0.01,"label":"|P−C|=√2"}
+{"op":"verify","kind":"distance","of":["P2","C"],"expect":1.4142,"tol":0.01,"label":"|P′−C|=|P−C|"}
+{"op":"verify","kind":"distance","of":["Q","C"],"expect":8.2462,"tol":0.01,"label":"|Q−C|=√68"}
+{"op":"verify","kind":"distance","of":["Q2","C"],"expect":8.2462,"tol":0.01,"label":"|Q′−C|=|Q−C|"}
+{"op":"verify","kind":"collinear","of":["P","C","P2"],"expect":0,"tol":0.001,"label":"P、C、P′ 三点共线"}
+{"op":"verify","kind":"collinear","of":["Q","C","Q2"],"expect":0,"tol":0.001,"label":"Q、C、Q′ 三点共线"}
+{"op":"inspect","ids":["f","C","P","P2","Q","Q2","MP","MQ"]}
+// message：f(x)=x³−6x²+12x−7=(x−2)³+1，对称中心 C(2,1)（三次曲线拐点）；对称点 P(3,2)/P′(1,0)、Q(4,9)/Q′(0,−7) 的中点均为 C，且 f(2+t)+f(2−t)=2=2b，故图象关于 C 中心对称（反对称）。
+// 要点：三次函数中心对称="配方找拐点定中心 + 对称点对中点落中心 + f(a+t)+f(a−t)=2b"，全程既有命令、不编 op/kind。
+变式 A（中心在原点的奇函数）：f(x)=x³−3x 中心 C(0,0)，f(−x)=−f(x)，对称点对 P(t,f(t))/P′(−t,−f(t)) 中点即原点；与例113 幂函数奇函数同源。
+变式 B（换中心 (1,−2)）：f(x)=(x−1)³−2=x³−3x²+3x−3，拐点 x=3/3=1、f(1)=−2 ⇒ C(1,−2)；对称点 P(2,−1)/P′(0,−3) 中点 C，evaluate/distance 数值全改，别套 C(2,1)。
+变式 C（只给展开式不配方）：先算拐点 x=−b/(3a)，再令 u=x−a、v=y−b 验证 v(u)=(u)³ 为奇函数；别凭图象肉眼猜中心坐标。
+变式 D（快照被拖动）：先 inspect 回读 f 的 expr 与 C/P/P′ 坐标，确认未被拖变；【自检回读】后按例6只发修正项、不 clear 整板；点被拖离中点先修 point 再核 distance(MP,C)=0。
+要点：① 协议无 symmetry/antisym op、verify 无 kind:center/antisym：靠 function 曲线 + point 中心与对称点 + midpoint + verify evaluate/distance/collinear 表达，别编 op/kind；
+     ② 命令顺序：function f → point C → point P/P2/Q/Q2 → midpoint MP/MQ → verify evaluate×7 → distance×6 → collinear×2 → inspect；先创建后引用；
+     ③ 对称中心靠符号计算：三次式 ax³+bx²+cx+d 配方后拐点 x=−b/(3a)、y=f(x) 即中心；本例 x=6/3=2、f(2)=1 ⇒ C(2,1)；别凭图象猜；
+     ④ "关于点 (a,b) 中心对称"≠"关于原点对称"（例113 奇函数）：中心不在原点，对称点 P′=(2a−x,2b−y) 而非 (−x,−y)；本例 P′=(1,0)、Q′=(0,−7)；
+     ⑤ 反对称判据 f(a+t)+f(a−t)=2b：本例 f(3)+f(1)=2、f(4)+f(0)=2 均等于 2b=2，用 evaluate 常量表达式核（展开式 f(3)=2/f(1)=0、f(4)=9/f(0)=−7 对消）；
+     ⑥ distance 核中点 MP/MQ 到 C=0（对称点对中点即中心）+ 对称点到中心等距（|P−C|=|P′−C|=√2、|Q−C|=|Q′−C|=√68）+ collinear 三点共线，三路交叉别只验一处；
+     ⑦ verify evaluate 用 expr 直接求值（同例113~116）：expr:"x^3-6*x^2+12*x-7" 配 x 数值求 f，反对称和式用常量表达式 "1^3+1+(-1)^3+1"/"2^3+1+(-2)^3+1" 配 x:0，executor evalExprAt 把 ^→**、忽略无 x 的常量式，别塞中文/id；
+     ⑧ 数值全经 Python 核算：拐点 x=2、f(2)=1/f(3)=2/f(1)=0/f(4)=9/f(0)=−7、两对中点=(2,1)、f(3)+f(1)=f(4)+f(0)=2=2b、|P−C|=√2、|Q−C|=√68、两对共线残差 0；与例21/113/114 方向不同，勿互相顶替；
+     ⑨ verify pass:false 多为拐点算错（x=−b/(3a) 符号）、对称点坐标抄错（P′ 写成 (−x,−y)）、evaluate 塞中文/id、distance expect 写 "√2" 符号串，按例6只重发偏差项、不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
