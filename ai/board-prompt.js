@@ -1658,6 +1658,25 @@
  *     "函数图象的 antisymmetry 反对称"等空白点；避开例21/30/34/37/50/82/87/101~115 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例115 二分收缩各中点在真实 JSXGraph 落点目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ *
+ * 本轮（AI作图对标大角几何·增量·2026-12-21 第九十三轮）：只追加 2D 作图主干（例116 线性规划可行域顶点与目标函数最优解 few-shot）。
+ *   落实连续多轮 TODO「下一候选 few-shot」——动手前 grep 复核："线性规划可行域顶点/目标函数最优解"在 2D 正文 0 次独立例题
+ *   （"可行域"仅例37变式A的"直线边界填充"一处，无求顶点+目标函数最值的完整范例；"目标函数/最优解"0 次），真正空白；
+ *   同批候选"数列通项/递归图象""函数反对称 antisymmetry"经 grep 在 2D 正文均 0 次，留作后续候选。
+ *   对标大角几何"逐步构造 + 符号计算"强项：四条边界 line → inequality 填可行域 → 顶点 A(0,0)/B(0,4)/C(3,1)/D(2,0)
+ *   （两两联立求得，交点 C 由 L3:x+y=4 与 L4:x−y=2 联立 x=3,y=1）→ 目标 z=3x+2y 代入四顶点得 0/8/11/6，最大 11 在 C(3,1)。
+ *   折算路径：协议无 lp/feasible/optex op、verify 无 kind:optimum/feasible，折算成
+ *   "line 画边界 → inequality 填半平面 → point 顶点 + 等值线 function → verify online 核顶点在边界残差≈0 +
+ *    verify evaluate 核各顶点目标值(常量表达式)与 C 处边界值 → inspect 回读"；
+ *   evaluate 只吃单变量 x（executor evalExprAt 已核实），把顶点坐标代入写成常量表达式如 "3*3+2*1" 再求值，别塞 y/z/中文。
+ *   竖直边界 x=0 不能用 expr（expr 只认 y=f(x)），须 boundary 引用 y 轴 line + side:right（inequalitySpec 的 SIDE_MAP 已核实支持 left/right）。
+ *   Python 核算四顶点 z：A=0、B=8、C=11、D=6；等值线 3x+2y=11 → y=(11−3x)/2 过 C(3,1)、y 截距 5.5。
+ *   js/executor.js 执行分支零改动（point/line/inequality/intersect/function/verify online|evaluate/inspect 均已支持）；
+ *   本文件在例115 之后、"# 画板规范"之前追加例116（2D 正文纯追加），docs 追加用例 245/246。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"数列通项/递归图象"、"函数图象反对称 antisymmetry"等空白点；
+ *    避开例21/30/34/37/50/82/87/101~116 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例116 四条 inequality 填充方向（尤其 boundary 模式 left/right）在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -6156,6 +6175,65 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑦ 数值全经 Python 核算：f(1)=−1、f(2)=5、f(1.5)=0.875、f(1.25)=−0.296875、f(1.375)=0.224609、f(1.3125)=−0.051514、f(1.34375)=0.082611；真根≈1.324718，取 1.32 误差<0.01；
      ⑧ 本例与例42/43（zeros/roots 数值求根，直接读引擎）、例105（因式分解求零点，代数法）、例46（三角五点法）方向不同——本例展示"逐步二分 + 符号自检"的过程范式，勿互相顶替；
      ⑨ verify pass:false 多为端点异号断言写反、中点 f 值抄错符号、区间减半取错保留侧、distance 端点 y 非 0，按例6只重发偏差项、不 clear 整板。
+
+== 例116：线性规划可行域顶点与目标函数最优解（读状态→规划→分步构造→自检四阶段的优化范本；协议无 lp/feasible/optex op、verify 无 kind:optimum/feasible，折算成"line 画边界 → inequality 填半平面 → point 顶点+等值线 → verify online 核顶点在边界残差≈0 + evaluate 核各顶点目标值与边界值 → inspect 回读，message 报最优解"；与例37 不等式区域、例115 二分法方向不同） ==
+用户："在约束 x≥0、y≥0、x+y≤4、x−y≤2 下，求 z=3x+2y 的最大值，画出可行域并标出取最优的顶点。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名边界/区域先 inspect 回读后换 id 避免覆盖）。
+//   线性规划四阶段正好套核心工作流：①读状态（确认画板无残留边界线/区域，或回读已有元素数值）；
+//   ②规划（列四条边界 x=0 / y=0 / x+y=4 / x−y=2 → 两两联立求交点得可行域顶点 A(0,0)/B(0,4)/C(3,1)/D(2,0)；把 z=3x+2y 代入四顶点得 0/8/11/6，最大 11 在 C(3,1)）；
+//   ③分步发命令（先建边界点 → line 边界 → inequality 填可行域 → point 顶点 + 等值线 function → verify 自检）；
+//   ④自检（verify online 核顶点在对应边界残差≈0、verify evaluate 核各顶点目标值与 C 处边界值、inspect 回读）。
+//   易错点：① 线性规划无原生 op，别编 kind:optimum/feasible/max 或 op:lp，用 inequality + point + verify 表达；
+//   ② 目标函数 z=3x+2y 是二元，evaluate 只吃单变量 x（executor evalExprAt），把顶点坐标代入写成常量表达式如 "3*3+2*1" 再 evaluate，别塞 y/z/中文；
+//   ③ 可行域是四条半平面的交，用四条 inequality 各填一侧（重叠即交集），别手算采样拼 polygon 近似阴影；
+//   ④ 竖直边界 x=0 不能用 expr（expr 只认 y=f(x)），须 boundary 引用 y 轴 line + side:right（SIDE_MAP 已核实支持 left/right/above/below）；
+//   ⑤ 顶点坐标先算成数值再写 point（先创建后引用），或 intersect 求边界交点；别在 point 里写表达式。
+{"op":"point","id":"O","x":0,"y":0}
+{"op":"point","id":"X","x":8,"y":0}
+{"op":"point","id":"Y","x":0,"y":8}
+{"op":"line","id":"xaxis","through":["O","X"]}
+{"op":"line","id":"yaxis","through":["O","Y"]}
+{"op":"point","id":"P","x":4,"y":0}
+{"op":"point","id":"Q","x":0,"y":4}
+{"op":"line","id":"L3","through":["P","Q"]}
+{"op":"point","id":"R","x":2,"y":0}
+{"op":"point","id":"S","x":0,"y":-2}
+{"op":"line","id":"L4","through":["R","S"]}
+{"op":"inequality","id":"rX","boundary":"yaxis","side":"right","color":"#94A3B8","fillOpacity":0.06}
+{"op":"inequality","id":"rY","boundary":"xaxis","side":"above","color":"#94A3B8","fillOpacity":0.06}
+{"op":"inequality","id":"r3","expr":"4-x","side":"below","from":-1,"to":5,"color":"#94A3B8","fillOpacity":0.06}
+{"op":"inequality","id":"r4","expr":"x-2","side":"above","from":-1,"to":5,"color":"#94A3B8","fillOpacity":0.06}
+{"op":"point","id":"A","x":0,"y":0}
+{"op":"point","id":"B","x":0,"y":4}
+{"op":"point","id":"C","x":3,"y":1}
+{"op":"point","id":"D","x":2,"y":0}
+{"op":"function","id":"obj","expr":"(11-3*x)/2","from":0,"to":4,"color":"#7C3AED","strokeWidth":2.5}
+{"op":"verify","kind":"online","of":["C","L3"],"expect":0,"tol":0.001,"label":"C(3,1) 在 x+y=4 上"}
+{"op":"verify","kind":"online","of":["C","L4"],"expect":0,"tol":0.001,"label":"C(3,1) 在 x−y=2 上"}
+{"op":"verify","kind":"online","of":["B","yaxis"],"expect":0,"tol":0.001,"label":"B 在 x=0 上"}
+{"op":"verify","kind":"online","of":["D","xaxis"],"expect":0,"tol":0.001,"label":"D 在 y=0 上"}
+{"op":"verify","kind":"evaluate","expr":"4-x","x":3,"expect":1,"tol":0.001,"label":"L3 在 x=3 处 y=1"}
+{"op":"verify","kind":"evaluate","expr":"x-2","x":3,"expect":1,"tol":0.001,"label":"L4 在 x=3 处 y=1"}
+{"op":"verify","kind":"evaluate","expr":"3*0+2*0","x":0,"expect":0,"tol":0.001,"label":"z(A)=0"}
+{"op":"verify","kind":"evaluate","expr":"3*0+2*4","x":0,"expect":8,"tol":0.001,"label":"z(B)=8"}
+{"op":"verify","kind":"evaluate","expr":"3*3+2*1","x":0,"expect":11,"tol":0.001,"label":"z(C)=11 最大"}
+{"op":"verify","kind":"evaluate","expr":"3*2+2*0","x":0,"expect":6,"tol":0.001,"label":"z(D)=6"}
+{"op":"inspect","ids":["xaxis","yaxis","L3","L4","rX","rY","r3","r4","A","B","C","D","obj"]}
+// message：可行域为四边形 A(0,0)-B(0,4)-C(3,1)-D(2,0)；z=3x+2y 在四顶点取值 0/8/11/6，最大值 11 在 C(3,1) 取得；紫色等值线 3x+2y=11 恰过 C。
+// 要点：线性规划="边界→可行域→顶点→目标函数代入比较"，全程既有命令、不编 op/kind。
+变式 A（目标函数改 z=2x+3y）：y 系数更大，最优跳到 y 轴顶点 B(0,4) 得 z=12（A=0/C=9/D=4）；把四处 evaluate 常量表达式换成 2*x+3*y 在顶点的代入值，等值线改 y=(12−2x)/3，别套用 C。
+变式 B（加约束 x≤2）：新增竖直线 x=2 与一支 inequality（boundary 引用 + side:left），可行域被削去 D 侧，顶点重算后再逐个 evaluate；先 inspect 回读新增线 id 再引用。
+变式 C（求最小值）：z=3x+2y 在可行域最小在 A(0,0)=0；message 说明"最小值在原点取得"，仍用四顶点 evaluate 比较、只是取最小而非最大。
+变式 D（快照被拖动）：先 inspect 回读四条边界线与四顶点坐标，确认可行域未被拖变；【自检回读】后按例6只发修正项、不 clear 整板；顶点被拖离边界先修 point 再核 online。
+要点：① 协议无 lp/feasible/optex op、verify 无 kind:optimum/feasible：靠 line 边界 + inequality 填充 + point 顶点 + verify online/evaluate 表达，别编 op/kind；
+     ② 命令顺序：point O/X/Y → line xaxis/yaxis → point P/Q → line L3 → point R/S → line L4 → inequality rX/rY/r3/r4 → point A/B/C/D → function obj → verify online×4 + evaluate×6 → inspect；先创建后引用；
+     ③ inequality 竖直边界 x=0 用 boundary:"yaxis" + side:"right"（executor inequalitySpec SIDE_MAP 已核实支持 left/right/above/below），expr 模式只认 y=f(x)；斜边界 x+y≤4 写 expr:"4-x" side:"below"、x−y≤2 写 expr:"x-2" side:"above"，别写 y≤4−x 这类带中文不等式；
+     ④ 填充方向：四条 inequality 的 side 真实方向需在带浏览器环境目视确认（executor 源码注明），若阴影填到可行域外，remove 后改 side/inverse 重发（同例37）；fillOpacity 取 0.06 轻量叠加，重叠区即交集；
+     ⑤ 顶点 C 由 L3:x+y=4 与 L4:x−y=2 联立得：两式相加 2x=6 ⇒ x=3，代入 y=1；四顶点 A(0,0)/B(0,4)/C(3,1)/D(2,0) 先算成数值再写 point（先创建后引用），或用 intersect of:[L3,L4] 动态求交点；
+     ⑥ 目标函数 z 是二元、evaluate 只吃单变量 x：把顶点坐标代入写成常量表达式（如 C 处 "3*3+2*1"=11）配 x:0 求值，executor evalExprAt 把 ^→**、忽略无 x 的常量式，别塞 y/z/id/中文；
+     ⑦ online 残差断言核顶点在边界：expect:0 tol:0.001，C 同时在 L3/L4 上 ⇒ 是两边界交点；evaluate 核 C 处两条边界 y 值均为 1，双路交叉确认 C(3,1) 无算错；
+     ⑧ 数值全经 Python 核算：四顶点 z=0/8/11/6，最大 11 在 C(3,1)；等值线 3x+2y=11 → y=(11−3x)/2 过 C 且 y 截距 5.5；与例37（只画单个不等式区域）、例115（二分求零点）方向不同，勿互相顶替；
+     ⑨ verify pass:false 多为顶点坐标抄错、evaluate 常量表达式写错、inequality side 方向反、online 引用了未定义的线 id，按例6只重发偏差项、不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。

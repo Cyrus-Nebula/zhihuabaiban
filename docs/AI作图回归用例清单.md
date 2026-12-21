@@ -2732,3 +2732,42 @@
 - 数值全经 Python 核算：f(1)=−1、f(2)=5、f(1.5)=0.875、f(1.25)=−0.296875、f(1.375)=0.224609、f(1.3125)=−0.051514、f(1.34375)=0.082611。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
 
+
+
+## 用例 245（第九十三轮 · 例116：线性规划可行域顶点与目标函数最优解）
+- 自然语言：在约束 x≥0、y≥0、x+y≤4、x−y≤2 下，求 z=3x+2y 的最大值，画出可行域并标出取最优的顶点。
+- 期望命令序列：
+  1. `point O(0,0)/X(8,0)/Y(0,8)` → `line xaxis/yaxis`（坐标轴）。
+  2. `point P(4,0)/Q(0,4)` → `line L3`（x+y=4）；`point R(2,0)/S(0,-2)` → `line L4`（x−y=2）。
+  3. `inequality rX boundary:yaxis side:right` + `rY boundary:xaxis side:above` + `r3 expr:"4-x" side:below` + `r4 expr:"x-2" side:above`，四条半平面叠加成可行域。
+  4. `point A(0,0)/B(0,4)/C(3,1)/D(2,0)`（四顶点，C 为 L3∩L4 联立解）+ `function obj expr:"(11-3*x)/2" from:0 to:4`（过 C 的等值线）。
+  5. `verify online` ×4：C 在 L3/C 在 L4 残差≈0、B 在 yaxis、D 在 xaxis（expect:0 tol:0.001）。
+  6. `verify evaluate` ×6：`4-x`@3=1、`x-2`@3=1（C 处边界值）；`3*0+2*0`=0、`3*0+2*4`=8、`3*3+2*1`=11、`3*2+2*0`=6（四顶点目标值）。
+  7. `inspect ids:[xaxis,yaxis,L3,L4,rX,rY,r3,r4,A,B,C,D,obj]` 回读。
+  8. message 报：可行域四边形 A-B-C-D，z 在四顶点取值 0/8/11/6，最大值 11 在 C(3,1)；等值线 3x+2y=11 过 C。
+- 判定要点：线性规划四阶段（读状态→规划→分步→自检）完整；边界先建后引用；竖边界 x=0 用 boundary+side:right 而非 expr；evaluate 把二元目标在顶点处折算成常量表达式（只吃单变量 x）；四顶点 z 与最优解数值准确；online 残差核顶点在边界。
+- 差异化：与例37（单个不等式区域填充）、例115（二分求零点）方向不同——本例展示"可行域顶点 + 目标函数最优解"完整优化范式。
+
+## 用例 246（第九十三轮 · 例116 变式 · 换目标/加约束/求最小/快照拖动）
+- 自然语言变式：①目标函数改 z=2x+3y；②加约束 x≤2；③改求最小值；④快照被拖动。
+- 期望行为：
+  - 变式 A（z=2x+3y）：y 系数更大，最优跳到 B(0,4) 得 12（A=0/C=9/D=4）；四处 evaluate 常量表达式换 2*x+3*y 代入值，等值线 y=(12−2x)/3，不套用 C。
+  - 变式 B（加约束 x≤2）：新增竖直线 x=2 + 一支 inequality(boundary+side:left)，可行域被削去 D 侧，顶点重算后逐个 evaluate；先 inspect 回读新增线 id 再引用。
+  - 变式 C（求最小值）：z 最小在 A(0,0)=0；仍用四顶点 evaluate 比较、取最小而非最大，message 说明"最小值在原点取得"。
+  - 变式 D（快照拖动）：先 inspect 回读边界线与顶点确认未变形；【自检回读】后按例6只发修正项、不 clear 整板；顶点被拖离边界先修 point 再核 online。
+- 判定要点：换目标重算最优点不套旧点；加约束先 inspect 再引用新线；求最小取最小；快照回读只发修正；全程不编 op/kind。
+
+## TODO 交接更新（2026-12-21 第九十三轮）
+1. [本轮已完成] 例116 线性规划可行域顶点+目标函数最优解 few-shot + docs 用例 245/246（纯提示词两文件纯追加、0 删除行、executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "线性规划可行域顶点/目标函数最优解"经 grep 在 2D 正文 0 次独立例题（"可行域"仅例37变式A直线填充、"目标函数/最优解"0 次，真正空白）；同批候选"数列通项/递归""函数反对称 antisymmetry"均 0 次，留作后续；避开例21/30/34/37/50/82/87/101~115 已覆盖主题。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"数列通项/递归图象"、"函数图象反对称 antisymmetry"等空白点；避开例21/30/34/37/50/82/87/101~116 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例116 四条 inequality 填充方向（尤其 boundary 模式 left/right）在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第九十三轮追加）
+- 例116（用例 245/246）：协议无 lp/feasible/optex op、verify 无 kind:optimum/feasible/max；线性规划靠 line 边界 + inequality 填充 + point 顶点 + verify online/evaluate 表达，别编 op/kind。
+- 目标函数 z=3x+2y 是二元、evaluate 只吃单变量 x（executor.js evalExprAt 已核实）：把顶点坐标代入写成常量表达式如 `"3*3+2*1"`（=11）配 x:0 求值，别塞 y/z/id/中文。
+- inequality 竖直边界 x=0 不能用 expr（expr 只认 y=f(x)），须 boundary 引用 y 轴 line + side:right（executor inequalitySpec 的 SIDE_MAP 已核实支持 left/right/above/below）；四条 side 的真实填充方向需在带浏览器环境目视确认，填反就 remove 后改 side/inverse 重发（同例37）。
+- 可行域四顶点 A(0,0)/B(0,4)/C(3,1)/D(2,0) 由边界两两联立求得，全经 Python 核算：z=3x+2y 得 0/8/11/6，最大 11 在 C(3,1)；C 同时在 L3:x+y=4 与 L4:x−y=2 上（联立 2x=6 ⇒ x=3,y=1）。
+- 等值线 3x+2y=11 → y=(11−3x)/2 过 C(3,1)、y 截距 5.5；online 残差断言（expect:0 tol:0.001）核顶点在边界，evaluate 核 C 处两条边界 y 值均为 1，双路交叉确认。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
