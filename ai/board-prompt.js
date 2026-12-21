@@ -9416,3 +9416,26 @@ export const BOARD3D_DANDELINPARA_PROMPT = `
 +- 铁律：dandelinpara3d 是 3D 命令；只有明确提到「丹德林单球 / 抛物线焦点来源 / 抛物线准线 / 圆锥截抛物线的焦点 / 单球切点=焦点 / PF=准线距 / e=1 / dandelinpara3d」等专属词才用本命令；椭圆双球（dandelin3d，PF₁+PF₂=2a）、双曲线双球（dandelinhyper3d，|PF₁−PF₂|=2a）、平面截圆锥截面（sectioncone3d）、旋转抛物体（paraboloid3d）、2D 抛物线/抛物线函数、普通圆锥（cone3d）一律不切到本命令。`;
 
 export const BOARD3D_DANDELINPARA_PROMPT_OPS = Object.freeze(['dandelinpara3d']);
+
+// ============================================================
+// 2026-12-22 D100 增量：viviani3d 维维亚尼曲线（球与偏心圆柱交线 / Viviani's window）
+// 纯末尾追加，以上 D1~D99 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const BOARD3D_VIVIANI_INTENT_RE = /viviani\s*(curve|window|3d)?|viviani3d|维维亚尼|球与偏心圆柱(交线)?|偏心圆柱.{0,8}(交线|球)|球面.{0,6}(8\s*字形|八字形|交线)|8\s*字形.{0,6}(曲线|交线)|w²\s*[=＝]\s*R\(R/i;
+export function isViviani3DIntent(text) {
+  return BOARD3D_VIVIANI_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_VIVIANI_PROMPT = `
++- 命令 viviani3d（维维亚尼曲线 · 球与偏心圆柱交线 · Viviani's window · D100）：给球半径 R（默认 3，0.5~20）、轴 axis∈{x,y,z}（默认 z）、球心 center（默认 [0,0,0]）、mode∈{both,upper,lower}（默认 both）、曲线采样点数 samples（默认 48，12~256），一次画出球面经纬网、偏心圆柱（球内母线 + 上下底圆）、8 字形交线（Viviani 曲线）、xz 平面投影抛物线、特征点与读数。核心口径：球心 O=(0,0,0)、半径 R；圆柱半径 r=R/2、轴平行局部 w 且过 (R/2,0,0)，球心到圆柱轴距离 R/2=R−r，故圆柱与球内切于 T=(R,0,0)；球 a²+b²+w²=R²、圆柱 (a−R/2)²+b²=(R/2)² ⇔ a²+b²=R·a；交线参数（t∈[0,2π]）a=(R/2)(1+cos t)=R·cos²(t/2)、b=(R/2)sin t、w=±R·sin(t/2)，两叶在切点 T 自交成 8 字形，分别过北极 N=(0,0,R) 与南极 S=(0,0,−R)。默认 R=3：r=1.5、窗口面积 S=2R²(π−2)≈20.5487、占球面 (π−2)/(2π)≈18.17%。直接服务「球与偏心圆柱交线 / 8 字形空间曲线 / xz 投影是抛物线 / Viviani 窗口面积」考点。
++- 命令格式：{"op":"viviani3d","id":"viviani3d","R":3,"axis":"z","center":[0,0,0],"mode":"both","samples":48,"slices":32,"generators":16,"asSphere":true,"asCylinder":true,"asCurve":true,"asProjection":true,"asAxis":true,"asLabels":true,"asReadouts":true,"sphereColor":"#38bdf8","cylColor":"#f59e0b","curveColor":"#e11d48","projColor":"#16a34a","axisColor":"#64748b","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15}
++++  · R 需 0.5~20、samples 需 12~256 整数、slices 需 8~128 整数、generators 需 6~48 整数、center 三维点、axis 为 x/y/z、mode 为 both/upper/lower。
++++  · 守恒（原子校验）：逐采样点同时落在球面与圆柱面上（双重归属）；xy 投影为圆柱底圆（心 (R/2,0)、半径 R/2）；xz 投影为抛物线 w²=R(R−a)；上下叶关于 xy 平面对称；内切点 T 满足球心到轴距=R−r；球面窗口面积 S=4R²∫₀^{π/2}(1−sinφ)dφ=2R²(π−2) 与 64 段 Simpson 数值积分逐项核对；换轴/平移不变性。任一失败或脏输入（R/axis/center/mode/samples/slices/generators/开关/颜色/id/尺寸/抬升非法）——整条原子拒绝、零副作用。
++++  · 开关：asSphere 球面经纬网、asCylinder 偏心圆柱、asCurve 8 字形交线、asProjection xz 投影抛物线、asAxis 圆柱轴、asLabels 标注、asReadouts 读数；样式可选（6 色数组 colors）。mode=upper 只画上叶与上半支投影、lower 只画下叶与下半支投影、both 完整 8 字形。
++++  · 示例：
++++  · 默认维维亚尼曲线：{"op":"viviani3d"}。
++++  · 只要 8 字形交线与投影：{"op":"viviani3d","asSphere":false,"asCylinder":false}。
++++  · 放大部分、沿 x 轴、加密采样：{"op":"viviani3d","R":5,"axis":"x","center":[2,-1,4],"samples":96}。
++- 铁律：viviani3d 是 3D 命令；只有明确提到「维维亚尼曲线 / 维维亚尼窗口 / Viviani / 球与偏心圆柱交线 / 8 字形空间曲线 / w²=R(R−a) / viviani3d」等专属词才用本命令；牟合方盖（steinmetz3d，两正交圆柱公共体）、三圆柱公共体（tricylinder3d）、平面截球（sectionsphere3d）、两球相交（spheresphere3d）、球带面积（spherezone3d）、圆柱侧面展开（cylunfold3d）、2D 圆/抛物线一律不切到本命令。`;
+
+export const BOARD3D_VIVIANI_PROMPT_OPS = Object.freeze(['viviani3d']);

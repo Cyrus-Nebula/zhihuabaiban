@@ -105,6 +105,7 @@ import { resolveSpherezone3D } from './board3d-spherezone.js';
 import { resolveDandelin3D } from './board3d-dandelin.js';
 import { resolveDandelinHyper3D } from './board3d-dandelinhyper.js';
 import { resolveDandelinPara3D } from './board3d-dandelinpara3d.js';
+import { resolveViviani3D } from './board3d-viviani3d.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -598,6 +599,11 @@ export const BOARD3D_DANDELINHYPER_OPS = Object.freeze(['dandelinhyper3d']);
 //  （|PF|=dist(P,准线) 焦点—准线等距、切线长 |PF|=√(|PC|²−ρ²)、e=1、顶点焦点距=p、
 //  焦点在平面/准线在平面/切圆在锥面、换轴/平移不变，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
 export const BOARD3D_DANDELINPARA_OPS = Object.freeze(['dandelinpara3d']);
+// 2026-12-22 D100：viviani3d 维维亚尼曲线（球与偏心圆柱交线 / Viviani's window）
+//  （逐采样点双重归属球面与圆柱面、xy 投影圆、xz 投影抛物线 w²=R(R−a)、
+//  上下叶对称、内切点 T=(R,0,0)、球面窗口面积 S=2R²(π−2) Simpson 积分原子校验、
+//  换轴/平移不变，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
+export const BOARD3D_VIVIANI_OPS = Object.freeze(['viviani3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -3524,6 +3530,34 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'viviani3d': {
+          // 维维亚尼曲线（球与偏心圆柱交线 / Viviani's window）：球面经纬网 + 偏心圆柱
+          // + 8 字形交线 + xz 投影抛物线 + 特征点/读数；双重归属、投影、对称与窗口面积
+          // S=2R²(π−2)（Simpson 积分）均由纯函数层原子校验。
+          let vivState = {};
+          try { vivState = (a.getState ? a.getState() : {}) || {}; } catch (_) { vivState = {}; }
+          const viv = resolveViviani3D(cmd, vivState);
+          if (!viv.ok) {
+            results.push({ op, ok: false, error: viv.error });
+            break;
+          }
+          const vivCreated = [];
+          const vivFailed = [];
+          for (const item of viv.items) {
+            if (known.has(item.id)) { vivFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { vivFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            vivCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: vivFailed.length === 0 && vivCreated.length > 0,
+            count: viv.items.length, created: vivCreated, meta: viv.meta,
+            ...(vivFailed.length ? { failed: vivFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -3535,7 +3569,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 99 ops), the single source of truth. */
+/** Canonical 3D command registry (all 100 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -3636,6 +3670,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'dandelin3d',
   'dandelinhyper3d',
   'dandelinpara3d',
+  'viviani3d',
 ]);
 
 /**
