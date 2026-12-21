@@ -9462,3 +9462,27 @@ export const BOARD3D_LOXODROME_PROMPT = `
 +- 铁律：loxodrome3d 是 3D 命令；只有明确提到「斜航线 / 恒向线 / 等角航线 / 球面等角螺线 / 球面螺旋线 / 与经线恒角 / 与每条经线等角 / dλ/dφ / loxodrome / rhumb line / loxodrome3d」等专属词才用本命令；圆柱螺旋线（helix3d）、球面大圆最短路径（greatcircle3d）、曲面测地线（surfacepath3d）、球面三角形（sphericaltriangle3d）、维维亚尼曲线（viviani3d）、2D 螺旋或平面直线一律不切到本命令。`;
 
 export const BOARD3D_LOXODROME_PROMPT_OPS = Object.freeze(['loxodrome3d']);
+
+// ============================================================
+// 2026-12-22 D102 增量：conicdirectrix3d 圆锥曲线第二定义（焦点—准线—离心率 e=PF/d）
+// 纯末尾追加，以上 D1~D101 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const CONICDIRECTRIX_INTENT_RE = /conicdirectrix3d|圆锥曲线.{0,8}(第二定义|焦点.{0,4}准线|准线.{0,4}焦点|统一定义)|焦点.{0,4}准线.{0,4}定义|(?:e|离心率)\s*[=＝]\s*PF\s*\/\s*d|PF\s*\/\s*d|第二定义|统一定义/i;
+export function isConicdirectrix3DIntent(text) {
+  return CONICDIRECTRIX_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_CONICDIRECTRIX_PROMPT = `
++- 命令 conicdirectrix3d（圆锥曲线第二定义 · 焦点—准线—离心率 e=PF/d · D102）：给离心率 e（默认 0.6，0.05~3）、焦点到准线距离 d（默认 4，0.5~20）、轴 axis∈{x,y,z}（默认 z）、焦点 focus（默认 [0,0,0]）、mode∈{both,curve,comparison}（默认 both）、采样点数 samples（默认 96，12~512），一次画出焦点 F（及第二焦点/中心）、准线 a=−d、曲线本体、主轴/次轴、通径、顶点，可选三态对照，特征点与读数。核心口径：平面内到焦点 F 与到准线距离之比为常数 e 的点轨迹，取焦点为极点得统一极坐标方程 r=e·d/(1−e·cosθ)、半通径 p=ed；e<1 椭圆（a=ed/(1−e²)、b=a√(1−e²)、c=ea、a²=b²+c²），e=1 抛物线（焦点参数 f=d/2、顶点 a=−d/2），e>1 双曲线（a=ed/(e²−1)、b=a√(e²−1)、c=ea、c²=a²+b²）。默认 e=0.6、d=4 → 椭圆 a=3.75、b=3、c=2.25、p=2.4。一条命令即可切换椭圆/抛物线/双曲线三态，专补「焦点—准线第二定义 / r=ed/(1−e cosθ) / e=PF/d」考点。
++- 命令格式：{"op":"conicdirectrix3d","id":"conicdirectrix3d","e":0.6,"d":4,"axis":"z","focus":[0,0,0],"mode":"both","samples":96,"slices":48,"asCurve":true,"asFocus":true,"asDirectrix":true,"asAxes":true,"asLatusRectum":true,"asVertices":true,"asComparison":false,"asAxis":true,"asLabels":true,"asReadouts":true,"curveColor":"#38bdf8","focusColor":"#e11d48","directrixColor":"#f59e0b","axesColor":"#16a34a","latusColor":"#7c3aed","comparisonColor":"#64748b","axisColor":"#222222","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15}
++++  · e 需 0.05~3、d 需 0.5~20、axis 为 x/y/z、mode 为 both/curve/comparison、samples 需 12~512 整数、slices 需 12~128 整数、focus 三维点。
++++  · 守恒（原子校验）：逐采样点满足第二定义 |PF|=e·dist(P,准线)；极坐标式 r(1−e cosθ)=ed；解析几何量关系（椭圆 a²=b²+c²、抛物线 f=d/2、双曲线 c²=a²+b²）且 e=c/a；换轴/平移不变性。任一失败或脏输入（e/d/axis/mode/samples/slices/开关/颜色/id/尺寸/抬升非法）——整条原子拒绝、零副作用。
++++  · 开关：asCurve 曲线本体、asFocus 焦点 F 与第二焦点/中心、asDirectrix 准线 a=−d、asAxes 主轴/次轴、asLatusRectum 通径、asVertices 顶点、asComparison 三态对照（e=0.5/1/1.5）、asAxis 法向轴、asLabels 标注、asReadouts 读数；样式可选（8 色数组 colors）。mode=curve 只画曲线与法向轴、mode=comparison 突出三态对照、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++++  · 示例：
++++  · 默认椭圆（e=0.6）：{"op":"conicdirectrix3d"}。
++++  · 抛物线（e=1）：{"op":"conicdirectrix3d","e":1,"d":5}。
++++  · 双曲线（e=1.5）沿 x 轴：{"op":"conicdirectrix3d","e":1.5,"d":3,"axis":"x"}。
++++  · 三态对照：{"op":"conicdirectrix3d","mode":"comparison","samples":128}。
++- 铁律：conicdirectrix3d 是 3D 命令；只有明确提到「圆锥曲线第二定义 / 焦点准线定义 / 统一定义 / e=PF/d / PF/d / 第二定义 / conicdirectrix」等专属词才用本命令；丹德林双球（dandelin3d/hyper/para3d）、平面截圆锥（sectioncone3d）、椭球（ellipsoid3d）、旋转抛物体体积（paraboloid3d）、帕普斯形心（pappus3d）、2D 圆锥曲线一律不切到本命令。`;
+
+export const BOARD3D_CONICDIRECTRIX_PROMPT_OPS = Object.freeze(['conicdirectrix3d']);

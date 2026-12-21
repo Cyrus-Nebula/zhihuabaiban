@@ -919,6 +919,13 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画球面斜航线/恒向线（R=${m.R != null ? m.R : '?'}、α=${m.alpha != null ? m.alpha : '?'}°、φ=${m.lat0 != null ? m.lat0 : '?'}°→${m.lat1 != null ? m.lat1 : '?'}°、${m.dir || '?'}；弧长 L=${m.arcLen != null ? m.arcLen : '?'}，大圆最短路 L_gc=${m.gcLen != null ? m.gcLen : '?'}，多走 ${m.extraRatio != null ? m.extraRatio : '?'}；墨卡托投影为直线）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 圆锥曲线第二定义读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'conicdirectrix3d') continue;
+        const m = it.meta || {};
+        const kindCn = m.kind === 'ellipse' ? '椭圆' : m.kind === 'parabola' ? '抛物线' : m.kind === 'hyperbola' ? '双曲线' : '?';
+        appendLog('ai', `已画圆锥曲线第二定义（e=${m.e != null ? m.e : '?'}、d=${m.d != null ? m.d : '?'}、${kindCn}、轴=${m.axis || '?'}；|PF|=e·dist(P,准线)、r=ed/(1−e cosθ)、半通径 p=${m.p != null ? m.p : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
