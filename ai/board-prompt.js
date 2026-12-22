@@ -1708,6 +1708,21 @@
  *    避开例21/30/34/37/50/82/87/101~118 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例118 通项曲线 fAP 在 from:0 to:5 的视野范围、离散点 A1~A5 落点在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-22 第九十六轮）：只追加 2D 作图主干（例119 绝对值不等式 |x−a|+|x−b| ≤ c 的解集与几何意义 few-shot）。
+ *   落实上一轮 TODO「绝对值不等式图象」空白点——动手前 grep 复核："绝对值不等式/值域/最值"在 2D 正文 0 次独立例题
+ *   （例114 只画 y=|x| 绝对值函数图象，不分解不等式解集；例34 分段裁剪、例37 不等式区域、例115 二分法方向均不同），真正空白。
+ *   对标大角几何"符号计算 + 逐步构造"：按 x 相对 a、b 的位置符号拆出三段 f(x)=|x−a|+|x−b|（左支 −2x+a+b、中段 |a−b|、右支 2x−a−b），
+ *   与阈值 y=c 求交点横坐标得解集端点 (a+b±c)/2（c≥|a−b| 时）、中段最小值 d=|a−b|；在数轴上以 distance 回读 |PA|+|PB| 交叉核验：
+ *   端点处 =c、中点处 =d。折算路径：协议无 absInequality op、verify 无 kind:abs/solutionSet，靠 function 三段+阈值线 +
+ *   point 数轴端点/中点 + segment 高亮解集 + verify evaluate/distance/collinear/online + inspect 表达，不编 op/kind。
+ *   Python 核算全对：主例 |x+1|+|x−3|≤6 ⇒ d=4、解集 [−2,4]、最小值 4@[−1,3]、|LA|+|LB|=|RA|+|RB|=6、|MA|+|MB|=4；
+ *   变式 A 严格不等式 (0,5) 最小值 3、变式 B 无解（4>3）、变式 C |2x−1|≤5 解集 [−2,3]；executor 同款 evalExprAt 复核 30 项全对。
+ *   js/executor.js 执行分支零改动（function/point/line/segment/verify evaluate|distance|collinear|online/inspect 均已支持）；
+ *   本文件在例118 之后、"# 画板规范"之前追加例119（2D 正文纯追加），docs 追加用例 251/252。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"分段函数值域/最值"、"含参函数/不等式讨论"等空白点；
+ *    避开例21/30/34/37/50/82/87/101~119 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例119 三段 f1/f2/f3 与阈值线 thr 在 from:-8 to:8 的视野范围、解集高亮线段落点在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -6368,6 +6383,74 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑥ distance 核等差相邻距恒 √5≈2.2361（公差 d=2）、等比 √2/√5/√17≈4.1231、斐波那契 1/√2/√5/√10≈3.1623，expect 用小数 + tol 0.01，别写符号串；
      ⑦ 数值全经 Python 核算：等差 a1~a5=3/5/7/9/11、相邻距 √5 恒定；等比 a1~a4=1/2/4/8、相邻距 √2/√5/√17 递增；斐波那契前6项 1/1/2/3/5/8、递推四条全真、相邻距 1/√2/√2/√5/√10；与例21/34/101/102/113/114 方向不同，勿互相顶替；
      ⑧ verify pass:false 多为通项算错（aₙ=2n+1 与 2n−1 混）、离散点坐标抄错、evaluate 塞中文/id、distance expect 写符号串、把等比数列套 collinear，按例6只重发偏差项、不 clear 整板。
+
+== 例119：绝对值不等式 |x−a|+|x−b| ≤ c 的解集与几何意义（数轴上到 A(a,0)、B(b,0) 距离和 ≤ c；按 x 相对 a、b 分三段画 f(x)=|x−a|+|x−b| + 阈值线 y=c + 数轴解集高亮 + 端点/最小值/距离和三路自检；协议无 absInequality op、verify 无 kind:abs/solutionSet，折算成"function 三段 + function 阈值线 + point 数轴端点与中点 + segment 高亮解集 → verify evaluate 核分段值与端点公式 + distance 核 |PA|+|PB| 在端点=c、中点=d + collinear/online 核数轴共线归属 → inspect 回读"；与例114 只画绝对值函数图象、例34 分段裁剪、例37 不等式区域、例115 二分法方向不同） ==
+用户："解绝对值不等式 |x+1|+|x−3| ≤ 6，在数轴上标出解集，并验证解集端点到 −1 与 3 的距离之和等于 6、区间内最小值等于两定点距离。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名点/线/函数先 inspect 回读后换 id 避免覆盖）。
+//   四阶段正好套核心工作流：①读状态（确认画板无残留，或回读已有元素数值）；
+//   ②规划（符号计算：a=−1、b=3、d=|AB|=4、c=6；按 x 相对 a、b 分三段去绝对值：
+//      x≤−1 时 f=−(x+1)−(x−3)=−2x+2；−1≤x≤3 时 f=(x+1)+(3−x)=4=d；x≥3 时 f=(x+1)+(x−3)=2x−2；
+//      阈值 y=c=6 与左/右支交点横坐标即解集端点 −2x+2=6 ⇒ x=−2、2x−2=6 ⇒ x=4，
+//      通式：c≥d 时解集 [(a+b−c)/2,(a+b+c)/2]=[−2,4]、长度恰为 c=6；中段 [a,b] 上取最小值 d=4）；
+//   ③分步发命令（先 point A/B 与 line 数轴 → function 三段与阈值线 → point L/M/R 与 segment 解集 → verify 自检）；
+//   ④自检（verify evaluate 核三段代表值与端点公式 + distance 核 |LA|+|LB|=6、|RA|+|RB|=6、|MA|+|MB|=4=d + evaluate 核距离和
+//      + collinear 核五点共线 + online 核 L/M/R 在数轴 axis 上 + inspect 回读）。
+//   易错点：① 协议无 absInequality op、verify 无 kind:abs/solutionSet/valueRange，别编 op/kind，用分段 function + distance 表达；
+//   ② |x−a|+|x−b| 的几何意义是"数轴上点 P(x,0) 到 A(a,0)、B(b,0) 的距离之和"，解集端点由 f(x)=c 解出，别只解单个绝对值；
+//   ③ 三段 function 必须显式给 from/to 且首尾相接（−8→−1、−1→3、3→8），别直接写 "abs(x+1)+abs(x−3)"（JSXGraph 与回退求值不保证 abs 语义）；
+//   ④ 分段表达式先化成数值系数（−2*x+2、4、2*x−2），别写含 a/b/c 字母的表达式；
+//   ⑤ 阈值线 thr 用 function（非 line），online 第二项只认 line/segment/ray，故 online 只核数轴 axis，别写 online of:[L,thr]；
+//   ⑥ 坐标/端点先算成数值再写 point（先创建后引用）；evaluate 吃单变量 x，端点公式写成 "(-1+3-6)/2" 等纯数字式配 x:0，别塞中文/id；
+//   ⑦ distance expect 用数字（1/5/2/4），列距离和 "1+5"=6、"5+1"=6、"2+2"=4 用 evaluate 断言，别写 "|LA|+|LB|" 符号串。
+{"op":"point","id":"A","x":-1,"y":0}
+{"op":"point","id":"B","x":3,"y":0}
+{"op":"line","id":"axis","through":[-8,0,8,0],"color":"#64748B","strokeWidth":1}
+{"op":"function","id":"f1","expr":"-2*x+2","from":-8,"to":-1,"color":"#7C3AED","strokeWidth":2}
+{"op":"function","id":"f2","expr":"4","from":-1,"to":3,"color":"#7C3AED","strokeWidth":2}
+{"op":"function","id":"f3","expr":"2*x-2","from":3,"to":8,"color":"#7C3AED","strokeWidth":2}
+{"op":"function","id":"thr","expr":"6","from":-8,"to":8,"color":"#E11D48","strokeWidth":1.5}
+{"op":"point","id":"L","x":-2,"y":0}
+{"op":"point","id":"M","x":1,"y":0}
+{"op":"point","id":"R","x":4,"y":0}
+{"op":"segment","id":"sol","from":"L","to":"R","color":"#16A34A","strokeWidth":5}
+{"op":"verify","kind":"evaluate","expr":"-2*x+2","x":-3,"expect":8,"tol":0.001,"label":"左支 x=−3 时 f=8"}
+{"op":"verify","kind":"evaluate","expr":"-2*x+2","x":-2,"expect":6,"tol":0.001,"label":"左端点 L：f(−2)=6=c"}
+{"op":"verify","kind":"evaluate","expr":"4","x":0,"expect":4,"tol":0.001,"label":"中段 [−1,3] 恒为最小值 d=4"}
+{"op":"verify","kind":"evaluate","expr":"4","x":3,"expect":4,"tol":0.001,"label":"中段右端 f(3)=4"}
+{"op":"verify","kind":"evaluate","expr":"2*x-2","x":4,"expect":6,"tol":0.001,"label":"右端点 R：f(4)=6=c"}
+{"op":"verify","kind":"evaluate","expr":"2*x-2","x":5,"expect":8,"tol":0.001,"label":"右支 x=5 时 f=8"}
+{"op":"verify","kind":"evaluate","expr":"(-1+3-6)/2","x":0,"expect":-2,"tol":0.001,"label":"左端点公式 (a+b−c)/2=−2"}
+{"op":"verify","kind":"evaluate","expr":"(-1+3+6)/2","x":0,"expect":4,"tol":0.001,"label":"右端点公式 (a+b+c)/2=4"}
+{"op":"verify","kind":"evaluate","expr":"(-1+3)/2","x":0,"expect":1,"tol":0.001,"label":"中点公式 (a+b)/2=1"}
+{"op":"verify","kind":"distance","of":["L","A"],"expect":1,"tol":0.001,"label":"|LA|=1"}
+{"op":"verify","kind":"distance","of":["L","B"],"expect":5,"tol":0.001,"label":"|LB|=5"}
+{"op":"verify","kind":"distance","of":["R","A"],"expect":5,"tol":0.001,"label":"|RA|=5"}
+{"op":"verify","kind":"distance","of":["R","B"],"expect":1,"tol":0.001,"label":"|RB|=1"}
+{"op":"verify","kind":"distance","of":["M","A"],"expect":2,"tol":0.001,"label":"|MA|=2"}
+{"op":"verify","kind":"distance","of":["M","B"],"expect":2,"tol":0.001,"label":"|MB|=2"}
+{"op":"verify","kind":"distance","of":["A","B"],"expect":4,"tol":0.001,"label":"|AB|=d=4"}
+{"op":"verify","kind":"evaluate","expr":"1+5","x":0,"expect":6,"tol":0.001,"label":"|LA|+|LB|=6=c"}
+{"op":"verify","kind":"evaluate","expr":"5+1","x":0,"expect":6,"tol":0.001,"label":"|RA|+|RB|=6=c"}
+{"op":"verify","kind":"evaluate","expr":"2+2","x":0,"expect":4,"tol":0.001,"label":"|MA|+|MB|=4=d（最小值）"}
+{"op":"verify","kind":"collinear","of":["L","A","M","B","R"],"expect":0,"tol":0.001,"label":"数轴上五点共线"}
+{"op":"verify","kind":"online","of":["L","axis"],"expect":0,"tol":0.001,"label":"L 在数轴 axis 上"}
+{"op":"verify","kind":"online","of":["M","axis"],"expect":0,"tol":0.001,"label":"M 在数轴 axis 上"}
+{"op":"verify","kind":"online","of":["R","axis"],"expect":0,"tol":0.001,"label":"R 在数轴 axis 上"}
+{"op":"inspect","ids":["A","B","axis","f1","f2","f3","thr","L","M","R","sol"]}
+// message：|x+1|+|x−3|≤6 的几何意义是数轴上到 A(−1,0)、B(3,0) 距离和 ≤6；分段得 x≤−1:−2x+2、−1≤x≤3:4、x≥3:2x−2，与 y=6 交点横坐标为 −2、4，故解集 [−2,4]（长度 6=c），最小值 4=|AB| 在 [−1,3] 上取到。
+// 要点：绝对值不等式 = "分段去绝对值 + 阈值交点定端点 + 距离和几何意义 + evaluate/distance/collinear/online/inspect 五路自检"，全程既有命令、不编 op/kind。
+变式 A（严格不等号 |x−1|+|x−4| < 5）：a=1、b=4、d=3<c=5，三段 f1 expr:"-2*x+5" from:-8 to:1、f2 expr:"3" from:1 to:4、f3 expr:"2*x-5" from:4 to:8，阈值 thr expr:"5"；端点 (1+4−5)/2=0、(1+4+5)/2=5，解集为开区间 (0,5)（不含端点，point 端点空心或 message 说明 "L/R 不取"），最小值 3@[1,4]；point A(1,0)/B(4,0)/L(0,0)/M(2,0)/R(5,0) → verify evaluate "-2*x+5"@0=5、"2*x-5"@5=5、"3"@2=3 + distance |LA|=1、|LB|=4、|MA|=1、|MB|=2 与 evaluate "1+4"=5、"1+2"=3 核距离和。
+变式 B（无解 |x+2|+|x−2| ≤ 3）：a=−2、b=2、d=4>c=3，三段 f1 "-2*x" from:-8 to:-2、f2 "4" from:-2 to:2、f3 "2*x" from:2 to:8，阈值 thr "3" 在最小值 4 下方、无交点 ⇒ 解集 ∅；verify evaluate "4"@0=4、"4-3"@0=1（最小值超出阈值 1）即可，别硬画解集端点或编空集 op。
+变式 C（单绝对值 |2x−1| ≤ 5）：化为 −5≤2x−1≤5 ⇒ 解集 [−2,3]；两段 f1 "1-2*x" from:-8 to:0.5、f2 "2*x-1" from:0.5 to:8，阈值 thr "5"，尖点 (0.5,0) 最小值 0；verify evaluate "1-2*x"@-2=5、"2*x-1"@3=5、"1-2*0.5"@0=0、"(1-5)/2"@0=-2、"(1+5)/2"@0=3（这里 2x−1=±5 解出端点 (1±5)/2，别套 |x−a|+|x−b| 的 (a+b±c)/2）。
+要点：① 协议无 absInequality op、verify 无 kind:abs/solutionSet/valueRange：分段 function + 阈值线 + point/segment 数轴解集 + verify evaluate/distance/collinear/online 表达，别编 op/kind；
+     ② 三段 function 显式 from/to 首尾相接、先算成数值系数（−2*x+2/4/2*x−2），别写 abs(...) 或含 a/b/c 字母；
+     ③ 命令顺序：point A/B → line axis → function f1/f2/f3/thr → point L/M/R → segment sol → verify evaluate×9 → distance×7 → evaluate×3 → collinear → online×3 → inspect；先创建后引用；
+     ④ 解集端点通式：c≥d=|a−b| 时 [(a+b−c)/2,(a+b+c)/2]、长度 c；c<d 时无解；严格不等号 < 用开区间（端点不取）；c=d 时退化为单点 x=(a+b)/2；
+     ⑤ online 第二项只认 line/segment/ray，阈值线 thr 是 function 故不能作 online 第二项，核数轴归属用 axis（line），核共线用 collinear 五点式；
+     ⑥ evaluate 吃单变量 x：分段式如 "-2*x+2" 配 x 数值，端点公式与距离和写纯数字式配 x:0，executor evalExprAt 把 ^→**，别塞中文/id/绝对值符号；
+     ⑦ 数值全经 Python 核算：主例 f(−3)=8/f(−2)=6/f(0)=4/f(3)=4/f(4)=6/f(5)=8、L=−2/M=1/R=4、|LA|=1/|LB|=5/|RA|=5/|RB|=1/|MA|=|MB|=2/|AB|=4；
+     变式 A 开区间 (0,5) 最小值 3、变式 B 无解（4>3）、变式 C 解集 [−2,3]；与例34/37/114/115 方向不同，勿互相顶替；
+     ⑧ verify pass:false 多为分段去绝对值符号反（左支写成 2*x+2）、端点公式 (a+b±c)/2 分子分母错、把 c<d 硬画成区间、online 第二项误填 function id、evaluate 塞中文，按例6只重发偏差项、不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
