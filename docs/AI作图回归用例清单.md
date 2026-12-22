@@ -2917,3 +2917,33 @@
 - evaluate 只吃单变量 x：expr 写 "-x-1"/"x^2"/"-x+6" 配 x 数值，executor evalExprAt ^→** 且正确处理负号/负字面量，别塞中文/其他变量/id。
 - 数值全经 Python 核算：f1(−3)=2/f1(0)=−1、f2(0)=0/f2(1)=1/f2(2)=4、f3(2)=4/f3(3)=3、并集 [−1,4] 跨度 5、|VminVmax|=√29≈5.3852；变式 A 值域 [0,2] 两端距 √8≈2.8284、变式 B [−2,1]∪[4,6]。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 255（第九十八轮 · 例121 · 函数图象的平移与伸缩变换）
+- 自然语言：画 y=x²，再分别画出纵向拉伸 2 倍的 y=2x²、横向压缩到 1/2 的 y=(2x)²、向右平移 3 的 y=(x−3)²，以及先右移 3 再上移 1 最后纵向拉伸 2 倍的 y=2(x−3)²+1；标出各曲线顶点与母曲线上 P(1,1) 的对应点，验证变换关系。
+- 期望行为：
+  - 先读状态→规划：母 f=x² 顶点 V0(0,0)、代表点 P(1,1)；纵向 2x² → PV(1,2)（x 不变 y 翻倍）；横向 (2x)² → PH(0.5,1)（y 不变 x 减半）；平移 (x−3)² → 顶点 VT(3,0)、PC(4,1)；组合 2(x−3)²+1 → 顶点 VG(3,1)、PGC(4,3)。
+  - 命令序列：`point V0(0,0)` → `point P(1,1)` → `point PV(1,2)` → `point PH(0.5,1)` → `point VT(3,0)` → `point PC(4,1)` → `point VG(3,1)` → `point PGC(4,3)` → `function f "x^2" from:-3 to:3` → `function gv "2*x^2" from:-2 to:2` → `function gh "(2*x)^2" from:-1.5 to:1.5` → `function ht "(x-3)^2" from:0 to:6` → `function gc "2*(x-3)^2+1" from:1 to:5` → verify evaluate×8（f@1=1、gv@1=2、gh@0.5=1、gh@1=4、ht@4=1、ht@3=0、gc@3=1、gc@4=3）→ verify distance×7（|V0VT|=3、|V0VG|=√10≈3.1623、|VTVG|=1、|PPV|=1、|PPH|=0.5、|PPC|=3、|PPGC|=√13≈3.6056）→ inspect 十三图元。
+  - 注意三者口径严格隔离：纵向 A·f 只改 y、横向 f(bx) 只改 x、平移 f(x−h)+k 顶点 (h,k)；组合顶点是 (h,k) 不是 (h,A·k)，k 不参与纵向伸缩。
+- 判定要点：协议无函数解析式伸缩 op（transform scale 只作用于几何对象）、verify 无 kind:transform/affine/stretch，靠 function + point + verify evaluate/distance 表达，不编 op/kind；evaluate 吃单变量 x，executor evalExprAt ^→** 且括号/乘法/负号合法。
+
+## 用例 256（第九十八轮 · 例121 变式 · 纯纵向 / 纯横向伸长 / 快照上改）
+- 自然语言变式：①f=x² 纵向拉伸 3 倍并下移 2 得 3x²−2；②f=x² 横向伸长 2 倍得 x²/4；③已有 f/gv/ht 的快照上只补偏差项。
+- 期望行为：
+  - 变式 A（纵向 3f−2）：顶点 (0,−2)，P(1,1)→(1,1)（y 乘 3 再减 2）；verify evaluate "3*x^2-2"@1=1/@0=−2 + distance 顶点 |V0(0,0)VG(0,−2)|=2；A 与 k 都作用在 y 上，别把 k 也乘 A。
+  - 变式 B（横向伸长 2 倍）：expr "x^2/4"（即 f(x/2)），P(1,1)→(2,1)（x 翻倍 y 不变）；verify evaluate "x^2/4"@2=1 + distance |P(1,1)P'(2,1)|=1；横向伸长对应 f(x/2) 而非 f(2x)，与主例横向压缩成对照。
+  - 变式 C（快照上改）：已有 f/gv/ht 先 inspect 回读 expr 与 from/to，按例6只补发偏差项或换 id 新建，不 clear 整板。
+- 判定要点：b>1 是横向压缩、伸长 2 倍要写 f(x/2)；(x−h) 的 h>0 右移别写反；与例4 transform translate、例15 滑动条平移动画、例16 对称演示、例46 三角函数五点法、例114 |x| 平移对称轴方向不同。
+
+## TODO 交接更新（2026-12-22 第九十八轮）
+1. [本轮已完成] 例121 函数图象的平移与伸缩变换 few-shot + docs 用例 255/256（纯提示词两文件纯追加、0 删除行，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "平移/伸缩"经 grep 在 2D 正文仅例15（滑动条平移动画）、例4（几何对象 transform translate）、例16（对称）、例46（三角 φ）、例114（|x| 平移轴），无"纵向 A·f / 横向 f(bx) / 平移 f(x−h)+k 三者辨析与组合逐点 verify"独立例题；承接第九十七轮 TODO 交接项 3。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"含参函数/不等式讨论"、"导函数与原函数图象对照"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~121 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例121 五条 function 在 from:−3→−2→−1.5→0→1 的视野范围、8 个顶点/对应点落点在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第九十八轮追加）
+- 例121（用例 255/256）：协议无函数解析式伸缩 op（transform scale 只作用于几何对象）、verify 无 kind:transform/affine/stretch；靠 function 五条 + point + verify evaluate/distance 表达，别编 op/kind。
+- 纵向 A·f(x) 只改 y、横向 f(bx) 只改 x、平移 f(x−h)+k 顶点 (h,k)，三者口径严格隔离；b>1 横向压缩、伸长 2 倍写 f(x/2)；组合顶点是 (h,k) 不是 (h,A·k)，k 不参与纵向伸缩。
+- evaluate 只吃单变量 x：expr 写 "2*x^2"/"(2*x)^2"/"2*(x-3)^2+1" 配 x 数值，executor evalExprAt ^→** 且括号/乘法/负号合法，别塞中文/其他变量/id。
+- 数值全经 Python 核算：f(1)=1、gv(1)=2、gh(0.5)=1、gh(1)=4、ht(4)=1、ht(3)=0、gc(3)=1、gc(4)=3；|V0VT|=3、|V0VG|=√10≈3.1623、|VTVG|=1、|PPV|=1、|PPH|=0.5、|PPC|=3、|PPGC|=√13≈3.6056；变式 A 3x²−2@0=−2、变式 B x²/4@2=1。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。

@@ -1738,6 +1738,22 @@
  *    避开例21/30/34/37/50/82/87/101~120 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例120 三段 function 在 from:−3→0→2→3 的衔接、最值点 Vmin/Vmax 与值域界 ylo/yhi 落点在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-22 第九十八轮）：只追加 2D 作图主干（例121 函数图象的平移与伸缩变换 few-shot）。
+ *   落实上一轮 TODO 首选「函数图象的平移/伸缩变换 f(x±a)/af(x)」——动手前 grep 复核：正文例15 只做滑动条参数化平移动画、
+ *   例4 只做几何对象 transform translate、例16 对称演示、例114 |x| 平移对称轴、例46 三角函数 φ 平移，
+ *   无"纵向 A·f(x) / 横向 f(bx) / 平移 f(x−h)+k 三者辨析 + 组合 A·f(x−h)+k 的解析式对照与逐点 verify"独立例题，真正空白。
+ *   对标大角几何"符号计算 + 逐步构造 + 自检"强项：母 f=x² → 纵向 2x²（P(1,1)→PV(1,2) x 不变 y 翻倍）
+ *   → 横向 (2x)²（P→PH(0.5,1) y 不变 x 减半）→ 平移 (x−3)²（顶点 (3,0)）→ 组合 2(x−3)²+1（顶点 (3,1)、P→PGC(4,3)）。
+ *   折算路径：协议无函数解析式伸缩 op（transform scale 只作用于几何对象）、verify 无 kind:transform/affine/stretch，
+ *   靠 function 五条 + point 顶点/对应点 + verify evaluate 核解析式代入值 + distance 核对应点位移 + inspect 表达，不编 op/kind。
+ *   Python 核算全对：evaluate 8 项（1/2/1/4/1/0/1/3）+ distance 7 项（3/√10≈3.1623/1/1/0.5/3/√13≈3.6056）；
+ *   变式 A 3x²−2 顶点 (0,−2)、变式 B x²/4 横向伸长 2 倍 P(1,1)→(2,1)。
+ *   js/executor.js 执行分支零改动（function/point/verify evaluate|distance/inspect 均已支持，evalExprAt ^→** 且括号/乘法/负号合法）；
+ *   本文件在例120 之后、"# 画板规范"之前追加例121（2D 正文纯追加），docs 追加用例 255/256。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"含参函数/不等式讨论"、"导函数与原函数图象对照"等空白点；
+ *    避开例4/15/16/21/30/34/37/46/50/82/87/101~121 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例121 五条 function 在 from:−3→−2→−1.5→0→1 的视野范围、8 个顶点/对应点落点在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -6515,6 +6531,64 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑥ evaluate 吃单变量 x：expr 写 "-x-1"/"x^2"/"-x+6" 配 x 数值，executor evalExprAt ^→** 且正确处理负号/负字面量，别塞中文/其他变量/id；
      ⑦ 数值全经 Python 核算：f1(−3)=2/f1(0)=−1、f2(0)=0/f2(1)=1/f2(1.5)=2.25/f2(2)=4、f3(2)=4/f3(3)=3、并集 [−1,4] 跨度 5、|VminVmax|=√29≈5.3852；变式 A 值域 [0,2] 两端距 √8≈2.8284、变式 B [−2,1]∪[4,6]；与例21/34/114/116/119 方向不同，勿互相顶替；
      ⑧ verify pass:false 多为分段 from/to 端点写错、把某段值域当整体、最值点坐标符号反、online 第二项误填 function、expectRange 写成 expect，按例6只重发偏差项、不 clear 整板。
+== 例121：函数图象的平移与伸缩变换（纵向 A·f(x) / 横向 f(bx) / 平移 f(x−h)+k 三者辨析 + 组合 A·f(x−h)+k 的解析式对照与逐点 verify；协议无函数解析式伸缩 op（transform scale 只作用于几何对象）、verify 无 kind:transform/affine/stretch，折算成"function 五条 + point 顶点/对应点 + verify evaluate 核代入值 + distance 核对应点位移 + inspect 回读"；与例4 几何对象 transform translate、例15 滑动条平移动画、例16 对称演示、例46 三角函数五点法、例114 |x| 平移对称轴方向不同） ==
+用户："画 y=x²，再分别画出它纵向拉伸 2 倍得到的 y=2x²、横向压缩到 1/2 得到的 y=(2x)²、向右平移 3 得到的 y=(x−3)²，以及先右移 3 再上移 1 最后纵向拉伸 2 倍得到的 y=2(x−3)²+1；标出各条曲线的顶点，以及母曲线上点 P(1,1) 在各变换下的对应点，验证变换关系。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读已有元素数值）；
+//   ②规划（符号计算：母 f=x² 顶点 V0(0,0)、代表点 P(1,1)；纵向 A·f：A=2 → gv=2x²，P→PV(1,2) 保留 x 只把 y 乘 2；
+//      横向 f(bx)：b=2 → gh=(2x)²，P→PH(0.5,1) 保留 y 只把 x 除以 2（最易错：f(2x)≠2f(x)）；
+//      平移 f(x−h)+k：h=3,k=0 → ht=(x−3)² 顶点 VT(3,0)、P→PC(4,1)；组合 gc=2(x−3)²+1 顶点 VG(3,1)、P→PGC(4,3)）；
+//   ③分步发命令（先 point 八个顶点/对应点 → function 五条 → verify evaluate×8 → verify distance×7 → inspect 回读）；
+//   ④自检（verify evaluate 核各解析式在关键 x 的代入值 + distance 核 P 到各对应点的位移分量 + inspect 回读）。
+//   易错点：① 协议无"函数解析式伸缩"op（transform scale 只作用于几何对象、不是函数解析式变形）、verify 无 kind:transform/affine/stretch，别编 op/kind，用 function + point + verify evaluate/distance 表达；
+//   ② 纵向伸缩 A·f(x) 只改 y 不改 x（P(1,1)→PV(1,2)），横向伸缩 f(bx) 只改 x 不改 y（P(1,1)→PH(0.5,1)），二者绝不能混；b=2 是横向压缩不是伸长；
+//   ③ 平移 f(x−h)+k：h>0 右移、k>0 上移，顶点 (0,0)→(h,k)，别把 (x−3) 写成 (x+3)（方向反）；
+//   ④ 组合 A·f(x−h)+k 的顶点是 (h,k) 不是 (h,A·k)——先平移定顶点 (3,0) 再纵向拉伸 2 倍并上移 1，k 不参与纵向伸缩，别把 k 也乘 A；
+//   ⑤ 坐标写数值不写表达式（x:0.5 而非 "1/2"），先创建 point 后引用；function 各自显式 from/to 让曲线落在视野内；
+//   ⑥ evaluate 吃单变量 x：expr 写 "2*x^2"/"(2*x)^2"/"2*(x-3)^2+1" 配 x 数值，executor evalExprAt ^→** 且括号/乘法/负号合法，别塞中文/其他变量/id；
+//   ⑦ verify distance 核对应点位移：P→PV 纵向差 1、P→PH 横向差 0.5、P→PC 横向差 3、P→PGC 横 3 纵 2，位移分量直接反映变换类型；
+//   ⑧ pass:false 多为 (x−h) 方向写反、A 与 k 混乘、把 f(2x) 当 2f(x)、evaluate 塞 id/中文，按例6只重发偏差项、不 clear 整板。
+{"op":"point","id":"V0","x":0,"y":0}
+{"op":"point","id":"P","x":1,"y":1}
+{"op":"point","id":"PV","x":1,"y":2}
+{"op":"point","id":"PH","x":0.5,"y":1}
+{"op":"point","id":"VT","x":3,"y":0}
+{"op":"point","id":"PC","x":4,"y":1}
+{"op":"point","id":"VG","x":3,"y":1}
+{"op":"point","id":"PGC","x":4,"y":3}
+{"op":"function","id":"f","expr":"x^2","from":-3,"to":3,"color":"#2563EB","strokeWidth":2}
+{"op":"function","id":"gv","expr":"2*x^2","from":-2,"to":2,"color":"#7C3AED","strokeWidth":2}
+{"op":"function","id":"gh","expr":"(2*x)^2","from":-1.5,"to":1.5,"color":"#0891B2","strokeWidth":2}
+{"op":"function","id":"ht","expr":"(x-3)^2","from":0,"to":6,"color":"#16A34A","strokeWidth":2}
+{"op":"function","id":"gc","expr":"2*(x-3)^2+1","from":1,"to":5,"color":"#E11D48","strokeWidth":2}
+{"op":"verify","kind":"evaluate","expr":"x^2","x":1,"expect":1,"tol":0.001,"label":"母函数 P(1,1) 落 f：f(1)=1"}
+{"op":"verify","kind":"evaluate","expr":"2*x^2","x":1,"expect":2,"tol":0.001,"label":"纵向伸缩 2f：g(1)=2=2·f(1)，PV(1,2)"}
+{"op":"verify","kind":"evaluate","expr":"(2*x)^2","x":0.5,"expect":1,"tol":0.001,"label":"横向压缩 f(2x)：r(0.5)=1=f(1)，PH(0.5,1)"}
+{"op":"verify","kind":"evaluate","expr":"(2*x)^2","x":1,"expect":4,"tol":0.001,"label":"横向压缩增长更快：r(1)=4≠2f(1)"}
+{"op":"verify","kind":"evaluate","expr":"(x-3)^2","x":4,"expect":1,"tol":0.001,"label":"右移 3 后 P 对应点 PC(4,1)：h(4)=1"}
+{"op":"verify","kind":"evaluate","expr":"(x-3)^2","x":3,"expect":0,"tol":0.001,"label":"平移顶点 VT(3,0)：h(3)=0"}
+{"op":"verify","kind":"evaluate","expr":"2*(x-3)^2+1","x":3,"expect":1,"tol":0.001,"label":"组合顶点 VG(3,1)：q(3)=1"}
+{"op":"verify","kind":"evaluate","expr":"2*(x-3)^2+1","x":4,"expect":3,"tol":0.001,"label":"组合对应点 PGC(4,3)：q(4)=3"}
+{"op":"verify","kind":"distance","of":["V0","VT"],"expect":3,"tol":0.001,"label":"右移 3：|V0VT|=3"}
+{"op":"verify","kind":"distance","of":["V0","VG"],"expect":3.1623,"tol":0.001,"label":"组合顶点位移 |V0VG|=√10≈3.1623"}
+{"op":"verify","kind":"distance","of":["VT","VG"],"expect":1,"tol":0.001,"label":"上移 1：|VTVG|=1"}
+{"op":"verify","kind":"distance","of":["P","PV"],"expect":1,"tol":0.001,"label":"纵向伸缩只改 y：P→PV 纵向差 1"}
+{"op":"verify","kind":"distance","of":["P","PH"],"expect":0.5,"tol":0.001,"label":"横向压缩只改 x：P→PH 横向差 0.5"}
+{"op":"verify","kind":"distance","of":["P","PC"],"expect":3,"tol":0.001,"label":"平移只改 x：P→PC 横向差 3"}
+{"op":"verify","kind":"distance","of":["P","PGC"],"expect":3.6056,"tol":0.001,"label":"组合位移 |PPGC|=√13≈3.6056"}
+{"op":"inspect","ids":["V0","P","PV","PH","VT","PC","VG","PGC","f","gv","gh","ht","gc"]}
+// message：母 f=x² 顶点 (0,0)、代表点 P(1,1)。纵向 2x² 只把 y 乘 2 → PV(1,2)；横向 (2x)² 只把 x 减半 → PH(0.5,1)；右移 3 得 (x−3)² 顶点 (3,0)；组合 2(x−3)²+1 顶点 (3,1)、P→(4,3)。8 项代入值与 7 项位移均已回读验证。
+// 要点：函数图象平移与伸缩 = "解析式对照 + 顶点/对应点标注 + verify evaluate/distance 双路自检"，全程既有命令、不编 op/kind。
+变式 A（纯纵向伸缩并下移）：f=x² → 3x²−2，顶点 (0,−2)，P(1,1)→(1,1)（y 乘 3 再减 2 恰好仍为 1）；verify evaluate "3*x^2-2"@1=1/@0=−2 + distance 顶点 |V0(0,0)VG(0,−2)|=2；A 与 k 都作用在 y 上，别把 k 也乘 A。
+变式 B（纯横向伸长 2 倍）：f=x² → x²/4（即 f(x/2)），P(1,1)→(2,1)（x 翻倍 y 不变）；verify evaluate "x^2/4"@2=1 + distance |P(1,1)P'(2,1)|=1；横向伸长 2 倍对应 f(x/2) 而非 f(2x)，与主例横向压缩成对照。
+变式 C（已有图形快照上改）：若当前画板已有 f/gv/ht，先 inspect 回读其 expr 与 from/to，再按例6只补发偏差项或换 id 新建，不要 clear 整板重画。
+要点：① 协议无函数解析式伸缩 op（transform scale 只作用于几何对象）、verify 无 kind:transform/affine/stretch：用 function 五条 + point + verify evaluate/distance 表达，别编 op/kind；
+     ② 纵向 A·f(x) 只改 y、横向 f(bx) 只改 x、平移 f(x−h)+k 顶点 (h,k)，三者口径严格隔离；b>1 是横向压缩、伸长 2 倍要写 f(x/2)；
+     ③ 命令顺序：point×8 → function×5 → verify evaluate×8 → verify distance×7 → inspect；先创建后引用；
+     ④ 组合顶点是 (h,k) 不是 (h,A·k)，k 不参与纵向伸缩；(x−h) 的 h>0 右移，别写反方向；
+     ⑤ evaluate 吃单变量 x：expr 写 "2*x^2"/"(2*x)^2"/"2*(x-3)^2+1" 配 x 数值，executor evalExprAt ^→** 且括号/乘法/负号合法，别塞中文/其他变量/id；
+     ⑥ 数值全经 Python 核算：f(1)=1、gv(1)=2、gh(0.5)=1、gh(1)=4、ht(4)=1、ht(3)=0、gc(3)=1、gc(4)=3；|V0VT|=3、|V0VG|=√10≈3.1623、|VTVG|=1、|PPV|=1、|PPH|=0.5、|PPC|=3、|PPGC|=√13≈3.6056；变式 A 3x²−2@0=−2、变式 B x²/4@2=1；与例4/15/16/46/114 方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为 (x−h) 方向写反、A 与 k 混乘、把 f(2x) 当 2f(x)、evaluate 塞 id/中文，按例6只重发偏差项、不 clear 整板。
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。
