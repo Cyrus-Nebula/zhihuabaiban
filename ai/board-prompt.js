@@ -1695,6 +1695,19 @@
  *    避开例21/30/34/37/50/82/87/101~117 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例117 曲线 f 在 from:-1 to:5 的视野范围、对称点 P/Q 落点在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-22 第九十五轮）：只追加 2D 作图主干（例118 数列通项与递推图象 few-shot）。
+ *   落实连续多轮 TODO「下一候选」——动手前 grep 复核："数列通项/递归图象/等差数列/等比数列/斐波那契"在 2D 正文 0 次独立例题
+ *   （仅 TODO 注释提及；唯一命中 8567 行为 3D tetraballs3d 等比数列描述，非 2D 例题），真正空白；
+ *   例21/34/101/102/113/114 方向不同，不重复劳动；本例展示"通项连续延拓 + 正整数离散点 + evaluate 核通项/递推常量式 +
+ *   collinear 核等差共线 + distance 核相邻距"四阶段自检范式，且指明 online 第二项只认 line/segment/ray 不认 function。
+ *   Python 核算全对：等差 a1~a5=3/5/7/9/11、相邻距 √5≈2.2361 恒定；等比 a1~a4=1/2/4/8、相邻距 √2/√5/√17 递增；
+ *   斐波那契前6项 1/1/2/3/5/8、递推四条全真、相邻距 1/√2/√2/√5/√10。
+ *   js/executor.js 执行分支零改动（function/point/verify evaluate|distance|collinear|inspect 均已支持）；
+ *   本文件在例117 之后、"# 画板规范"之前追加例118（2D 正文纯追加），docs 追加用例 249/250。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"分段函数值域/最值"、"绝对值不等式图象"等空白点；
+ *    避开例21/30/34/37/50/82/87/101~118 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例118 通项曲线 fAP 在 from:0 to:5 的视野范围、离散点 A1~A5 落点在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -6306,6 +6319,55 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑦ verify evaluate 用 expr 直接求值（同例113~116）：expr:"x^3-6*x^2+12*x-7" 配 x 数值求 f，反对称和式用常量表达式 "1^3+1+(-1)^3+1"/"2^3+1+(-2)^3+1" 配 x:0，executor evalExprAt 把 ^→**、忽略无 x 的常量式，别塞中文/id；
      ⑧ 数值全经 Python 核算：拐点 x=2、f(2)=1/f(3)=2/f(1)=0/f(4)=9/f(0)=−7、两对中点=(2,1)、f(3)+f(1)=f(4)+f(0)=2=2b、|P−C|=√2、|Q−C|=√68、两对共线残差 0；与例21/113/114 方向不同，勿互相顶替；
      ⑨ verify pass:false 多为拐点算错（x=−b/(3a) 符号）、对称点坐标抄错（P′ 写成 (−x,−y)）、evaluate 塞中文/id、distance expect 写 "√2" 符号串，按例6只重发偏差项、不 clear 整板。
+
+== 例118：数列通项与递推图象（等差数列 aₙ=2n+1 离散点 + 通项直线 + 通项/共线/等距三路自检；等比数列 2^(n−1) 与斐波那契递推 aₙ₊₂=aₙ₊₁+aₙ 变式；协议无 sequence/recurrence op、verify 无 kind:sequence/recurrence，折算成"function 画通项连续延拓 → point 画正整数离散点 → verify evaluate 核通项值与递推常量式 + distance 核相邻距 + collinear 核等差共线 → inspect 回读"；与例21 顶点式、例34 分段裁剪、例101/102 待定系数、例113 幂函数奇偶、例114 绝对值分段方向不同） ==
+用户："等差数列 aₙ=2n+1，画出前 5 项图象并验证这些项落在通项直线上、相邻项等距；再画等比数列 aₙ=2^(n−1) 与斐波那契数列 a₁=a₂=1、aₙ₊₂=aₙ₊₁+aₙ 的图象验证递推关系。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名曲线/点先 inspect 回读后换 id 避免覆盖）。
+//   数列四阶段正好套核心工作流：①读状态（确认画板无残留函数与点，或回读已有元素数值）；
+//   ②规划（符号计算：等差 aₙ=2n+1 ⇒ 前5项 (1,3)(2,5)(3,7)(4,9)(5,11)，通项连续延拓 y=2x+1 是直线，
+//     公差 d=2 ⇒ 相邻距 √(1²+2²)=√5≈2.2361 恒定、离散点共线；等比 aₙ=2^(n−1) ⇒ (1,1)(2,2)(3,4)(4,8)，
+//     相邻距 √2≈1.4142/√5≈2.2361/√17≈4.1231 递增；斐波那契 a₁=a₂=1,aₙ₊₂=aₙ₊₁+aₙ ⇒ (1,1)(2,1)(3,2)(4,3)(5,5)(6,8)）；
+//   ③分步发命令（先 function 通项曲线 → point 离散点 → verify 自检）；
+//   ④自检（verify evaluate 核通项 "2*x+1"@n 与递推常量式 "1+1"=2 等；verify distance 核等差相邻距恒 √5、等比/斐波那契相邻距递增；
+//      verify collinear 核等差离散点共线；inspect 回读）。
+//   易错点：① 协议无 sequence/recurrence op、verify 无 kind:sequence/recurrence，别编 op/kind，靠 function+point+verify 表达；
+//   ② 数列图象是正整数离散点，function 曲线只是通项的连续延拓辅助，别把连续曲线当数列本身；
+//   ③ online 断言第二项只认 line/segment/ray（executor lineEndpoints 取 point1/point2），function 曲线无端点，别写 online of:[P,functionId]；
+//   ④ 离散点坐标先算成数值再写 point（先创建后引用），别在 point 里写 2n+1；
+//   ⑤ evaluate 吃单变量 x：expr 写 "2*x+1"/"2^(x-1)" 配 x 数值，递推常量式 "1+1"=2 配 x:0，executor evalExprAt 把 ^→**；
+//   ⑥ distance expect 用小数（√5≈2.2361、√2≈1.4142、√17≈4.1231），别写 "√5" 符号串。
+{"op":"function","id":"fAP","expr":"2*x+1","from":0,"to":5,"color":"#7C3AED","strokeWidth":2}
+{"op":"point","id":"A1","x":1,"y":3}
+{"op":"point","id":"A2","x":2,"y":5}
+{"op":"point","id":"A3","x":3,"y":7}
+{"op":"point","id":"A4","x":4,"y":9}
+{"op":"point","id":"A5","x":5,"y":11}
+{"op":"verify","kind":"evaluate","expr":"2*x+1","x":1,"expect":3,"tol":0.001,"label":"a1=2·1+1=3"}
+{"op":"verify","kind":"evaluate","expr":"2*x+1","x":2,"expect":5,"tol":0.001,"label":"a2=2·2+1=5"}
+{"op":"verify","kind":"evaluate","expr":"2*x+1","x":3,"expect":7,"tol":0.001,"label":"a3=2·3+1=7"}
+{"op":"verify","kind":"evaluate","expr":"2*x+1","x":4,"expect":9,"tol":0.001,"label":"a4=2·4+1=9"}
+{"op":"verify","kind":"evaluate","expr":"2*x+1","x":5,"expect":11,"tol":0.001,"label":"a5=2·5+1=11"}
+{"op":"verify","kind":"collinear","of":["A1","A2","A3"],"expect":0,"tol":0.001,"label":"等差前三点共线（落通项直线）"}
+{"op":"verify","kind":"collinear","of":["A2","A3","A4"],"expect":0,"tol":0.001,"label":"等差中三点共线"}
+{"op":"verify","kind":"collinear","of":["A3","A4","A5"],"expect":0,"tol":0.001,"label":"等差后三点共线"}
+{"op":"verify","kind":"distance","of":["A1","A2"],"expect":2.2361,"tol":0.01,"label":"|A1A2|=√5"}
+{"op":"verify","kind":"distance","of":["A2","A3"],"expect":2.2361,"tol":0.01,"label":"等差相邻距恒 √5"}
+{"op":"verify","kind":"distance","of":["A3","A4"],"expect":2.2361,"tol":0.01,"label":"等差相邻距恒 √5"}
+{"op":"verify","kind":"distance","of":["A4","A5"],"expect":2.2361,"tol":0.01,"label":"等差相邻距恒 √5"}
+{"op":"inspect","ids":["fAP","A1","A2","A3","A4","A5"]}
+// message：等差数列 aₙ=2n+1 前5项 (1,3)(2,5)(3,7)(4,9)(5,11) 落在通项直线 y=2x+1 上（collinear 残差 0），相邻距恒 √5≈2.2361（公差 d=2 的几何表现）；等比数列 2^(n−1) 为曲线离散点、斐波那契按递推逐项生成，均用 evaluate 核通项/递推值。
+// 要点：数列图象="通项连续延拓 + 正整数离散点 + evaluate 核通项 + collinear/distance 核等差共线等距"，全程既有命令、不编 op/kind。
+变式 A（等比 aₙ=2^(n−1)）：function gGP expr:"2^(x-1)" from:0 to:4 画通项曲线 + point B1(1,1)/B2(2,2)/B3(3,4)/B4(4,8) 离散点 → verify evaluate "2^(x-1)"@1=1/@2=2/@3=4/@4=8 核通项 + distance B1→B2=√2≈1.4142、B2→B3=√5≈2.2361、B3→B4=√17≈4.1231 核间距递增；等比离散点不共线，别套等差的 collinear 断言。
+变式 B（斐波那契递推）：无简单初等通项，纯 point F1(1,1)/F2(2,1)/F3(3,2)/F4(4,3)/F5(5,5)/F6(6,8) → verify evaluate 常量式 "1+1"=2(a3)/"1+2"=3(a4)/"2+3"=5(a5)/"3+5"=8(a6) 配 x:0 核 aₙ₊₂=aₙ₊₁+aₙ + distance 相邻 1/√2≈1.4142/√2≈1.4142/√5≈2.2361/√10≈3.1623 核间距递增；别编 recurrence op。
+变式 C（快照被拖动）：先 inspect 回读 fAP 的 expr 与 A1~A5 坐标确认未变形；【自检回读】后按例6只发修正项、不 clear 整板；点被拖离通项先修 point 再重核 evaluate/collinear/distance。
+要点：① 协议无 sequence/recurrence op、verify 无 kind:sequence/recurrence：靠 function 通项曲线 + point 离散点 + verify evaluate/distance/collinear 表达，别编 op/kind；
+     ② 命令顺序：function fAP → point A1~A5 → verify evaluate×5 → collinear×3 → distance×4 → inspect；先创建后引用；
+     ③ 数列图象是正整数离散点，function 只是通项连续延拓辅助；等差通项是直线故离散点共线，等比/斐波那契是曲线/递推故不共线，别混用 collinear；
+     ④ online 第二项只认 line/segment/ray（executor lineEndpoints 取 point1/point2），function 无端点，别写 online of:[P,functionId]；核"点落通项直线"改用 collinear 三点式；
+     ⑤ evaluate 吃单变量 x：expr 写 "2*x+1"/"2^(x-1)" 配 x 数值，递推常量式 "1+1"/"1+2"/"2+3"/"3+5" 配 x:0，executor evalExprAt 把 ^→**、忽略无 x 的常量式，别塞中文/id；
+     ⑥ distance 核等差相邻距恒 √5≈2.2361（公差 d=2）、等比 √2/√5/√17≈4.1231、斐波那契 1/√2/√5/√10≈3.1623，expect 用小数 + tol 0.01，别写符号串；
+     ⑦ 数值全经 Python 核算：等差 a1~a5=3/5/7/9/11、相邻距 √5 恒定；等比 a1~a4=1/2/4/8、相邻距 √2/√5/√17 递增；斐波那契前6项 1/1/2/3/5/8、递推四条全真、相邻距 1/√2/√2/√5/√10；与例21/34/101/102/113/114 方向不同，勿互相顶替；
+     ⑧ verify pass:false 多为通项算错（aₙ=2n+1 与 2n−1 混）、离散点坐标抄错、evaluate 塞中文/id、distance expect 写符号串、把等比数列套 collinear，按例6只重发偏差项、不 clear 整板。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
