@@ -108,6 +108,7 @@ import { resolveDandelinPara3D } from './board3d-dandelinpara3d.js';
 import { resolveViviani3D } from './board3d-viviani3d.js';
 import { resolveLoxodrome3D } from './board3d-loxodrome.js';
 import { resolveConicDirectrix3D } from './board3d-conicdirectrix.js';
+import { resolveTorusKnot3D } from './board3d-torusknot.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -614,6 +615,10 @@ export const BOARD3D_LOXODROME_OPS = Object.freeze(['loxodrome3d']);
 //  （统一极坐标 r=ed/(1−e cosθ)、e<1 椭圆 a²=b²+c²、e=1 抛物线 f=d/2、
 //  e>1 双曲线 c²=a²+b²、换轴/平移不变，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
 export const BOARD3D_CONICDIRECTRIX_OPS = Object.freeze(['conicdirectrix3d']);
+// 2026-12-22 D103：torusknot3d 环面纽结 T(p,q)（环面归属、T·n=0、
+//  弧长 Simpson 积分与 2048 段折线核对、闭合与 gcd(p,q)=1 互质、换轴/平移不变，
+//  脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
+export const BOARD3D_TORUSKNOT_OPS = Object.freeze(['torusknot3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -3624,6 +3629,33 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'torusknot3d': {
+          // 环面纽结 T(p,q)：环面线框 + 管心圆 + 纽结本体 + 对称轴 + 正交标架 +
+          // 特征点/标注/读数；环面归属、T·n=0、弧长积分与闭合均由纯函数层原子校验。
+          let tkState = {};
+          try { tkState = (a.getState ? a.getState() : {}) || {}; } catch (_) { tkState = {}; }
+          const tk = resolveTorusKnot3D(cmd, tkState);
+          if (!tk.ok) {
+            results.push({ op, ok: false, error: tk.error });
+            break;
+          }
+          const tkCreated = [];
+          const tkFailed = [];
+          for (const item of tk.items) {
+            if (known.has(item.id)) { tkFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { tkFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            tkCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: tkFailed.length === 0 && tkCreated.length > 0,
+            count: tk.items.length, created: tkCreated, meta: tk.meta,
+            ...(tkFailed.length ? { failed: tkFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -3635,7 +3667,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 102 ops), the single source of truth. */
+/** Canonical 3D command registry (all 103 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -3739,6 +3771,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'viviani3d',
   'loxodrome3d',
   'conicdirectrix3d',
+  'torusknot3d',
 ]);
 
 /**

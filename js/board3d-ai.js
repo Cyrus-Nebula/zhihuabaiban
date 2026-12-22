@@ -926,6 +926,12 @@ async function send() {
         const kindCn = m.kind === 'ellipse' ? '椭圆' : m.kind === 'parabola' ? '抛物线' : m.kind === 'hyperbola' ? '双曲线' : '?';
         appendLog('ai', `已画圆锥曲线第二定义（e=${m.e != null ? m.e : '?'}、d=${m.d != null ? m.d : '?'}、${kindCn}、轴=${m.axis || '?'}；|PF|=e·dist(P,准线)、r=ed/(1−e cosθ)、半通径 p=${m.p != null ? m.p : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 环面纽结读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'torusknot3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画环面纽结 T(${m.p != null ? m.p : '?'},${m.q != null ? m.q : '?'})（R=${m.R != null ? m.R : '?'}、r=${m.r != null ? m.r : '?'}、轴=${m.axis || '?'}；T·n=0、弧长 L=${m.arcLength != null ? m.arcLength : '?'}、ρ∈[${m.rhoMin != null ? m.rhoMin : '?'},${m.rhoMax != null ? m.rhoMax : '?'}]）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

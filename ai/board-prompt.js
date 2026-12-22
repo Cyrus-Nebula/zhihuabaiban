@@ -9486,3 +9486,26 @@ export const BOARD3D_CONICDIRECTRIX_PROMPT = `
 +- 铁律：conicdirectrix3d 是 3D 命令；只有明确提到「圆锥曲线第二定义 / 焦点准线定义 / 统一定义 / e=PF/d / PF/d / 第二定义 / conicdirectrix」等专属词才用本命令；丹德林双球（dandelin3d/hyper/para3d）、平面截圆锥（sectioncone3d）、椭球（ellipsoid3d）、旋转抛物体体积（paraboloid3d）、帕普斯形心（pappus3d）、2D 圆锥曲线一律不切到本命令。`;
 
 export const BOARD3D_CONICDIRECTRIX_PROMPT_OPS = Object.freeze(['conicdirectrix3d']);
+
+// ============================================================
+// 2026-12-22 D103 增量：torusknot3d 环面纽结（torus knot T(p,q)）
+// 纯末尾追加，以上 D1~D102 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const TORUSKNOT_INTENT_RE = /torusknot3d|torus\s*knot|环面纽结|环面结线|环面结|T\s*\(\s*p\s*[,，]\s*q\s*\)|三叶结|trefoil/i;
+export function isTorusKnot3DIntent(text) {
+  return TORUSKNOT_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_TORUSKNOT_PROMPT = `
++- 命令 torusknot3d（环面纽结 · 环面结线 · torus knot T(p,q) · D103）：给主圆半径 R（默认 3，1~20）、管半径 r（默认 1，0.1~10，须 R>r）、绕中心轴圈数 p（默认 2，1~9 整数）、绕管截面圈数 q（默认 3，1~9 整数，须 gcd(p,q)=1）、轴 axis∈{x,y,z}（默认 z）、环心 center（默认 [0,0,0]）、mode∈{both,knot,torus}（默认 both）、纽结采样点数 samples（默认 192，24~1024）、环向分段 slices（默认 20，8~64）、管截面分段 minorSegments（默认 10，6~32），一次画出环面线框、管心圆、纽结本体、对称轴、t=0 处正交标架、特征点与读数。核心口径：环面参数 P(θ,φ)=((R+r cosφ)cosθ,(R+r cosφ)sinθ,r sinφ)、隐式方程 (√(a²+b²)−R)²+w²=r²；纽结取 θ=pt、φ=qt（t∈[0,2π]），即 P(t)=((R+r cos(qt))cos(pt),(R+r cos(qt))sin(pt),r sin(qt))；外法向 n=(cos(qt)cos(pt),cos(qt)sin(pt),sin(qt))，解析切向 T=pρ·ê_θ+qr·ê_φ（ρ=R+r cos(qt)），故 T·n≡0、|T|=√(p²ρ²+q²r²)、弧长 L=∫₀^{2π}√(p²(R+r cos(qt))²+q²r²)dt。默认 R=3、r=1、T(2,3) 即三叶结，距轴半径 ρ∈[2,4]、高度 w∈[−1,1]。直接服务「环面上的 (p,q) 缠绕空间闭曲线 / 三叶结 / 切向恒垂直环面法向 / 弧长积分 / gcd(p,q)=1 单连通」考点。
++- 命令格式：{"op":"torusknot3d","id":"torusknot3d","R":3,"r":1,"p":2,"q":3,"axis":"z","center":[0,0,0],"mode":"both","samples":192,"slices":20,"minorSegments":10,"asTorus":true,"asCore":true,"asKnot":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"torusColor":"#38bdf8","coreColor":"#e11d48","knotColor":"#f59e0b","axisColor":"#16a34a","frameColor":"#7c3aed","pointColor":"#64748b","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15,"frameScale":0.6}
++++  · R 需 1~20、r 需 0.1~10 且 R>r、p/q 需 1~9 整数且 gcd(p,q)=1、axis 为 x/y/z、mode 为 both/knot/torus、samples 需 24~1024 整数、slices 需 8~64 整数、minorSegments 需 6~32 整数、center 三维点、frameScale 需 0.1~3。
++++  · 守恒（原子校验）：逐采样点落在环面 (√(a²+b²)−R)²+w²=r²；切向恒垂直外法向 T·n=0；解析切向与二阶中心差分切向方向一致；弧长 L 的 Simpson 积分与 2048 段折线积分核对；端点闭合 P(0)=P(2π)；绕轴 p 圈、绕管 q 圈且 gcd(p,q)=1；换轴/平移不变性。任一失败或脏输入（R/r/p/q/gcd/axis/center/mode/samples/slices/minorSegments/开关/颜色/id/尺寸/抬升/标架比例非法）——整条原子拒绝、零副作用。
++++  · 开关：asTorus 环面线框、asCore 管心圆、asKnot 纽结本体、asAxis 对称轴与环心 O、asFrame t=0 处外法向 n 与切向 T 正交标架、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（7 色数组 colors）。mode=knot 只画纽结与轴、mode=torus 只画环面与管心圆、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++++  · 示例：
++++  · 默认三叶结 T(2,3)：{"op":"torusknot3d"}。
++++  · 五叶结 T(2,5) 加密采样：{"op":"torusknot3d","p":2,"q":5,"samples":320}。
++++  · 只看纽结本体不带环面：{"op":"torusknot3d","mode":"knot","R":4,"r":1.2,"p":3,"q":4,"axis":"x"}。
++- 铁律：torusknot3d 是 3D 命令；只有明确提到「环面纽结 / 环面结线 / 环面结 / torus knot / T(p,q) / 三叶结 / trefoil / torusknot3d」等专属词才用本命令；圆环面本身（torus3d）、圆柱螺旋线（helix3d）、球面斜航线（loxodrome3d）、维维亚尼曲线（viviani3d）、曲面测地线（surfacepath3d）、2D 结与平面曲线一律不切到本命令。`;
+
+export const BOARD3D_TORUSKNOT_PROMPT_OPS = Object.freeze(['torusknot3d']);
