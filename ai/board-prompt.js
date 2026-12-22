@@ -1723,6 +1723,21 @@
  *    避开例21/30/34/37/50/82/87/101~119 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例119 三段 f1/f2/f3 与阈值线 thr 在 from:-8 to:8 的视野范围、解集高亮线段落点在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-22 第九十七轮）：只追加 2D 作图主干（例120 分段函数的值域与最值 few-shot）。
+ *   落实上一轮 TODO「分段函数值域/最值」空白点——动手前 grep 复核："值域/最值"在 2D 正文仅散见规范说明（1918/2003/2108 行 ymin/ymax 值域裁剪、143 行顶点式最值回读），
+ *   无"逐段求值域取并集定全局最值点"的独立例题（例21 顶点式只求单条抛物线最值、例34 分段裁剪只管画哪几段、例114 只画绝对值函数图象、
+ *   例116 线性规划求目标函数最优、例119 绝对值不等式求距离和最小值），真正空白。
+ *   对标大角几何"符号计算 + 逐步构造 + 自检"强项：三段各求单调值域 f1[−1,2]/f2[0,4]/f3[3,4) → 并集 [−1,4]、全局最小 −1@x=0、最大 4@x=2；
+ *   折算路径：协议无 range/optex op、verify 无 kind:range/extremum/valueRange，靠 function 三段 + point 最值点 + line 值域上下界 +
+ *   verify evaluate 核各段端点/代表值 + online 核最值点落值域界 + distance 核最值点坐标 + expectRange 核代表值落值域内 + inspect 表达，不编 op/kind。
+ *   Python 核算全对：f1(−3)=2/f1(0)=−1、f2(0)=0/f2(1)=1/f2(2)=4、f3(2)=4/f3(3)=3、并集 [−1,4] 跨度 5、|VminVmax|=√29≈5.3852；
+ *   变式 A |x| 值域 [0,2] 两端点距 √8≈2.8284、变式 B 跳跃分段值域 [−2,1]∪[4,6] 有真间断。
+ *   js/executor.js 执行分支零改动（function/point/line/verify evaluate|online|distance|expectRange/inspect 均已支持）；
+ *   本文件在例119 之后、"# 画板规范"之前追加例120（2D 正文纯追加），docs 追加用例 253/254。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"含参函数/不等式讨论"、"函数图象的平移/伸缩变换 f(x±a)/af(x)"等空白点；
+ *    避开例21/30/34/37/50/82/87/101~120 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例120 三段 function 在 from:−3→0→2→3 的衔接、最值点 Vmin/Vmax 与值域界 ylo/yhi 落点在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -6452,6 +6467,54 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      变式 A 开区间 (0,5) 最小值 3、变式 B 无解（4>3）、变式 C 解集 [−2,3]；与例34/37/114/115 方向不同，勿互相顶替；
      ⑧ verify pass:false 多为分段去绝对值符号反（左支写成 2*x+2）、端点公式 (a+b±c)/2 分子分母错、把 c<d 硬画成区间、online 第二项误填 function id、evaluate 塞中文，按例6只重发偏差项、不 clear 整板。
 
+== 例120：分段函数的值域与最值（三段 function 各求单调值域取并集定全局最值点；协议无 range/optex op、verify 无 kind:range/extremum/valueRange，折算成"function 三段 + point 最值点 + line 值域上下界 + verify evaluate 核各段端点/代表值 + online 核最值点落值域界 + distance 核最值点坐标 + expectRange 核代表值落值域内 + inspect 回读"；与例21 顶点式、例34 分段裁剪、例114 绝对值函数图象、例116 线性规划、例119 绝对值不等式方向不同） ==
+用户："画出分段函数 f(x)=−x−1（−3≤x≤0）、x²（0<x≤2）、−x+6（2<x≤3）的图象，标出最大值点和最小值点，并验证值域为 [−1,4]。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名点/线/函数先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读已有元素数值）；
+//   ②规划（符号计算：逐段求值域——f1=−x−1 在 [−3,0] 单调减，值域 [−1,2]；f2=x² 在 [0,2] 单调增，值域 [0,4]；
+//      f3=−x+6 在 (2,3] 单调减，值域 [3,4)；三段并集 [−1,4]，全局最小 −1@x=0、全局最大 4@x=2）；
+//   ③分步发命令（先 point 最值点 → function 三段 → line 值域上下界 → point 值域界投影 → verify 自检 → inspect 回读）；
+//   ④自检（verify evaluate 核各段端点/代表值 + online 核 Vmin/Vmax 落在值域上下界 + distance 核最值点坐标 + expectRange 核代表值落值域内 + inspect 回读）。
+//   易错点：① 协议无 range/optex op、verify 无 kind:range/extremum/valueRange，别编 op/kind，用 function + point + line + verify evaluate/online/distance/expectRange 表达；
+//   ② 分段函数每段一条 function 各自显式 from/to（−3→0、0→2、2→3）首尾相接，别把三段写成一条 expr 或塞 abs/min/max；
+//   ③ 值域是"各段 y 值的并集"，不是某一段的端点差；全局最值要比较所有段，别只盯其中一段（本例 f1 上界 2、f3 下界 3 都不参与全局最值）；
+//   ④ 极值点是"函数取到最值的点"，最小点 Vmin(0,−1)、最大点 Vmax(2,4)，坐标先算成数值再写 point（先创建后引用）；
+//   ⑤ verify online 第二项只认 line/segment/ray，值域上下界 ylo/yhi 是 line（through 两点水平线），故可核 online；阈值线/函数是 function 时不能作 online 第二项；
+//   ⑥ evaluate 吃单变量 x（expr:"-x-1"/"x^2"/"-x+6" 配 x 数值，executor evalExprAt 把 ^→**、正确处理负号），别塞中文/其他变量名/id；
+//   ⑦ expectRange:[lo,hi] 是"落入区间"判定（核某段代表值落在值域内），与 expect 点判定不同；tol 默认 0.05。
+{"op":"point","id":"Vmin","x":0,"y":-1}
+{"op":"point","id":"Vmax","x":2,"y":4}
+{"op":"function","id":"f1","expr":"-x-1","from":-3,"to":0,"color":"#7C3AED","strokeWidth":2}
+{"op":"function","id":"f2","expr":"x^2","from":0,"to":2,"color":"#7C3AED","strokeWidth":2}
+{"op":"function","id":"f3","expr":"-x+6","from":2,"to":3,"color":"#7C3AED","strokeWidth":2}
+{"op":"line","id":"ylo","through":[-8,-1,8,-1],"color":"#16A34A","strokeWidth":1.5}
+{"op":"line","id":"yhi","through":[-8,4,8,4],"color":"#E11D48","strokeWidth":1.5}
+{"op":"verify","kind":"evaluate","expr":"-x-1","x":-3,"expect":2,"tol":0.001,"label":"f1 左端 f(−3)=2"}
+{"op":"verify","kind":"evaluate","expr":"-x-1","x":0,"expect":-1,"tol":0.001,"label":"f1 右端 f(0)=−1（全局最小）"}
+{"op":"verify","kind":"evaluate","expr":"x^2","x":0,"expect":0,"tol":0.001,"label":"f2 左端 f(0)=0"}
+{"op":"verify","kind":"evaluate","expr":"x^2","x":1,"expect":1,"tol":0.001,"label":"f2 中段 f(1)=1"}
+{"op":"verify","kind":"evaluate","expr":"x^2","x":1.5,"expectRange":[-1,4],"label":"f2 中段代表值落在值域 [−1,4] 内"}
+{"op":"verify","kind":"evaluate","expr":"x^2","x":2,"expect":4,"tol":0.001,"label":"f2 右端 f(2)=4（全局最大）"}
+{"op":"verify","kind":"evaluate","expr":"-x+6","x":2,"expect":4,"tol":0.001,"label":"f3 左端 f(2)=4"}
+{"op":"verify","kind":"evaluate","expr":"-x+6","x":3,"expect":3,"tol":0.001,"label":"f3 右端 f(3)=3"}
+{"op":"verify","kind":"online","of":["Vmin","ylo"],"expect":0,"tol":0.001,"label":"最小值点 Vmin 落在值域下界 y=−1"}
+{"op":"verify","kind":"online","of":["Vmax","yhi"],"expect":0,"tol":0.001,"label":"最大值点 Vmax 落在值域上界 y=4"}
+{"op":"verify","kind":"distance","of":["Vmin","Vmax"],"expect":5.3852,"tol":0.001,"label":"|VminVmax|=√29≈5.3852 核两最值点坐标"}
+{"op":"verify","kind":"evaluate","expr":"4-(-1)","x":0,"expect":5,"tol":0.001,"label":"值域跨度 4−(−1)=5"}
+{"op":"inspect","ids":["Vmin","Vmax","f1","f2","f3","ylo","yhi"]}
+// message：三段 f1=−x−1[−3,0] 单调减值域 [−1,2]、f2=x²(0,2] 单调增值域 [0,4]、f3=−x+6(2,3] 单调减值域 [3,4)；并集 [−1,4]，全局最小 −1 在 x=0 取到（Vmin）、最大 4 在 x=2 取到（Vmax），值域跨度 5。
+// 要点：分段函数值域与最值 = "逐段求值域取并集定全局最值点 + function 三段 + point/line 标注 + verify evaluate/online/distance/expectRange/inspect 五路自检"，全程既有命令、不编 op/kind。
+变式 A（值域两端都可取到的偶折线 |x|）：f(x)=|x| 在 [−2,2] 拆两条 function "-x" from:−2 to:0 与 "x" from:0 to:2，值域 [0,2]，最小点 Vmin(0,0)、最大点 VmaxL(−2,2)/VmaxR(2,2) 两个；verify evaluate "-x"@−2=2/"x"@2=2/"-x"@0=0 + distance Vmin→VmaxL=√8≈2.8284、Vmin→VmaxR=√8 + online 两最大点同在 y=2 线（line yhi）。
+变式 B（值域有真间断的跳跃分段）：f(x)=−x−2（−3≤x≤0）值域 [−2,1]、x+4（0≤x≤2）值域 [4,6]，并集 [−2,1]∪[4,6]（(1,4) 为空隙），全局最小 −2@x=0、最大 6@x=2；两条 function "-x-2"/"x+4" + point Vmin(0,−2)/Vmax(2,6)，verify evaluate 各段端点 + expectRange 各段代表值落自身段值域；别把两段值域强行连成 [−2,6] 或只取一段。
+变式 C（已有图形快照上改）：若当前画板已有 f1/f2/f3，先 inspect 回读其 expr 与 from/to，再按例6只补发偏差项或换 id 新建，不要 clear 整板重画。
+要点：① 协议无 range/optex op、verify 无 kind:range/extremum/valueRange：function 三段 + point 最值点 + line 值域上下界 + verify evaluate/online/distance/expectRange 表达，别编 op/kind；
+     ② 每段一条 function 显式 from/to 首尾相接（−3→0、0→2、2→3），别写一条 expr 或 abs/min/max；
+     ③ 命令顺序：point Vmin/Vmax → function f1/f2/f3 → line ylo/yhi → verify evaluate×8 → online×2 → distance×1 → evaluate×1 → inspect；先创建后引用；
+     ④ 值域是各段 y 值并集、全局最值要比较所有段；expectRange:[lo,hi] 是区间判定、与 expect 点判定不同，别混用；
+     ⑤ online 第二项只认 line/segment/ray，ylo/yhi 用 line(through 水平两点) 可核 online，别填 function id；
+     ⑥ evaluate 吃单变量 x：expr 写 "-x-1"/"x^2"/"-x+6" 配 x 数值，executor evalExprAt ^→** 且正确处理负号/负字面量，别塞中文/其他变量/id；
+     ⑦ 数值全经 Python 核算：f1(−3)=2/f1(0)=−1、f2(0)=0/f2(1)=1/f2(1.5)=2.25/f2(2)=4、f3(2)=4/f3(3)=3、并集 [−1,4] 跨度 5、|VminVmax|=√29≈5.3852；变式 A 值域 [0,2] 两端距 √8≈2.8284、变式 B [−2,1]∪[4,6]；与例21/34/114/116/119 方向不同，勿互相顶替；
+     ⑧ verify pass:false 多为分段 from/to 端点写错、把某段值域当整体、最值点坐标符号反、online 第二项误填 function、expectRange 写成 expect，按例6只重发偏差项、不 clear 整板。
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。

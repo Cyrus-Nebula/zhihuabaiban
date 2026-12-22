@@ -2887,3 +2887,33 @@
 - evaluate 只吃单变量 x：分段式如 "-2*x+2" 配 x 数值，端点公式与距离和写纯数字式配 x:0，别塞中文/id/绝对值符号。
 - 数值全经 Python 核算：主例 d=4、L=−2/M=1/R=4、f(−3)=8/f(−2)=6/f(0)=4/f(3)=4/f(4)=6/f(5)=8、|LA|=1/|LB|=5/|RA|=5/|RB|=1/|MA|=|MB|=2/|AB|=4；变式 A 开区间 (0,5) 最小值 3、变式 B 无解（4>3）、变式 C 解集 [−2,3]；executor 同款 evalExprAt 复核 30 项全对。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+## 用例 253（第九十七轮 · 例120 · 分段函数的值域与最值）
+- 自然语言：画出分段函数 f(x)=−x−1（−3≤x≤0）、x²（0<x≤2）、−x+6（2<x≤3）的图象，标出最大值点和最小值点，并验证值域为 [−1,4]。
+- 期望行为：
+  - 先读状态→规划：逐段求值域——f1=−x−1 在 [−3,0] 单调减得 [−1,2]、f2=x² 在 [0,2] 单调增得 [0,4]、f3=−x+6 在 (2,3] 单调减得 [3,4)，并集 [−1,4]；全局最小 −1@x=0、最大 4@x=2。
+  - 命令序列：`point Vmin(0,−1)` → `point Vmax(2,4)` → `function f1 "-x-1" from:−3 to:0` → `function f2 "x^2" from:0 to:2` → `function f3 "-x+6" from:2 to:3` → `line ylo through[−8,−1,8,−1]` → `line yhi through[−8,4,8,4]` → verify evaluate×8（f1@−3=2/@0=−1、f2@0=0/@1=1/@1.5 expectRange[−1,4]/@2=4、f3@2=4/@3=3、跨度 `4-(-1)`=5）→ verify online Vmin↔ylo、Vmax↔yhi（残差 0）→ verify distance Vmin↔Vmax =√29≈5.3852 → inspect 七图元。
+  - 注意每段一条 function 显式 from/to 首尾相接，别写成一条 expr 或塞 abs/min/max；值域是各段并集、全局最值比较所有段。
+- 判定要点：evaluate 吃单变量 x（负号/负字面量合法）、expectRange 是区间判定与 expect 点判定不同；online 第二项只认 line/segment/ray，ylo/yhi 为 line 可核；distance 核最值点坐标；全程不编 op/kind。
+
+## 用例 254（第九十七轮 · 例120 变式 · 两端可取 / 值域间断）
+- 自然语言变式：①f(x)=|x| 在 [−2,2] 的值域与最值；②跳跃分段 f(x)=−x−2（−3≤x≤0）、x+4（0≤x≤2）的值域。
+- 期望行为：
+  - 变式 A（|x| 值域 [0,2]）：两条 function "-x" from:−2 to:0 与 "x" from:0 to:2；最小点 Vmin(0,0)、最大点 VmaxL(−2,2)/VmaxR(2,2) 两个；verify evaluate "-x"@−2=2/"x"@2=2/"-x"@0=0 + distance Vmin→VmaxL=Vmin→VmaxR=√8≈2.8284 + online 两最大点同在 y=2 线。
+  - 变式 B（值域真间断 [−2,1]∪[4,6]）：两条 function "-x-2"/"x+4"；全局最小 −2@x=0、最大 6@x=2；verify evaluate 各段端点 + expectRange 各段代表值落自身段值域；别把值域连成 [−2,6] 或只取一段。
+  - 变式 C（快照上改）：已有 f1/f2/f3 先 inspect 回读 expr 与 from/to，按例6只补发偏差项或换 id 新建，不 clear 整板。
+- 判定要点：值域并集可含两个孤立最大点或真空隙；闭区间端点可取到；与例21 顶点式、例34 分段裁剪、例114 绝对值函数、例116 线性规划、例119 绝对值不等式方向不同。
+
+## TODO 交接更新（2026-12-22 第九十七轮）
+1. [本轮已完成] 例120 分段函数的值域与最值 few-shot + docs 用例 253/254（纯提示词两文件纯追加、0 删除行，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "值域/最值"经 grep 在 2D 正文仅散见规范说明（ymin/ymax 值域裁剪、顶点式最值回读），无"逐段求值域取并集定全局最值点"独立例题；承接第九十六轮 TODO 交接项 3。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"含参函数/不等式讨论"、"函数图象的平移/伸缩变换 f(x±a)/af(x)"等空白点；避开例21/30/34/37/50/82/87/101~120 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例120 三段 function 在 from:−3→0→2→3 的衔接、最值点 Vmin/Vmax 与值域界 ylo/yhi 落点在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第九十七轮追加）
+- 例120（用例 253/254）：协议无 range/optex op、verify 无 kind:range/extremum/valueRange；靠 function 三段 + point 最值点 + line 值域上下界 + verify evaluate/online/distance/expectRange 表达，别编 op/kind。
+- 分段每段一条 function 显式 from/to 首尾相接（−3→0、0→2、2→3），别写一条 expr 或 abs/min/max；值域是各段 y 值并集、全局最值比较所有段，别只盯一段。
+- expectRange:[lo,hi] 是"落入区间"判定（核代表值落值域内），与 expect 点判定不同；online 第二项只认 line/segment/ray，ylo/yhi 为 line 可核、function 不可。
+- evaluate 只吃单变量 x：expr 写 "-x-1"/"x^2"/"-x+6" 配 x 数值，executor evalExprAt ^→** 且正确处理负号/负字面量，别塞中文/其他变量/id。
+- 数值全经 Python 核算：f1(−3)=2/f1(0)=−1、f2(0)=0/f2(1)=1/f2(2)=4、f3(2)=4/f3(3)=3、并集 [−1,4] 跨度 5、|VminVmax|=√29≈5.3852；变式 A 值域 [0,2] 两端距 √8≈2.8284、变式 B [−2,1]∪[4,6]。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
