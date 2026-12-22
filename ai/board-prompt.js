@@ -9837,3 +9837,26 @@ export const BOARD3D_CATENOID_PROMPT = `
 +- 铁律：catenoid3d 是 3D 命令；只有明确提到「悬链面 / 悬链曲面 / 旋转极小曲面 / 悬链线旋转面 / 悬链线旋转体 / catenoid / catenoid3d」等专属词才用本命令；正螺旋面（helicoid3d）、一般旋转面（revolve3d）、环面（torus3d）、球带面积（spherezone3d）、帕普斯旋转体体积（pappus3d）、2D 悬链线一律不切到本命令。`;
 
 export const BOARD3D_CATENOID_PROMPT_OPS = Object.freeze(['catenoid3d']);
+
+// ============================================================
+// 2026-12-23 D106 增量：mobius3d 莫比乌斯带（Möbius strip / 单侧曲面 · 单边界直纹面）
+// 纯末尾追加，以上 D1~D105 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const MOBIUS_INTENT_RE = /mobius3d|m[oö]bius|莫比乌斯带|莫比乌斯环|莫比乌斯曲面|单侧曲面|单侧曲面带|单边界曲面/i;
+export function isMobius3DIntent(text) {
+  return MOBIUS_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_MOBIUS_PROMPT = `
+++- 命令 mobius3d（莫比乌斯带 · 单侧曲面 · 单边界直纹面 · Möbius strip · D106）：给中线圆半径 R（默认 2，0.5~10）、半带宽 w（默认 0.6，0.1~5 且 ≤0.9R）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,surface,edges}（默认 both）、直母线数 uLines（默认 9，3~25）、纵向线数 vLines（默认 7，3~21）、网格分段 uSteps（默认 24，4~64 偶数）/vSteps（默认 8，4~32 偶数）、标架基点 frameU（默认 π，0~2π）/frameV（默认 0，−w~w），一次画出正交参数网曲面、5 条高亮直母线、单条闭合边界曲线（v=±w 两半交错相接）、中线圆与中心轴、(frameU,frameV) 处正交活动标架、特征点与读数。核心口径：P(u,v)=((R+v cos(u/2))cos u,(R+v cos(u/2))sin u,v sin(u/2))，u∈[0,2π]、v∈[−w,w]；记 ρ=R+v cos(u/2)、a=cos(u/2)、b=sin(u/2)，则第一基本形式 E=ρ²+v²/4、F=0、G=1（正交参数网），单位法向 N=(ρ b ê_r+(v/2)ê_φ−ρ a ẑ)/√E；P_vv=0（u=const 为长 2w 直母线，直纹面），第二基本形式 e=−b(ρ²+v²/2)/√E、f=−R/(2√E)、g=0，故平均曲率 H=−b(ρ²+v²/2)/(2E^{3/2})、高斯曲率 K=−R²/(4E²)<0（非可展直纹面）；单侧性 P(u+2π,−v)=P(u,v) 且 N(u+2π,−v)=−N(u,v)（一周回到同点而法向反向、两周完全复原），边界 P(0,w)=P(2π,−w) 故仅一条闭合边界曲线；面积 A=∫₀^{2π}∫_{−w}^{w}√E dv du>4πRw（内层有解析闭式）、边界长 L=2∫₀^{2π}√(E(u,w))du。默认 R=2/w=0.6 → 带宽 1.2、中线周长≈12.5664、面积 A≈15.1376、边界长 L≈25.4271、K∈[−0.2211,−0.02238]。直接服务「莫比乌斯带 / 单侧曲面 / 法向一周反向 / 单边界曲线 / 直母线 / 负高斯曲率 / 面积与边界长积分」考点。
++++++ 命令格式：{"op":"mobius3d","id":"mobius3d","R":2,"w":0.6,"axis":"z","center":[0,0,0],"mode":"both","uLines":9,"vLines":7,"uSteps":24,"vSteps":8,"frameU":3.14159,"frameV":0,"asSurface":true,"asRulings":true,"asEdges":true,"asCenterline":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","rulingColor":"#f59e0b","edgeColor":"#e11d48","axisColor":"#16a34a","frameColor":"#7c3aed","pointColor":"#64748b","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15,"frameScale":0.6}
++++++  · R 需 0.5~10、w 需 0.1~5 且 ≤0.9R、axis 为 x/y/z、mode 为 both/surface/edges、uLines 3~25 整数、vLines 3~21 整数、uSteps 4~64 偶数、vSteps 4~32 偶数、frameU∈[0,2π]、frameV∈[−w,w]、center 三维点、frameScale 需 0.1~3。
++++++  · 守恒（原子校验）：逐内部网格点正交参数网 F=0、G=1、E=ρ²+v²/4；固定步长中心差分二阶偏导独立复算 e/f/g/H/K 与解析式一致；单侧性 P(u+2π,−v)=P(u,v)、N(u+2π,−v)=−N(u,v) 与两周复原、边界接缝 P(0,w)=P(2π,−w)；直母线 P(u,−w)/P(u,0)/P(u,w) 共线且长 2w；面积解析内积分+1024 步 Simpson 与独立二维 Simpson 核对并满足 A>4πRw；边界长 Simpson 与 4096 段折线积分核对；换轴/平移不变性。任一失败或脏输入（R/w/axis/center/mode/uLines/vLines/uSteps/vSteps/frameU/frameV/开关/颜色/id/尺寸/抬升/标架比例非法）——整条原子拒绝、零副作用。
++++++  · 开关：asSurface 正交参数网曲面、asRulings 5 条高亮直母线、asEdges 单条闭合边界、asCenterline 中线圆、asAxis 中心轴与 O、asFrame 正交活动标架 ê_u/ê_v/N、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（7 色数组 colors）。mode=surface 只画曲面与轴、mode=edges 只画边界与中线、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++++++  · 示例：
++++++  · 默认莫比乌斯带：{"op":"mobius3d"}。
++++++  · 加宽带宽只画曲面：{"op":"mobius3d","R":3,"w":1.2,"mode":"surface","uLines":12}。
++++++  · 换轴平移并指定标架基点：{"op":"mobius3d","axis":"x","center":[1,2,3],"frameU":0,"frameV":0.3,"mode":"both"}。
++- 铁律：mobius3d 是 3D 命令；只有明确提到「莫比乌斯带 / 莫比乌斯环 / 莫比乌斯曲面 / 单侧曲面 / 单边界曲面 / Möbius / mobius / mobius3d」等专属词才用本命令；圆环面（torus3d）、环面纽结（torusknot3d）、正螺旋面（helicoid3d）、悬链面（catenoid3d）、一般旋转面（revolve3d）、2D 莫比乌斯符号/带形图一律不切到本命令。`;
+
+export const BOARD3D_MOBIUS_PROMPT_OPS = Object.freeze(['mobius3d']);

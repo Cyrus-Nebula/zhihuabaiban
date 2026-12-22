@@ -111,6 +111,7 @@ import { resolveConicDirectrix3D } from './board3d-conicdirectrix.js';
 import { resolveTorusKnot3D } from './board3d-torusknot.js';
 import { resolveHelicoid3D } from './board3d-helicoid.js';
 import { resolveCatenoid3D } from './board3d-catenoid.js';
+import { resolveMobius3D } from './board3d-mobius.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -629,6 +630,10 @@ export const BOARD3D_HELICOID_OPS = Object.freeze(['helicoid3d']);
 //  与正螺旋面局部等距、正交参数网与中心差分曲率/旋转面归属/面积 256 步 Simpson 校验、
 //  换轴/平移不变，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
 export const BOARD3D_CATENOID_OPS = Object.freeze(['catenoid3d']);
+// 2026-12-23 D106：mobius3d 莫比乌斯带（单侧曲面 N(u+2π,−v)=−N(u,v)、单条闭合边界、
+//  直母线、正交网与中心差分曲率/单侧性/面积/边界长原子校验、换轴/平移不变，
+//  脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
+export const BOARD3D_MOBIUS_OPS = Object.freeze(['mobius3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -3722,6 +3727,34 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'mobius3d': {
+          // 莫比乌斯带：正交参数网曲面 + 5 条高亮直母线 + 单条闭合边界 + 中线圆与中心轴 +
+          // 正交活动标架 + 特征点/标注/读数；单侧性、单边界、直母线、负高斯曲率、
+          // 面积与边界长守恒均由纯函数层原子校验。
+          let mbState = {};
+          try { mbState = (a.getState ? a.getState() : {}) || {}; } catch (_) { mbState = {}; }
+          const mb = resolveMobius3D(cmd, mbState);
+          if (!mb.ok) {
+            results.push({ op, ok: false, error: mb.error });
+            break;
+          }
+          const mbCreated = [];
+          const mbFailed = [];
+          for (const item of mb.items) {
+            if (known.has(item.id)) { mbFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { mbFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            mbCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: mbFailed.length === 0 && mbCreated.length > 0,
+            count: mb.items.length, created: mbCreated, meta: mb.meta,
+            ...(mbFailed.length ? { failed: mbFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -3733,7 +3766,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 105 ops), the single source of truth. */
+/** Canonical 3D command registry (all 106 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -3840,6 +3873,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'torusknot3d',
   'helicoid3d',
   'catenoid3d',
+  'mobius3d',
 ]);
 
 /**
