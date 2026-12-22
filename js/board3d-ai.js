@@ -938,6 +938,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画正螺旋面（c=${m.c != null ? m.c : '?'}、U=${m.U != null ? m.U : '?'}、V=${m.V != null ? m.V : '?'}、轴=${m.axis || '?'}；H=0、K=−c²/(u²+c²)²、螺距 h=${m.pitch != null ? m.pitch : '?'}、面积 A=${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 悬链面读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'catenoid3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画悬链面（a=${m.a != null ? m.a : '?'}、H=${m.H != null ? m.H : '?'}、V=${m.V != null ? m.V : '?'}、轴=${m.axis || '?'}；H=0、K=−1/(a²cosh⁴(s/a))、喉圆=${m.throatRadius != null ? m.throatRadius : '?'}、边界圆=${m.rimRadius != null ? m.rimRadius : '?'}、面积 A=${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

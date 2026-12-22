@@ -110,6 +110,7 @@ import { resolveLoxodrome3D } from './board3d-loxodrome.js';
 import { resolveConicDirectrix3D } from './board3d-conicdirectrix.js';
 import { resolveTorusKnot3D } from './board3d-torusknot.js';
 import { resolveHelicoid3D } from './board3d-helicoid.js';
+import { resolveCatenoid3D } from './board3d-catenoid.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -624,6 +625,10 @@ export const BOARD3D_TORUSKNOT_OPS = Object.freeze(['torusknot3d']);
 //  正交参数网与中心差分曲率/螺距/面积 256 步 Simpson 校验、换轴/平移不变，
 //  脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
 export const BOARD3D_HELICOID_OPS = Object.freeze(['helicoid3d']);
+// 2026-12-23 D105：catenoid3d 悬链面（旋转极小曲面 H=0、K=−1/(a²cosh⁴(s/a))、
+//  与正螺旋面局部等距、正交参数网与中心差分曲率/旋转面归属/面积 256 步 Simpson 校验、
+//  换轴/平移不变，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
+export const BOARD3D_CATENOID_OPS = Object.freeze(['catenoid3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -3689,6 +3694,34 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'catenoid3d': {
+          // 悬链面：正交参数网曲面 + 高亮纬圆（含喉圆） + 上下边界圆 + 中心轴 +
+          // 正交活动标架 + 特征点/标注/读数；极小性 H=0、负高斯曲率、与正螺旋面
+          // 局部等距、旋转面归属与面积守恒均由纯函数层原子校验。
+          let cnState = {};
+          try { cnState = (a.getState ? a.getState() : {}) || {}; } catch (_) { cnState = {}; }
+          const cn = resolveCatenoid3D(cmd, cnState);
+          if (!cn.ok) {
+            results.push({ op, ok: false, error: cn.error });
+            break;
+          }
+          const cnCreated = [];
+          const cnFailed = [];
+          for (const item of cn.items) {
+            if (known.has(item.id)) { cnFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { cnFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            cnCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: cnFailed.length === 0 && cnCreated.length > 0,
+            count: cn.items.length, created: cnCreated, meta: cn.meta,
+            ...(cnFailed.length ? { failed: cnFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -3700,7 +3733,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 104 ops), the single source of truth. */
+/** Canonical 3D command registry (all 105 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -3806,6 +3839,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'conicdirectrix3d',
   'torusknot3d',
   'helicoid3d',
+  'catenoid3d',
 ]);
 
 /**

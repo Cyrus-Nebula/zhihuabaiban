@@ -9814,3 +9814,26 @@ export const BOARD3D_HELICOID_PROMPT = `
 +- 铁律：helicoid3d 是 3D 命令；只有明确提到「正螺旋面 / 螺旋面 / 螺旋曲面 / 极小曲面 / helicoid / right helicoid / helicoidal / helicoid3d」等专属词才用本命令；圆柱螺旋线（helix3d）、圆柱侧面展开（cylunfold3d）、旋转面（revolve3d）、环面纽结（torusknot3d）、球面斜航线（loxodrome3d）、悬链面旋转体、2D 极坐标螺线一律不切到本命令。`;
 
 export const BOARD3D_HELICOID_PROMPT_OPS = Object.freeze(['helicoid3d']);
+
+// ============================================================
+// 2026-12-23 D105 增量：catenoid3d 悬链面（catenoid / 旋转极小曲面 · 与正螺旋面局部等距）
+// 纯末尾追加，以上 D1~D104 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const CATENOID_INTENT_RE = /catenoid3d|catenoid|悬链面|悬链曲面|旋转极小曲面|悬链线旋转面|悬链线旋转体/i;
+export function isCatenoid3DIntent(text) {
+  return CATENOID_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_CATENOID_PROMPT = `
++- 命令 catenoid3d（悬链面 · 旋转极小曲面 · catenoid · D105）：给喉半径 a（默认 1，0.2~5）、轴向半高 H（默认 2，0.2~10）、绕轴半角 V（默认 π，0.5~2π）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,surface,circles}（默认 both）、纬圆数 sLines（默认 7，3~25）、经线数 vLines（默认 12，4~48）、网格分段 sSteps（默认 16，4~64 偶数）/vSteps（默认 24，4~96 偶数）、标架基点 frameS（默认 H/2，−H~H）/frameV（默认 0，−V~V），一次画出正交参数网曲面、5 条高亮纬圆（含喉圆）、上下边界圆、中心轴、(frameS,frameV) 处正交活动标架、特征点与读数。核心口径：P(s,v)=(a cosh(s/a) cos v, a cosh(s/a) sin v, s)，s∈[−H,H]、v∈[−V,V]；P_s=(sinh(s/a) cos v,sinh(s/a) sin v,1)、P_v=(−a cosh(s/a) sin v,a cosh(s/a) cos v,0)，第一基本形式 E=cosh²(s/a)、F=0、G=a²cosh²(s/a)，单位法向 N=(−cos v/cosh(s/a),−sin v/cosh(s/a),tanh(s/a))；第二基本形式 e=−1/a、f=0、g=a，故平均曲率 H=(eG−2fF+gE)/(2(EG−F²))≡0（旋转极小曲面）、高斯曲率 K=(eg−f²)/(EG−F²)=−1/(a²cosh⁴(s/a))<0；面积元 a cosh²(s/a)、面积 A=2V·a[H+a·sinh(H/a)cosh(H/a)]；喉圆半径 a、边界圆半径 a cosh(H/a)、高 2H；与正螺旋面 helicoid3d 取 c=a、u=a·sinh(s/a) 时第一基本形式逐点相同（局部等距）。默认 a=1/H=2/V=π → 边界圆半径≈3.7622、高 4、面积 A≈98.3002、K∈[−1,−0.00499]、对应螺旋面径向 |u|≤3.6269。直接服务「悬链面 / 旋转极小曲面 H=0 / 负高斯曲率 / 与正螺旋面局部等距 / 喉圆与边界圆 / 面积积分」考点。
+++- 命令格式：{"op":"catenoid3d","id":"catenoid3d","a":1,"H":2,"V":3.14159,"axis":"z","center":[0,0,0],"mode":"both","sLines":7,"vLines":12,"sSteps":16,"vSteps":24,"frameS":1,"frameV":0,"asSurface":true,"asCircles":true,"asEdges":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","circleColor":"#f59e0b","edgeColor":"#e11d48","axisColor":"#16a34a","frameColor":"#7c3aed","pointColor":"#64748b","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15,"frameScale":0.6}
++++++  · a 需 0.2~5、H 需 0.2~10、V 需 0.5~2π、axis 为 x/y/z、mode 为 both/surface/circles、sLines 3~25 整数、vLines 4~48 整数、sSteps 4~64 偶数、vSteps 4~96 偶数、frameS∈[−H,H]、frameV∈[−V,V]、center 三维点、frameScale 需 0.1~3。
++++++  · 守恒（原子校验）：逐内部网格点正交参数网 F=0 与第一基本形式 E=cosh²(s/a)、G=a²cosh²(s/a)、|N|=1；固定步长中心差分二阶偏导独立复算 H≈0 与 K≈−1/(a²cosh⁴(s/a))；与正螺旋面 c=a、u=a·sinh(s/a) 的第一基本形式 (du/ds)²E_X=E、G_X=G 逐点等距；旋转面归属 ρ=a cosh(s/a) 与上下对称 ρ(s)=ρ(−s)；解析面积与 256 步固定高精度二维 Simpson 核对（与用户网格解耦）；换轴/平移不变性。任一失败或脏输入（a/H/V/axis/center/mode/sLines/vLines/sSteps/vSteps/frameS/frameV/开关/颜色/id/尺寸/抬升/标架比例非法）——整条原子拒绝、零副作用。
++++++  · 开关：asSurface 正交参数网曲面、asCircles 5 条高亮纬圆（含喉圆）、asEdges 上下边界圆、asAxis 中心轴与 O、asFrame 正交活动标架 ê_s/ê_v/N、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（7 色数组 colors）。mode=surface 只画曲面与轴、mode=circles 只画纬圆与边界圆、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++++++  · 示例：
++++++  · 默认悬链面：{"op":"catenoid3d"}。
++++++  · 放大喉半径只画纬圆：{"op":"catenoid3d","a":1.5,"H":3,"mode":"circles","vLines":16}。
++++++  · 换轴平移并指定标架基点：{"op":"catenoid3d","axis":"x","center":[1,2,3],"frameS":0,"frameV":1,"mode":"both"}。
++- 铁律：catenoid3d 是 3D 命令；只有明确提到「悬链面 / 悬链曲面 / 旋转极小曲面 / 悬链线旋转面 / 悬链线旋转体 / catenoid / catenoid3d」等专属词才用本命令；正螺旋面（helicoid3d）、一般旋转面（revolve3d）、环面（torus3d）、球带面积（spherezone3d）、帕普斯旋转体体积（pappus3d）、2D 悬链线一律不切到本命令。`;
+
+export const BOARD3D_CATENOID_PROMPT_OPS = Object.freeze(['catenoid3d']);
