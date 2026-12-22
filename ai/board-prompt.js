@@ -9791,3 +9791,26 @@ export const BOARD3D_TORUSKNOT_PROMPT = `
 +- 铁律：torusknot3d 是 3D 命令；只有明确提到「环面纽结 / 环面结线 / 环面结 / torus knot / T(p,q) / 三叶结 / trefoil / torusknot3d」等专属词才用本命令；圆环面本身（torus3d）、圆柱螺旋线（helix3d）、球面斜航线（loxodrome3d）、维维亚尼曲线（viviani3d）、曲面测地线（surfacepath3d）、2D 结与平面曲线一律不切到本命令。`;
 
 export const BOARD3D_TORUSKNOT_PROMPT_OPS = Object.freeze(['torusknot3d']);
+
+// ============================================================
+// 2026-12-23 D104 增量：helicoid3d 正螺旋面（right helicoid / 极小曲面 · 直纹面）
+// 纯末尾追加，以上 D1~D103 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const HELICOID_INTENT_RE = /helicoid3d|right\s*helicoid|helicoid|正螺旋面|螺旋面|螺旋曲面|极小曲面|helicoidal/i;
+export function isHelicoid3DIntent(text) {
+  return HELICOID_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_HELICOID_PROMPT = `
++- 命令 helicoid3d（正螺旋面 · 极小曲面 · 直纹面 · right helicoid · D104）：给螺距系数 c（默认 0.6，0.1~5）、径向半宽 U（默认 3，0.5~10，u∈[−U,U]）、绕轴半角 V（默认 π，0.5~4π，v∈[−V,V]）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,surface,rulings}（默认 both）、u 等值线数 uLines（默认 7，3~25）、直母线数 vLines（默认 12，4~48）、网格分段 uSteps（默认 16，4~64 偶数）/vSteps（默认 24，4~96 偶数）、标架基点 frameU（默认 U/2，−U~U）/frameV（默认 0，−V~V），一次画出正交参数网曲面、5 条高亮直母线、两条边界螺旋线、中心轴、(frameU,frameV) 处正交活动标架、特征点与读数。核心口径：P(u,v)=(u cos v, u sin v, c v)；P_u=(cos v,sin v,0)、P_v=(−u sin v,u cos v,c)，第一基本形式 E=1、F=0、G=u²+c²，单位法向 N=(c sin v,−c cos v,u)/√(u²+c²)；第二基本形式 e=0、f=−c/√(u²+c²)、g=0，故平均曲率 H=(eG−2fF+gE)/(2(EG−F²))≡0（极小曲面）、高斯曲率 K=(eg−f²)/(EG−F²)=−c²/(u²+c²)²<0；面积元 √(u²+c²)、面积 A=2V[U√(U²+c²)+c²·asinh(U/c)]、螺距 h=2πc、轴向高度 2cV；固定 v 的 u 线段是垂直中心轴的直母线（直纹面），与悬链面局部等距。默认 c=0.6/U=3/V=π → h≈3.7699、A≈62.8992、K∈[−2.7778,−0.00412]。直接服务「极小曲面 H=0 / 负高斯曲率 / 直纹面 / 螺距与面积积分 / 与悬链面等距」考点。
++- 命令格式：{"op":"helicoid3d","id":"helicoid3d","c":0.6,"U":3,"V":3.14159,"axis":"z","center":[0,0,0],"mode":"both","uLines":7,"vLines":12,"uSteps":16,"vSteps":24,"frameU":1.5,"frameV":0,"asSurface":true,"asRulings":true,"asEdges":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","rulingColor":"#f59e0b","edgeColor":"#e11d48","axisColor":"#16a34a","frameColor":"#7c3aed","pointColor":"#64748b","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15,"frameScale":0.6}
+++++  · c 需 0.1~5、U 需 0.5~10、V 需 0.5~4π、axis 为 x/y/z、mode 为 both/surface/rulings、uLines 3~25 整数、vLines 4~48 整数、uSteps 4~64 偶数、vSteps 4~96 偶数、frameU∈[−U,U]、frameV∈[−V,V]、center 三维点、frameScale 需 0.1~3。
+++++  · 守恒（原子校验）：逐内部网格点正交参数网 F=0 与第一基本形式 E=1、G=u²+c²；固定步长中心差分二阶偏导独立复算 H≈0 与 K≈−c²/(u²+c²)²；直母线中点在端点连线且方向垂直轴；解析面积与 256 步固定高精度二维 Simpson 积分核对（与用户网格解耦）；螺距 h=2πc 与 v→v+2π 回到同方位 xy、升 2πc；换轴/平移不变性。任一失败或脏输入（c/U/V/axis/center/mode/uLines/vLines/uSteps/vSteps/frameU/frameV/开关/颜色/id/尺寸/抬升/标架比例非法）——整条原子拒绝、零副作用。
+++++  · 开关：asSurface 正交参数网曲面、asRulings 5 条高亮直母线、asEdges 两条外缘边界螺旋线、asAxis 中心轴与 O、asFrame 正交活动标架 ê_u/ê_v/N、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（7 色数组 colors）。mode=surface 只画曲面与轴、mode=rulings 只画直母线与轴、mode=both 完整出图；显式布尔开关优先于 mode 默认。
+++++  · 示例：
+++++  · 默认正螺旋面：{"op":"helicoid3d"}。
+++++  · 加大螺距与半宽、只画直母线：{"op":"helicoid3d","c":1.2,"U":4,"mode":"rulings","vLines":16}。
+++++  · 换轴平移并指定标架基点：{"op":"helicoid3d","axis":"x","center":[1,2,3],"frameU":0,"frameV":1,"mode":"both"}。
++- 铁律：helicoid3d 是 3D 命令；只有明确提到「正螺旋面 / 螺旋面 / 螺旋曲面 / 极小曲面 / helicoid / right helicoid / helicoidal / helicoid3d」等专属词才用本命令；圆柱螺旋线（helix3d）、圆柱侧面展开（cylunfold3d）、旋转面（revolve3d）、环面纽结（torusknot3d）、球面斜航线（loxodrome3d）、悬链面旋转体、2D 极坐标螺线一律不切到本命令。`;
+
+export const BOARD3D_HELICOID_PROMPT_OPS = Object.freeze(['helicoid3d']);
