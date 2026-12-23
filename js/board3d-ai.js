@@ -950,6 +950,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画莫比乌斯带（R=${m.R != null ? m.R : '?'}、w=${m.w != null ? m.w : '?'}、轴=${m.axis || '?'}；单侧 N(u+2π,−v)=−N(u,v)、单边界长 L=${m.boundaryLength != null ? m.boundaryLength : '?'}、K=−R²/(4E²)<0、面积 A=${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 单叶双曲面读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'hyperboloid3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画单叶双曲面（a=${m.a != null ? m.a : '?'}、c=${m.c != null ? m.c : '?'}、U=${m.U != null ? m.U : '?'}、轴=${m.axis || '?'}；双族直母线与轴恒角=${m.axisAngle != null ? m.axisAngle : '?'}rad、喉圆=${m.throatRadius != null ? m.throatRadius : '?'}、K=−c²/W²<0、面积 A=${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

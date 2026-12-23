@@ -9860,3 +9860,26 @@ export const BOARD3D_MOBIUS_PROMPT = `
 +- 铁律：mobius3d 是 3D 命令；只有明确提到「莫比乌斯带 / 莫比乌斯环 / 莫比乌斯曲面 / 单侧曲面 / 单边界曲面 / Möbius / mobius / mobius3d」等专属词才用本命令；圆环面（torus3d）、环面纽结（torusknot3d）、正螺旋面（helicoid3d）、悬链面（catenoid3d）、一般旋转面（revolve3d）、2D 莫比乌斯符号/带形图一律不切到本命令。`;
 
 export const BOARD3D_MOBIUS_PROMPT_OPS = Object.freeze(['mobius3d']);
+
+// ============================================================
+// 2026-12-23 D107 增量：hyperboloid3d 单叶双曲面（one-sheet hyperboloid / 双族直母线 · 双直纹面）
+// 纯末尾追加，以上 D1~D106 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const HYPERBOLOID_INTENT_RE = /hyperboloid3d|hyperboloid|单叶双曲面|单叶双曲旋转面|双直纹面|双族直母线|等角直纹面/i;
+export function isHyperboloid3DIntent(text) {
+  return HYPERBOLOID_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_HYPERBOLOID_PROMPT = `
++- 命令 hyperboloid3d（单叶双曲面 · 双族直母线 · 双直纹面 · one-sheet hyperboloid · D107）：给喉半径 a（默认 1.5，0.2~8）、张角尺度 c（默认 1.2，0.2~8）、双曲半参数 U（默认 1，0.1~3）、绕轴半角 V（默认 π，0.5~2π，π 为整周）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,surface,rulings}（默认 both）、纬圆数 uLines（默认 7，3~25）、经线数 vLines（默认 12，4~48）、网格分段 uSteps（默认 16，4~64 偶数）/vSteps（默认 24，4~96 偶数）、每族直母线数 rulingCount（默认 6，2~16）、标架基点 frameU（默认 0，−U~U）/frameV（默认 0，−V~V），一次画出正交参数网曲面、两族各 rulingCount 条直母线（双直纹面，异色区分）、喉圆/上下边界圆/渐近锥过轴截面渐近线、中心轴、(frameU,frameV) 处正交活动标架、特征点与读数。核心口径：隐式 (x²+y²)/a²−z²/c²=1；参数 P(u,v)=(a cosh u cos v, a cosh u sin v, c sinh u)，u∈[−U,U]、v∈[−V,V]；记 W=a²sinh²u+c²cosh²u=c²+(a²+c²)sinh²u，第一基本形式 E=W、F=0、G=a²cosh²u（正交参数网），单位法向 N=(c cosh u cos v, c cosh u sin v, −a sinh u)/√W；第二基本形式 e=ac/√W、f=0、g=−ac cosh²u/√W，故平均曲率 H=c(a²−W)/(2aW^{3/2})、高斯曲率 K=−c²/W²<0（处处负曲率）；面积 A=2Va[sinh U·√W_U + c²/√(a²+c²)·asinh(√(a²+c²)sinh U/c)]。双族直母线 L_±(t,s)=(a(cos t∓s sin t), a(sin t±s cos t), c s)，s∈[−sinh U,sinh U]（端点恰落上下边界圆），逐点在曲面上、与轴恒角 arccos(c/√(a²+c²))=arctan(a/c)（等角直纹面）；过 P(u,v) 恰有每族各一条 t=v∓arctan(sinh u)。渐近锥 ρ=(a/c)|z|、半角 arctan(a/c)，边界圆半径/半高=(a/c)coth U 随 U 增大以 2/(e^{2U}−1) 收敛。默认 a=1.5/c=1.2/U=1/V=π → 半高≈1.4102、喉圆 a=1.5、边界圆半径≈2.3146、面积 A≈38.1321、直母线与轴夹角=渐近锥半角≈51.3402°、K∈[−0.6944,−0.0337]、喉圆处 H=0.1875。直接服务「单叶双曲面 / 双直纹面 / 双族直母线 / 等角直纹面 / 负高斯曲率 / 喉圆与渐近锥」考点。
+++ 命令格式：{"op":"hyperboloid3d","id":"hyperboloid3d","a":1.5,"c":1.2,"U":1,"V":3.14159,"axis":"z","center":[0,0,0],"mode":"both","uLines":7,"vLines":12,"uSteps":16,"vSteps":24,"rulingCount":6,"frameU":0,"frameV":0,"asSurface":true,"asRulings":true,"asEdges":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","rulingAColor":"#f59e0b","rulingBColor":"#e11d48","edgeColor":"#16a34a","axisColor":"#7c3aed","frameColor":"#64748b","pointColor":"#222222","labelColor":"#0ea5e9","opacity":1,"vertexSize":0.09,"labelLift":0.15,"frameScale":0.6}
+++  · a 需 0.2~8、c 需 0.2~8、U 需 0.1~3、V 需 0.5~2π、axis 为 x/y/z、mode 为 both/surface/rulings、uLines 3~25 整数、vLines 4~48 整数、uSteps 4~64 偶数、vSteps 4~96 偶数、rulingCount 2~16 整数、frameU∈[−U,U]、frameV∈[−V,V]、center 三维点、frameScale 需 0.1~3。
+++  · 守恒（原子校验）：逐内部网格点正交网 F=0、E=W=c²+(a²+c²)sinh²u、G=a²cosh²u、|N|=1；隐式 (x²+y²)/a²−z²/c²=1；固定步长中心差分二阶偏导独立复算 e/f/g/H/K 与解析式一致；双族直母线逐点隐式归属、与轴恒角 arccos(c/√(a²+c²))、过 P(u,v) 反算回同点；渐近锥偏离恒等式 coth U−1=2/(e^{2U}−1)；面积解析闭式与 256×128 二维 Simpson 核对；换轴/平移不变性。任一失败或脏输入（a/c/U/V/axis/center/mode/uLines/vLines/uSteps/vSteps/rulingCount/frameU/frameV/开关/颜色/id/尺寸/抬升/标架比例非法）——整条原子拒绝、零副作用。
+++  · 开关：asSurface 正交参数网曲面、asRulings 两族直母线（双直纹面）、asEdges 喉圆/上下边界圆/渐近锥渐近线、asAxis 中心轴与 O、asFrame 正交活动标架 ê_u/ê_v/N、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（8 色数组 colors）。mode=surface 只画曲面与轴、mode=rulings 只画双族直母线与边界、mode=both 完整出图；显式布尔开关优先于 mode 默认。
+++  · 示例：
+++  · 默认单叶双曲面：{"op":"hyperboloid3d"}。
+++  · 瘦腰高身只画曲面：{"op":"hyperboloid3d","a":1,"c":2,"U":1.5,"mode":"surface","uLines":10}。
+++  · 换轴平移并加密直母线：{"op":"hyperboloid3d","axis":"x","center":[1,2,3],"rulingCount":10,"frameU":0.4,"frameV":0.6,"mode":"both"}。
++- 铁律：hyperboloid3d 是 3D 命令；只有明确提到「单叶双曲面 / 单叶双曲旋转面 / 双直纹面 / 双族直母线 / 等角直纹面 / hyperboloid / hyperboloid3d」等专属词才用本命令；圆台（conefrustum3d）、圆锥（cone3d）、一般旋转面（revolve3d）、悬链面（catenoid3d）、正螺旋面（helicoid3d）、莫比乌斯带（mobius3d）、环面（torus3d）、椭球（ellipsoid3d）、2D 双曲线、双叶双曲面、双曲抛物面（马鞍面）一律不切到本命令。`;
+
+export const BOARD3D_HYPERBOLOID_PROMPT_OPS = Object.freeze(['hyperboloid3d']);
