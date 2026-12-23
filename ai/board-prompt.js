@@ -10232,3 +10232,26 @@ export const BOARD3D_SADDLE_PROMPT = `
 +- 铁律：hyperbolicparaboloid3d 是 3D 命令；只有明确提到「双曲抛物面 / 马鞍面 / 马鞍曲面 / 渐近网 / hyperbolic paraboloid / hyperbolicparaboloid / saddle / saddle surface」等专属词才用本命令；旋转抛物体体积（paraboloid3d）、单叶双曲面（hyperboloid3d）、正螺旋面（helicoid3d）、莫比乌斯带（mobius3d）、悬链面（catenoid3d）、一般旋转面（revolve3d）、2D 抛物线一律不切到本命令。`;
 
 export const BOARD3D_SADDLE_PROMPT_OPS = Object.freeze(['hyperbolicparaboloid3d']);
+
+// ============================================================
+// 2026-12-24 D109 增量：enneper3d 恩内佩尔极小曲面（Weierstrass f=1,g=w · 等温极小面）
+// 纯末尾追加，以上 D1~D108 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const ENNEPER_INTENT_RE = /enneper3d|enneper|恩内佩尔|恩内佩尔曲面|恩内佩尔极小曲面|weierstrass\s*极小曲面/i;
+export function isEnneper3DIntent(text) {
+  return ENNEPER_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_ENNEPER_PROMPT = `
++- 命令 enneper3d（恩内佩尔极小曲面 · Weierstrass f=1,g=w · 等温极小曲面 · Enneper minimal surface · D109）：给参数圆盘半径 R（默认 1.2，0.3~2.5）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,surface,asymptotics}（默认 both）、径向线数 radialLines（默认 12，4~48）、同心圆环数 ringLines（默认 7，3~25）、径向分段 radialSteps（默认 16，4~64）、圆环分段 ringSteps（默认 36，8~96）、每族渐近线数 asymLines（默认 5，2~15）、标架基点 frameU（默认 R/2，−R~R）/frameV（默认 0，−R~R 且 u²+v²≤R²），一次画出圆盘等温参数网、两族 45° 渐近线与边界圆、两条主对称轴截面、中心轴与原点 O、(frameU,frameV) 处正交活动标架、特征点与读数。核心口径：P(u,v)=(u−u³/3+uv², v−v³/3+vu², u²−v²)=Re(w−w³/3, −i(w+w³/3), w²)（w=u+iv，标准 Enneper 面关于 xz 平面的镜像），参数域 u²+v²≤R²，记 Q=1+u²+v²；P_u=(1−u²+v²,2uv,2u)、P_v=(2uv,1+u²−v²,−2v)，第一基本形式 E=G=Q²、F=0（等温/共形正交网），EG−F²=Q⁴，面积元 Q²，面积 A(R)=π[(1+R²)³−1]/3；单位法向 N=(−2u,2v,1−u²−v²)/Q；第二基本形式 e=2、f=0、g=−2，故平均曲率 H=(eG−2fF+gE)/(2(EG−F²))≡0（极小曲面）、高斯曲率 K=(eg−f²)/(EG−F²)=−4/Q⁴<0，主曲率 k₁=2/Q²、k₂=−2/Q² 等大反号；Weingarten 映射 N_u=−(2/Q²)P_u、N_v=+(2/Q²)P_v，高斯映射共形；渐近方向由 e du²+2f du dv+g dv²=2(du²−dv²)=0 定出，即 du=±dv（u−v=const / u+v=const 两族 45° 弦、法曲率 kₙ≡0）；对称性 P(−u,v)=(−x,y,z)、P(u,−v)=(x,−y,z)，总曲率 ∫_{D_R}K dA=−4πR²/(1+R²)→−4π（R→∞），R≤1 无自交。默认 R=1.2 → 面积 A≈14.1652、总曲率≈−7.4162、K(O)=−4。直接服务「恩内佩尔曲面 / 等温极小曲面 / H≡0 / 高斯映射共形 / 总曲率 −4π / 渐近方向」考点。
+++ 命令格式：{"op":"enneper3d","id":"enneper3d","R":1.2,"axis":"z","center":[0,0,0],"mode":"both","radialLines":12,"ringLines":7,"radialSteps":16,"ringSteps":36,"asymLines":5,"frameU":0.6,"frameV":0,"asSurface":true,"asAsymptotics":true,"asEdges":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","asymUColor":"#f59e0b","asymVColor":"#e11d48","edgeColor":"#16a34a","axisColor":"#7c3aed","frameColor":"#64748b","pointColor":"#222222","labelColor":"#0ea5e9","opacity":1,"vertexSize":0.09,"labelLift":0.15,"frameScale":0.6}
+++  · R 需 0.3~2.5、axis 为 x/y/z、mode 为 both/surface/asymptotics、radialLines 4~48 整数、ringLines 3~25 整数、radialSteps 4~64 整数、ringSteps 8~96 整数、asymLines 2~15 整数、frameU∈[−R,R]、frameV∈[−R,R] 且 frameU²+frameV²≤R²、center 三维点、frameScale 需 0.1~3。
+++  · 守恒（原子校验）：逐圆盘点等温网 E=G=Q²、F=0、EG−F²=Q⁴、|N|=1 与 N 正交两切向；固定步长中心差分独立复算 H≡0、K=−4/Q⁴、e=2、f=0、g=−2；Weingarten 映射 N_u=−(2/Q²)P_u、N_v=+(2/Q²)P_v 与高斯映射共形；渐近方向 du=±dv 法曲率为 0；反射对称性与 Weierstrass 复表示一致；面积闭式 A=π[(1+R²)³−1]/3 与 128²/256² 极坐标 Simpson 收敛、总曲率闭式 −4πR²/(1+R²) 与 Simpson 核对及 R→∞ 下界 −4π；换轴/平移不变性。任一失败或脏输入（R/axis/center/mode/radialLines/ringLines/radialSteps/ringSteps/asymLines/frameU/frameV/开关/颜色/id/尺寸/抬升/标架比例非法）——整条原子拒绝、零副作用。
+++  · 开关：asSurface 圆盘等温参数网、asAsymptotics 两族 45° 渐近弦、asEdges 边界圆与两条主截线、asAxis 中心轴与 O、asFrame 正交活动标架 ê_u/ê_v/N、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（8 色数组 colors）。mode=surface 只画参数网与轴、mode=asymptotics 只画两族渐近线与边界、mode=both 完整出图；显式布尔开关优先于 mode 默认。
+++  · 示例：
+++  · 默认恩内佩尔面：{"op":"enneper3d"}。
+++  · 无自交小圆盘只画曲面：{"op":"enneper3d","R":0.9,"mode":"surface","ringLines":10}。
+++  · 换轴平移并指定标架基点：{"op":"enneper3d","R":1.5,"axis":"x","center":[1,2,3],"frameU":0.5,"frameV":0.5,"mode":"both"}。
++- 铁律：enneper3d 是 3D 命令；只有明确提到「恩内佩尔 / 恩内佩尔曲面 / 恩内佩尔极小曲面 / enneper / enneper3d / Weierstrass 极小曲面」等专属词才用本命令；正螺旋面（helicoid3d）、悬链面（catenoid3d）、马鞍面（hyperbolicparaboloid3d）、单叶双曲面（hyperboloid3d）、旋转抛物体（paraboloid3d）、一般旋转面（revolve3d）、2D 悬链线/抛物线一律不切到本命令，泛称「极小曲面」不得擅自切换到本命令。`;
+
+export const BOARD3D_ENNEPER_PROMPT_OPS = Object.freeze(['enneper3d']);

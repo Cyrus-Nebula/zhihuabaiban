@@ -962,6 +962,13 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画双曲抛物面/马鞍面（a=${m.a != null ? m.a : '?'}、b=${m.b != null ? m.b : '?'}、c=${m.c != null ? m.c : '?'}、轴=${m.axis || '?'}；鞍点主曲率 kₓ=${m.kSaddleX != null ? m.kSaddleX : '?'}、kᵧ=${m.kSaddleY != null ? m.kSaddleY : '?'}、K(O)=${m.kSaddle != null ? m.kSaddle : '?'}、渐近网 e=g=0、面积 A=${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+
+      // 恩内佩尔极小曲面读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'enneper3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画恩内佩尔极小曲面（R=${m.R != null ? m.R : '?'}、轴=${m.axis || '?'}；H≡0、K=−4/Q⁴、面积 A=${m.area != null ? m.area : '?'}、总曲率=${m.totalCurv != null ? m.totalCurv : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
