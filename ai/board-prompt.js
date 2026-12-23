@@ -10255,3 +10255,26 @@ export const BOARD3D_ENNEPER_PROMPT = `
 +- 铁律：enneper3d 是 3D 命令；只有明确提到「恩内佩尔 / 恩内佩尔曲面 / 恩内佩尔极小曲面 / enneper / enneper3d / Weierstrass 极小曲面」等专属词才用本命令；正螺旋面（helicoid3d）、悬链面（catenoid3d）、马鞍面（hyperbolicparaboloid3d）、单叶双曲面（hyperboloid3d）、旋转抛物体（paraboloid3d）、一般旋转面（revolve3d）、2D 悬链线/抛物线一律不切到本命令，泛称「极小曲面」不得擅自切换到本命令。`;
 
 export const BOARD3D_ENNEPER_PROMPT_OPS = Object.freeze(['enneper3d']);
+
+// ============================================================
+// 2026-12-24 D110 增量：pseudosphere3d 伪球面（曳物线旋转面 · 常负曲率 K=−1/a²）
+// 纯末尾追加，以上 D1~D109 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const PSEUDOSPHERE_INTENT_RE = /pseudosphere3d|pseudosphere|tractricoid|伪球面|曳物线旋转面|常负曲率曲面|常负曲率/i;
+export function isPseudosphere3DIntent(text) {
+  return PSEUDOSPHERE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_PSEUDOSPHERE_PROMPT = `
++- 命令 pseudosphere3d（伪球面 · 曳物线旋转面 · 常负高斯曲率 K=−1/a² · pseudosphere / tractricoid · D110）：给曳物线常数/喉半径 a（默认 1，0.2~3）、内截断参数 s0（默认 0.35，0.1~1.5，避开 s=0 奇异边缘圆）、外截断参数 S（默认 2.2，1~4.5，需 S≥s0+0.3）、叶数 leaves∈{upper,both}（默认 both，双叶关于 xy 平面对称）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,surface,asymptotics}（默认 both）、经线数 meridianLines（默认 10，4~48）、纬圆数 parallelLines（默认 6，3~25）、经向分段 sSteps（默认 16，6~64）、纬向分段 vSteps（默认 24，8~96）、每族渐近线数 asymLines（默认 4，2~15）、渐近线分段 asymSteps（默认 12，6~48）、标架基点 frameS（默认 (s0+S)/2，s0~S）/frameV（默认 0，−2π~2π），一次画出正交经线（曳物线）与纬圆网、两族 45° 螺旋渐近线、上下截断边缘圆与主母线截面、标架参数处的母曳物线切线、中心轴与原点 O、(frameS,frameV) 处正交活动标架、特征点与读数。核心口径：P(s,v)=(a sech s cos v, a sech s sin v, a(s−tanh s))（s∈[s0,S]，v∈[0,2π)，下叶 z→−z），记 ê_r=(cos v,sin v,0)、ê_φ=(−sin v,cos v,0)，P_s=a tanh s(−sech s ê_r+tanh s ẑ)、P_v=a sech s ê_φ，第一基本形式 E=a²tanh²s、F=0、G=a²sech²s，EG−F²=a⁴tanh²s·sech²s，面积元 dA=a² tanh s sech s ds dv；单位法向 N=tanh s ê_r+sech s ẑ（P_s×P_v=−√EG·N）；第二基本形式 e=a tanh s sech s、f=0、g=−a tanh s sech s，主曲率 k₁=1/(a sinh s)、k₂=−sinh s/a，高斯曲率 K=k₁k₂≡−1/a²（处处常负曲率，双曲平面 H² 的局部模型），平均曲率 H=(k₁+k₂)/2=(1−sinh²s)/(2a sinh s) 非常数（仅 s=asinh 1 处 H=0，故非极小曲面）；渐近方向 dv=±ds（两族 45° 螺旋渐近线、法曲率 kₙ≡0）；曳物线定义性切线长 |PT|=√(ρ²+(a tanh s)²)≡a 恒定、切线交 z 轴高度 z+a tanh s=a·s；单叶面积 A₁=2πa²(sech s0−sech S)、双叶 A=2A₁，总曲率 ∫K dA=−A/a²（s0→0、S→∞ 时单叶 A₁→2πa²、总曲率→−2π），经线弧长 L=a ln(cosh S/cosh s0)，纬圆周长 C(s)=2πa sech s。默认 a=1/s0=0.35/S=2.2/both → 面积 A≈9.0831、总曲率≈−9.0831、K≡−1、经线弧长≈1.4590、下缘圆半径≈0.9417、轴端圆半径≈0.2189。直接服务「伪球面 / 常负曲率曲面 / 双曲平面局部模型 / 曳物线切线长恒定 / 非极小旋转面」考点。
+++ 命令格式：{"op":"pseudosphere3d","id":"pseudosphere3d","a":1,"s0":0.35,"S":2.2,"leaves":"both","axis":"z","center":[0,0,0],"mode":"both","meridianLines":10,"parallelLines":6,"sSteps":16,"vSteps":24,"asymLines":4,"asymSteps":12,"frameS":1.275,"frameV":0,"asSurface":true,"asAsymptotics":true,"asEdges":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","asymUColor":"#f59e0b","asymVColor":"#e11d48","edgeColor":"#16a34a","axisColor":"#7c3aed","frameColor":"#64748b","pointColor":"#222222","labelColor":"#0ea5e9","opacity":1,"vertexSize":0.09,"labelLift":0.15,"frameScale":0.6}
+++  · a 需 0.2~3、s0 需 0.1~1.5、S 需 1~4.5 且 S≥s0+0.3、leaves 为 upper/both、axis 为 x/y/z、mode 为 both/surface/asymptotics、meridianLines 4~48 整数、parallelLines 3~25 整数、sSteps 6~64 整数、vSteps 8~96 整数、asymLines 2~15 整数、asymSteps 6~48 整数、frameS 需 s0~S、frameV 需 −2π~2π、center 三维点、frameScale 需 0.1~3。
+++  · 守恒（原子校验）：逐内部点正交网 E/F/G 与 EG−F²、|N|=1 与法向正交切平面；固定步长中心差分独立复算 e/f/g、K≡−1/a²、H=(1−sinh²s)/(2a sinh s)、k₁/k₂；母曳物线切线长恒 a、切线交轴高度 a·s 与 ρ′/z′ 差分；渐近方向 dv=±ds 法曲率为 0；面积闭式 2πa²(sech s0−sech S) 与 128²/256² Simpson 收敛、总曲率闭式 −A/a² 与 Simpson 核对、经线弧长闭式与 Simpson 核对、纬圆周长闭式；换轴/平移不变性。任一失败或脏输入（a/s0/S/leaves/axis/center/mode/线数/分段/标架基点/开关/颜色/id/尺寸/抬升/标架比例非法）——整条原子拒绝、零副作用。
+++  · 开关：asSurface 正交经线纬圆网、asAsymptotics 两族 45° 渐近线、asEdges 上下截断边缘圆与主母线截面及曳物线切线、asAxis 中心轴与 O、asFrame 正交活动标架与切线、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（8 色数组 colors）。mode=surface 只画参数网与轴、mode=asymptotics 只画两族渐近线与边界、mode=both 完整出图；显式布尔开关优先于 mode 默认。
+++  · 示例：
+++  · 默认双叶伪球面：{"op":"pseudosphere3d"}。
+++  · 单叶且只画参数网：{"op":"pseudosphere3d","a":1.5,"s0":0.5,"S":2.5,"leaves":"upper","mode":"surface"}。
+++  · 换轴平移并指定标架基点：{"op":"pseudosphere3d","a":1.2,"s0":0.4,"S":2.8,"axis":"x","center":[1,2,3],"frameS":1.5,"frameV":0.8,"mode":"both"}。
++- 铁律：pseudosphere3d 是 3D 命令；只有明确提到「伪球面 / 曳物线旋转面 / 常负曲率 / 常负曲率曲面 / pseudosphere / tractricoid」等专属词才用本命令；悬链面（catenoid3d，H≡0 极小旋转面）、正螺旋面（helicoid3d）、恩内佩尔面（enneper3d）、单叶双曲面（hyperboloid3d）、双曲抛物面（hyperbolicparaboloid3d）、球带/球冠（正曲率）、一般旋转面（revolve3d）、2D 曳物线一律不切到本命令。`;
+
+export const BOARD3D_PSEUDOSPHERE_PROMPT_OPS = Object.freeze(['pseudosphere3d']);
