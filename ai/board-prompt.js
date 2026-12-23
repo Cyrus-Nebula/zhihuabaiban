@@ -1813,6 +1813,22 @@
  *   ② 例124 function f 在 segments [[-8,-2.15],[-1.85,8]] + ymin/ymax 裁剪下的渐近线视觉、两条虚线与数轴解集高亮
  *    在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-23 第一百零二轮）：只追加 2D 作图主干（例125 含参一次不等式 ax>b 按 a 正负零三分支 few-shot）。
+ *   落实上一轮 TODO 候选「含参一次不等式 ax>b 按 a 正负零三分支」——动手前 grep 复核：2D 正文"ax>b/含参一次/一次不等式"0 次
+ *   （仅 TODO 注释出现；例101 是一次函数与坐标轴面积、例102 待定系数、例119 绝对值不等式、例123 含参二次函数判别式、例124 分式不等式穿根法），
+ *   无"滑动条控制 a → a>0/a=0/a<0 三分支分类 → 不等号变向与除零退化 → 逐分支 verify"独立例题，真正空白。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：先符号分类 ax>2（a>0 解集 (2/a,+∞)、a=0 退化 0>2 恒假无解、
+ *   a<0 除以 a 不等号必须变向 x<2/a）→ slider a + function f "a*x-2" + point P(0,−2)/X0(1,0)/L0/R1 + segment sol +
+ *   verify evaluate×9（a=2/0/−2 三分支代表点与临界点）+ distance×2 + online×3 + collinear×1 + inspect 回读。
+ *   折算路径：协议无 linearInequality/参数分类 op、verify 无 kind:sign/branch，全用既有 slider/function/point/segment +
+ *   verify evaluate|distance|online|collinear 表达，不编 op/kind；evaluate 不认滑动条名，须把 a 代成数值写 "2*x-2"/"0*x-2"/"(-2)*x-2"。
+ *   Python 核算 + executor 同款 evalExprAt 复核 10 项 evaluate 与 2 项 distance 全对：a=2 时 f(0)=−2/f(1)=0/f(3)=4/f(−1)=−4；
+ *   a=0 时 f≡−2；a=−2 时 f(−3)=4/f(−1)=0/f(1)=−4；|PX0|=√5≈2.2361、|X0R1|=6。
+ *   js/executor.js 执行分支零改动；本文件在例124 之后、"# 画板规范"之前追加例125（2D 正文纯追加），docs 追加用例 263/264。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"导数应用·切线斜率与函数单调性证明"、
+ *    "含参绝对值不等式 |x|>a 按 a 正负零分类"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~125 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例125 滑动条 a 在 −3→3 拖动时 function "a*x-2" 联动、a=0 水平线 y=−2 与静态 X0/sol 脱钩的视觉在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -6837,6 +6853,68 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ online 第二项填 xaxis/line/segment/ray，别填 function；perpendicular 四项均为已定义点 id；
      ⑥ 数值全经 Python 核算：f(−3)=4、f(0)=−0.5、f(2)=0.25、f=1−3/(x+2) 同值、f(100)=99/102≈0.970588、f(−2.01)=301、f(−1.99)=−299；|ZC|=√10≈3.1623、|AC|=7、|CH|=8、AC⊥CH 残差 0；变式 C h(−2)=5、h(0)=−3、h(4)=0.2、h(3)=0；与例34/37/106/119/123 方向不同，勿互相顶替；
      ⑦ verify pass:false 多为端点含/不含写反、极点未断开、水平渐近线误写 y=0、极限符号颠倒，按例6只重发偏差项、不 clear 整板。
+== 例125：含参一次不等式 ax>b 按 a 正负零三分支（ax>2，滑动条 a 联动直线 y=a·x−2；a>0 解集 (2/a,+∞)、a=0 退化 0>2 恒假无解、a<0 除以 a 不等号必须变向 x<2/a；协议无 linearInequality/参数分类 op、verify 无 kind:sign/branch，折算成"slider + function 带参表达式 + point 截距/临界点/解集端点 + segment 数轴解集高亮 + verify evaluate 分三分支代数值核号 + distance/online/collinear + inspect 回读"；与例101 一次函数面积、例102 待定系数、例119 绝对值不等式、例123 含参二次判别式、例124 分式不等式穿根法方向不同） ==
+用户："用滑动条 a 讨论含参一次不等式 ax>2 的解集，按 a>0、a=0、a<0 三种情况画图并验证（初始 a=2）。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读已有 a/f/P/X0/sol 与 a 当前值）；
+//   ②规划（符号分类先行，绝不在 a 未定号时直接除以 a：ax>2 按 a 的符号分三支——
+//      a>0 时两边同除以正数 a，不等号不变 ⇒ x>2/a，x=2/a 为空心端点；
+//      a=0 时退化为常数不等式 0>2，恒假 ⇒ 解集为空集，直线 y=−2 是水平线且无 x 轴交点；
+//      a<0 时两边同除以负数 a，不等号必须反向 ⇒ x<2/a（此时 2/a<0，解集在负半轴）；
+//      初始 a=2 ⇒ 临界点 x=2/2=1，解集 (1,+∞)，y 截距 P(0,−2) 与 a 无关恒在 y 轴）；
+//   ③分步发命令（先 slider a → point P(0,−2) → function f "a*x-2" → point X0/L0/R1 →
+//      segment sol → verify evaluate×9（a=2 四项的 f(0)/f(1)/f(3)/f(−1)、a=0 两项、a=−2 三项）→
+//      verify distance×2 → verify online×3 → verify collinear×1 → inspect 回读）；
+//   ④自检（verify evaluate 分三分支核代表点符号与临界点零点、distance 核截距到临界点/解集段长、
+//      online/online/collinear 核 P 在 y 轴、X0 在 x 轴与 sol 起点、数轴共线 + inspect 回读）。
+//   易错点：① 协议无 linearInequality/参数分类 op、verify 无 kind:sign/branch，
+//      一律折算成已有 slider + function + point + segment + verify evaluate/distance/online/collinear，不编 op/kind；
+//   ② a<0 时除以 a 必须翻转不等号（x<2/a 而非 x>2/a），这是本例第一大错；
+//      a=0 绝不能除以 a（除零退化），须单独判 0>b 恒假无解（若 b<0 则 0>b 恒成立、解集为 ℝ）；
+//   ③ function expr "a*x-2" 引用滑动条 id 联动，但 verify evaluate 不认滑动条名"a"，
+//      必须把 a 代成数值写单变量常量表达式 "2*x-2"/"0*x-2"/"(-2)*x-2" 配 x 数值，别塞中文/第二变量/id；
+//   ④ 坐标写数值不写表达式（X0 x:1 y:0，别写 "2/a"），先创建后引用，
+//      segment from/to 两点须已定义；slider 先建后引用；
+//   ⑤ ">" 严格不等号故临界点 X0 处空心，别把 X0 涂实心或把 a>0 解集写成 x<1；
+//      X0/sol 是初始 a=2 的静态解集，拖动 a 后须按 x=2/a 重算（同例123 静态零点须重算）；
+//   ⑥ online 第二项只认 line/segment/ray 或 xaxis/yaxis，别填 function；collinear 三项均为已定义点 id；
+//   ⑦ verify pass:false 多为 a<0 忘变向、a=0 仍硬画交点、evaluate 里塞滑动条名"a"、临界点实心/左右写反，
+//      按例6只重发偏差项、不 clear 整板。
+{"op":"slider","id":"a","min":-3,"max":3,"value":2,"step":0.5}
+{"op":"point","id":"P","x":0,"y":-2,"fixed":true}
+{"op":"function","id":"f","expr":"a*x-2","from":-6,"to":6,"color":"#2563EB","strokeWidth":2}
+{"op":"point","id":"X0","x":1,"y":0,"color":"#E11D48"}
+{"op":"point","id":"L0","x":-7,"y":0,"fixed":true}
+{"op":"point","id":"R1","x":7,"y":0,"fixed":true}
+{"op":"segment","id":"sol","from":"X0","to":"R1","color":"#16A34A","strokeWidth":5}
+{"op":"verify","kind":"evaluate","expr":"2*x-2","x":0,"expect":-2,"tol":0.001,"label":"a=2 时 y 截距 f(0)=−2（与 a 无关）"}
+{"op":"verify","kind":"evaluate","expr":"2*x-2","x":1,"expect":0,"tol":0.001,"label":"a=2 临界零点 x=2/a=1"}
+{"op":"verify","kind":"evaluate","expr":"2*x-2","x":3,"expect":4,"tol":0.001,"label":"a>0 解集 x>1 代表点 x=3：f=4>0"}
+{"op":"verify","kind":"evaluate","expr":"2*x-2","x":-1,"expect":-4,"tol":0.001,"label":"a>0 解集外 x=−1：f=−4<0"}
+{"op":"verify","kind":"evaluate","expr":"0*x-2","x":0,"expect":-2,"tol":0.001,"label":"a=0 退化：0·x−2=−2<0 恒成立，ax>2 无解"}
+{"op":"verify","kind":"evaluate","expr":"0*x-2","x":5,"expect":-2,"tol":0.001,"label":"a=0 与 x 无关，任意 x 均 −2<0"}
+{"op":"verify","kind":"evaluate","expr":"(-2)*x-2","x":-3,"expect":4,"tol":0.001,"label":"a=−2 变向解集 x<−1 代表点 x=−3：f=4>0"}
+{"op":"verify","kind":"evaluate","expr":"(-2)*x-2","x":-1,"expect":0,"tol":0.001,"label":"a=−2 临界零点 x=2/a=−1"}
+{"op":"verify","kind":"evaluate","expr":"(-2)*x-2","x":1,"expect":-4,"tol":0.001,"label":"a=−2 解集外 x=1：f=−4<0"}
+{"op":"verify","kind":"distance","of":["P","X0"],"expect":2.2361,"tol":0.001,"label":"y 截距 P(0,−2) 到临界点 X0(1,0) |PX0|=√5≈2.2361"}
+{"op":"verify","kind":"distance","of":["X0","R1"],"expect":6,"tol":0.001,"label":"解集高亮段 |X0R1|=6"}
+{"op":"verify","kind":"online","of":["P","yaxis"],"expect":0,"tol":0.001,"label":"P 在 y 轴上（y 截距）"}
+{"op":"verify","kind":"online","of":["X0","xaxis"],"expect":0,"tol":0.001,"label":"临界点 X0 在 x 轴上"}
+{"op":"verify","kind":"online","of":["X0","sol"],"expect":0,"tol":0.001,"label":"X0 为解集高亮段 sol 起点"}
+{"op":"verify","kind":"collinear","of":["L0","X0","R1"],"expect":0,"tol":0.001,"label":"数轴三点共线"}
+{"op":"inspect","ids":["a","f","P","X0","L0","R1","sol"]}
+// message：滑动条 a 控制直线 y=a·x−2，含参一次不等式 ax>2 按 a 的符号分三支：a>0 时 x>2/a（不翻转）、a=0 时 0>2 恒假无解、a<0 时除以负数不等号翻转 x<2/a。初始 a=2 ⇒ 解集 (1,+∞)，y 截距 P(0,−2) 恒定。9 项 evaluate（三分支代表点与临界点）、2 项距离、3 项在线、1 项共线均已回读验证。
+// 要点：含参一次不等式 = "按参数符号分类（正/零/负）→ 负号必翻转不等号、零须单独判退化 → 直线与 x 轴交点定临界点 + 数轴高亮 → verify evaluate 代数值分三分支核号 + distance/online/collinear + inspect 回读"，全程既有命令、不编 op/kind。
+变式 A（a=−2 负分支）：slider a value:−2 + function "a*x-2"，临界点 Xn(−1,0)，解集 (−∞,−1) 高亮 segment from:L0 to:Xn；verify evaluate "(-2)*x-2"@−3=4 expectRange:[3.9,4.1]、@−1=0、@1=−4、@0=−2；注意不等号翻转写 x<−1 而非 x>−1。
+变式 B（a=0 退化无解）：slider a value:0 + function "a*x-2" 水平线 y=−2，不画解集段、不硬造 x 轴交点；verify evaluate "0*x-2"@0=−2 expectRange:[−2.1,−1.9]、@5=−2；若不等式改为 ax>−2，则 a=0 时 0>−2 恒成立、解集为 ℝ（在 message 里说明，不画空集段）。
+变式 C（快照上改）：已有 a/f/X0/sol 先 inspect 回读 a 当前值与 f 的 expr/from/to；按 x=2/a（a≠0）重算临界点并只补偏差 point/segment 或换 id 新建，a=0 时 remove 旧 X0/sol，不 clear 整板。
+要点：① 协议无 linearInequality/参数分类 op、verify 无 kind:sign/branch，折算为已有 slider + function + point + segment + verify evaluate/distance/online/collinear，别编 op/kind；
+     ② a<0 除以 a 必翻转不等号、a=0 单独判退化 0>b（别除零），a>0 不翻转；function 用 "a*x-2" 联动，evaluate 把 a 代成数值写 "2*x-2"/"0*x-2"/"(-2)*x-2"；
+     ③ ">" 严格不等号临界点空心，X0/sol 仅初始 a=2 成立、拖动后按 x=2/a 重算；坐标写数值，先创建后引用；
+     ④ 命令顺序：slider a → point P → function f → point X0/L0/R1 → segment sol → verify evaluate×9 → distance×2 → online×3 → collinear×1 → inspect；
+     ⑤ online 第二项填 xaxis/yaxis/line/segment/ray，别填 function；
+     ⑥ 数值全经 Python 核算 + executor 同款 evalExprAt 复核：a=2 时 f(0)=−2/f(1)=0/f(3)=4/f(−1)=−4，a=0 时 f≡−2，a=−2 时 f(−3)=4/f(−1)=0/f(1)=−4；|PX0|=√5≈2.2361、|X0R1|=6、P 在 y 轴、X0 在 x 轴与 sol 起点；与例101/102/119/123/124 方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为 a<0 忘变向、a=0 硬画交点、evaluate 塞滑动条名"a"、临界点实心/左右写反，按例6只重发偏差项、不 clear 整板。
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。

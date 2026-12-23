@@ -3037,3 +3037,33 @@
 - 分子零点 x=1 与分母零点 x=−2 都是奇次变号点，但分母零点必排除、分子零点按 ≥/> 决定是否取；evaluate 只吃单变量 x 表达式，配 x 数值，别塞中文/第二变量/id；online 第二项只认 line/segment/ray 或 xaxis/yaxis。
 - 数值全经 Python 核算：f(−3)=4、f(0)=−0.5、f(2)=0.25、f(1)=0、f(100)=99/102≈0.970588、f(−2.01)=301、f(−1.99)=−299；1−3/(x+2) 与原式逐点一致；|ZC|=√10≈3.1623、|AC|=7、|CH|=8、AC⊥CH 残差 0；变式 C h(−2)=5、h(0)=−3、h(4)=0.2、h(3)=0。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 263（第一百零二轮 · 例125 · 含参一次不等式 ax>2 按 a 正负零三分支）
+- 自然语言：用滑动条 a 讨论含参一次不等式 ax>2 的解集，按 a>0、a=0、a<0 三种情况画图并验证（初始 a=2）。
+- 期望行为：
+  - 先读状态→规划：符号分类先行，绝不在 a 未定号时直接除以 a——a>0 时 x>2/a（不等号不翻转）、a=0 时退化为 0>2 恒假无解、a<0 时除以负数不等号必须翻转 x<2/a；初始 a=2 ⇒ 临界点 x=2/a=1、解集 (1,+∞)，y 截距 P(0,−2) 与 a 无关恒定。
+  - 命令序列：`slider a min:-3 max:3 value:2 step:0.5` → `point P(0,-2)` → `function f "a*x-2" from:-6 to:6` → `point X0(1,0)` → `point L0(-7,0)` → `point R1(7,0)` → `segment sol from:X0 to:R1` → verify evaluate×9（"2*x-2"@0=−2/@1=0/@3=4/@−1=−4、"0*x-2"@0=−2/@5=−2、"(-2)*x-2"@−3=4/@−1=0/@1=−4）→ verify distance×2（|PX0|=√5≈2.2361、|X0R1|=6）→ verify online×3（P 在 yaxis、X0 在 xaxis、X0 在 sol 起点）→ verify collinear×1（["L0","X0","R1"] 残差 0）→ inspect 七图元。
+  - 注意 slider 先建后引用；evaluate 不认滑动条名"a"，须把 a 代成数值写单变量常量表达式；坐标写数值不写表达式（X0 x:1 y:0 而非 "2/a"）；">" 严格不等号临界点空心；X0/sol 是初始 a=2 的静态解集，拖动 a 后须按 x=2/a 重算。
+- 判定要点：协议无 linearInequality/参数分类 op、verify 无 kind:sign/branch，靠 slider + function + point + segment + verify evaluate/distance/online/collinear 表达，不编 op/kind；a<0 必翻转不等号、a=0 别除零。
+
+## 用例 264（第一百零二轮 · 例125 变式 · a=−2 负分支 / a=0 退化无解 / 快照上改）
+- 自然语言变式：①a=−2 时解集与不等号翻转；②a=0 时退化无解（及 ax>−2 恒成立对照）；③已有 a/f/X0/sol 快照上拖动 a 后只补偏差项。
+- 期望行为：
+  - 变式 A（a=−2）：slider a value:−2 + function "a*x-2"，临界点 Xn(−1,0)，解集 (−∞,−1) 高亮 segment from:L0 to:Xn；verify evaluate "(-2)*x-2"@−3=4 expectRange:[3.9,4.1]、@−1=0、@1=−4、@0=−2；不等号翻转写 x<−1 而非 x>−1。
+  - 变式 B（a=0 退化）：slider a value:0 + function "a*x-2" 水平线 y=−2，不画解集段、不硬造 x 轴交点；verify evaluate "0*x-2"@0=−2 expectRange:[−2.1,−1.9]、@5=−2；若改为 ax>−2，则 0>−2 恒成立解集为 ℝ，在 message 说明不画空集段。
+  - 变式 C（快照上改）：先 inspect 回读 a 当前值与 f 的 expr/from/to；按 x=2/a（a≠0）重算临界点并只补偏差 point/segment 或换 id 新建，a=0 时 remove 旧 X0/sol，不 clear 整板。
+- 判定要点：与例101/102/119/123/124 方向不同；a<0 变向与 a=0 退化是本例核心易错；evaluate 代数值写常量表达式，online 第二项只认 xaxis/yaxis/line/segment/ray。
+
+## TODO 交接更新（2026-12-23 第一百零二轮）
+1. [本轮已完成] 例125 含参一次不等式 ax>2 按 a 正负零三分支 few-shot + docs 用例 263/264（纯提示词两文件纯追加、0 删除行，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "ax>b/含参一次/一次不等式"经 grep 在 2D 正文 0 次独立例题（仅 TODO 注释出现；例101 一次函数面积、例102 待定系数、例119 绝对值不等式、例123 含参二次判别式、例124 分式不等式均不同）；承接第一百零一轮 TODO 交接项 3。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"导数应用·切线斜率与函数单调性证明"、"含参绝对值不等式 |x|>a 按 a 正负零分类"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~125 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例125 滑动条 a 在 −3→3 拖动时 function "a*x-2" 联动、a=0 水平线 y=−2 与静态 X0/sol 脱钩的视觉在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百零二轮追加）
+- 例125（用例 263/264）：协议无 linearInequality/参数分类 op、verify 无 kind:sign/branch；靠 slider + function + point + segment + verify evaluate/distance/online/collinear 表达，别编 op/kind。
+- a<0 除以 a 必翻转不等号（x<2/a 而非 x>2/a）、a=0 绝不能除以 a 而须单独判 0>b 恒假无解（若 b<0 则恒成立解集 ℝ）、a>0 不翻转；function "a*x-2" 引用滑动条联动，但 evaluate 不认滑动条名，须代数值写 "2*x-2"/"0*x-2"/"(-2)*x-2"。
+- ">" 严格不等号临界点空心，X0/sol 仅初始 a=2 成立、拖动后按 x=2/a 重算；坐标写数值不写表达式，先创建后引用；online 第二项只认 xaxis/yaxis/line/segment/ray，别填 function。
+- 数值全经 Python 核算 + executor 同款 evalExprAt 复核 10 项 evaluate 与 2 项 distance 全对：a=2 时 f(0)=−2/f(1)=0/f(3)=4/f(−1)=−4，a=0 时 f≡−2，a=−2 时 f(−3)=4/f(−1)=0/f(1)=−4；|PX0|=√5≈2.2361、|X0R1|=6、P 在 y 轴、X0 在 x 轴与 sol 起点、L0/X0/R1 共线。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
