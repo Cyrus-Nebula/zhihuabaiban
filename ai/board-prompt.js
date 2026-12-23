@@ -1754,6 +1754,23 @@
  *    避开例4/15/16/21/30/34/37/46/50/82/87/101~121 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例121 五条 function 在 from:−3→−2→−1.5→0→1 的视野范围、8 个顶点/对应点落点在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-23 第九十九轮）：只追加 2D 作图主干（例122 导函数与原函数图象对照 few-shot）。
+ *   落实上一轮 TODO 首选「导函数与原函数图象对照」——动手前 grep 复核：2D 正文仅切线垂直（4348 行）、
+ *   圆外/内公切线斜率平方（4579/4581 行）出现常量 evaluate，无"求导 f'(x) → 驻点/极值点 → 单调区间 →
+ *   原函数与导函数同屏对照 + 逐点 verify"独立例题，真正空白。
+ *   对标大角几何"符号计算 + 逐步构造 + 自检"强项：f=x^3−3x → 符号求导 fp=3x^2−3 → 解 fp=0 得驻点 x=±1 →
+ *   回代 f(−1)=2 / f(1)=−2 定极大值点 M(−1,2)、极小值点 N(1,−2) → fp 顶点 ZV(0,−3) 与零点 ZA(−1,0)/ZB(1,0) →
+ *   verify evaluate×7 核极值/导数零点/单调区间符号 + distance×3 + online×2 + perpendicular×1 + inspect 回读。
+ *   折算路径：协议无 derivative/diff op、verify 无 kind:derivative/slope/monotonic，靠 function 两条 +
+ *   point 驻点/极值点/导函数零点 + segment 投影 + verify evaluate/distance/online/perpendicular 表达，不编 op/kind。
+ *   Python 核算与 executor 同款 evalExprAt 复核 17 项全对：f(∓1)=±2、fp(±1)=0、fp(0)=−3、fp(±2)=9；
+ *   |MZA|=|NZB|=|ZAZB|=2、MZA⊥ZAZB（残差 0）；变式 A x^3−3x^2、变式 B x^3+x 恒增无驻点。
+ *   js/executor.js 执行分支零改动（function/point/segment/verify evaluate|distance|online|perpendicular/inspect 均已支持）；
+ *   本文件在例121 之后、"# 画板规范"之前追加例122（2D 正文纯追加），docs 追加用例 257/258。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"含参函数/不等式讨论"、"导数应用·切线斜率与函数单调性证明"等空白点；
+ *    避开例4/15/16/21/30/34/37/46/50/82/87/101~122 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例122 两条 function 在 from:−2.5→2.5 的视野范围、驻点/极值点/导函数零点与投影线段在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -6589,6 +6606,66 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ evaluate 吃单变量 x：expr 写 "2*x^2"/"(2*x)^2"/"2*(x-3)^2+1" 配 x 数值，executor evalExprAt ^→** 且括号/乘法/负号合法，别塞中文/其他变量/id；
      ⑥ 数值全经 Python 核算：f(1)=1、gv(1)=2、gh(0.5)=1、gh(1)=4、ht(4)=1、ht(3)=0、gc(3)=1、gc(4)=3；|V0VT|=3、|V0VG|=√10≈3.1623、|VTVG|=1、|PPV|=1、|PPH|=0.5、|PPC|=3、|PPGC|=√13≈3.6056；变式 A 3x²−2@0=−2、变式 B x²/4@2=1；与例4/15/16/46/114 方向不同，勿互相顶替；
      ⑦ verify pass:false 多为 (x−h) 方向写反、A 与 k 混乘、把 f(2x) 当 2f(x)、evaluate 塞 id/中文，按例6只重发偏差项、不 clear 整板。
+== 例122：导函数与原函数图象对照（f(x)=x³−3x 与 f′(x)=3x²−3 同屏；符号求导→驻点/极值点→单调区间→导函数零点；协议无 derivative/diff op、verify 无 kind:derivative/slope/monotonic，折算成"function 两条 + point 极值点/导函数零点/导函数顶点 + segment 驻点垂足投影 + verify evaluate 核极值/导数零/单调符号 + distance/online/perpendicular 核投影对齐 + inspect 回读"；与例21 顶点式、例115 二分法、例120 分段值域、例121 平移伸缩方向不同） ==
+用户："画 f(x)=x³−3x 和它的导函数 f′(x)=3x²−3，标出原函数的极大值点、极小值点以及导函数的零点和顶点，并验证单调区间与驻点对应关系。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读已有元素数值）；
+//   ②规划（符号计算先行，绝不凭图象猜坐标：f=x^3−3x → 求导 fp=3x^2−3 = 3(x−1)(x+1)；
+//      解 fp=0 得驻点横坐标 x=−1、x=1；回代 f(−1)=−1+3=2、f(1)=1−3=−2，
+//      故极大值点 M(−1,2)、极小值点 N(1,−2)；fp 是开口向上抛物线，顶点 ZV(0,−3)，
+//      零点 ZA(−1,0)、ZB(1,0) 与两驻点横坐标相同；符号：x<−1 时 fp>0 增、−1<x<1 时 fp<0 减、x>1 时 fp>0 增）；
+//   ③分步发命令（先 point 五个极值点/导函数零点/顶点 → function 两条 → segment 两条驻点垂足投影 →
+//      verify evaluate×7 → verify distance×3 → verify online×2 → verify perpendicular×1 → inspect 回读）；
+//   ④自检（verify evaluate 核极值代入值、驻点处导数=0、单调区间代表点导数符号 + distance/online/perpendicular 核
+//      驻点极值点 M/N 与导函数零点 ZA/ZB 横坐标对齐、投影垂直 x 轴 + inspect 回读）。
+//   易错点：① 协议无 derivative/diff op、verify 无 kind:derivative/slope/monotonic，别编 op/kind，
+//      用 function 两条（解析式事先求导写出）+ point + verify evaluate/distance/online/perpendicular 表达；
+//   ② 极值点是原函数上的点 M(−1,2)/N(1,−2)，导函数零点是导函数上的点 ZA(−1,0)/ZB(1,0)，
+//      二者横坐标相同、纵坐标不同，别把极值点画到 x 轴上，也别把导函数零点当成极值点；
+//   ③ 单调递增/递减看 f′(x) 的正负（f′>0 增、f′<0 减），不是看 f′ 自身递增：本例 fp=3x^2−3 在 x<0 递减，
+//      而原函数在 x<−1 递增；别把两条曲线的升降混为一谈；
+//   ④ 坐标写数值不写表达式（x:−1 而非 "-1"），先创建 point 后引用；function 各自显式 from/to 让曲线落在视野内；
+//   ⑤ evaluate 吃单变量 x：expr 写 "x^3-3*x"/"3*x^2-3" 配 x 数值，executor evalExprAt ^→** 且负号/负字面量合法，
+//      别塞中文/其他变量/id；两个驻点 x=−1/1 的导数值写 expect:0，极值写 expect:2/−2；
+//   ⑥ online 第二项只认 line/segment/ray 或画板自带坐标轴 id "xaxis"/"yaxis"，别填 function；
+//      perpendicular 的 of 是四个已定义点 id ["M","ZA","ZA","ZB"]（断言线段 MZA⊥ZAZB，残差单位°、expect:0、tol:0.5）；
+//   ⑦ pass:false 多为求导系数错、极值纵坐标代错、把驻点当零点、fp 符号写反、evaluate 塞 id/中文，
+//      按例6只重发偏差项、不 clear 整板。
+{"op":"point","id":"M","x":-1,"y":2}
+{"op":"point","id":"N","x":1,"y":-2}
+{"op":"point","id":"ZA","x":-1,"y":0}
+{"op":"point","id":"ZB","x":1,"y":0}
+{"op":"point","id":"ZV","x":0,"y":-3}
+{"op":"function","id":"f","expr":"x^3-3*x","from":-2.5,"to":2.5,"color":"#2563EB","strokeWidth":2}
+{"op":"function","id":"fp","expr":"3*x^2-3","from":-2.5,"to":2.5,"color":"#E11D48","strokeWidth":2}
+{"op":"segment","id":"vA","from":"M","to":"ZA","color":"#94A3B8","dash":1}
+{"op":"segment","id":"vB","from":"N","to":"ZB","color":"#94A3B8","dash":1}
+{"op":"verify","kind":"evaluate","expr":"x^3-3*x","x":-1,"expect":2,"tol":0.001,"label":"极大值点 M(−1,2)：f(−1)=2"}
+{"op":"verify","kind":"evaluate","expr":"x^3-3*x","x":1,"expect":-2,"tol":0.001,"label":"极小值点 N(1,−2)：f(1)=−2"}
+{"op":"verify","kind":"evaluate","expr":"3*x^2-3","x":-1,"expect":0,"tol":0.001,"label":"驻点 x=−1 处导数 f′(−1)=0"}
+{"op":"verify","kind":"evaluate","expr":"3*x^2-3","x":1,"expect":0,"tol":0.001,"label":"驻点 x=1 处导数 f′(1)=0"}
+{"op":"verify","kind":"evaluate","expr":"3*x^2-3","x":0,"expect":-3,"tol":0.001,"label":"导函数顶点 ZV(0,−3) 且 (−1,1) 内 f′<0 递减"}
+{"op":"verify","kind":"evaluate","expr":"3*x^2-3","x":-2,"expect":9,"tol":0.001,"label":"x<−1 代表点 f′(−2)=9>0 递增"}
+{"op":"verify","kind":"evaluate","expr":"3*x^2-3","x":2,"expect":9,"tol":0.001,"label":"x>1 代表点 f′(2)=9>0 递增"}
+{"op":"verify","kind":"distance","of":["M","ZA"],"expect":2,"tol":0.001,"label":"极大值点到 x 轴垂距 |MZA|=2"}
+{"op":"verify","kind":"distance","of":["N","ZB"],"expect":2,"tol":0.001,"label":"极小值点到 x 轴垂距 |NZB|=2"}
+{"op":"verify","kind":"distance","of":["ZA","ZB"],"expect":2,"tol":0.001,"label":"两驻点横坐标间距 |ZAZB|=2"}
+{"op":"verify","kind":"online","of":["ZA","xaxis"],"expect":0,"tol":0.001,"label":"导函数零点 ZA 在 x 轴上"}
+{"op":"verify","kind":"online","of":["ZB","xaxis"],"expect":0,"tol":0.001,"label":"导函数零点 ZB 在 x 轴上"}
+{"op":"verify","kind":"perpendicular","of":["M","ZA","ZA","ZB"],"expect":0,"tol":0.5,"label":"驻点垂足投影 MZA ⊥ x 轴方向 ZAZB"}
+{"op":"inspect","ids":["M","N","ZA","ZB","ZV","f","fp","vA","vB"]}
+// message：f(x)=x³−3x 的导函数 f′(x)=3x²−3，驻点 x=±1；极大值点 M(−1,2)、极小值点 N(1,−2)，与导函数零点 ZA(−1,0)、ZB(1,0) 横坐标一一对齐，ZV(0,−3) 为导函数顶点。f′ 在 x<−1、x>1 为正（增），在 −1<x<1 为负（减）；7 项代入值、3 项垂距、2 项在线、1 项垂直均已回读验证。
+// 要点：导函数与原函数对照 = "先符号求导定驻点与极值 → 两条 function 同屏 + 驻点垂足投影 → verify evaluate/distance/online/perpendicular 四路自检"，全程既有命令、不编 op/kind。
+变式 A（驻点之一在原点）：f=x³−3x² → f′=3x²−6x=3x(x−2)，驻点 x=0（极大值点 (0,0)）、x=2（极小值点 (2,−4)），f′ 顶点 (1,−3)、零点 (0,0)/(2,0)；verify evaluate "3*x^2-6*x"@0=0/@2=0/@1=−3 + "x^3-3*x^2"@0=0/@2=−4 + distance |ZA(0,0)ZB(2,0)|=2、|M(0,0)N(2,−4)|=√20≈4.4721；驻点与零点重合时不画零长投影 vA。
+变式 B（导函数恒正、无驻点）：f=x³+x → f′=3x²+1>0 恒成立，原函数处处单调递增、无极值点；画 function "x^3+x" 与 "3*x^2+1"，verify evaluate "3*x^2+1"@0=1/@−2=13/@2=13 均 expectRange:[0.1,20]、+ "x^3+x"@−1=−2/@1=2；别为了"有驻点"硬画不存在的极值点。
+变式 C（已有图形快照上改）：若当前画板已有 f/fp，先 inspect 回读其 expr 与 from/to，再按例6只补发偏差项或换 id 新建，不要 clear 整板重画。
+要点：① 协议无 derivative/diff op、verify 无 kind:derivative/slope/monotonic：用 function 两条 + point + segment + verify evaluate/distance/online/perpendicular 表达，别编 op/kind；
+     ② 符号计算先行：先求导、解 f′=0、回代求极值，再落 point 数值；极值点在原函数上、导函数零点在 x 轴上，横坐标同、纵坐标不同；
+     ③ 命令顺序：point×5 → function×2 → segment×2 → verify evaluate×7 → distance×3 → online×2 → perpendicular×1 → inspect；先创建后引用；
+     ④ 单调性由 f′ 正负判定，别把"f′ 递增"当成"f 递增"；online 第二项填 xaxis/line/segment/ray，别填 function；
+     ⑤ evaluate 吃单变量 x：expr 写 "x^3-3*x"/"3*x^2-3" 配 x 数值，executor evalExprAt ^→** 且负号/负字面量合法，别塞中文/其他变量/id；
+     ⑥ 数值全经 Python 核算（executor 同款 evalExprAt 复核 17 项全对）：f(−1)=2、f(1)=−2、fp(±1)=0、fp(0)=−3、fp(±2)=9；|MZA|=|NZB|=|ZAZB|=2、MZA⊥ZAZB 残差 0；变式 A g(2)=−4/gp(1)=−3、|MN|=√20≈4.4721，变式 B hp(0)=1/hp(±2)=13；与例4/15/16/21/46/114/115/120/121 方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为求导系数错、极值纵坐标代错、把驻点当零点、fp 符号写反、evaluate 塞 id/中文，按例6只重发偏差项、不 clear 整板。
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。

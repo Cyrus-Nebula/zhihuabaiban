@@ -2947,3 +2947,33 @@
 - evaluate 只吃单变量 x：expr 写 "2*x^2"/"(2*x)^2"/"2*(x-3)^2+1" 配 x 数值，executor evalExprAt ^→** 且括号/乘法/负号合法，别塞中文/其他变量/id。
 - 数值全经 Python 核算：f(1)=1、gv(1)=2、gh(0.5)=1、gh(1)=4、ht(4)=1、ht(3)=0、gc(3)=1、gc(4)=3；|V0VT|=3、|V0VG|=√10≈3.1623、|VTVG|=1、|PPV|=1、|PPH|=0.5、|PPC|=3、|PPGC|=√13≈3.6056；变式 A 3x²−2@0=−2、变式 B x²/4@2=1。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 257（第九十九轮 · 例122 · 导函数与原函数图象对照）
+- 自然语言：画 f(x)=x³−3x 和它的导函数 f′(x)=3x²−3，标出原函数的极大值点、极小值点以及导函数的零点和顶点，并验证单调区间与驻点对应关系。
+- 期望行为：
+  - 先读状态→规划：符号求导 fp=3x²−3=3(x−1)(x+1) → 解 fp=0 得驻点 x=±1 → 回代 f(−1)=2、f(1)=−2 定极大值点 M(−1,2)、极小值点 N(1,−2)；fp 顶点 ZV(0,−3)，零点 ZA(−1,0)/ZB(1,0) 与两驻点横坐标对齐；x<−1 与 x>1 导数为正递增、−1<x<1 导数为负递减。
+  - 命令序列：`point M(-1,2)` → `point N(1,-2)` → `point ZA(-1,0)` → `point ZB(1,0)` → `point ZV(0,-3)` → `function f "x^3-3*x" from:-2.5 to:2.5` → `function fp "3*x^2-3" from:-2.5 to:2.5` → `segment vA from:M to:ZA` → `segment vB from:N to:ZB` → verify evaluate×7（f@−1=2、f@1=−2、fp@−1=0、fp@1=0、fp@0=−3、fp@−2=9、fp@2=9）→ verify distance×3（|MZA|=2、|NZB|=2、|ZAZB|=2）→ verify online×2（ZA/ZB 在 xaxis）→ verify perpendicular×1（["M","ZA","ZA","ZB"] 残差 0）→ inspect 九图元。
+  - 注意极值点在原函数上、导函数零点在 x 轴上，横坐标同纵坐标不同；单调性看 f′ 正负而非 f′ 自身升降。
+- 判定要点：协议无 derivative/diff op、verify 无 kind:derivative/slope/monotonic，靠 function 两条 + point + segment + verify evaluate/distance/online/perpendicular 表达，不编 op/kind；online 第二项填 xaxis/line/segment/ray，perpendicular 四项均为已定义点 id。
+
+## 用例 258（第九十九轮 · 例122 变式 · 驻点在原点 / 导函数恒正无驻点 / 快照上改）
+- 自然语言变式：①f=x³−3x² 的驻点、极值与导函数对照；②f=x³+x 的导函数与单调性；③已有 f/fp 的快照上只补偏差项。
+- 期望行为：
+  - 变式 A（驻点之一在原点）：function "x^3-3*x^2" 与 "3*x^2-6*x"；驻点 (0,0) 极大、(2,−4) 极小，导函数顶点 (1,−3)、零点 (0,0)/(2,0)；verify evaluate "3*x^2-6*x"@0=0/@2=0/@1=−3 + "x^3-3*x^2"@0=0/@2=−4 + distance |ZA(0,0)ZB(2,0)|=2、|M(0,0)N(2,−4)|=√20≈4.4721；驻点与零点重合处不画零长投影段。
+  - 变式 B（无驻点恒增）：function "x^3+x" 与 "3*x^2+1"；f′=3x²+1>0 恒成立、处处递增无极值点；verify evaluate "3*x^2+1"@0=1/@−2=13/@2=13 均 expectRange:[0.1,20] + "x^3+x"@−1=−2/@1=2；不硬画不存在的极值点。
+  - 变式 C（快照上改）：已有 f/fp 先 inspect 回读 expr 与 from/to，按例6只补发偏差项或换 id 新建，不 clear 整板。
+- 判定要点：与例4 transform、例15 滑动条平移动画、例21 顶点式、例115 二分法求零点、例120 分段值域、例121 平移伸缩方向不同。
+
+## TODO 交接更新（2026-12-23 第九十九轮）
+1. [本轮已完成] 例122 导函数与原函数图象对照 few-shot + docs 用例 257/258（纯提示词两文件纯追加、0 删除行，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "导函数/导数/驻点/单调区间"经 grep 在 2D 正文仅切线垂直、公切线斜率平方的常量 evaluate 出现，无"符号求导→驻点/极值点→单调区间→原函数与导函数同屏对照 + 逐点 verify"独立例题；承接第九十八轮 TODO 交接项 3。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"含参函数/不等式讨论"、"导数应用·切线斜率与函数单调性证明"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~122 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例122 两条 function 在 from:−2.5→2.5 的视野范围、驻点/极值点/导函数零点与投影线段在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第九十九轮追加）
+- 例122（用例 257/258）：协议无 derivative/diff op、verify 无 kind:derivative/slope/monotonic；靠 function 两条 + point + segment + verify evaluate/distance/online/perpendicular 表达，别编 op/kind。
+- 符号求导先行：f=x³−3x → fp=3x²−3 → 驻点 x=±1 → 极大值点 M(−1,2)、极小值点 N(1,−2)；极值点在原函数上、导函数零点 ZA(−1,0)/ZB(1,0) 在 x 轴上，横坐标同纵坐标不同；单调性看 f′ 正负而非 f′ 自身升降。
+- evaluate 只吃单变量 x：expr 写 "x^3-3*x"/"3*x^2-3" 配 x 数值，executor evalExprAt ^→** 且负号/负字面量合法，别塞中文/其他变量/id；online 第二项只认 line/segment/ray 或 xaxis/yaxis，别填 function。
+- 数值全经 Python 核算 + executor 同款 evalExprAt 复核 17 项全对：f(−1)=2、f(1)=−2、fp(±1)=0、fp(0)=−3、fp(±2)=9；|MZA|=|NZB|=|ZAZB|=2、MZA⊥ZAZB 残差 0；变式 A g(2)=−4/gp(1)=−3、|MN|=√20≈4.4721，变式 B hp(0)=1/hp(±2)=13。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
