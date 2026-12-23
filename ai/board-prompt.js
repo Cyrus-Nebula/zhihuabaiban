@@ -1792,6 +1792,27 @@
  *    "含参一次/分式不等式分类讨论"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~123 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例123 滑动条 a 在 −3→3 拖动时动态顶点 V 与曲线联动、初始 a=−1 时 R1/R2/M/对称轴的真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-23 第一百零一轮）：只追加 2D 作图主干（例124 分式不等式 (x−1)/(x+2) ≥ 0 穿根法解集与两条渐近线 few-shot）。
+ *   落实上一轮 TODO 候选「含参一次/分式不等式分类讨论」——动手前 grep 复核：2D 正文"分式不等式/穿根法/数轴标根/有理不等式"0 次
+ *   （仅 TODO 注释出现；例34 是已知 k 反比例分段裁剪、例106 是待定系数求 k、例37 是固定不等式区域、例119 是绝对值不等式、
+ *   例123 是含参二次函数判别式分类），无"分式不等式穿根法解集 + 垂直/水平渐近线 + 三段符号 verify"独立例题，真正空白。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：先符号除法 f=1−3/(x+2) 定分子零点 x=1/极点 x=−2/垂直渐近线 x=−2/
+ *   水平渐近线 y=1 与中心 C(−2,1) → 三段代表点定穿根符号 +/−/+ ⇒ 解集 (−∞,−2)∪[1,+∞) →
+ *   function f(segments 白名单避极点 + ymin/ymax) + point C/A/H/Z/L0/L1/R1 + line va/ha +
+ *   segment solL/solR + verify evaluate×8（三段符号/零点/恒等变形/极限趋势）+ distance×3 +
+ *   online×2 + perpendicular×1 + collinear×1 + inspect 回读。
+ *   折算路径：协议无 rationalInequality/signChart/asymptote op、verify 无 kind:sign/asymptote/limit，
+ *   全用既有 function/line/segment + verify evaluate|distance|online|perpendicular|collinear 表达，不编 op/kind；
+ *   x=−2 用 segments 白名单断开（同例34），水平渐近线取最高次系数比 1 而非 x 轴，分母零点必排除。
+ *   Python 核算全对：f(−3)=4、f(0)=−0.5、f(2)=0.25、f(1)=0、f(100)=99/102≈0.970588、f(−2.01)=301、f(−1.99)=−299；
+ *   |ZC|=√10≈3.1623、|AC|=7、|CH|=8、AC⊥CH；变式 A >0 不含 x=1、变式 B ≤0 取 (−2,1]、变式 C 含参 (x−a)/(x−b)>0 分类。
+ *   js/executor.js 执行分支零改动（function/point/line/segment/verify evaluate|distance|online|perpendicular|collinear/inspect 均已支持）；
+ *   本文件在例123 之后、"# 画板规范"之前追加例124（2D 正文纯追加），docs 追加用例 261/262。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"导数应用·切线斜率与函数单调性证明"、
+ *    "含参一次不等式 ax>b 按 a 正负零三分支"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~124 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例124 function f 在 segments [[-8,-2.15],[-1.85,8]] + ymin/ymax 裁剪下的渐近线视觉、两条虚线与数轴解集高亮
+ *    在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -6746,6 +6767,76 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ online 第二项填 xaxis/line/segment/ray，别填 function；perpendicular 四项均为已定义点 id；
      ⑥ 数值全经 Python 核算（executor 同款 evalExprAt 复核 9 项 evaluate + 4 项 distance 全对）：f(0)=f(2)=0、f(1)=−1、Δ@a=−1/0/2 = 4/0/−8；|VR1|=|VR2|=√2≈1.4142、|VM|=1、|R1R2|=2、VM⊥R1R2 残差 0；变式 A Δ=12 零点 1±√3，变式 B Δ=−2 最小值 0.5；与例4/15/16/21/37/99/100/103/105/121/122 方向不同，勿互相顶替；
      ⑦ verify pass:false 多为 Δ 符号写反、evaluate 塞 "a"/中文、把静态零点当动态、顶点纵坐标代错，按例6只重发偏差项、不 clear 整板。
+== 例124：分式不等式 (x−1)/(x+2) ≥ 0 的穿根法解集与两条渐近线（f=1−3/(x+2)；x=1 零点、x=−2 极点/垂直渐近线、y=1 水平渐近线；三段符号 +/−/+ ⇒ 解集 (−∞,−2)∪[1,+∞)；协议无 rationalInequality/signChart/asymptote op、verify 无 kind:sign/asymptote/limit，折算成"function segments 分段避极点 + point 中心/辅助点/零点/解集端点 + line 两条渐近线 + segment 数轴解集高亮 + verify evaluate 核三段符号/恒等变形/极限趋势 + distance/online/perpendicular/collinear + inspect 回读"；与例34 反比例分段裁剪、例37 固定不等式区域、例106 反比例待定系数、例119 绝对值不等式、例123 含参二次函数方向不同） ==
+用户："解分式不等式 (x−1)/(x+2) ≥ 0，画出 y=(x−1)/(x+2) 及其渐近线，在数轴上标出解集，并验证穿根法各区间符号与渐近线。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读已有 f/va/ha/solL/solR 与临界点）；
+//   ②规划（符号计算先行，绝不凭图象猜解集：f(x)=(x−1)/(x+2)=1−3/(x+2)；
+//      分子零点 x=1（≥0 含等号故实心取）、分母零点 x=−2（定义域排除、是垂直渐近线 x=−2）；
+//      水平渐近线 y=1，两渐近线交点即双曲线中心 C(−2,1)；临界点 −2、1 把数轴分三段，
+//      各取代表点代入：x=−3→f=4>0、x=0→f=−1/2<0、x=2→f=1/4>0（穿根法从右上方起、
+//      过单重根 x=1 与单重极点 x=−2 均变号，符号 +/−/+）⇒ 解集 (−∞,−2)∪[1,+∞)，
+//      视野 [−7,7] 内高亮 [−7,−2.2] 与 [1,7]（−2 处留断开空档表示不取极点）；
+//      x→−2⁻ 时 f→+∞、x→−2⁺ 时 f→−∞；x→±∞ 时 f→1）；
+//   ③分步发命令（先 function f 带 segments/ymin/ymax → point C/A/H → line va/ha →
+//      point Z/L0/L1/R1 → segment solL/solR → verify evaluate×8 → verify distance×3 →
+//      verify online×2 → verify perpendicular×1 → verify collinear×1 → inspect 回读）；
+//   ④自检（verify evaluate 核三段代表点符号、临界零点 f(1)=0、恒等变形与极限趋势 +
+//      distance/online/perpendicular/collinear 核中心到零点与辅助点距离、渐近线垂直、解集共线 + inspect 回读）。
+//   易错点：① 协议无 rationalInequality/signChart/asymptote op、verify 无 kind:sign/asymptote/limit，
+//      一律折算成已有 function + line + segment + verify evaluate/distance/online/perpendicular/collinear，不编 op/kind；
+//   ② x=−2 必用 function segments 白名单（或 exclude 黑名单）断开，绝不能一条 from:-8 to:8 硬连过极点
+//      画出竖线（同例34 渐近线机制）；segments/exclude 端点写数字，不写 "−2"/表达式；
+//   ③ 穿根法里分母零点 x=−2 与分子零点 x=1 都会变号（奇次），但 x=−2 使分母为 0 必须排除、
+//      x=1 因 ≥0 含等号才取实心；别把 ≥ 写成 > 后仍把 x=1 涂实心，也别把 x=−2 当解；
+//   ④ 水平渐近线看分子分母最高次系数比（这里是 1/1=1），不是 x 轴：f=1−3/(x+2)，
+//      别把 y=0 误当水平渐近线；竖渐近线 x=−2 的 line 需先建两个已定义点 A/C 再连线；
+//   ⑤ 坐标写数值不写表达式（C x:−2 y:1 而非 "1−3/(−2+2)"），先创建后引用；
+//      verify evaluate 写带 x 的单变量表达式 "(x-1)/(x+2)" 配 x 数值，别塞中文/第二个变量/id；
+//   ⑥ online 第二项只认 line/segment/ray 或 xaxis/yaxis，别填 function；
+//      perpendicular 四项均为已定义点 id ["A","C","C","H"]（竖渐近线 AC⊥横渐近线 CH，残差单位°、expect:0、tol:0.5）；
+//   ⑦ verify pass:false 多为解集端点含/不含写反、x=−2 未断开、水平渐近线误写 y=0、
+//      f(−2.01)/f(−1.99) 极限符号颠倒，按例6只重发偏差项、不 clear 整板。
+{"op":"function","id":"f","expr":"(x-1)/(x+2)","from":-8,"to":8,"segments":[[-8,-2.15],[-1.85,8]],"ymin":-9,"ymax":9,"color":"#2563EB","strokeWidth":2}
+{"op":"point","id":"C","x":-2,"y":1,"fixed":true}
+{"op":"point","id":"A","x":-2,"y":-6,"fixed":true}
+{"op":"point","id":"H","x":6,"y":1,"fixed":true}
+{"op":"line","id":"va","through":["A","C"],"color":"#94A3B8","dash":1}
+{"op":"line","id":"ha","through":["C","H"],"color":"#94A3B8","dash":1}
+{"op":"point","id":"Z","x":1,"y":0,"color":"#E11D48"}
+{"op":"point","id":"L0","x":-7,"y":0,"fixed":true}
+{"op":"point","id":"L1","x":-2.2,"y":0,"fixed":true}
+{"op":"point","id":"R1","x":7,"y":0,"fixed":true}
+{"op":"segment","id":"solL","from":"L0","to":"L1","color":"#16A34A","strokeWidth":5}
+{"op":"segment","id":"solR","from":"Z","to":"R1","color":"#16A34A","strokeWidth":5}
+{"op":"verify","kind":"evaluate","expr":"(x-1)/(x+2)","x":-3,"expect":4,"tol":0.001,"label":"左段代表点 x=−3：f=4>0"}
+{"op":"verify","kind":"evaluate","expr":"(x-1)/(x+2)","x":0,"expect":-0.5,"tol":0.001,"label":"中段代表点 x=0：f=−0.5<0"}
+{"op":"verify","kind":"evaluate","expr":"(x-1)/(x+2)","x":2,"expect":0.25,"tol":0.001,"label":"右段代表点 x=2：f=0.25>0"}
+{"op":"verify","kind":"evaluate","expr":"(x-1)/(x+2)","x":1,"expect":0,"tol":0.001,"label":"分子零点 x=1：f(1)=0（≥0 含等号，实心取）"}
+{"op":"verify","kind":"evaluate","expr":"1-3/(x+2)","x":2,"expect":0.25,"tol":0.001,"label":"恒等变形 1−3/(x+2) 在 x=2 与原式一致，定水平渐近线 y=1"}
+{"op":"verify","kind":"evaluate","expr":"(x-1)/(x+2)","x":100,"expect":0.970588,"tol":0.001,"label":"x→+∞ 时 f=99/102≈0.970588→1（横渐近线 y=1）"}
+{"op":"verify","kind":"evaluate","expr":"(x-1)/(x+2)","x":-2.01,"expectRange":[290,310],"label":"x→−2⁻ 时 f=301→+∞（左段为正）"}
+{"op":"verify","kind":"evaluate","expr":"(x-1)/(x+2)","x":-1.99,"expectRange":[-310,-290],"label":"x→−2⁺ 时 f=−299→−∞（中段为负）"}
+{"op":"verify","kind":"distance","of":["Z","C"],"expect":3.1623,"tol":0.001,"label":"中心 C(−2,1) 到零点 Z(1,0) |ZC|=√10≈3.1623"}
+{"op":"verify","kind":"distance","of":["A","C"],"expect":7,"tol":0.001,"label":"竖渐近线上 |AC|=7"}
+{"op":"verify","kind":"distance","of":["C","H"],"expect":8,"tol":0.001,"label":"横渐近线上 |CH|=8"}
+{"op":"verify","kind":"online","of":["Z","xaxis"],"expect":0,"tol":0.001,"label":"零点 Z 在 x 轴上"}
+{"op":"verify","kind":"online","of":["Z","solR"],"expect":0,"tol":0.001,"label":"Z 是右段解集高亮 solR 的起点"}
+{"op":"verify","kind":"perpendicular","of":["A","C","C","H"],"expect":0,"tol":0.5,"label":"竖渐近线 AC ⊥ 横渐近线 CH"}
+{"op":"verify","kind":"collinear","of":["L0","L1","Z","R1"],"expect":0,"tol":0.001,"label":"数轴解集四点共线"}
+{"op":"inspect","ids":["f","C","A","H","va","ha","Z","L0","L1","R1","solL","solR"]}
+// message：f(x)=(x−1)/(x+2)=1−3/(x+2)，分子零点 x=1、分母零点 x=−2（定义域排除），垂直渐近线 x=−2、水平渐近线 y=1 交于中心 C(−2,1)。穿根法三段符号 +/−/+，故 ≥0 解集为 (−∞,−2)∪[1,+∞)。8 项 evaluate（三段符号/零点/恒等变形/极限趋势）、3 项距离、2 项在线、1 项垂直、1 项共线均已回读验证。
+// 要点：分式不等式 = "分子/分母零点定临界点 → 穿根法判三段符号 → 定义域排除极点 + 两条渐近线 + 数轴解集高亮 → verify evaluate/distance/online/perpendicular/collinear 五路自检 + inspect 回读"，全程既有命令、不编 op/kind。
+变式 A（严格 >0 不含 x=1）：解集 (−∞,−2)∪(1,+∞)，零点 Z(1,0) 不取实心、solR 起点改为新点 Z1(1.2,0)（或把 Z 移到 (1.2,0) 仅作示意并注明 x=1 空心），message 明确 x=1 排除；verify evaluate "(x-1)/(x+2)"@1=0 证实端点处等于 0 而不满足 >0。
+变式 B（≤0 取中段）：解集 (−2,1]，高亮 segment 从 L2(−1.8,0) 到 Z(1,0)（Z 实心含等号，−2 排除）；verify evaluate "(x-1)/(x+2)"@0=−0.5 expectRange:[−0.6,−0.4]、@1=0、@−2.01=301 expectRange:[290,310]（左段不满足 ≤0）。
+变式 C（含参分类 (x−a)/(x−b)>0，取 a=3、b=−1）：零点 3、极点 −1（a>b）⇒ 解集 (−∞,−1)∪(3,+∞)；{"op":"function","id":"g","expr":"(x-3)/(x+1)","from":-8,"to":8,"segments":[[-8,-1.15],[-0.85,8]],"ymin":-9,"ymax":9}；verify evaluate "(x-3)/(x+1)"@−2=5、@0=−3、@4=0.2、@3=0；通式 a>b 时 (−∞,b)∪(a,+∞)，a<b 时 (−∞,a)∪(b,+∞)，a=b 时恒等于 1（除 x=a 外）处处成立。
+要点：① 协议无 rationalInequality/signChart/asymptote op、verify 无 kind:sign/asymptote/limit，折算为已有 function + line + segment + verify evaluate/distance/online/perpendicular/collinear，别编 op/kind；
+     ② function 用 segments 白名单（或 exclude 黑名单）断开极点 x=−2，端点写数字，别硬连竖线（同例34）；
+     ③ 分子零点与分母零点都变号，但分母零点必排除、分子零点按 ≥/> 决定是否取；水平渐近线为最高次系数比 1，不是 x 轴；
+     ④ 命令顺序：function f(segments/ymin/ymax) → point C/A/H → line va/ha → point Z/L0/L1/R1 → segment solL/solR → verify evaluate×8 → distance×3 → online×2 → perpendicular×1 → collinear×1 → inspect；先创建后引用，line 的 through 两点须已定义；
+     ⑤ online 第二项填 xaxis/line/segment/ray，别填 function；perpendicular 四项均为已定义点 id；
+     ⑥ 数值全经 Python 核算：f(−3)=4、f(0)=−0.5、f(2)=0.25、f=1−3/(x+2) 同值、f(100)=99/102≈0.970588、f(−2.01)=301、f(−1.99)=−299；|ZC|=√10≈3.1623、|AC|=7、|CH|=8、AC⊥CH 残差 0；变式 C h(−2)=5、h(0)=−3、h(4)=0.2、h(3)=0；与例34/37/106/119/123 方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为端点含/不含写反、极点未断开、水平渐近线误写 y=0、极限符号颠倒，按例6只重发偏差项、不 clear 整板。
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。

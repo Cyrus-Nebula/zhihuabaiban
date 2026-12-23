@@ -3007,3 +3007,33 @@
 - Δ=(−2)²−4(1+a)=−4a：a<0 两交点、a=0 相切、a>0 无交点；online 第二项只认 line/segment/ray 或 xaxis/yaxis，别填 function。
 - 数值全经 Python 核算 + executor 同款 evalExprAt 复核 9 项 evaluate 与 4 项 distance 全对：f(0)=f(2)=0、f(1)=−1、Δ@a=−1/0/2=4/0/−8；|VR1|=|VR2|=√2≈1.4142、|VM|=1、|R1R2|=2、VM⊥R1R2 残差 0；变式 A Δ=12 零点 1±√3，变式 B Δ=−2 最小值 0.5。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 261（第一百零一轮 · 例124 · 分式不等式 (x−1)/(x+2) ≥ 0 穿根法解集与两条渐近线）
+- 自然语言：解分式不等式 (x−1)/(x+2) ≥ 0，画出 y=(x−1)/(x+2) 及其渐近线，在数轴上标出解集，并验证穿根法各区间符号与渐近线。
+- 期望行为：
+  - 先读状态→规划：符号除法 f(x)=(x−1)/(x+2)=1−3/(x+2) ⇒ 分子零点 x=1、分母零点 x=−2（定义域排除）；垂直渐近线 x=−2、水平渐近线 y=1，交于中心 C(−2,1)；临界点 −2/1 分三段，代表点 x=−3→4>0、x=0→−0.5<0、x=2→0.25>0（穿根符号 +/−/+），≥0 解集 (−∞,−2)∪[1,+∞)；x→−2⁻→+∞、x→−2⁺→−∞、x→±∞→1。
+  - 命令序列：`function f "(x-1)/(x+2)" from:-8 to:8 segments:[[-8,-2.15],[-1.85,8]] ymin:-9 ymax:9` → `point C(-2,1)` → `point A(-2,-6)` → `point H(6,1)` → `line va through:["A","C"]`（虚线 x=−2）→ `line ha through:["C","H"]`（虚线 y=1）→ `point Z(1,0)` → `point L0(-7,0)` → `point L1(-2.2,0)` → `point R1(7,0)` → `segment solL from:L0 to:L1` → `segment solR from:Z to:R1` → verify evaluate×8（"(x-1)/(x+2)"@−3=4、@0=−0.5、@2=0.25、@1=0、"1-3/(x+2)"@2=0.25、@100=0.970588、@−2.01 expectRange:[290,310]、@−1.99 expectRange:[-310,-290]）→ verify distance×3（|ZC|=√10≈3.1623、|AC|=7、|CH|=8）→ verify online×2（Z 在 xaxis、Z 在 solR 起点）→ verify perpendicular×1（["A","C","C","H"] 残差 0）→ verify collinear×1（["L0","L1","Z","R1"] 残差 0）→ inspect 十二图元。
+  - 注意 function segments 白名单避开极点 x=−2，禁止一条 from:-8 to:8 硬连竖线；line through 两点必须先建后引用；分母零点必排除、分子零点按 ≥ 含等号取实心。
+- 判定要点：协议无 rationalInequality/signChart/asymptote op、verify 无 kind:sign/asymptote/limit，靠 function + line + segment + verify evaluate/distance/online/perpendicular/collinear 表达，不编 op/kind；水平渐近线取最高次系数比 1 而非 x 轴。
+
+## 用例 262（第一百零一轮 · 例124 变式 · 严格 >0 / ≤0 / 含参 (x−a)/(x−b)>0 分类）
+- 自然语言变式：①严格 (x−1)/(x+2)>0；②(x−1)/(x+2)≤0；③含参 (x−a)/(x−b)>0 取 a=3、b=−1 的分类讨论。
+- 期望行为：
+  - 变式 A（严格 >0）：解集 (−∞,−2)∪(1,+∞)，x=1 不取实心、solR 起点改为示意点 Z1(1.2,0) 或注明 x=1 空心；verify evaluate "(x-1)/(x+2)"@1=0 证端点不满足 >0。
+  - 变式 B（≤0 取中段）：解集 (−2,1]，高亮 segment 从 L2(−1.8,0) 到 Z(1,0)（Z 实心含等号，−2 排除）；verify evaluate "(x-1)/(x+2)"@0=−0.5 expectRange:[−0.6,−0.4]、@1=0、@−2.01=301 expectRange:[290,310]（左段不满足 ≤0）。
+  - 变式 C（含参分类）：function g "(x-3)/(x+1)" from:−8 to:8 segments:[[-8,-1.15],[-0.85,8]] ymin:−9 ymax:9；零点 3、极点 −1（a>b）⇒ 解集 (−∞,−1)∪(3,+∞)；verify evaluate "(x-3)/(x+1)"@−2=5、@0=−3、@4=0.2、@3=0；通式 a>b 时 (−∞,b)∪(a,+∞)、a<b 时 (−∞,a)∪(b,+∞)、a=b 时除 x=a 外恒为 1。
+- 判定要点：与例34/37/106/119/123 方向不同；极点永远排除、分子零点按是否含等号取实心；evaluate 写带 x 的单变量表达式配 x 数值，别塞中文/第二变量/id。
+
+## TODO 交接更新（2026-12-23 第一百零一轮）
+1. [本轮已完成] 例124 分式不等式 (x−1)/(x+2) ≥ 0 穿根法解集与两条渐近线 few-shot + docs 用例 261/262（纯提示词两文件纯追加、0 删除行，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "分式不等式/穿根法/数轴标根/有理不等式"经 grep 在 2D 正文 0 次独立例题（仅 TODO 注释出现；例34 反比例分段裁剪、例37 固定不等式区域、例106 反比例待定系数、例119 绝对值不等式、例123 含参二次函数均不同）；承接第一百轮 TODO 交接项 3。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"导数应用·切线斜率与函数单调性证明"、"含参一次不等式 ax>b 按 a 正负零三分支"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~124 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例124 function f 在 segments [[-8,-2.15],[-1.85,8]] + ymin/ymax 裁剪下的渐近线视觉、两条虚线与数轴解集高亮在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百零一轮追加）
+- 例124（用例 261/262）：协议无 rationalInequality/signChart/asymptote op、verify 无 kind:sign/asymptote/limit；靠 function + line + segment + verify evaluate/distance/online/perpendicular/collinear 表达，别编 op/kind。
+- x=−2 极点须用 function segments 白名单（或 exclude 黑名单）断开、端点写数字，禁止一条曲线硬连过渐近线；水平渐近线为最高次系数比 y=1（不是 x 轴），垂直渐近线 x=−2 的 line 需先建两个已定义点再连线。
+- 分子零点 x=1 与分母零点 x=−2 都是奇次变号点，但分母零点必排除、分子零点按 ≥/> 决定是否取；evaluate 只吃单变量 x 表达式，配 x 数值，别塞中文/第二变量/id；online 第二项只认 line/segment/ray 或 xaxis/yaxis。
+- 数值全经 Python 核算：f(−3)=4、f(0)=−0.5、f(2)=0.25、f(1)=0、f(100)=99/102≈0.970588、f(−2.01)=301、f(−1.99)=−299；1−3/(x+2) 与原式逐点一致；|ZC|=√10≈3.1623、|AC|=7、|CH|=8、AC⊥CH 残差 0；变式 C h(−2)=5、h(0)=−3、h(4)=0.2、h(3)=0。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
