@@ -113,6 +113,7 @@ import { resolveHelicoid3D } from './board3d-helicoid.js';
 import { resolveCatenoid3D } from './board3d-catenoid.js';
 import { resolveMobius3D } from './board3d-mobius.js';
 import { resolveHyperboloid3D } from './board3d-hyperboloid.js';
+import { resolveSaddle3D } from './board3d-saddle.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -639,6 +640,10 @@ export const BOARD3D_MOBIUS_OPS = Object.freeze(['mobius3d']);
 // 中心差分曲率/面积/渐近锥原子校验、换轴/平移不变，脏输入原子拒绝）。
 // 单独成组、不并入任何历史契约常量。
 export const BOARD3D_HYPERBOLOID_OPS = Object.freeze(['hyperboloid3d']);
+// 2026-12-24 D108：hyperbolicparaboloid3d 双曲抛物面/马鞍面（双族直母线另一类/
+// 渐近网/隐式方程/中心差分曲率/鞍点主曲率/面积原子校验、换轴/平移不变，
+// 脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
+export const BOARD3D_SADDLE_OPS = Object.freeze(['hyperbolicparaboloid3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -3788,6 +3793,34 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'hyperbolicparaboloid3d': {
+          // 双曲抛物面/马鞍面：渐近参数网曲面 + 双族直母线 + 四条边界直母线 +
+          // 中心轴 + 正交活动标架 + 特征点/标注/读数；隐式方程、渐近网 e=g=0、
+          // 负高斯曲率、鞍点主曲率与面积守恒均由纯函数层原子校验。
+          let sdState = {};
+          try { sdState = (a.getState ? a.getState() : {}) || {}; } catch (_) { sdState = {}; }
+          const sd = resolveSaddle3D(cmd, sdState);
+          if (!sd.ok) {
+            results.push({ op, ok: false, error: sd.error });
+            break;
+          }
+          const sdCreated = [];
+          const sdFailed = [];
+          for (const item of sd.items) {
+            if (known.has(item.id)) { sdFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { sdFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            sdCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: sdFailed.length === 0 && sdCreated.length > 0,
+            count: sd.items.length, created: sdCreated, meta: sd.meta,
+            ...(sdFailed.length ? { failed: sdFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -3799,7 +3832,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 107 ops), the single source of truth. */
+/** Canonical 3D command registry (all 108 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -3908,6 +3941,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'catenoid3d',
   'mobius3d',
   'hyperboloid3d',
+  'hyperbolicparaboloid3d',
 ]);
 
 /**

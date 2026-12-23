@@ -956,6 +956,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画单叶双曲面（a=${m.a != null ? m.a : '?'}、c=${m.c != null ? m.c : '?'}、U=${m.U != null ? m.U : '?'}、轴=${m.axis || '?'}；双族直母线与轴恒角=${m.axisAngle != null ? m.axisAngle : '?'}rad、喉圆=${m.throatRadius != null ? m.throatRadius : '?'}、K=−c²/W²<0、面积 A=${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 双曲抛物面/马鞍面读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'hyperbolicparaboloid3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画双曲抛物面/马鞍面（a=${m.a != null ? m.a : '?'}、b=${m.b != null ? m.b : '?'}、c=${m.c != null ? m.c : '?'}、轴=${m.axis || '?'}；鞍点主曲率 kₓ=${m.kSaddleX != null ? m.kSaddleX : '?'}、kᵧ=${m.kSaddleY != null ? m.kSaddleY : '?'}、K(O)=${m.kSaddle != null ? m.kSaddle : '?'}、渐近网 e=g=0、面积 A=${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

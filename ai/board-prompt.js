@@ -10209,3 +10209,26 @@ export const BOARD3D_HYPERBOLOID_PROMPT = `
 +- 铁律：hyperboloid3d 是 3D 命令；只有明确提到「单叶双曲面 / 单叶双曲旋转面 / 双直纹面 / 双族直母线 / 等角直纹面 / hyperboloid / hyperboloid3d」等专属词才用本命令；圆台（conefrustum3d）、圆锥（cone3d）、一般旋转面（revolve3d）、悬链面（catenoid3d）、正螺旋面（helicoid3d）、莫比乌斯带（mobius3d）、环面（torus3d）、椭球（ellipsoid3d）、2D 双曲线、双叶双曲面、双曲抛物面（马鞍面）一律不切到本命令。`;
 
 export const BOARD3D_HYPERBOLOID_PROMPT_OPS = Object.freeze(['hyperboloid3d']);
+
+// ============================================================
+// 2026-12-24 D108 增量：hyperbolicparaboloid3d 双曲抛物面·马鞍面（双直纹面另一类 · 渐近网）
+// 纯末尾追加，以上 D1~D107 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const SADDLE_INTENT_RE = /hyperbolicparaboloid3d|hyperbolic\s*paraboloid|双曲抛物面|马鞍面|马鞍曲面|渐近网|saddle\s*surface|saddle/i;
+export function isSaddle3DIntent(text) {
+  return SADDLE_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_SADDLE_PROMPT = `
++- 命令 hyperbolicparaboloid3d（双曲抛物面 · 马鞍面 · 双直纹面另一类 · 渐近网 · hyperbolic paraboloid / saddle surface · D108）：给 x 方向尺度 a（默认 1.5，0.2~8）、y 方向尺度 b（默认 1.5，0.2~8）、鞍高尺度 c（默认 0.5，0.05~5）、s 半参数 S（默认 1.5，0.2~4）、t 半参数 T（默认 1.5，0.2~4）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,surface,rulings}（默认 both）、s 向线数 sLines（默认 7，3~25）、t 向线数 tLines（默认 7，3~25）、网格分段 sSteps（默认 16，4~64 偶数）/tSteps（默认 16，4~64 偶数）、标架基点 frameS（默认 S/2，−S~S）/frameT（默认 T/2，−T~T），一次画出渐近参数网曲面、两族直母线（s=const 与 t=const，异色区分）、四条边界直母线与两条主对称轴截面、中心轴与鞍点 O、(frameS,frameT) 处正交活动标架、特征点与读数。核心口径：隐式 z=c(x²/a²−y²/b²)，渐近参数 P(s,t)=(a(s+t), b(s−t), 4cst)，s∈[−S,S]、t∈[−T,T]，反算 s=(x/a+y/b)/2、t=(x/a−y/b)/2；P_s=(a,b,4ct)、P_t=(a,−b,4cs)，第一基本形式 E=a²+b²+16c²t²、F=a²−b²+16c²st、G=a²+b²+16c²s²；记 w=4c²b²(s+t)²+4c²a²(t−s)²+a²b²，则 EG−F²=4w，单位法向 N=(2cb(s+t), 2ca(t−s), −ab)/√w；二阶偏导 P_ss=P_tt=0、P_st=(0,0,4c)，故第二基本形式 e=0、f=−4cab/√w、g=0（参数网同时是渐近网与直母线网），平均曲率 H=cab·F/w^{3/2}、高斯曲率 K=−4c²a²b²/w²<0（处处负曲率），面积元 2√w。鞍点 O 处主曲率 kₓ=2c/a²（x 向上凹）、kᵧ=−2c/b²（y 向下凹），K(O)=−4c²/(a²b²)、H(O)=c(a²−b²)/(a²b²)，a=b 时鞍点 H(O)=0。双族直母线 s=const（沿 t 线性，方向 P_t）与 t=const（沿 s 线性，方向 P_s）逐点满足隐式方程、过曲面点各有一条且方向不平行，参数矩形边界恰为四条直母线围成空间四边形。默认 a=b=1.5/c=0.5/S=T=1.5 → K(O)=−0.1975、H(O)=0、面积 A≈60.8437。直接服务「双曲抛物面 / 马鞍面 / 渐近网 e=g=0 / 另一类双直纹面 / 负高斯曲率 / 鞍点主曲率」考点。
+++ 命令格式：{"op":"hyperbolicparaboloid3d","id":"hyperbolicparaboloid3d","a":1.5,"b":1.5,"c":0.5,"S":1.5,"T":1.5,"axis":"z","center":[0,0,0],"mode":"both","sLines":7,"tLines":7,"sSteps":16,"tSteps":16,"frameS":0.75,"frameT":0.75,"asSurface":true,"asRulings":true,"asEdges":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","rulingSColor":"#f59e0b","rulingTColor":"#e11d48","edgeColor":"#16a34a","axisColor":"#7c3aed","frameColor":"#64748b","pointColor":"#222222","labelColor":"#0ea5e9","opacity":1,"vertexSize":0.09,"labelLift":0.15,"frameScale":0.6}
+++  · a/b 需 0.2~8、c 需 0.05~5、S/T 需 0.2~4、axis 为 x/y/z、mode 为 both/surface/rulings、sLines/tLines 3~25 整数、sSteps/tSteps 4~64 偶数、frameS∈[−S,S]、frameT∈[−T,T]、center 三维点、frameScale 需 0.1~3。
+++  · 守恒（原子校验）：逐内部网格点隐式 z=c(x²/a²−y²/b²)、EG−F²=4w、|N|=1 与 N 正交两切向；固定步长中心差分二阶偏导独立复算 e≈0/g≈0、f/H/K 与解析式一致；双族直母线逐点隐式归属、P_ss=P_tt=0、过 P(s,t) 反算回同点与两族不平行；鞍点 K(O)=−4c²/(a²b²)、H(O)=c(a²−b²)/(a²b²)；面积 128²/256² 二维 Simpson 收敛核对；换轴/平移不变性。任一失败或脏输入（a/b/c/S/T/axis/center/mode/sLines/tLines/sSteps/tSteps/frameS/frameT/开关/颜色/id/尺寸/抬升/标架比例非法）——整条原子拒绝、零副作用。
+++  · 开关：asSurface 渐近参数网曲面、asRulings 两族直母线、asEdges 四条边界直母线与两条主对称轴截面、asAxis 中心轴与 O、asFrame 正交活动标架 ê_s/ê_t/N、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（8 色数组 colors）。mode=surface 只画曲面与轴、mode=rulings 只画双族直母线与边界、mode=both 完整出图；显式布尔开关优先于 mode 默认。
+++  · 示例：
+++  · 默认马鞍面：{"op":"hyperbolicparaboloid3d"}。
+++  · 非对称扁鞍只画曲面：{"op":"hyperbolicparaboloid3d","a":2,"b":1,"c":0.8,"S":2,"T":1.2,"mode":"surface","sLines":10}。
+++  · 换轴平移并指定标架基点：{"op":"hyperbolicparaboloid3d","axis":"x","center":[1,2,3],"frameS":0.3,"frameT":-0.4,"mode":"both"}。
++- 铁律：hyperbolicparaboloid3d 是 3D 命令；只有明确提到「双曲抛物面 / 马鞍面 / 马鞍曲面 / 渐近网 / hyperbolic paraboloid / hyperbolicparaboloid / saddle / saddle surface」等专属词才用本命令；旋转抛物体体积（paraboloid3d）、单叶双曲面（hyperboloid3d）、正螺旋面（helicoid3d）、莫比乌斯带（mobius3d）、悬链面（catenoid3d）、一般旋转面（revolve3d）、2D 抛物线一律不切到本命令。`;
+
+export const BOARD3D_SADDLE_PROMPT_OPS = Object.freeze(['hyperbolicparaboloid3d']);
