@@ -995,6 +995,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画克莱因瓶（r=${m.r != null ? m.r : '?'}、轴=${m.axis || '?'}；不可定向 P(u+2π,v)=P(u,−v)、法向反号残差=${m.nonorientNormalErr != null ? m.nonorientNormalErr : '?'}、面积 A=${m.area != null ? m.area : '?'}、总曲率 ∫∫K dA=${m.totalCurvature != null ? m.totalCurvature : '?'}≈0）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 罗马曲面读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'romansurface3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画罗马曲面（Steiner 罗马曲面，a=${m.a != null ? m.a : '?'}、轴=${m.axis || '?'}；RP² 浸入 χ=1 不可定向、对径二重覆盖 P(π−u,v+π)=P(u,v)、3 条二重线、6 个 pinch 点、原点三重点；面积 A=${m.area != null ? m.area : '?'}、总曲率 ∫∫K dA=${m.totalCurvature != null ? m.totalCurvature : '?'}≈2π）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

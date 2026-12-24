@@ -119,6 +119,7 @@ import { resolvePseudosphere3D } from './board3d-pseudosphere.js';
 import { resolveTwohyperboloid3D } from './board3d-twohyperboloid.js';
 import { resolveDini3D } from './board3d-dini.js';
 import { resolveKleinBottle3D } from './board3d-klein.js';
+import { resolveRomanSurface3D } from './board3d-roman.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -669,6 +670,10 @@ export const BOARD3D_DINI_OPS = Object.freeze(['dini3d']);
 // P(u+2π,v)=P(u,−v) 与 N 反号、自交双重点圆、χ=0 总曲率归零原子校验，
 // 换轴/平移不变，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
 export const BOARD3D_KLEINBOTTLE_OPS = Object.freeze(['kleinbottle3d']);
+// 2026-12-25 D114：romansurface3d 罗马曲面（Steiner 罗马曲面 / RP² 浸入、3 条二重线、6 个 pinch 点、
+// 原点三重点、隐式 x²y²+y²z²+z²x²=a xyz、Gauss–Bonnet ∫∫K dA=2πχ=2π 原子校验，换轴/平移不变，
+// 脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
+export const BOARD3D_ROMANSURFACE_OPS = Object.freeze(['romansurface3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -3986,6 +3991,34 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'romansurface3d': {
+          // 罗马曲面（Steiner 罗马曲面，RP² 浸入）：单次覆盖参数网 + 高亮截面与 u=π/4 蝶形环 +
+          // 3 条二重线 + 6 个 pinch 点（Whitney 伞）+ 原点三重点 + 正交化活动标架 + 特征点/标注/读数；
+          // 度量/法向/差分曲率/隐式方程/对径二重覆盖/pinch/二重线/三重点/面积/总曲率 2π 均由纯函数层原子校验。
+          let rnState = {};
+          try { rnState = (a.getState ? a.getState() : {}) || {}; } catch (_) { rnState = {}; }
+          const rn = resolveRomanSurface3D(cmd, rnState);
+          if (!rn.ok) {
+            results.push({ op, ok: false, error: rn.error });
+            break;
+          }
+          const rnCreated = [];
+          const rnFailed = [];
+          for (const item of rn.items) {
+            if (known.has(item.id)) { rnFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { rnFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            rnCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: rnFailed.length === 0 && rnCreated.length > 0,
+            count: rn.items.length, created: rnCreated, meta: rn.meta,
+            ...(rnFailed.length ? { failed: rnFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -3997,7 +4030,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 113 ops), the single source of truth. */
+/** Canonical 3D command registry (all 114 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -4112,6 +4145,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'twohyperboloid3d',
   'dini3d',
   'kleinbottle3d',
+  'romansurface3d',
 ]);
 
 /**

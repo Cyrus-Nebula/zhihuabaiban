@@ -10778,3 +10778,26 @@ export const BOARD3D_KLEINBOTTLE_PROMPT = `
 +- 铁律：kleinbottle3d 是 3D 命令；只有明确提到「克莱因瓶 / Klein bottle / kleinbottle3d / Klein 瓶」等专属词才用本命令；莫比乌斯带（mobius3d，单侧单边界直纹面）、环面（torus3d，可定向闭曲面）、球带/椭球/旋转面、双叶双曲面、Dini 螺旋伪球面、泛称「不可定向曲面」与 2D 曲线一律不切到本命令。`;
 
 export const BOARD3D_KLEINBOTTLE_PROMPT_OPS = Object.freeze(['kleinbottle3d']);
+
+// ============================================================
+// 2026-12-25 D114 增量：romansurface3d 罗马曲面（Steiner 罗马曲面 · 实射影平面 RP² 浸入）
+// 纯末尾追加，以上 D1~D113 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const ROMAN_INTENT_RE = /romansurface3d|roman\s*surface|steiner(?:'s)?\s*roman|罗马曲面/i;
+export function isRomanSurface3DIntent(text) {
+  return ROMAN_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_ROMANSURFACE_PROMPT = `
++- 命令 romansurface3d（罗马曲面 · Steiner 罗马曲面 / Steiner's Roman surface · 实射影平面 RP² 在 R³ 的经典浸入 · D114）：给尺度 a（默认 2，0.5~6，记 A=a/2）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,surface,sections,singular}（默认 both）、曲面网 uLines（默认 8，2~24）/vLines（默认 12，4~32）、高亮截面数 sectionCount（默认 4，2~8）、分段 uSteps（默认 16，6~64）/vSteps（默认 32，8~96）、标架基点 frameU（默认 0.6，0~π/2）/frameV（默认 0.9，0~2π）、标架比例 frameScale（默认 0.6，0.1~3），一次画出单次覆盖参数网、高亮 u=const 截面与 u=π/4 蝶形环、3 条二重线、6 个 pinch 点（Whitney 伞）与原点三重点、正交化活动标架、特征点与读数。核心口径：P(u,v)=(a/2)(sin 2u cos v, sin 2u sin v, sin²u sin 2v)，参数基本域 u∈[0,π/2]、v∈[0,2π) 单次覆盖；取 p=sin u cos v、q=sin u sin v、r=cos u 则 P=a(pr, qr, pq)，即 [p:q:r]∈RP² 的经典浸入；对径二重覆盖 P(π−u, v+π)=P(u,v)（RP² 的 χ=1、不可定向）。隐式方程 x²y²+y²z²+z²x²=a xyz。奇异结构：3 条二重线（x/y/z 轴线段 |t|≤A=a/2）、6 个 pinch 点（Whitney 伞）(±a/2,0,0)、(0,±a/2,0)、(0,0,±a/2)、原点 O 为三重点（u=0 整条边塌缩 + u=π/2 上 v=0,π/2,π,3π/2 四参数同落 O）；u=π/4 截面为蝶形环 P=(a/2)(cos v,sin v,½sin 2v) 过 4 个 pinch 点。第一基本形式（记 s=sin u、c=cos u、S2=sin2u、C2=cos2u、s2v=sin2v、c2v=cos2v）：E=A²(4C2²+S2² sin²2v)、F=A² S2 s² sin 4v、G=A²(S2²+4s⁴cos²2v)，EG−F²=4A⁴(C2²S2²+4C2²s⁴c2v²+4s⁴c⁴s2v²)≥0（仅塌缩边与 6 个 pinch 点处为零，其余处处正则，面积元 √(EG−F²)）；N=(P_u×P_v)/|P_u×P_v|，P_uu/P_uv/P_vv 与 e/f/g/H/K 取解析式并以固定步长中心差分独立复算对照。Gauss–Bonnet（闭曲面，含不可定向）：∫∫K dA=2πχ，RP² 的 χ=1 ⇒ 2π，pinch 点处被积函数为对称奇性，以 128²/256² 二维中点法 + Richardson 外推核对 2π，面积同以两级中点法核对。默认 a=2 → 单次覆盖面积 A≈12.7840、总曲率≈2π（Richardson≈6.2835）、校验网格 K∈[−0.6085,6.2296]（pinch 附近 K 无界）。直接服务「RP² 浸入 / 3 条二重线 / 6 个 pinch 点（Whitney 伞）/ 原点三重点 / 隐式方程 / 不可定向闭曲面 χ=1」考点。
+++ 命令格式：{"op":"romansurface3d","id":"romansurface3d","a":2,"axis":"z","center":[0,0,0],"mode":"both","uLines":8,"vLines":12,"sectionCount":4,"uSteps":16,"vSteps":32,"frameU":0.6,"frameV":0.9,"frameScale":0.6,"asSurface":true,"asSections":true,"asDoubleLines":true,"asPinch":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","sectionColor":"#f59e0b","butterflyColor":"#22c55e","doubleColor":"#e11d48","pinchColor":"#7c3aed","frameColor":"#64748b","pointColor":"#222222","labelColor":"#0ea5e9","centerColor":"#d97706","opacity":1,"vertexSize":0.09,"labelLift":0.15}
+++  · a 需 0.5~6、axis 为 x/y/z、mode 为 both/surface/sections/singular、uLines 2~24 整数、vLines 4~32 整数、sectionCount 2~8 整数、uSteps 6~64 整数、vSteps 8~96 整数、frameU∈[0,π/2]、frameV∈[0,2π]、center 三维点、frameScale 需 0.1~3；标架基点不得落在 pinch 点或塌缩边（切平面退化，原子拒绝）。
+++  · 守恒（原子校验）：逐内部网格点解析 E/F/G 与中心差分一致、EG−F² 与闭式一致、|N|=1 且 N 正交切平面；解析二阶偏导 P_uu/P_uv/P_vv 与 e/f/g/H/K 同中心差分独立复算一致；隐式方程 x²y²+y²z²+z²x²=a xyz 残差≈1e−18；对径二重覆盖 P(π−u,v+π)=P(u,v) 逐点成立；6 个 pinch 点处 P_u×P_v=0 且 EG−F²=0 并落于 (±a/2,0,0),(0,±a/2,0),(0,0,±a/2)；3 条二重线的两支参数重影逐点重合；原点 O 三重点 u=0 边与 u=π/2 上四参数同落 O；128²/256² 中点法面积收敛与总曲率 Gauss–Bonnet ∫∫K dA=2πχ=2π（π≈3.14159265、2π≈6.28318531）；换轴/平移不变性。任一失败或脏输入（a/axis/center/mode/uLines/vLines/sectionCount/uSteps/vSteps/frameU/frameV/开关/颜色/id/尺寸/抬升/标架比例非法）——整条原子拒绝、零副作用。
+++  · 开关：asSurface 单次覆盖参数网、asSections 高亮 u=const 截面与 u=π/4 蝶形环、asDoubleLines 3 条二重线、asPinch 6 个 pinch 点与原点三重点、asFrame 正交化活动标架（ê_u、ê_v、N）、asPoints 特征点（标架基点 F）、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors）。mode=surface 只画参数网、mode=sections 只画截面与二重线/pinch、mode=singular 只画二重线/pinch/三重点与特征点、mode=both 完整出图；显式布尔开关优先于 mode 默认。
+++  · 示例：
+++  · 默认罗马曲面：{"op":"romansurface3d"}。
+++  · 更密的参数网与截面：{"op":"romansurface3d","a":3,"uLines":12,"vLines":16,"sectionCount":6,"mode":"both"}。
+++  · 换轴平移并只看奇异结构：{"op":"romansurface3d","axis":"x","center":[1,2,3],"mode":"singular","frameU":0.6,"frameV":0.9}。
++- 铁律：romansurface3d 是 3D 命令；只有明确提到「罗马曲面 / Steiner 罗马曲面 / Roman surface / romansurface3d」等专属词才用本命令；克莱因瓶（kleinbottle3d，8 字浸入）、莫比乌斯带（mobius3d，单侧单边界直纹面）、环面（torus3d）、球面/椭球/旋转面、双叶双曲面、Dini 螺旋伪球面、Enneper 面、泛称「不可定向曲面 / 交叉帽」与 2D 曲线一律不切到本命令。`;
+
+export const BOARD3D_ROMANSURFACE_PROMPT_OPS = Object.freeze(['romansurface3d']);
