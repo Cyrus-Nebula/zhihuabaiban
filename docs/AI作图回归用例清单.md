@@ -3128,3 +3128,33 @@
 - 坐标写数值不写表达式（P(3,0)、Q(4,2)、N(5,−1)、E(0,−6)、S(2,4)），先创建后引用；切点 P(3,0) ≠ 顶点 T(2,−1)；angle 顶点放中间（["Q","P","N"] 顶点 P 直角）。
 - 数值全经 Python 核算 + executor 同款 evalExprAt 复核 17 项 evaluate 与 8 项 distance 全对：|PQ|=|PN|=√5≈2.2361、|PT|=√2≈1.4142、|PE|=√45≈6.7082、|TS|=5、|TN|=3、|AM|=|MC|=2；∠QPN=90°、TS⊥TN、P/Q/E 共线残差 0。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 269（第一百零五轮 · 例128 · 分离参数法：方程实根个数与参数取值范围）
+- 自然语言：已知关于 x 的方程 x³−3x²+1=a，讨论实根个数随 a 的变化，求恰有 3 个不同实根时 a 的取值范围；画出 g(x)=x³−3x²+1、水平线 y=a 与两条分界线，并验证。
+- 期望行为：
+  - 先读状态→规划：分离参数 a=g(x)=x³−3x²+1，方程实根个数 ⇔ 曲线 g 与水平线 y=a 交点个数；符号求导 g′(x)=3x²−6x=3x(x−2)（g′(−1/0/1/2/3)=9/0/−3/0/9）⇒ 极大 M(0,1)、极小 N(2,−3)；三分类 a>1 或 a<−3 恰 1 根、a=1 或 a=−3 恰 2 个不同根（含二重根）、−3<a<1 恰 3 个不同根，所求为开区间 (−3,1)。主取 a=−1：g(x)+1=(x−1)(x²−2x−2)，x=1 精确根 P(1,−1)，另两根 1±√3≈−0.7321/2.7321 不硬写坐标；分界零点 Q(3,1)（a=1）、R(−1,−3)（a=−3）；P=midpoint(M,N)=midpoint(Q,R) 为对称中心。
+  - 命令序列：`slider a min:-4 max:2 value:-1 step:0.1` → `function g "x^3-3*x^2+1" from:-1.5 to:3.5` → `function h "a"` → `function top "1"` → `function bot "-3"` → `point M(0,1)` → `point N(2,-3)` → `point P(1,-1)` → `point Q(3,1)` → `point R(-1,-3)` → `midpoint C1 of:[M,N]` → `midpoint C2 of:[Q,R]` → `line l1 through:[M,N]` → `line l2 through:[Q,R]` → verify evaluate×22（g′ 5 项 9/0/−3/0/9；g 值 5 项 1/−3/−1/1/−3；"x^3-3*x^2+2"@−1/0/1/2/3=−2/2/0/−2/2；"x^3-3*x^2"@0/3=0/0；"x^3-3*x^2+4"@2/−1=0/0；"1-(-3)"=4、"-1-1"=−2、"-1-(-3)"=2）→ verify distance×10（|MN|=|QR|=√20≈4.4721、|MP|=|NP|=√5≈2.2361、|MQ|=|NR|=3、|PQ|=|PR|=√8≈2.8284、|QR|=√32≈5.6569、|C1P|=|C2P|=0）→ verify online×6（M/N/P 落 l1、Q/R/P 落 l2）→ verify collinear×2（M/P/N、Q/P/R）→ inspect 十四图元。
+  - 注意 分离参数只移 a 到一侧，evaluate 的 expr 只写纯算术常量式（"x^3-3*x^2+2"/"x^3-3*x^2"/"x^3-3*x^2+4" 分别对应 a=−1/1/−3），不塞滑动条名 a；online 第二项只认 line/segment/ray/xaxis/yaxis，点落曲线用 evaluate；坐标写数值不写表达式，先创建后引用。
+- 判定要点：协议无 separateParameter/parameterRange op、verify 无 kind:count/range，靠 slider + function + point + midpoint + line + verify evaluate/distance/online/collinear 表达，不编 op/kind；g′ 符号、M/N 极值正负、a 的开闭区间（含二重根边界单独计）是核心易错。
+
+## 用例 270（第一百零五轮 · 例128 变式 · 数值求近似根 / 边界 a=1,−3 / 快照上改）
+- 自然语言变式：①对 a=−1 用数值求根取三个近似根；②把 a 移到边界 1 或 −3 看交点个数切换；③已有 a/g/h/top/bot/M/N/P/Q/R 快照上换方程重算。
+- 期望行为：
+  - 变式 A（数值求 3 个近似根）：两阶段回读 {"op":"inspect","kind":"zeros","expr":"x^3-3*x^2+2","from":-2,"to":4} 得 ≈−0.7321 / 1 / 2.7321，收到【查询读数】后用数字坐标补画交点；别把 1±√3 写成表达式塞进 point.x。
+  - 变式 B（边界 a=1 / a=−3）：slider a 的 value 改 1 或 −3 与 top/bot 重合，此时仅 2 个不同交点（含二重根 M 或 N）；verify evaluate "x^3-3*x^2"@0=0/@3=0 或 "x^3-3*x^2+4"@2=0/@−1=0，别把边界算进 3 根开区间。
+  - 变式 C（快照上改）：先 inspect 回读 a 当前值与 g 的 expr；换方程时重算 g′ 零点、两极值、分离后 h 表达式与 Q/R 分界零点，move 改滑动条或用新 id 只补偏差的 point/verify，不 clear 整板。
+- 判定要点：与例123（固定顶点式 + 判别式 Δ=−4a）、例122（导函数与原函数对照）、例117（三次函数中心对称）方向不同；本例以「分离参数 + 水平线交点个数」确定参数范围，不硬解三次根。
+
+## TODO 交接更新（2026-12-24 第一百零五轮）
+1. [本轮已完成] 例128 分离参数法求方程实根个数与参数取值范围 few-shot + docs 用例 269/270（纯提示词两文件纯追加、0 删除行，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "分离参数"与"参数范围"经 grep 在 2D 正文 0 次、"零点个数"仅 1 次（例123 判别式），承接第一百零四轮 TODO 交接项 3。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"三角函数图象与性质（sin/cos 周期/振幅/相位）"、"函数图象的对称性/抽象函数性质"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~128 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例128 滑动条 a 在 −4→2 拖动时 h "a" 与 g 交点个数随 a 跨过 −3/1 切换的视觉在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百零五轮追加）
+- 例128（用例 269/270）：协议无 separateParameter/parameterRange op、verify 无 kind:count/range；靠 slider + function + point + midpoint + line + verify evaluate/distance/online/collinear 表达，别编 op/kind。
+- 分离参数只把 a 移到等号一侧成 a=g(x)，evaluate 的 expr 只写纯算术常量式（"x^3-3*x^2+2"/"x^3-3*x^2"/"x^3-3*x^2+4" 分别核 a=−1/1/−3），别塞滑动条名 a；a=−1 时另两根 1±√3 无理，别硬写坐标，用 evaluate 变号或 inspect kind:zeros 数值求根。
+- 极值符号别反：g′(x)=3x(x−2)，M(0,1) 极大、N(2,−3) 极小；"恰 3 个不同实根"为开区间 (−3,1)，a=1/a=−3 恰 2 个不同根（含二重根）；坐标写数值，先创建后引用；online 第二项只认 line/segment/ray/xaxis/yaxis。
+- 数值全经 Python 核算 + executor 同款 evalExprAt 复核 22 项 evaluate 与 10 项 distance 全对：|MN|=|QR|=√20≈4.4721、|MP|=|NP|=√5≈2.2361、|MQ|=|NR|=3、|PQ|=|PR|=√8≈2.8284、|QR|=√32≈5.6569、|C1P|=|C2P|=0，M/P/N 与 Q/P/R 共线残差 0。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。

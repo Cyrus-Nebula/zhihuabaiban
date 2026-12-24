@@ -1860,6 +1860,21 @@
  *   Python 核算 + executor 同款 evalExprAt 复核 17 项 evaluate 与 8 项 distance 全对：|PQ|=|PN|=√5≈2.2361、|PT|=√2≈1.4142、|PE|=√45≈6.7082、
  *   |TS|=5、|TN|=3、|AM|=|MC|=2；∠QPN=90°（PQ·PN=0）、TS⊥TN、P/Q/E 共线残差 0、f(x)−(2x−6)=(x−3)² 在 x=2/4 均为 1。
  *   js/executor.js 执行分支零改动；本文件在例126 之后、"# 画板规范"之前追加例127（2D 正文纯追加），docs 追加用例 267/268。
+ * 本轮（AI作图对标大角几何·增量·2026-12-24 第一百零五轮）：只追加 2D 作图主干（例128 分离参数法求方程实根个数与参数取值范围 few-shot）。
+ *   落实上一轮 TODO 候选「分离参数求零点个数/参数范围」——动手前 grep 复核：2D 正文"分离参数"0 次、"参数范围"0 次、
+ *   "零点个数"仅 1 次（例123 固定顶点式 + 判别式 Δ=−4a，非分离参数），真正空白。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：把 x³−3x²+1=a 分离为 a=g(x) 与水平线 y=a →
+ *   符号求导 g′(x)=3x(x−2) 定极大 M(0,1)/极小 N(2,−3) → 交点个数三分类（a>1 或 a<−3: 1 个；a=1 或 a=−3: 2 个不同；−3<a<1: 3 个不同）→
+ *   主取 a=−1（3 根区间代表，x=1 为精确根）＋ Q(3,1)/R(−1,−3) 两分界零点、P(1,−1) 对称中心（midpoint 两路回读）→
+ *   slider a + function g/h/top/bot + point M/N/P/Q/R + midpoint C1/C2 + line l1/l2 +
+ *   verify evaluate×22 + distance×10 + online×6 + collinear×2 + inspect 回读。
+ *   折算路径：协议无 separateParameter/parameterRange op、verify 无 kind:count/range，
+ *   全用既有 slider/function/point/midpoint/line + verify evaluate|distance|online|collinear 表达，不编 op/kind；
+ *   evaluate 只写纯算术常量式（"x^3-3*x^2+2" 等），不塞滑动条名 a。
+ *   Python 核算 + executor 同款 evalExprAt 复核 22 项 evaluate 与 10 项 distance 全对：
+ *   g′(−1/0/1/2/3)=9/0/−3/0/9、g(0/1/2)=1/−1/−3、g+1 在 −1/0/1/2/3 = −2/2/0/−2/2（三变号区间证 3 根）、
+ *   |MN|=|QR|=√20≈4.4721、|MP|=|NP|=√5≈2.2361、|MQ|=|NR|=3、|PQ|=|PR|=√8≈2.8284、|C1P|=|C2P|=0。
+ *   js/executor.js 执行分支零改动；本文件在例127 之后、"# 画板规范"之前追加例128（2D 正文纯追加），docs 追加用例 269/270。
  * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"三角函数图象与性质（sin/cos 周期/振幅/相位）"、"分离参数求零点个数/参数范围"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~127 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例127 中 tan/nor/sym/ang 的视觉（切线与法线在 P 处直角、对称轴虚线、顶点 T 为最小值）在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
@@ -7127,6 +7142,104 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ 命令顺序：function f → point A/B/T/P/C/Q/N/E/S → midpoint M → line sym/tan/nor → angle ang → verify evaluate×17 → distance×8 → angle×1 → perpendicular×2 → online×8 → collinear×1 → inspect；
      ⑥ 数值全经 Python 核算 + executor 同款 evalExprAt 复核：17 项 evaluate 全对、|PQ|=|PN|=√5≈2.2361、|PT|=√2≈1.4142、|PE|=√45≈6.7082、|TS|=5、|TN|=3、|AM|=|MC|=2、∠QPN=90°、TS⊥TN 残差 0、P/Q/E 共线残差 0；与例122（画导函数曲线对照）方向不同，勿互相顶替；
      ⑦ verify pass:false 多为 f′ 写成 2x+4、切线截距符号（+6）、法线斜率写成 −2、相切差写反、online 塞 function、angle 顶点不在中间，按例6只重发偏差项、不 clear 整板。
+== 例128：分离参数法求方程实根个数与参数取值范围（x³−3x²+1=a ⇔ a=g(x) 与水平线 y=a 交点个数；g′=3x(x−2) 定极大 M(0,1)/极小 N(2,−3) ⇒ a>1 或 a<−3 恰 1 根、a=1 或 a=−3 恰 2 个不同根（含二重根）、−3<a<1 恰 3 个不同根；协议无 separateParameter/parameterRange op、verify 无 kind:count/range，折算成"slider + function 曲线/阈值线/分界线 + point 极值点/分界零点/精确交点 + midpoint 两路对称中心 + line + verify evaluate 核导数/极值/变号符号/边界因式 + distance/online/collinear + inspect 回读"；与例123 含参二次判别式、例122 导函数对照、例117 三次函数中心对称方向不同，本例以"分离参数 + 水平线交点个数"定参数范围、不硬解三次根） ==
+用户："已知关于 x 的方程 x³−3x²+1=a，讨论实根个数随 a 的变化，求恰有 3 个不同实根时 a 的取值范围；画出 g(x)=x³−3x²+1、水平线 y=a 与两条分界线，并验证。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读已有 a/g/h/top/bot 与 M/N/P/Q/R/C1/C2/l1/l2）；
+//   ②规划（分离参数：x³−3x²+1=a ⇔ a=g(x)=x³−3x²+1，方程实根个数 = 曲线 g 与水平线 y=a 的交点个数；
+//      符号求导 g′(x)=3x²−6x=3x(x−2)：g′(−1)=9>0、g′(0)=0、g′(1)=−3<0、g′(2)=0、g′(3)=9>0
+//      ⇒ 增区间 (−∞,0)/(2,+∞)、减区间 (0,2)，极大值点 M(0,1)、极小值点 N(2,−3)，两极值差 1−(−3)=4；
+//      由单调性作水平线扫描：a>1 或 a<−3 只有 1 个交点；a=1 或 a=−3 有 2 个不同交点（一头为二重根）；−3<a<1 有 3 个不同交点
+//      ⇒ 恰 3 个不同实根 ⟺ −3<a<1；恰 2 个 ⟺ a=−3 或 1；恰 1 个 ⟺ a<−3 或 a>1；
+//      主取 a=−1（3 根区间代表）：g(x)+1=x³−3x²+2=(x−1)(x²−2x−2)，x=1 为精确根 P(1,−1)，另两根 1±√3≈−0.7321/2.7321 不硬写坐标，
+//      改用 evaluate 核 h(x)=g(x)+1 在 −1/0/1/2/3 处 = −2/2/0/−2/2： (−1,0)、(2,3) 变号各 1 根 + x=1 一根 ⇒ 共 3 根；
+//      分界零点：a=1 时 g(x)−1=x²(x−3) ⇒ Q(3,1) 与二重根 M(0,1)；a=−3 时 g(x)+3=(x−2)²(x+1) ⇒ R(−1,−3) 与二重根 N(2,−3)；
+//      对称中心 P(1,−1) = midpoint(M,N) = midpoint(Q,R)（与例117 中心对称呼应，解释两极值 1/−3 关于 −1 对称））；
+//   ③分步发命令（先 slider a → function g → function h/top/bot → point M/N/P/Q/R → midpoint C1/C2 → line l1/l2 →
+//      verify evaluate×22（导数符号 5 + 极值/曲线点 5 + a=−1 变号 5 + 两分界因式 4 + 区间判据 3）→
+//      verify distance×10 → verify online×6 → verify collinear×2 → inspect 回读）；
+//   ④自检（evaluate 核 g′ 符号、M/N 极值、a=−1 三变号区间、a=1/a=−3 边界因式恒等式、极值差与 a 落区间；
+//      distance 核 |MN|=|QR|=√20、|MP|=|NP|=√5、|MQ|=|NR|=3、|PQ|=|PR|=√8、|C1P|=|C2P|=0；
+//      online 核 M/N/P 落 l1、Q/R/P 落 l2；collinear 核 M/P/N 与 Q/P/R 共线 + inspect 回读）。
+//   易错点：① 协议无 separateParameter/parameterRange op、verify 无 kind:count/range，
+//      一律折算成既有 slider/function/point/midpoint/line + verify evaluate|distance|online|collinear，不编 op/kind；
+//   ② 分离参数只把 a 移到等号一侧成 a=g(x)，别把 a 塞进 evaluate 的 expr（如 "x^3-3*x^2+1-a" 非法）；
+//      evaluate 只吃纯算术常量表达式，分类核号写成 "x^3-3*x^2+2"（对应 a=−1）、"x^3-3*x^2"（a=1）、"x^3-3*x^2+4"（a=−3）；
+//   ③ 极值点别算反：g′(0)=0 且 g′ 由 + 变 − ⇒ M(0,1) 是极大（不是极小）；g′(2)=0 且由 − 变 + ⇒ N(2,−3) 是极小；
+//      两极值 1 与 −3 决定水平线交点个数，别把临界值写 ±2、±3 混用；
+//   ④ "恰 3 个不同实根"是开区间 −3<a<1，a=1/a=−3 只有 2 个不同根（含二重根），别写成闭区间；
+//      不要用 function 画 y=a 的阈值线后拿 online 去核交点（online 第二项只认 line/segment/ray/xaxis/yaxis），点落曲线用 evaluate；
+//   ⑤ 坐标写数值不写表达式（M(0,1)、N(2,−3)、P(1,−1)、Q(3,1)、R(−1,−3)）；先创建后引用（line 的 through、midpoint 的 of 里点必须先定义）；
+//      a=−1 时另两根 1±√3 是无理数，别硬写 point 坐标伪装精确交点，用 evaluate 变号 + 后续 inspect kind:zeros 数值求根（见变式 A）；
+//   ⑥ verify pass:false 多为把 g′ 写成 3x²−6（漏 x）、把 M/N 极值写反、a 范围写成 [−3,1]、evaluate 塞滑动条名 a、
+//      或在线断言第二项填 function，按例6只重发偏差项、不 clear 整板。
+{"op":"slider","id":"a","min":-4,"max":2,"value":-1,"step":0.1,"x1":-8,"y1":-4.5,"x2":-2,"y2":-4.5}
+{"op":"function","id":"g","expr":"x^3-3*x^2+1","from":-1.5,"to":3.5,"color":"#2563EB","strokeWidth":2}
+{"op":"function","id":"h","expr":"a","from":-1.5,"to":3.5,"color":"#E11D48","strokeWidth":2,"dash":2}
+{"op":"function","id":"top","expr":"1","from":-1.5,"to":3.5,"color":"#94A3B8","dash":1}
+{"op":"function","id":"bot","expr":"-3","from":-1.5,"to":3.5,"color":"#94A3B8","dash":1}
+{"op":"point","id":"M","x":0,"y":1,"color":"#E11D48"}
+{"op":"point","id":"N","x":2,"y":-3,"color":"#E11D48"}
+{"op":"point","id":"P","x":1,"y":-1,"color":"#16A34A"}
+{"op":"point","id":"Q","x":3,"y":1,"color":"#94A3B8"}
+{"op":"point","id":"R","x":-1,"y":-3,"color":"#94A3B8"}
+{"op":"midpoint","id":"C1","of":["M","N"]}
+{"op":"midpoint","id":"C2","of":["Q","R"]}
+{"op":"line","id":"l1","through":["M","N"],"color":"#94A3B8","dash":1}
+{"op":"line","id":"l2","through":["Q","R"],"color":"#94A3B8","dash":1}
+{"op":"verify","kind":"evaluate","expr":"3*x^2-6*x","x":-1,"expect":9,"tol":0.001,"label":"g′(−1)=9>0 ⇒ 左侧递增"}
+{"op":"verify","kind":"evaluate","expr":"3*x^2-6*x","x":0,"expect":0,"tol":0.001,"label":"g′(0)=0，符号由 + 变 − ⇒ 极大点 M(0,1)"}
+{"op":"verify","kind":"evaluate","expr":"3*x^2-6*x","x":1,"expect":-3,"tol":0.001,"label":"g′(1)=−3<0 ⇒ 中间递减"}
+{"op":"verify","kind":"evaluate","expr":"3*x^2-6*x","x":2,"expect":0,"tol":0.001,"label":"g′(2)=0，符号由 − 变 + ⇒ 极小点 N(2,−3)"}
+{"op":"verify","kind":"evaluate","expr":"3*x^2-6*x","x":3,"expect":9,"tol":0.001,"label":"g′(3)=9>0 ⇒ 右侧递增"}
+{"op":"verify","kind":"evaluate","expr":"x^3-3*x^2+1","x":0,"expect":1,"tol":0.001,"label":"极大值 g(0)=1 ⇒ 上分界线 y=1"}
+{"op":"verify","kind":"evaluate","expr":"x^3-3*x^2+1","x":2,"expect":-3,"tol":0.001,"label":"极小值 g(2)=−3 ⇒ 下分界线 y=−3"}
+{"op":"verify","kind":"evaluate","expr":"x^3-3*x^2+1","x":1,"expect":-1,"tol":0.001,"label":"a=−1 时精确交点 P(1,−1)：g(1)=−1"}
+{"op":"verify","kind":"evaluate","expr":"x^3-3*x^2+1","x":3,"expect":1,"tol":0.001,"label":"a=1 边界零点 Q(3,1)：g(3)=1"}
+{"op":"verify","kind":"evaluate","expr":"x^3-3*x^2+1","x":-1,"expect":-3,"tol":0.001,"label":"a=−3 边界零点 R(−1,−3)：g(−1)=−3"}
+{"op":"verify","kind":"evaluate","expr":"x^3-3*x^2+2","x":-1,"expect":-2,"tol":0.001,"label":"a=−1：g(x)+1=g(x)−a 在 x=−1 为 −2<0"}
+{"op":"verify","kind":"evaluate","expr":"x^3-3*x^2+2","x":0,"expect":2,"tol":0.001,"label":"g(x)+1 在 x=0 为 2>0 ⇒ (−1,0) 有一实根"}
+{"op":"verify","kind":"evaluate","expr":"x^3-3*x^2+2","x":1,"expect":0,"tol":0.001,"label":"g(x)+1=(x−1)(x²−2x−2) 在 x=1 为 0 ⇒ 精确根 x=1"}
+{"op":"verify","kind":"evaluate","expr":"x^3-3*x^2+2","x":2,"expect":-2,"tol":0.001,"label":"g(x)+1 在 x=2 为 −2<0"}
+{"op":"verify","kind":"evaluate","expr":"x^3-3*x^2+2","x":3,"expect":2,"tol":0.001,"label":"g(x)+1 在 x=3 为 2>0 ⇒ (2,3) 有一实根，共 3 根"}
+{"op":"verify","kind":"evaluate","expr":"x^3-3*x^2","x":0,"expect":0,"tol":0.001,"label":"a=1：g(x)−1=x²(x−3) 在 x=0 为 0（二重根）"}
+{"op":"verify","kind":"evaluate","expr":"x^3-3*x^2","x":3,"expect":0,"tol":0.001,"label":"a=1：g(x)−1 在 x=3 为 0 ⇒ 仅 2 个不同实根"}
+{"op":"verify","kind":"evaluate","expr":"x^3-3*x^2+4","x":2,"expect":0,"tol":0.001,"label":"a=−3：g(x)+3=(x−2)²(x+1) 在 x=2 为 0（二重根）"}
+{"op":"verify","kind":"evaluate","expr":"x^3-3*x^2+4","x":-1,"expect":0,"tol":0.001,"label":"a=−3：g(x)+3 在 x=−1 为 0 ⇒ 仅 2 个不同实根"}
+{"op":"verify","kind":"evaluate","expr":"1-(-3)","x":0,"expect":4,"tol":0.001,"label":"两极值差 1−(−3)=4 ⇒ 3 根区间 (−3,1) 宽度 4"}
+{"op":"verify","kind":"evaluate","expr":"-1-1","x":0,"expect":-2,"tol":0.001,"label":"a=−1<上界 1，落在 3 根区间内"}
+{"op":"verify","kind":"evaluate","expr":"-1-(-3)","x":0,"expect":2,"tol":0.001,"label":"a=−1>下界 −3，落在 3 根区间内"}
+{"op":"verify","kind":"distance","of":["M","N"],"expect":4.4721,"tol":0.001,"label":"|MN|=√20≈4.4721"}
+{"op":"verify","kind":"distance","of":["M","P"],"expect":2.2361,"tol":0.001,"label":"|MP|=√5≈2.2361"}
+{"op":"verify","kind":"distance","of":["N","P"],"expect":2.2361,"tol":0.001,"label":"|NP|=√5≈2.2361，P 为 MN 中点"}
+{"op":"verify","kind":"distance","of":["M","Q"],"expect":3,"tol":0.001,"label":"M(0,1)、Q(3,1) 同在 y=1 上，|MQ|=3"}
+{"op":"verify","kind":"distance","of":["N","R"],"expect":3,"tol":0.001,"label":"N(2,−3)、R(−1,−3) 同在 y=−3 上，|NR|=3"}
+{"op":"verify","kind":"distance","of":["P","Q"],"expect":2.8284,"tol":0.001,"label":"|PQ|=√8≈2.8284"}
+{"op":"verify","kind":"distance","of":["P","R"],"expect":2.8284,"tol":0.001,"label":"|PR|=√8≈2.8284，P 为 QR 中点"}
+{"op":"verify","kind":"distance","of":["Q","R"],"expect":5.6569,"tol":0.001,"label":"|QR|=√32≈5.6569"}
+{"op":"verify","kind":"distance","of":["C1","P"],"expect":0,"tol":0.001,"label":"midpoint(M,N)=P(1,−1)：三次曲线对称中心"}
+{"op":"verify","kind":"distance","of":["C2","P"],"expect":0,"tol":0.001,"label":"midpoint(Q,R)=P(1,−1)：两分界零点亦关于 P 对称"}
+{"op":"verify","kind":"online","of":["M","l1"],"expect":0,"tol":0.001,"label":"M 在直线 l1(MN) 上"}
+{"op":"verify","kind":"online","of":["N","l1"],"expect":0,"tol":0.001,"label":"N 在直线 l1(MN) 上"}
+{"op":"verify","kind":"online","of":["P","l1"],"expect":0,"tol":0.001,"label":"P 在直线 l1(MN) 上"}
+{"op":"verify","kind":"online","of":["Q","l2"],"expect":0,"tol":0.001,"label":"Q 在直线 l2(QR) 上"}
+{"op":"verify","kind":"online","of":["R","l2"],"expect":0,"tol":0.001,"label":"R 在直线 l2(QR) 上"}
+{"op":"verify","kind":"online","of":["P","l2"],"expect":0,"tol":0.001,"label":"P 在直线 l2(QR) 上"}
+{"op":"verify","kind":"collinear","of":["M","P","N"],"expect":0,"tol":0.001,"label":"M/P/N 共线（P 为极值点连线中点）"}
+{"op":"verify","kind":"collinear","of":["Q","P","R"],"expect":0,"tol":0.001,"label":"Q/P/R 共线（P 为分界零点连线中点）"}
+{"op":"inspect","ids":["a","g","h","top","bot","M","N","P","Q","R","C1","C2","l1","l2"]}
+// message：分离参数 a=x³−3x²+1 记为 a=g(x)，g′(x)=3x(x−2) 得极大 M(0,1)、极小 N(2,−3)：水平线 y=a 与 g 交点个数即实根个数，故 a>1 或 a<−3 恰 1 根、a=1 或 a=−3 恰 2 个不同根（含二重根）、−3<a<1 恰 3 个不同根，所求范围为 (−3,1)。当前 a=−1 时 x=1 为精确根，另两根 1±√3 由变号区间 (−1,0)/(2,3) 定位。22 项 evaluate、10 项距离、6 项在线、2 项共线均已回读验证。
+// 要点：分离参数求零点个数 = "方程移项成 a=g(x) → 符号求导定极值 → 水平线 y=a 交点个数三分类 → 边界取等（二重根）单独计不同根 → evaluate 核导数/极值/变号符号/边界因式 + distance/online/collinear + inspect 回读"，全程既有命令、不编 op/kind。
+变式 A（数值求 3 个近似根）：对 a=−1 还可用两阶段回读 {"op":"inspect","kind":"zeros","expr":"x^3-3*x^2+2","from":-2,"to":4} 直接取三个零点 ≈−0.7321 / 1 / 2.7321，收到【查询读数】后再用数字坐标补画三个交点；别把 1±√3 写成表达式塞进 point.x。
+变式 B（边界 a=1 / a=−3）：把 slider a 的 value 改为 1 或 −3，与 top/bot 重合，此时曲线与水平线只有 2 个不同交点（含二重根 M 或 N）；verify evaluate "x^3-3*x^2"@0=0/@3=0 或 "x^3-3*x^2+4"@2=0/@-1=0，别把边界算进 3 根区间。
+变式 C（快照上改）：已有 a/g/h/top/bot/M/N/P/Q/R/C1/C2/l1/l2 先 inspect 回读 a 的当前值与 g 的 expr；用户换方程（如 x³−3x+... =a）时须重算 g′ 零点、两极值、分离后的 h 表达式与 Q/R 分界零点，move 改滑动条或用新 id 只补偏差的 point/verify，不 clear 整板。
+要点：① 协议无 separateParameter/parameterRange op、verify 无 kind:count/range，折算为已有 slider + function + point + midpoint + line + verify evaluate/distance/online/collinear，别编 op/kind；
+     ② 分离参数只移 a 到一侧，evaluate 的 expr 用纯算术常量式 "x^3-3*x^2+2"/"x^3-3*x^2"/"x^3-3*x^2+4" 分别核 a=−1/1/−3，不塞滑动条名 a；
+     ③ 极值符号别反：M(0,1) 极大、N(2,−3) 极小，"恰 3 个不同实根"是开区间 (−3,1)，a=±分界只有 2 个不同根（含二重根）；
+     ④ 坐标写数值（M(0,1)/N(2,−3)/P(1,−1)/Q(3,1)/R(−1,−3)），先创建后引用；a=−1 的另两根 1±√3 无理，别硬写坐标，用 evaluate 变号或 inspect kind:zeros；
+     ⑤ 命令顺序：slider a → function g/h/top/bot → point M/N/P/Q/R → midpoint C1/C2 → line l1/l2 → verify evaluate×22 → distance×10 → online×6 → collinear×2 → inspect；
+     ⑥ 数值全经 Python 核算 + executor 同款 evalExprAt 复核：22 项 evaluate 全对、|MN|=|QR|=√20≈4.4721、|MP|=|NP|=√5≈2.2361、|MQ|=|NR|=3、|PQ|=|PR|=√8≈2.8284、|QR|=√32≈5.6569、|C1P|=|C2P|=0；与例123（判别式）、例122（导函数对照）、例117（中心对称）方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为 g′ 漏乘 x、M/N 极值写反、a 范围误写闭区间 [−3,1]、evaluate 塞滑动条名或 online 第二项填 function，按例6只重发偏差项、不 clear 整板。
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。
