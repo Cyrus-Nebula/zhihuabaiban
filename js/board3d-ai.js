@@ -976,6 +976,13 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画伪球面（a=${m.a != null ? m.a : '?'}、s0=${m.s0 != null ? m.s0 : '?'}、S=${m.S != null ? m.S : '?'}、叶=${m.leaves || '?'}、轴=${m.axis || '?'}；K≡−1/a²=${m.K != null ? m.K : '?'}、切线长恒 a、面积 A=${m.area != null ? m.area : '?'}、总曲率=${m.totalCurv != null ? m.totalCurv : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+
+      // 双叶双曲面读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'twohyperboloid3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画双叶双曲面（a=${m.a != null ? m.a : '?'}、c=${m.c != null ? m.c : '?'}、U=${m.U != null ? m.U : '?'}、叶=${m.leaves || '?'}、轴=${m.axis || '?'}；K=c²/W²>0、顶点 K=${m.vertexK != null ? m.vertexK : '?'}、主曲率半径 a²/c=${m.vertexRadius != null ? m.vertexRadius : '?'}、面积 A=${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

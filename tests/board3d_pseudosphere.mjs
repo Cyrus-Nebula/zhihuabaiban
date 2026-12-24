@@ -74,7 +74,7 @@ const norm3 = (x) => Math.hypot(x[0], x[1], x[2]);
 section('一、常量与历史契约');
 assert(BOARD3D_OPS.length === 7 && BOARD3D_ALL_OPS.length === 8 && BOARD3D_FULL_OPS.length === 9, '基础契约 7/8/9 条');
 assert(COMPLETE_PREFIXES.length === 46 && COMPLETE_PREFIXES[0].length === 10 && COMPLETE_PREFIXES[45].length === 54, 'COMPLETE_PREFIXES 冻结快照 10~54 条不变');
-assert(BOARD3D_ALL_CMDS.length === 110 && BOARD3D_ALL_CMDS[109] === 'pseudosphere3d', 'canonical 注册表第 110 条为 pseudosphere3d');
+assert(BOARD3D_ALL_CMDS.length === 111 && BOARD3D_ALL_CMDS[109] === 'pseudosphere3d', 'canonical 注册表第 110 条为 pseudosphere3d');
 assert(BOARD3D_ALL_CMDS[108] === 'enneper3d' && BOARD3D_ALL_CMDS[107] === 'hyperbolicparaboloid3d' && BOARD3D_ALL_CMDS[106] === 'hyperboloid3d', 'D109/D108/D107 末条仍保留、仅追加');
 assert(BOARD3D_PSEUDOSPHERE_OPS.length === 1 && BOARD3D_PSEUDOSPHERE_OPS[0] === 'pseudosphere3d', '新命令独立成组');
 assert(!COMPLETE_PREFIXES.some((ops) => ops.includes('pseudosphere3d')), '新命令未并入任何历史冻结前缀');
@@ -367,7 +367,7 @@ section('十、协作铁律与硬约束静态复核');
   const n = read('js/board3d-executor.js').split('\n');
   const skip = (l) => l.includes('Canonical 3D command registry');
   assert(isSubseq(h.filter((l) => !skip(l)), n), '执行器历史行完整保留、仅追加式改动');
-  assert(n.some((l) => l.includes('all 110 ops')), '注册表注释随 110 条更新');
+  assert(n.some((l) => l.includes('all 111 ops')), '注册表注释随 110 条更新');
 }
 {
   const h = readHead('js/board3d-ai.js').split('\n');

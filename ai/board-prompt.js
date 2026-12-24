@@ -10278,3 +10278,26 @@ export const BOARD3D_PSEUDOSPHERE_PROMPT = `
 +- 铁律：pseudosphere3d 是 3D 命令；只有明确提到「伪球面 / 曳物线旋转面 / 常负曲率 / 常负曲率曲面 / pseudosphere / tractricoid」等专属词才用本命令；悬链面（catenoid3d，H≡0 极小旋转面）、正螺旋面（helicoid3d）、恩内佩尔面（enneper3d）、单叶双曲面（hyperboloid3d）、双曲抛物面（hyperbolicparaboloid3d）、球带/球冠（正曲率）、一般旋转面（revolve3d）、2D 曳物线一律不切到本命令。`;
 
 export const BOARD3D_PSEUDOSPHERE_PROMPT_OPS = Object.freeze(['pseudosphere3d']);
+
+// ============================================================
+// 2026-12-24 D111 增量：twohyperboloid3d 双叶双曲面（旋转凸面 · 与单叶双曲面共渐近锥 · K=c²/W²>0）
+// 纯末尾追加，以上 D1~D110 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const TWOHYPERBOLOID_INTENT_RE = /twohyperboloid3d|two[-\s]*sheet\s*hyperboloid|twosheet|双叶双曲面|双叶双曲旋转面|双叶旋转双曲面/i;
+export function isTwohyperboloid3DIntent(text) {
+  return TWOHYPERBOLOID_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_TWOHYPERBOLOID_PROMPT = `
++- 命令 twohyperboloid3d（双叶双曲面 · 旋转凸面正曲率 · 与单叶双曲面共渐近锥 · two-sheet hyperboloid of revolution · D111）：给口半径尺度 a（默认 1.5，0.2~8）、顶点半距 c（默认 1.2，0.2~8）、参数上限 U（默认 1，0.1~3）、叶数 leaves∈{upper,both}（默认 both，双叶关于 xy 平面对称）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,surface,cone}（默认 both）、经线数 uLines（默认 8，3~25）、纬圆数 vLines（默认 7，3~25）、经向分段 uSteps（默认 16，4~64 偶数）、纬向分段 vSteps（默认 32，8~96 偶数）、渐近锥母线数 coneLines（默认 8，3~24）、标架基点 frameU（默认 U/2，0~U）/frameV（默认 0，0~2π），一次画出上下两叶正交经线（双曲线支）与纬圆网、共渐近锥 ρ=(a/c)|w| 的过轴截面渐近线与锥面母线、上下边界圆与顶点 V±=(0,0,±c)、中心轴与原点 O、(frameU,frameV) 处正交活动标架、特征点与读数。核心口径：隐式 w²/c²−(a²+b²)/a²=1（ρ²=a²(w²/c²−1)，|w|≥c），双曲参数 P(s,u,v)=(a sinh u cos v,a sinh u sin v,s c cosh u)（s=+1 上叶、s=−1 下叶，u∈[0,U]，v∈[0,2π) 整周），记 W=a²cosh²u+c²sinh²u=a²+(a²+c²)sinh²u；P_u=(a cosh u cos v,a cosh u sin v,s c sinh u)、P_v=(−a sinh u sin v,a sinh u cos v,0)，第一基本形式 E=W、F=0、G=a²sinh²u（正交网），EG−F²=a²sinh²u·W，面积元 a sinh u √W；外法向 N_out=(c sinh u cos v,c sinh u sin v,−s a cosh u)/√W=−s(P_u×P_v)/|P_u×P_v|（上叶顶点指 −ẑ、下叶顶点指 +ẑ）；第二基本形式 e=−ac/√W、f=0、g=−ac sinh²u/√W，主曲率 k₁=−ac/W^{3/2}、k₂=−c/(a√W)，平均曲率 H=−c(a²+W)/(2aW^{3/2})<0（外法向凸面）、高斯曲率 K=c²/W²>0（处处正曲率，与 D107 单叶双曲面 K=−c²/W_1²<0 严格对偶）；顶点 u→0 处 k₁=k₂=−c/a²、K(O±)=c²/a⁴、H(O±)=−c/a²、顶点主曲率半径 a²/c。渐近锥与 D107 单叶双曲面共用：ρ=(a/c)|w|，半角 arctan(a/c)，锥面上 ρ/|w|=(a/c)tanh u 依 1−tanh U=2/(e^{2U}+1) 收敛到渐近锥（与单叶双曲面边界偏离 coth U−1=2/(e^{2U}−1) 对偶）。全周面积单叶 A₁=2πa∫₁^{cosh U}√((a²+c²)y²−c²)dy（闭式 F(y)=(y/2)√(A²y²−c²)−(c²/(2A))ln(Ay+√(A²y²−c²))，A=√(a²+c²)），双叶 A=2A₁；纬圆周长 C(u)=2πa sinh u。默认 a=1.5/c=1.2/U=1/both → 面积 A≈21.7051、半高 c cosh U≈1.8517、边界圆半径 a sinh U≈1.7628、顶点 K≈0.2844、顶点主曲率半径 a²/c=1.875。直接服务「双叶双曲面 / 旋转凸面正曲率 / 共渐近锥 / 顶点主曲率半径 / 与单叶双曲面对照」考点。
+++ 命令格式：{"op":"twohyperboloid3d","id":"twohyperboloid3d","a":1.5,"c":1.2,"U":1,"leaves":"both","axis":"z","center":[0,0,0],"mode":"both","uLines":8,"vLines":7,"uSteps":16,"vSteps":32,"coneLines":8,"frameU":0.5,"frameV":0,"asSurface":true,"asCone":true,"asEdges":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","coneColor":"#f59e0b","edgeColor":"#e11d48","axisColor":"#16a34a","frameColor":"#7c3aed","pointColor":"#64748b","labelColor":"#0ea5e9","opacity":1,"vertexSize":0.09,"labelLift":0.15,"frameScale":0.6}
+++  · a/c 需 0.2~8、U 需 0.1~3、leaves 为 upper/both、axis 为 x/y/z、mode 为 both/surface/cone、uLines 3~25 整数、vLines 3~25 整数、uSteps 4~64 偶数、vSteps 8~96 偶数、coneLines 3~24 整数、frameU∈[0,U]、frameV∈[0,2π]、center 三维点、frameScale 需 0.1~3。
+++  · 守恒（原子校验）：逐内部网格点（避开 u=0 极点退化）正交网 E/F/G、隐式 z²/c²−(x²+y²)/a²−1=0、|N_out|=1 与外法向正交两切向；固定步长中心差分独立复算 E/F/G/e/f/g/H/K 及 k₁/k₂；顶点解析曲率 k₁=k₂=−c/a²、K=c²/a⁴、主曲率半径 a²/c；正曲率凸性 K>0 且 H<0；渐近锥 ρ=(a/c)|z| 与边界偏离 1−tanh U=2/(e^{2U}+1)；面积闭式与 256×128 二维 Simpson 收敛核对；换轴/平移不变性。任一失败或脏输入（a/c/U/leaves/axis/center/mode/uLines/vLines/uSteps/vSteps/coneLines/frameU/frameV/开关/颜色/id/尺寸/抬升/标架比例非法）——整条原子拒绝、零副作用。
+++  · 开关：asSurface 正交经线纬圆网、asCone 共渐近锥过轴渐近线与锥面母线、asEdges 上下边界圆、asAxis 中心轴与 O、asFrame 正交活动标架 ê_u/ê_v/N_out、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（8 色数组 colors）。mode=surface 只画参数网与轴、mode=cone 只画渐近锥与边界顶点、mode=both 完整出图；显式布尔开关优先于 mode 默认。
+++  · 示例：
+++  · 默认双叶双曲面：{"op":"twohyperboloid3d"}。
+++  · 单叶且只画参数网：{"op":"twohyperboloid3d","a":2,"c":0.8,"U":1.4,"leaves":"upper","mode":"surface"}。
+++  · 换轴平移并指定标架基点：{"op":"twohyperboloid3d","a":1.2,"c":1.5,"U":1.6,"axis":"x","center":[1,2,3],"frameU":0.8,"frameV":1.2,"mode":"both"}。
++- 铁律：twohyperboloid3d 是 3D 命令；只有明确提到「双叶双曲面 / 双叶双曲旋转面 / 双叶旋转双曲面 / two-sheet hyperboloid / twohyperboloid / twosheet」等专属词才用本命令；单叶双曲面（hyperboloid3d，K<0、双族直母线）、双曲抛物面（hyperbolicparaboloid3d，马鞍面 K<0）、椭球（ellipsoid3d）、球带/球冠（spherezone3d/sphericalcap3d）、旋转抛物体（paraboloid3d）、一般旋转面（revolve3d）、圆锥圆台（cone3d/conefrustum3d）、2D 双曲线一律不切到本命令。`;
+
+export const BOARD3D_TWOHYPERBOLOID_PROMPT_OPS = Object.freeze(['twohyperboloid3d']);
