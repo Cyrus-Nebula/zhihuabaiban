@@ -3067,3 +3067,33 @@
 - ">" 严格不等号临界点空心，X0/sol 仅初始 a=2 成立、拖动后按 x=2/a 重算；坐标写数值不写表达式，先创建后引用；online 第二项只认 xaxis/yaxis/line/segment/ray，别填 function。
 - 数值全经 Python 核算 + executor 同款 evalExprAt 复核 10 项 evaluate 与 2 项 distance 全对：a=2 时 f(0)=−2/f(1)=0/f(3)=4/f(−1)=−4，a=0 时 f≡−2，a=−2 时 f(−3)=4/f(−1)=0/f(1)=−4；|PX0|=√5≈2.2361、|X0R1|=6、P 在 y 轴、X0 在 x 轴与 sol 起点、L0/X0/R1 共线。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 265（第一百零三轮 · 例126 · 含参绝对值不等式 |x|>a 按 a 正负零分类）
+- 自然语言：用滑动条 a 讨论含参绝对值不等式 |x|>a 的解集，画出 y=|x| 与水平阈值线 y=a，按 a>0、a=0、a<0 三种情况画图并验证（初始 a=2）。
+- 期望行为：
+  - 先读状态→规划：按水平阈值线 y=a 与 V 形 y=|x|（恒 ≥0）的交点存在性分类，绝不在 a 未定号时照搬 x>±a——a>0 交于 A(−a,a)/B(a,a)、解集 (−∞,−a)∪(a,+∞)；a=0 两交点合并为顶点 V(0,0)、解集为全体实数去掉 0；a<0 阈值线在 x 轴下方无交点、恒成立解集 ℝ；初始 a=2 ⇒ A(−2,2)/B(2,2)、M(0,2)、数轴临界点 XA(−2,0)/XB(2,0)。
+  - 命令序列：`slider a min:-3 max:3 value:2 step:0.5` → `function vL "-x" from:-6 to:0` → `function vR "x" from:0 to:6` → `function h "a" from:-6 to:6 dash:2` → `point V(0,0)` → `point A(-2,2)` → `point B(2,2)` → `point M(0,2)` → `point XA(-2,0)` → `point XB(2,0)` → `point L0(-7,0)` → `point R0(7,0)` → `segment solL from:L0 to:XA` → `segment solR from:XB to:R0` → verify evaluate×8（"-(-3)"@−3=3、"3"@3=3、"-(-2)"@−2=2、"2"@2=2、"0"@0=0、"3-0"@3=3、"0-0"@0=0、"0-(-2)"@0=2）→ verify distance×6（|VA|=|VB|=2√2≈2.8284、|VM|=2、|AB|=4、|XAXB|=4、|L0XA|=5）→ verify online×5（V/XA/XB 在 xaxis、XA 在 solL、XB 在 solR）→ verify collinear×1（L0/XA/XB/R0）→ verify perpendicular×1（["A","B","V","M"] 残差 0）→ inspect 十四图元。
+  - 注意 y=|x| 拆两条 function 各自 from/to（同例114，别写一条 "abs(x)"）；evaluate 只吃纯算术常量表达式、别塞 abs()/滑动条名"a"，在 label 里写明与阈值 a 的比较；">" 严格不等号临界点空心；坐标写数值不写表达式，先创建后引用；XA/XB/solL/solR 仅初始 a=2 成立，拖动 a 后按 ±a 重算。
+- 判定要点：协议无 absInequality/参数分类 op、verify 无 kind:sign/branch，靠 slider + function + point + segment + verify evaluate/distance/online/collinear/perpendicular 表达，不编 op/kind；a<0 恒成立 ℝ、a=0 须排除 0，是本例核心易错。
+
+## 用例 266（第一百零三轮 · 例126 变式 · a=0 挖去单点 / a=−2 恒成立 / 快照上改）
+- 自然语言变式：①a=0 时 |x|>0 的解集；②a=−2 时 |x|>−2 的解集；③已有 a/h/A/B/XA/XB/solL/solR 快照上拖动 a 后只补偏差项。
+- 期望行为：
+  - 变式 A（a=0 挖去单点）：slider a value:0，阈值线 h 与 x 轴重合，A/B 合并为 V(0,0)，remove 旧 A/B/M/XA/XB/solL/solR，不画满整条数轴（message 说明解集为全体实数去掉 0）；verify evaluate "3-0"@3=3 expectRange:[2.9,3.1]、"0-0"@0=0 证 x=0 不满足严格 >0。
+  - 变式 B（a=−2 恒成立）：slider a value:−2，阈值线 h 在 y=−2 与 y=|x|≥0 无交点，remove 旧交点与两段解集，改一条 segment full from:L0 to:R0 高亮整条数轴；verify evaluate "0-(-2)"@0=2、"-(-1)-(-2)"@−1=3、"3-(-2)"@3=5 全 >0；严禁写成 x>−2 或 x<2。
+  - 变式 C（快照上改）：先 inspect 回读 a 当前值与 h 的 expr；a>0 按 ±a 重算 A/B/M/XA/XB 并只补偏差或换 id 新建，a=0 合并交点为 V 并去掉实心临界点，a<0 移除交点与分段改整轴段，不 clear 整板。
+- 判定要点：与例114（绝对值函数偶对称）、例119（固定距离和不等式）、例125（含参一次 ax>2 三分支）方向不同；online 第二项只认 xaxis/yaxis/line/segment/ray，别填 function；evaluate 只写纯算术常量表达式。
+
+## TODO 交接更新（2026-12-24 第一百零三轮）
+1. [本轮已完成] 例126 含参绝对值不等式 |x|>a 按 a 正负零分类 few-shot + docs 用例 265/266（纯提示词两文件纯追加、0 删除行，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "含参绝对值/|x|>a"经 grep 在 2D 正文 0 次独立例题（仅 TODO 注释出现；例114 绝对值函数偶对称、例119 固定距离和不等式、例125 含参一次 ax>2 均不同）；承接第一百零二轮 TODO 交接项 3。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"导数应用·切线斜率与函数单调性证明"、"三角函数图象与性质（sin/cos 周期/振幅/相位）"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~126 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例126 滑动条 a 在 −3→3 拖动时 function h "a" 联动、a=0 两交点合并、a<0 阈值线落 x 轴下方无交点的视觉在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百零三轮追加）
+- 例126（用例 265/266）：协议无 absInequality/参数分类 op、verify 无 kind:sign/branch；靠 slider + function + point + segment + verify evaluate/distance/online/collinear/perpendicular 表达，别编 op/kind。
+- y=|x| 须拆 vL "-x" from:−6 to:0 与 vR "x" from:0 to:6 两支（同例114），阈值线 h "a" 引用滑动条联动；evaluate 只写 "-(-3)"/"3-0"/"0-(-2)" 等纯算术常量表达式，别塞 abs()/滑动条名"a"。
+- a<0 时 |x|>a 恒成立解集 ℝ、a=0 时解集为 ℝ 去掉 0，严禁照搬 x>±a；">" 严格不等号故临界点空心，XA/XB/solL/solR 仅初始 a=2 成立、拖动后按 ±a 重算；坐标写数值不写表达式，先创建后引用；online 第二项只认 xaxis/yaxis/line/segment/ray，别填 function。
+- 数值全经 Python 核算 + executor 同款 evalExprAt 复核 9 项 evaluate 与 9 项 distance 全对：evaluate 9 项全对、|VA|=|VB|=2√2≈2.8284、|VM|=|AM|=|BM|=2、|AB|=|XAXB|=4、|L0XA|=|XBR0|=5、AB⊥VM 点积 0、L0/XA/XB/R0 共线。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。

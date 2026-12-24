@@ -1829,6 +1829,23 @@
  *    "含参绝对值不等式 |x|>a 按 a 正负零分类"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~125 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例125 滑动条 a 在 −3→3 拖动时 function "a*x-2" 联动、a=0 水平线 y=−2 与静态 X0/sol 脱钩的视觉在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-24 第一百零三轮）：只追加 2D 作图主干（例126 含参绝对值不等式 |x|>a 按 a 正负零分类 few-shot）。
+ *   落实上一轮 TODO 候选「含参绝对值不等式 |x|>a 按 a 正负零分类」——动手前 grep 复核：2D 正文"含参绝对值/|x|>a"0 次独立例题
+ *   （仅 TODO 注释出现；例119 是固定距离和 |x−a|+|x−b|≤c、例114 是绝对值函数 y=|x| 偶对称、例125 是含参一次 ax>2），
+ *   无"V 形 y=|x| 与水平阈值线 y=a 的交点存在性随 a 变号 → a>0 两段 / a=0 挖去 0 / a<0 恒成立 ℝ"独立例题，真正空白。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：先按 a 符号分类（a>0 交点 ±a、解集 (−∞,−a)∪(a,+∞)；
+ *   a=0 两交点合并为 V(0,0)、解集 ℝ\{0}；a<0 阈值线在 x 轴下方、无交点、恒成立解集 ℝ）→
+ *   slider a + function vL "-x"/vR "x" 两支拼 V 形 + function h "a" 水平阈值线 + point V/A/B/M/XA/XB/L0/R0 +
+ *   segment solL/solR 数轴解集高亮 + verify evaluate×8 + distance×6 + online×5 + collinear×1 + perpendicular×1 + inspect 回读。
+ *   折算路径：协议无 absInequality/参数分类 op、verify 无 kind:sign/branch，全用既有 slider/function/point/segment +
+ *   verify evaluate|distance|online|collinear|perpendicular 表达，不编 op/kind；evaluate 只吃纯算术常量表达式、别塞 abs()/滑动条名 a。
+ *   Python 核算 + executor 同款 evalExprAt 复核 9 项 evaluate 与 9 项 distance 全对：|VA|=|VB|=2√2≈2.8284、|VM|=|AM|=|BM|=2、|AB|=|XAXB|=4、|L0XA|=|XBR0|=5；
+ *   AB⊥VM 点积 0、L0/XA/XB/R0 共线。
+ *   js/executor.js 执行分支零改动；本文件在例125 之后、"# 画板规范"之前追加例126（2D 正文纯追加），docs 追加用例 265/266。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"导数应用·切线斜率与函数单调性证明"、
+ *    "三角函数图象与性质（sin/cos 周期/振幅/相位）"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~126 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例126 滑动条 a 在 −3→3 拖动时 function h "a" 联动、a=0 两交点合并、a<0 阈值线落 x 轴下方无交点的视觉在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -6915,6 +6932,84 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ online 第二项填 xaxis/yaxis/line/segment/ray，别填 function；
      ⑥ 数值全经 Python 核算 + executor 同款 evalExprAt 复核：a=2 时 f(0)=−2/f(1)=0/f(3)=4/f(−1)=−4，a=0 时 f≡−2，a=−2 时 f(−3)=4/f(−1)=0/f(1)=−4；|PX0|=√5≈2.2361、|X0R1|=6、P 在 y 轴、X0 在 x 轴与 sol 起点；与例101/102/119/123/124 方向不同，勿互相顶替；
      ⑦ verify pass:false 多为 a<0 忘变向、a=0 硬画交点、evaluate 塞滑动条名"a"、临界点实心/左右写反，按例6只重发偏差项、不 clear 整板。
+== 例126：含参绝对值不等式 |x|>a 按 a 正负零分类（V 形 y=|x| 与水平阈值线 y=a 交点存在性；a>0 两交点 ±a 解集 (−∞,−a)∪(a,+∞) / a=0 交点合并为顶点、解集 ℝ 去掉 0 / a<0 阈值线在 x 轴下方无交点、恒成立解集 ℝ；协议无 absInequality/参数分类 op、verify 无 kind:sign/branch，折算成"slider + function 两支拼 V 形 + function 阈值线 + point 交点/顶点/临界点 + segment 数轴解集高亮 + verify evaluate 三分支代数值核号 + distance/online/collinear/perpendicular + inspect 回读"；与例114 绝对值函数偶对称、例119 固定距离和不等式、例125 含参一次 ax>2 方向不同） ==
+用户："用滑动条 a 讨论含参绝对值不等式 |x|>a 的解集，画出 y=|x| 与阈值线 y=a，按 a>0、a=0、a<0 三种情况画图并验证（初始 a=2）。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读已有 a/vL/vR/h/A/B/XA/XB/solL/solR 与 a 当前值）；
+//   ②规划（按水平阈值线 y=a 与 V 形 y=|x|（恒 ≥0）的交点存在性分类，绝不在 a 未定号时照搬 x>±a：
+//      a>0 时 y=a 与 V 形交于 A(−a,a)、B(a,a) 两点，|x|>a ⇔ x<−a 或 x>a，解集 (−∞,−a)∪(a,+∞)，临界点空心；
+//      a=0 时两交点合并为顶点 V(0,0)，|x|>0 ⇔ x≠0，解集为全体实数去掉 0（不是 ℝ，别画满整条数轴）；
+//      a<0 时 y=a 在 x 轴下方，与 y=|x|≥0 无交点，|x|≥0>a 恒成立，解集 ℝ，数轴整段高亮；
+//      初始 a=2 ⇒ A(−2,2)/B(2,2)、M(0,2) 为 AB 中点且落阈值线上、数轴临界点 XA(−2,0)/XB(2,0)）；
+//   ③分步发命令（先 slider a → function vL "-x" from:−6 to:0 与 vR "x" from:0 to:6 两支拼出 y=|x| →
+//      function h "a" 水平阈值线（dash:2 虚线，引用滑动条联动）→ point V/A/B/M/XA/XB/L0/R0 →
+//      segment solL/solR → verify evaluate×8（覆盖 a=2/a=0/a=−2 三分支）→
+//      verify distance×6 → verify online×5 → verify collinear×1 → verify perpendicular×1 → inspect 回读）；
+//   ④自检（verify evaluate 用纯算术常量表达式核各分支 |x| 与阈值 a 的大小关系、distance 核交点对称与阈值高度、
+//      online/collinear/perpendicular 核数轴归属与 AB⊥VM + inspect 回读）。
+//   易错点：① 协议无 absInequality/参数分类 op、verify 无 kind:sign/branch，
+//      一律折算成已有 slider + function + point + segment + verify evaluate/distance/online/collinear/perpendicular，不编 op/kind；
+//   ② 绝对值函数不能一条 expr "abs(x)" 想当然覆盖全域（同例114）：用 function vL "-x" from:−6 to:0 与
+//      function vR "x" from:0 to:6 两支拼出 V 形；verify evaluate 也别塞 abs() 或滑动条名"a"，
+//      只写纯算术常量表达式 "-(-3)"/"3-0"/"0-(-2)" 等，在 label 里写明与阈值 a 的比较；
+//   ③ a<0 时 |x|>a 恒成立（解集 ℝ），绝不能照搬 x>a 或 x<−a；a=0 时须排除 x=0（解集 ℝ 去掉 0），
+//      两交点 A/B 合并为 V(0,0)，别继续画两段交点与实心临界点；
+//   ④ 坐标写数值不写表达式（A x:−2 y:2，别写 "−a"/"a"），先创建后引用，
+//      segment from/to 两点须已定义；slider 先建后引用；function h "a" 引用滑动条 id 联动；
+//   ⑤ ">" 严格不等号故 XA/XB 临界点空心；XA/XB/solL/solR 是初始 a=2 的静态解集，
+//      拖动 a 后须按 ±a 重算（同例123 静态零点、例125 静态临界点须重算）；
+//   ⑥ online 第二项只认 line/segment/ray 或 xaxis/yaxis，别填 function（A/B 不能用 online 落到 vL/vR）；
+//      collinear/perpendicular 的各项均为已定义点 id；
+//   ⑦ verify pass:false 多为 a<0 误写成 x>±a、a=0 未挖去 0、临界点实心/左右写反、evaluate 塞 abs()/滑动条名，
+//      按例6只重发偏差项、不 clear 整板。
+{"op":"slider","id":"a","min":-3,"max":3,"value":2,"step":0.5}
+{"op":"function","id":"vL","expr":"-x","from":-6,"to":0,"color":"#2563EB","strokeWidth":2}
+{"op":"function","id":"vR","expr":"x","from":0,"to":6,"color":"#2563EB","strokeWidth":2}
+{"op":"function","id":"h","expr":"a","from":-6,"to":6,"color":"#E11D48","strokeWidth":2,"dash":2}
+{"op":"point","id":"V","x":0,"y":0,"color":"#111827"}
+{"op":"point","id":"A","x":-2,"y":2,"color":"#E11D48"}
+{"op":"point","id":"B","x":2,"y":2,"color":"#E11D48"}
+{"op":"point","id":"M","x":0,"y":2,"color":"#64748B"}
+{"op":"point","id":"XA","x":-2,"y":0,"color":"#E11D48"}
+{"op":"point","id":"XB","x":2,"y":0,"color":"#E11D48"}
+{"op":"point","id":"L0","x":-7,"y":0,"fixed":true}
+{"op":"point","id":"R0","x":7,"y":0,"fixed":true}
+{"op":"segment","id":"solL","from":"L0","to":"XA","color":"#16A34A","strokeWidth":5}
+{"op":"segment","id":"solR","from":"XB","to":"R0","color":"#16A34A","strokeWidth":5}
+{"op":"verify","kind":"evaluate","expr":"-(-3)","x":-3,"expect":3,"tol":0.001,"label":"a=2 时 x=−3 左支 y=−x=3>2，属于解集"}
+{"op":"verify","kind":"evaluate","expr":"3","x":3,"expect":3,"tol":0.001,"label":"a=2 时 x=3 右支 y=x=3>2，属于解集"}
+{"op":"verify","kind":"evaluate","expr":"-(-2)","x":-2,"expect":2,"tol":0.001,"label":"a=2 左临界 x=−a=−2 处 y=2=a，严格 > 故空心不取"}
+{"op":"verify","kind":"evaluate","expr":"2","x":2,"expect":2,"tol":0.001,"label":"a=2 右临界 x=a=2 处 y=2=a，严格 > 故空心不取"}
+{"op":"verify","kind":"evaluate","expr":"0","x":0,"expect":0,"tol":0.001,"label":"V 顶点 y=|0|=0<a=2，不属于解集"}
+{"op":"verify","kind":"evaluate","expr":"3-0","x":3,"expect":3,"tol":0.001,"label":"a=0 分支：|3|−0=3>0，除 0 外恒成立"}
+{"op":"verify","kind":"evaluate","expr":"0-0","x":0,"expect":0,"tol":0.001,"label":"a=0 分支：|0|−0=0，严格 > 排除 x=0，解集为全体实数去掉 0"}
+{"op":"verify","kind":"evaluate","expr":"0-(-2)","x":0,"expect":2,"tol":0.001,"label":"a=−2 分支：|0|−(−2)=2>0，连 x=0 也满足，恒成立解集 ℝ"}
+{"op":"verify","kind":"distance","of":["V","A"],"expect":2.8284,"tol":0.001,"label":"顶点 V(0,0) 到左交点 A(−2,2) |VA|=2√2≈2.8284"}
+{"op":"verify","kind":"distance","of":["V","B"],"expect":2.8284,"tol":0.001,"label":"顶点 V(0,0) 到右交点 B(2,2) |VB|=2√2≈2.8284"}
+{"op":"verify","kind":"distance","of":["V","M"],"expect":2,"tol":0.001,"label":"阈值线 y=a 高度 |VM|=2=a"}
+{"op":"verify","kind":"distance","of":["A","B"],"expect":4,"tol":0.001,"label":"两交点间距 |AB|=2a=4"}
+{"op":"verify","kind":"distance","of":["XA","XB"],"expect":4,"tol":0.001,"label":"数轴两临界点间距 |XAXB|=2a=4"}
+{"op":"verify","kind":"distance","of":["L0","XA"],"expect":5,"tol":0.001,"label":"左侧解集高亮段 |L0XA|=5"}
+{"op":"verify","kind":"online","of":["V","xaxis"],"expect":0,"tol":0.001,"label":"V 形顶点 V 在 x 轴上"}
+{"op":"verify","kind":"online","of":["XA","xaxis"],"expect":0,"tol":0.001,"label":"左临界点 XA 在 x 轴上"}
+{"op":"verify","kind":"online","of":["XB","xaxis"],"expect":0,"tol":0.001,"label":"右临界点 XB 在 x 轴上"}
+{"op":"verify","kind":"online","of":["XA","solL"],"expect":0,"tol":0.001,"label":"XA 为左侧解集段 solL 端点"}
+{"op":"verify","kind":"online","of":["XB","solR"],"expect":0,"tol":0.001,"label":"XB 为右侧解集段 solR 端点"}
+{"op":"verify","kind":"collinear","of":["L0","XA","XB","R0"],"expect":0,"tol":0.001,"label":"数轴四点共线"}
+{"op":"verify","kind":"perpendicular","of":["A","B","V","M"],"expect":0,"tol":0.001,"label":"AB 水平、VM 竖直，AB⊥VM（M 为 AB 中点）"}
+{"op":"inspect","ids":["a","vL","vR","h","V","A","B","M","XA","XB","L0","R0","solL","solR"]}
+// message：滑动条 a 控制水平阈值线 y=a，含参绝对值不等式 |x|>a 按 a 的符号分三支：a>0 时两交点 ±a、解集 (−∞,−a)∪(a,+∞)；a=0 时两交点合并为 V(0,0)、解集为全体实数去掉 0；a<0 时阈值线在 x 轴下方与 y=|x| 无交点、恒成立解集 ℝ。初始 a=2 ⇒ 交点 A(−2,2)/B(2,2)、解集 (−∞,−2)∪(2,+∞)。8 项 evaluate（三分支代表点与临界点）、6 项距离、5 项在线、1 项共线、1 项垂直均已回读验证。
+// 要点：含参绝对值不等式 = "按参数符号分类（正/零/负）→ 看水平阈值线 y=a 与 V 形 y=|x| 的交点存在性 → a>0 两段 / a=0 挖去 0 / a<0 恒成立 ℝ → 数轴高亮 → verify evaluate 纯算术常量表达式分三分支核号 + distance/online/collinear/perpendicular + inspect 回读"，全程既有命令、不编 op/kind。
+变式 A（a=0 挖去单点）：slider a value:0，阈值线 h 与 x 轴重合，A/B 合并为 V(0,0)，remove 旧 A/B/M/XA/XB/solL/solR，不画满整条数轴（在 message 说明解集为全体实数去掉 0）；verify evaluate "3-0"@3=3 expectRange:[2.9,3.1]、"0-0"@0=0 证 x=0 不满足严格 >0。
+变式 B（a=−2 恒成立）：slider a value:−2，阈值线 h 位于 y=−2 与 y=|x|≥0 无交点，remove 旧 A/B/M/XA/XB/solL/solR，改一条 segment full 从 L0 到 R0 高亮整条数轴；verify evaluate "0-(-2)"@0=2、"-(-1)-(-2)"@−1=3、"3-(-2)"@3=5 全 >0；别写成 x>−2 或 x<2。
+变式 C（快照上改）：已有 a/vL/vR/h/V/A/B/XA/XB/solL/solR 先 inspect 回读 a 当前值与 h 的 expr；a>0 时按 ±a 重算 A/B/M/XA/XB 并只补偏差或换 id 新建，a=0 合并交点为 V 并去掉实心临界点，a<0 移除交点与分段改整轴段，不 clear 整板。
+要点：① 协议无 absInequality/参数分类 op、verify 无 kind:sign/branch，折算为已有 slider + function + point + segment + verify evaluate/distance/online/collinear/perpendicular，别编 op/kind；
+     ② y=|x| 拆 vL "-x" from:−6 to:0 与 vR "x" from:0 to:6 两支，阈值线 h "a" 引用滑动条联动；evaluate 只写 "-(-3)"/"3-0"/"0-(-2)" 等纯算术常量表达式，别塞 abs()/滑动条名"a"；
+     ③ a<0 恒成立解集 ℝ、a=0 解集为 ℝ 去掉 0，严禁照搬 x>±a；">" 严格不等号故临界点空心，XA/XB/solL/solR 仅初始 a=2 成立、拖动后按 ±a 重算；坐标写数值，先创建后引用；
+     ④ 命令顺序：slider a → function vL/vR/h → point V/A/B/M/XA/XB/L0/R0 → segment solL/solR → verify evaluate×8 → distance×6 → online×5 → collinear×1 → perpendicular×1 → inspect；
+     ⑤ online 第二项填 xaxis/yaxis/line/segment/ray，别填 function；
+     ⑥ 数值全经 Python 核算 + executor 同款 evalExprAt 复核：evaluate 9 项全对、|VA|=|VB|=2√2≈2.8284、|VM|=|AM|=|BM|=2、|AB|=|XAXB|=4、|L0XA|=|XBR0|=5、AB⊥VM 点积 0；与例114/119/125 方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为 a<0 误写 x>±a、a=0 未挖去 0、临界点实心/左右写反、evaluate 塞 abs()/滑动条名，按例6只重发偏差项、不 clear 整板。
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。
