@@ -1846,6 +1846,23 @@
  *    "三角函数图象与性质（sin/cos 周期/振幅/相位）"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~126 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例126 滑动条 a 在 −3→3 拖动时 function h "a" 联动、a=0 两交点合并、a<0 阈值线落 x 轴下方无交点的视觉在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-24 第一百零四轮）：只追加 2D 作图主干（例127 导数应用·曲线在一点的切线/法线斜率与函数单调性证明 few-shot）。
+ *   落实上一轮 TODO 候选「导数应用·切线斜率与函数单调性证明」——动手前 grep 复核：2D 正文"导数应用/单调性证明/导数"0 次独立例题
+ *   （例122 是导函数与原函数图象对照、画两条曲线比极值；例104/109/110 是圆切线代数法；例95 是斜率公式判平行垂直），
+ *   无"用 f′(x) 符号证单调区间 + k=f′(x₀) 写切线、负倒数写法线 + f(x)−切线=(x−x₀)²≥0 证相切"独立例题，真正空白。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：符号求导 f′(x)=2x−4 → f′ 符号定单调区间（x<2 递减、x>2 递增、驻点/顶点 T(2,−1)）→
+ *   k=f′(3)=2 ⇒ 切线 y=2x−6（截距 m=y₀−k x₀=−6、过 Q(4,2)/E(0,−6)）、法线斜率 −0.5 ⇒ y=−0.5x+1.5（过 N(5,−1)）→
+ *   function f + point A/B/T/P/C/Q/N/E/S + midpoint M + line sym/tan/nor + angle ang(Q,P,N) +
+ *   verify evaluate×17 + distance×8 + angle×1 + perpendicular×2 + online×8 + collinear×1 + inspect 回读。
+ *   折算路径：协议无 derivative/slope/tangent/monotonic op、verify 无 kind:derivative/slope/tangent/monotonic，
+ *   全用既有 function/point/line/midpoint/angle + verify evaluate|distance|angle|perpendicular|online|collinear 表达，不编 op/kind；
+ *   切线/法线用 line through 已建点（function 不能被 online/collinear 引用）；点落曲线用 evaluate 核 y=f(x)。
+ *   Python 核算 + executor 同款 evalExprAt 复核 17 项 evaluate 与 8 项 distance 全对：|PQ|=|PN|=√5≈2.2361、|PT|=√2≈1.4142、|PE|=√45≈6.7082、
+ *   |TS|=5、|TN|=3、|AM|=|MC|=2；∠QPN=90°（PQ·PN=0）、TS⊥TN、P/Q/E 共线残差 0、f(x)−(2x−6)=(x−3)² 在 x=2/4 均为 1。
+ *   js/executor.js 执行分支零改动；本文件在例126 之后、"# 画板规范"之前追加例127（2D 正文纯追加），docs 追加用例 267/268。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"三角函数图象与性质（sin/cos 周期/振幅/相位）"、"分离参数求零点个数/参数范围"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~127 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例127 中 tan/nor/sym/ang 的视觉（切线与法线在 P 处直角、对称轴虚线、顶点 T 为最小值）在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -7010,6 +7027,106 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ online 第二项填 xaxis/yaxis/line/segment/ray，别填 function；
      ⑥ 数值全经 Python 核算 + executor 同款 evalExprAt 复核：evaluate 9 项全对、|VA|=|VB|=2√2≈2.8284、|VM|=|AM|=|BM|=2、|AB|=|XAXB|=4、|L0XA|=|XBR0|=5、AB⊥VM 点积 0；与例114/119/125 方向不同，勿互相顶替；
      ⑦ verify pass:false 多为 a<0 误写 x>±a、a=0 未挖去 0、临界点实心/左右写反、evaluate 塞 abs()/滑动条名，按例6只重发偏差项、不 clear 整板。
+== 例127：导数应用——曲线在一点处的切线/法线斜率与函数单调性证明（f(x)=x²−4x+3，符号求导 f′(x)=2x−4；f′<0 ⇒ 在 x<2 单调递减、f′>0 ⇒ 在 x>2 单调递增，驻点/顶点 T(2,−1) 处 f′(2)=0；过 P(3,0) 切线斜率 k=f′(3)=2 ⇒ y=2x−6，法线斜率 −1/k=−0.5 ⇒ y=−0.5x+1.5；f(x)−(2x−6)=(x−3)²≥0 证切线只在 P 一点相切；协议无 derivative/slope/tangent/monotonic op、verify 无 kind:derivative/slope/tangent/monotonic，折算成"function 原曲线 + point 曲线点/切点/切线点/法线点 + line 切线/法线/对称轴 + midpoint + angle 直角标记 + verify evaluate 核函数值/导数值/切线截距/相切差 + distance/angle/perpendicular/online/collinear + inspect 回读"；与例122 导函数与原函数图象对照（画两条曲线、比极值）方向不同，本例不画导函数曲线、用导数值证单调并求切线法线） ==
+用户："已知 f(x)=x²−4x+3，用导数讨论它的单调性并求单调区间，再求曲线在点 P(3,0) 处的切线方程和法线方程，画出曲线、切线、法线、对称轴并验证。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读已有 f/sym/tan/nor 与 A/B/T/P/C/Q/N/E/S/M）；
+//   ②规划（符号计算：f(x)=x²−4x+3=(x−2)²−1 ⇒ f′(x)=2x−4；
+//      f′(x)<0 ⇔ x<2 ⇒ f 在 (−∞,2) 单调递减（f(0)=3 > f(1)=0 > f(2)=−1）；
+//      f′(x)>0 ⇔ x>2 ⇒ f 在 (2,+∞) 单调递增（f(2)=−1 < f(3)=0 < f(4)=3）；
+//      驻点/顶点 T(2,−1)：f′(2)=0 且 f 取最小值 −1，对称轴 x=2（过 T(2,−1)、S(2,4)）；
+//      切点 P(3,0)（f(3)=0 在曲线上）：切线斜率 k=f′(3)=2，切线 y=k(x−x₀)+y₀=2(x−3)=2x−6，
+//      截距 m=y₀−k·x₀=0−2×3=−6 ⇒ E(0,−6)，再取 Q(4,2)（2×4−6=2）定线；
+//      法线斜率 k′=−1/k=−0.5，法线 y=−0.5(x−3)=−0.5x+1.5，取 N(5,−1)（−0.5×5+1.5=−1）；
+//      相切判定：f(x)−(2x−6)=x²−6x+9=(x−3)²≥0，仅 x=3 取 0 ⇒ 切线只在 P 一点接触曲线、不穿过）；
+//   ③分步发命令（先 function f → point A/B/T/P/C/Q/N/E/S → midpoint M(A,C) → line sym(TS) → line tan(PQ) → line nor(PN) → angle ang(Q,P,N) →
+//      verify evaluate×17（f 值 5 + 导数符号 5 + 截距/切线上点 2 + 相切差 3 + 法线 2）→
+//      verify distance×8 → verify angle×1 → verify perpendicular×2 → verify online×8 → verify collinear×1 → inspect 回读）；
+//   ④自检（verify evaluate 核曲线点纵坐标、f′ 在 x=2 两侧异号且 f′(2)=0、切线截距与切线过 Q、相切差为平方非负，
+//      distance 核 |PQ|=|PN|=√5、|PT|=√2、|PE|=√45、|TS|=5、|TN|=3、|AM|=|MC|=2；
+//      angle 核 ∠QPN=90°；perpendicular 核 PQ⊥PN 与 TS⊥TN；online 核 P/Q/E 落 tan、P/N 落 nor、T/S/M 落 sym；collinear 核 P/Q/E 共线 + inspect 回读）。
+//   易错点：① 协议无 derivative/slope/tangent/monotonic op、verify 无 kind:derivative/slope/tangent/monotonic，
+//      一律折算成既有 function + point + line + midpoint + angle + verify evaluate/distance/angle/perpendicular/online/collinear，不编 op/kind；
+//   ② 导数式先写对：f′(x)=2x−4（不是 2x+4、不是把 −4x 的导数漏掉），f′(3)=2 才是切线斜率；
+//      verify evaluate 的导数值写成 "2*0-4"/"2*1-4"/"2*2-4"/"2*3-4"/"2*4-4" 配 x:0/1/2/3/4（x 只代变量 x，写 "2*3-4" 只能配 x:3 或不含 x），
+//      别把 f′(x) 画成 function（协议无 diff/derivative）；
+//   ③ 切线/法线用 line through 两个已建点（P,Q）与（P,N），别写成 function "2*x-6"——
+//      line 才能被 online/collinear 引用；online 第二项只认 line/segment/ray/xaxis/yaxis，函数曲线 f 不能用 online，
+//      所以"点落在曲线上"用 verify evaluate 核 y=f(x)（如 f(0)=3 核 A(0,3)），不是 online ["A","f"]；
+//   ④ 坐标写数值不写表达式：P(3,0)、Q(4,2)、N(5,−1)、E(0,−6)=切线 y 截距、S(2,4)=对称轴上辅助点；
+//      先创建后引用（line 的 through、angle 的 points、midpoint 的 of 里点必须先定义）；
+//   ⑤ 法线斜率是切线斜率的负倒数 −1/2（不是 −2、也不是 1/2），N(5,−1) 在 y=−0.5x+1.5 上；
+//      切点 P(3,0) 不是顶点 T(2,−1)，P 恰在 x 轴上（f(3)=0），别把切线写成过 T 的 y=−1 水平线（T 处 f′(2)=0 才是水平切线）；
+//   ⑥ 单调性两头闭环：导数值 "2*x-4" 在 x=0/1 为负、x=2 为 0、x=3/4 为正 → f 值 3→0→−1→0→3；
+//      对称轴 sym 过 T/S，A(0,3) 与 C(4,3) 的中点 M(2,3) 落在 sym 上（AM=MC=2），TS⊥TN（T(2,−1)、N(5,−1) 水平）；
+//   ⑦ verify pass:false 多为 f′ 写错（2x+4）、切线截距漏负号（+6 而非 −6）、法线斜率写成 −2、
+//      相切差写成 (2x−6)−f(x) 却期望 1、online 里拿 function 当第二项、angle 顶点没放中间（Q,P,N 中 P 是顶点），
+//      按例6只重发偏差项、不 clear 整板。
+{"op":"function","id":"f","expr":"x^2-4*x+3","from":-3,"to":7,"color":"#2563EB","strokeWidth":2}
+{"op":"point","id":"A","x":0,"y":3,"color":"#2563EB"}
+{"op":"point","id":"B","x":1,"y":0,"color":"#2563EB"}
+{"op":"point","id":"T","x":2,"y":-1,"color":"#E11D48"}
+{"op":"point","id":"P","x":3,"y":0,"color":"#E11D48"}
+{"op":"point","id":"C","x":4,"y":3,"color":"#2563EB"}
+{"op":"point","id":"Q","x":4,"y":2,"color":"#E11D48"}
+{"op":"point","id":"N","x":5,"y":-1,"color":"#16A34A"}
+{"op":"point","id":"E","x":0,"y":-6,"color":"#E11D48"}
+{"op":"point","id":"S","x":2,"y":4,"color":"#94A3B8"}
+{"op":"midpoint","id":"M","of":["A","C"]}
+{"op":"line","id":"sym","through":["T","S"],"color":"#94A3B8","dash":2}
+{"op":"line","id":"tan","through":["P","Q"],"color":"#E11D48","strokeWidth":2}
+{"op":"line","id":"nor","through":["P","N"],"color":"#16A34A","dash":1}
+{"op":"angle","id":"ang","points":["Q","P","N"]}
+{"op":"verify","kind":"evaluate","expr":"x^2-4*x+3","x":0,"expect":3,"tol":0.001,"label":"A(0,3) 在曲线上 f(0)=3（左支递减起点）"}
+{"op":"verify","kind":"evaluate","expr":"x^2-4*x+3","x":1,"expect":0,"tol":0.001,"label":"B(1,0) 在曲线上，f(0)=3>f(1)=0 左支递减"}
+{"op":"verify","kind":"evaluate","expr":"x^2-4*x+3","x":2,"expect":-1,"tol":0.001,"label":"顶点/驻点 T(2,−1)：f(2)=−1 为最小值"}
+{"op":"verify","kind":"evaluate","expr":"x^2-4*x+3","x":3,"expect":0,"tol":0.001,"label":"切点 P(3,0)：f(3)=0 在曲线上"}
+{"op":"verify","kind":"evaluate","expr":"x^2-4*x+3","x":4,"expect":3,"tol":0.001,"label":"C(4,3)：f(2)=−1<f(3)=0<f(4)=3 右支递增"}
+{"op":"verify","kind":"evaluate","expr":"2*x-4","x":0,"expect":-4,"tol":0.001,"label":"f′(0)=−4<0 ⇒ x<2 单调递减"}
+{"op":"verify","kind":"evaluate","expr":"2*x-4","x":1,"expect":-2,"tol":0.001,"label":"f′(1)=−2<0 ⇒ 递减区间代表点"}
+{"op":"verify","kind":"evaluate","expr":"2*x-4","x":2,"expect":0,"tol":0.001,"label":"f′(2)=0 ⇒ 驻点 T 处导数为零（单调性分界）"}
+{"op":"verify","kind":"evaluate","expr":"2*x-4","x":3,"expect":2,"tol":0.001,"label":"f′(3)=2>0 ⇒ 切线斜率 k=2，右支递增"}
+{"op":"verify","kind":"evaluate","expr":"2*x-4","x":4,"expect":4,"tol":0.001,"label":"f′(4)=4>0 ⇒ x>2 单调递增"}
+{"op":"verify","kind":"evaluate","expr":"0-2*3","x":3,"expect":-6,"tol":0.001,"label":"切线 y 截距 m=y₀−k·x₀=0−2×3=−6 ⇒ 切线 y=2x−6"}
+{"op":"verify","kind":"evaluate","expr":"2*x-6","x":4,"expect":2,"tol":0.001,"label":"切线在 x=4 处 y=2 ⇒ Q(4,2) 在切线上"}
+{"op":"verify","kind":"evaluate","expr":"x^2-4*x+3-(2*x-6)","x":3,"expect":0,"tol":0.001,"label":"相切判据 f(x)−(2x−6)=(x−3)² 在 x=3 处为 0"}
+{"op":"verify","kind":"evaluate","expr":"x^2-4*x+3-(2*x-6)","x":2,"expect":1,"tol":0.001,"label":"x=2 处差 1>0 ⇒ 切线只在 P 接触、不穿过曲线"}
+{"op":"verify","kind":"evaluate","expr":"x^2-4*x+3-(2*x-6)","x":4,"expect":1,"tol":0.001,"label":"x=4 处差 1>0 ⇒ 切线不与曲线相交"}
+{"op":"verify","kind":"evaluate","expr":"-0.5*x+1.5","x":3,"expect":0,"tol":0.001,"label":"法线 y=−0.5x+1.5（斜率 −1/k=−0.5）过切点 P(3,0)"}
+{"op":"verify","kind":"evaluate","expr":"-0.5*x+1.5","x":5,"expect":-1,"tol":0.001,"label":"法线在 x=5 处 y=−1 ⇒ N(5,−1) 在法线上"}
+{"op":"verify","kind":"distance","of":["P","Q"],"expect":2.2361,"tol":0.001,"label":"切线斜率 2 上取 x 差 1 得 |PQ|=√5≈2.2361"}
+{"op":"verify","kind":"distance","of":["P","N"],"expect":2.2361,"tol":0.001,"label":"法线 y=−0.5x+1.5 上 |PN|=√5≈2.2361"}
+{"op":"verify","kind":"distance","of":["P","T"],"expect":1.4142,"tol":0.001,"label":"切点 P(3,0) 到顶点 T(2,−1) |PT|=√2≈1.4142"}
+{"op":"verify","kind":"distance","of":["P","E"],"expect":6.7082,"tol":0.001,"label":"切点 P 到切线 y 截距 E(0,−6) |PE|=√45≈6.7082"}
+{"op":"verify","kind":"distance","of":["T","S"],"expect":5,"tol":0.001,"label":"对称轴 x=2 上 |TS|=5"}
+{"op":"verify","kind":"distance","of":["T","N"],"expect":3,"tol":0.001,"label":"T(2,−1) 与 N(5,−1) 等高 |TN|=3（水平线）"}
+{"op":"verify","kind":"distance","of":["A","M"],"expect":2,"tol":0.001,"label":"A(0,3)、C(4,3) 关于 x=2 对称，中点 M(2,3)，|AM|=2"}
+{"op":"verify","kind":"distance","of":["M","C"],"expect":2,"tol":0.001,"label":"|MC|=2 ⇒ M 是 AC 中点且落对称轴上"}
+{"op":"verify","kind":"angle","of":["Q","P","N"],"expect":90,"tol":0.5,"label":"切线 PQ 与法线 PN 垂直，∠QPN=90°（顶点 P 放中间）"}
+{"op":"verify","kind":"perpendicular","of":["P","Q","P","N"],"expect":0,"tol":0.5,"label":"切线 PQ⊥法线 PN（斜率 2×(−0.5)=−1）"}
+{"op":"verify","kind":"perpendicular","of":["T","S","T","N"],"expect":0,"tol":0.5,"label":"对称轴 TS 竖直、TN 水平，TS⊥TN"}
+{"op":"verify","kind":"online","of":["P","tan"],"expect":0,"tol":0.001,"label":"P 为切线 tan 的切点（在 tan 上）"}
+{"op":"verify","kind":"online","of":["Q","tan"],"expect":0,"tol":0.001,"label":"Q(4,2) 在切线 tan 上"}
+{"op":"verify","kind":"online","of":["E","tan"],"expect":0,"tol":0.001,"label":"E(0,−6) 为切线 y 截距，在 tan 上"}
+{"op":"verify","kind":"online","of":["P","nor"],"expect":0,"tol":0.001,"label":"P 为法线起点，在 nor 上"}
+{"op":"verify","kind":"online","of":["N","nor"],"expect":0,"tol":0.001,"label":"N(5,−1) 在法线 nor 上"}
+{"op":"verify","kind":"online","of":["T","sym"],"expect":0,"tol":0.001,"label":"顶点 T 在对称轴 sym 上"}
+{"op":"verify","kind":"online","of":["S","sym"],"expect":0,"tol":0.001,"label":"S(2,4) 在对称轴 sym 上"}
+{"op":"verify","kind":"online","of":["M","sym"],"expect":0,"tol":0.001,"label":"AC 中点 M(2,3) 落对称轴 x=2 上"}
+{"op":"verify","kind":"collinear","of":["P","Q","E"],"expect":0,"tol":0.05,"label":"切点 P、切线点 Q、截距 E 三点共线（同在 y=2x−6）"}
+{"op":"inspect","ids":["f","sym","tan","nor","A","B","T","P","C","Q","N","E","S","M"]}
+// message：f(x)=x²−4x+3=(x−2)²−1，f′(x)=2x−4：x<2 时 f′<0 单调递减、x>2 时 f′>0 单调递增，驻点/顶点 T(2,−1)、对称轴 x=2。切点 P(3,0) 处切线斜率 k=f′(3)=2，切线 y=2x−6（y 截距 E(0,−6)、过 Q(4,2)）；法线斜率 −1/2，法线 y=−0.5x+1.5（过 N(5,−1)）；f(x)−(2x−6)=(x−3)²≥0 说明切线只在 P 一点相切。17 项 evaluate、8 项距离、1 项夹角、2 项垂直、8 项在线、1 项共线均已回读验证。
+// 要点：导数应用 = "符号求导 → f′ 符号定单调区间（分界驻点）→ k=f′(x₀) 写切线、负倒数写法线 → 切线截距 m=y₀−k x₀ → f(x)−切线 差为平方证相切 → verify evaluate 核导数值/函数值/截距/相切差 + distance/angle/perpendicular/online/collinear + inspect 回读"，全程既有命令、不编 op/kind。
+变式 A（换切点 x=1）：直接以 B(1,0) 为切点（f(1)=0），f′(1)=−2 ⇒ 切线 y=−2(x−1)=−2x+2（过 (0,2)、(3,−4)），法线斜率 1/2 ⇒ y=0.5x−0.5（过 (3,1)）；verify evaluate "2*1-4"@1=−2、"-2*0+2"@0=2、"0.5*3-0.5"@3=1；别拿 f(1)=0 当切线斜率，也别与例127 主线的 P(3,0) 混用 id。
+变式 B（顶点处水平切线）：切点换为顶点 T(2,−1)，f′(2)=0 ⇒ 切线 y=−1 水平（过 T 与 N(5,−1)），法线 x=2 即对称轴 sym（过 T 与 S(2,4)）；verify evaluate "2*2-4"@2=0、"x^2-4*x+4"@2=0、"x^2-4*x+4"@4=4（f(x)−(−1)=(x−2)²≥0 证顶点处相切）；perpendicular ["T","N","T","S"] 残差 0。
+变式 C（快照上改）：已有 f/tan/nor/sym/ang/A/B/T/P/C/Q/N/E/S/M 先 inspect 回读 f 的 expr 与 tan/nor 的 through；用户改切点横坐标 x₀ 时按 k=2x₀−4、m=f(x₀)−k·x₀ 重算，move 或换 id 新建 P/Q/N/E 并只补偏差的 line/verify，不 clear 整板；若换函数（如 f=x²−6x+5）须重算对称轴 x=3、顶点 (3,−4) 与 f′ 全部数值。
+要点：① 协议无 derivative/slope/tangent/monotonic op、verify 无 kind:derivative/slope/tangent/monotonic，折算为已有 function + point + line + midpoint + angle + verify evaluate/distance/angle/perpendicular/online/collinear，别编 op/kind；
+     ② 符号求导先写对 f′(x)=2x−4，导数值用纯算术常量 "2*0-4"/"2*3-4" 配 x 数值核符号；f′(3)=2 是切线斜率、−1/k=−0.5 是法线斜率，切线截距 m=y₀−k·x₀=0−2×3=−6；
+     ③ 切线 y=2x−6、法线 y=−0.5x+1.5 用 line through 已建两点（P,Q）/(P,N)，别用 function 画切线（function 不能进 online/collinear）；online 第二项只认 line/segment/ray/xaxis/yaxis，点落曲线用 evaluate 核 y=f(x)；
+     ④ 坐标写数值（P(3,0)、Q(4,2)、N(5,−1)、E(0,−6)、S(2,4)），先创建后引用；切点 P(3,0) ≠ 顶点 T(2,−1)；angle 顶点放中间 ["Q","P","N"] 才是 ∠QPN=90°；
+     ⑤ 命令顺序：function f → point A/B/T/P/C/Q/N/E/S → midpoint M → line sym/tan/nor → angle ang → verify evaluate×17 → distance×8 → angle×1 → perpendicular×2 → online×8 → collinear×1 → inspect；
+     ⑥ 数值全经 Python 核算 + executor 同款 evalExprAt 复核：17 项 evaluate 全对、|PQ|=|PN|=√5≈2.2361、|PT|=√2≈1.4142、|PE|=√45≈6.7082、|TS|=5、|TN|=3、|AM|=|MC|=2、∠QPN=90°、TS⊥TN 残差 0、P/Q/E 共线残差 0；与例122（画导函数曲线对照）方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为 f′ 写成 2x+4、切线截距符号（+6）、法线斜率写成 −2、相切差写反、online 塞 function、angle 顶点不在中间，按例6只重发偏差项、不 clear 整板。
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。

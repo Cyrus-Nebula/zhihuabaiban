@@ -3097,3 +3097,34 @@
 - a<0 时 |x|>a 恒成立解集 ℝ、a=0 时解集为 ℝ 去掉 0，严禁照搬 x>±a；">" 严格不等号故临界点空心，XA/XB/solL/solR 仅初始 a=2 成立、拖动后按 ±a 重算；坐标写数值不写表达式，先创建后引用；online 第二项只认 xaxis/yaxis/line/segment/ray，别填 function。
 - 数值全经 Python 核算 + executor 同款 evalExprAt 复核 9 项 evaluate 与 9 项 distance 全对：evaluate 9 项全对、|VA|=|VB|=2√2≈2.8284、|VM|=|AM|=|BM|=2、|AB|=|XAXB|=4、|L0XA|=|XBR0|=5、AB⊥VM 点积 0、L0/XA/XB/R0 共线。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 267（第一百零四轮 · 例127 · 导数应用：曲线在一点的切线/法线斜率与函数单调性证明）
+- 自然语言：已知 f(x)=x²−4x+3，用导数讨论它的单调性并求单调区间，再求曲线在点 P(3,0) 处的切线方程和法线方程，画出曲线、切线、法线、对称轴并验证。
+- 期望行为：
+  - 先读状态→规划：符号求导 f′(x)=2x−4 → f′<0 ⇔ x<2 单调递减（f(0)=3>f(1)=0>f(2)=−1）、f′>0 ⇔ x>2 单调递增（f(2)=−1<f(3)=0<f(4)=3），驻点/顶点 T(2,−1)、对称轴 x=2；切点 P(3,0) 处 k=f′(3)=2 ⇒ 切线 y=2x−6（y 截距 m=y₀−k·x₀=−6 ⇒ E(0,−6)、过 Q(4,2)）；法线斜率 −1/k=−0.5 ⇒ y=−0.5x+1.5（过 N(5,−1)）；f(x)−(2x−6)=(x−3)²≥0 证切线只在 P 一点相切。
+  - 命令序列：`function f "x^2-4*x+3" from:-3 to:7` → `point A(0,3)` → `point B(1,0)` → `point T(2,-1)` → `point P(3,0)` → `point C(4,3)` → `point Q(4,2)` → `point N(5,-1)` → `point E(0,-6)` → `point S(2,4)` → `midpoint M of:[A,C]` → `line sym through:[T,S] dash:2` → `line tan through:[P,Q]` → `line nor through:[P,N] dash:1` → `angle ang points:[Q,P,N]` → verify evaluate×17（f 值 5 项 3/0/−1/0/3；f′ 值 5 项 "2*x-4"@0/1/2/3/4 = −4/−2/0/2/4；"0-2*3"@3=−6；"2*x-6"@4=2；"x^2-4*x+3-(2*x-6)"@3=0/@2=1/@4=1；"-0.5*x+1.5"@3=0/@5=−1）→ verify distance×8（|PQ|=|PN|=√5≈2.2361、|PT|=√2≈1.4142、|PE|=√45≈6.7082、|TS|=5、|TN|=3、|AM|=|MC|=2）→ verify angle ["Q","P","N"]=90° → verify perpendicular×2（PQ⊥PN、TS⊥TN）→ verify online×8（P/Q/E 落 tan、P/N 落 nor、T/S/M 落 sym）→ verify collinear ["P","Q","E"] → inspect 十四图元。
+  - 注意 切线/法线用 line through 已建两点（别用 function 画，function 不能进 online/collinear）；online 第二项只认 line/segment/ray/xaxis/yaxis，点落曲线用 evaluate 核 y=f(x)；坐标写数值不写表达式，先创建后引用；angle 顶点放中间（["Q","P","N"] 中 P 为直角顶点）。
+- 判定要点：协议无 derivative/slope/tangent/monotonic op、verify 无 kind:derivative/slope/tangent/monotonic，靠 function + point + line + midpoint + angle + verify evaluate/distance/angle/perpendicular/online/collinear 表达，不编 op/kind；f′(x)=2x−4 的符号、切线截距符号、法线斜率负倒数是核心易错。
+
+## 用例 268（第一百零四轮 · 例127 变式 · 换切点 x=1 / 顶点处水平切线 / 快照上改）
+- 自然语言变式：①以 B(1,0) 为切点求切线/法线（f′(1)=−2）；②切点换成顶点 T(2,−1)（f′(2)=0 水平切线 y=−1、法线即对称轴 x=2）；③已有 f/tan/nor/sym 快照上改切点只补偏差项。
+- 期望行为：
+  - 变式 A（换切点 x=1）：以 B(1,0) 为切点（f(1)=0），f′(1)=−2 ⇒ 切线 y=−2(x−1)=−2x+2（过 (0,2)、(3,−4)），法线斜率 1/2 ⇒ y=0.5x−0.5（过 (3,1)）；verify evaluate "2*1-4"@1=−2、"-2*0+2"@0=2、"0.5*3-0.5"@3=1；别拿 f(1)=0 当斜率。
+  - 变式 B（顶点处水平切线）：切点换为 T(2,−1)，f′(2)=0 ⇒ 切线 y=−1 水平（过 T 与 N(5,−1)），法线 x=2 即对称轴 sym（过 T 与 S(2,4)）；verify evaluate "2*2-4"@2=0、"x^2-4*x+4"@2=0、"x^2-4*x+4"@4=4（f(x)−(−1)=(x−2)²≥0 证顶点处相切）；perpendicular ["T","N","T","S"] 残差 0。
+  - 变式 C（快照上改）：先 inspect 回读 f 的 expr 与 tan/nor 的 through；改切点横坐标 x₀ 时按 k=2x₀−4、m=f(x₀)−k·x₀ 重算并 move/换 id 新建 P/Q/N/E，只补偏差的 line/verify，不 clear 整板；若换函数（如 f=x²−6x+5）须重算对称轴 x=3、顶点 (3,−4) 与 f′ 全部数值。
+- 判定要点：与例122（导函数与原函数图象对照、画两条曲线比较极值）方向不同；切线/法线必须用 line（可被 online/collinear 引用），点落曲线用 evaluate 核 y=f(x)。
+
+## TODO 交接更新（2026-12-24 第一百零四轮）
+1. [本轮已完成] 例127 导数应用·曲线在一点的切线/法线斜率与函数单调性证明 few-shot + docs 用例 267/268（纯提示词两文件纯追加、0 删除行，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "导数应用/单调性证明/导数"经 grep 在 2D 正文 0 次独立例题（例122 是导函数与原函数图象对照、例104/109/110 是圆切线代数法、例95 是斜率公式），承接第一百零三轮 TODO 交接项 3。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"三角函数图象与性质（sin/cos 周期/振幅/相位）"、"分离参数求零点个数/参数范围"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~127 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例127 切线与法线在 P 处直角、对称轴虚线、顶点 T 为最小值、f(x)−切线=(x−3)² 的视觉在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百零四轮追加）
+- 例127（用例 267/268）：协议无 derivative/slope/tangent/monotonic op、verify 无 kind:derivative/slope/tangent/monotonic；靠 function + point + line + midpoint + angle + verify evaluate/distance/angle/perpendicular/online/collinear 表达，别编 op/kind。
+- 符号求导须先在草稿里写对 f′(x)=2x−4，导数值用纯算术常量 "2*0-4"/"2*3-4" 配 x 数值核符号；f′(3)=2 是切线斜率、−1/k=−0.5 是法线斜率，切线截距 m=y₀−k·x₀=0−2×3=−6（别漏负号）。
+- 切线 y=2x−6 / 法线 y=−0.5x+1.5 用 line through 已建两点（P,Q）/(P,N)，别用 function 画切线——function 不能被 online/collinear 引用；online 第二项只认 line/segment/ray/xaxis/yaxis，点落曲线用 evaluate 核 y=f(x)。
+- 坐标写数值不写表达式（P(3,0)、Q(4,2)、N(5,−1)、E(0,−6)、S(2,4)），先创建后引用；切点 P(3,0) ≠ 顶点 T(2,−1)；angle 顶点放中间（["Q","P","N"] 顶点 P 直角）。
+- 数值全经 Python 核算 + executor 同款 evalExprAt 复核 17 项 evaluate 与 8 项 distance 全对：|PQ|=|PN|=√5≈2.2361、|PT|=√2≈1.4142、|PE|=√45≈6.7082、|TS|=5、|TN|=3、|AM|=|MC|=2；∠QPN=90°、TS⊥TN、P/Q/E 共线残差 0。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
