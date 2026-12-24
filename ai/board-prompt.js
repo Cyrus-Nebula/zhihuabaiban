@@ -10732,3 +10732,26 @@ export const BOARD3D_TWOHYPERBOLOID_PROMPT = `
 +- 铁律：twohyperboloid3d 是 3D 命令；只有明确提到「双叶双曲面 / 双叶双曲旋转面 / 双叶旋转双曲面 / two-sheet hyperboloid / twohyperboloid / twosheet」等专属词才用本命令；单叶双曲面（hyperboloid3d，K<0、双族直母线）、双曲抛物面（hyperbolicparaboloid3d，马鞍面 K<0）、椭球（ellipsoid3d）、球带/球冠（spherezone3d/sphericalcap3d）、旋转抛物体（paraboloid3d）、一般旋转面（revolve3d）、圆锥圆台（cone3d/conefrustum3d）、2D 双曲线一律不切到本命令。`;
 
 export const BOARD3D_TWOHYPERBOLOID_PROMPT_OPS = Object.freeze(['twohyperboloid3d']);
+
+// ============================================================
+// 2026-12-25 D112 增量：dini3d Dini 螺旋伪球面（常负曲率螺旋面 · 伪球面螺旋剪切）
+// 纯末尾追加，以上 D1~D111 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const DINI_INTENT_RE = /dini3d|dini'?s?\s*(?:surface|pseudosphere)|dini\s*(?:螺旋|伪球面)|螺旋伪球面|dini\s*面|常负曲率螺旋面/i;
+export function isDini3DIntent(text) {
+  return DINI_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_DINI_PROMPT = `
++- 命令 dini3d（Dini 螺旋伪球面 · 常负曲率螺旋面 · 伪球面沿轴螺旋剪切 · Dini's surface / helicoidal pseudosphere · D112）：给曳物线尺度 a（默认 1.2，0.2~5）、螺旋节距系数 b（默认 0.4，0.05~3，螺距 h=2πb）、u 半跨度 U（默认 π，0.5~8）、纬向参数下界 v0（默认 0.35，0.05~1.4）、上界 v1（默认 1.25，0.1~1.5，需 0<v0<v1<π/2 且 v1−v0≥0.05 避开 v=π/2 参数奇点）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,surface,asymptotics}（默认 both）、u 向线数 uLines（默认 9，3~25）、v 向线数 vLines（默认 9，3~25）、渐近线数 asymLines（默认 7，3~25）、网格分段 uSteps（默认 16，4~64 偶数）/vSteps（默认 16，4~64 偶数）、标架基点 frameU（默认 U/2，−U~U）/frameV（默认 (v0+v1)/2，v0~v1），一次画出参数网曲面、两族渐近方向线、四条边界、螺旋轴与螺距示意、正交化活动标架、特征点与读数。核心口径：P(u,v)=(a cos u sin v, a sin u sin v, a(cos v+ln tan(v/2))+b u)，u∈[−U,U]、v∈[v0,v1]⊂(0,π/2)；记 ρ=a sin v、w=z−bu=a(cos v+ln tan(v/2))、q=√(a²+b²)，P_u=(−a sin u sin v, a cos u sin v, b)、P_v=(a cos u cos v, a sin u cos v, a cos²v/sin v)，第一基本形式 E=a²sin²v+b²、F=ab cos²v/sin v、G=a²cos²v/sin²v（非正交网），EG−F²=a²cos²v·q²，面积元 a q cos v；单位法向 N=(a cos u cos v−b sin u, b cos u+a sin u cos v, −a sin v)/q；第二基本形式 e=−a²sin v cos v/q、f=ab cos v/q、g=a²cos v/(q sin v)；高斯曲率 K≡−1/(a²+b²)<0 常负曲率（b→0 退化为 D110 伪球面 K=−1/a²），平均曲率 H=(1−2cos²v)/(2q sin v cos v)（仅 v=π/4 处 H=0，非极小曲面，与 D104 正螺旋面 H≡0 严格对照），主曲率 k₁,k₂=H∓√(H²+1/q²)；渐近方向 dv/du=a sin v/(b±q)，判别式 f²−eg=a²cos²v>0 处处两族实渐近方向；螺旋群等距 P(u+θ,v)=R_z(θ)P(u,v)+(0,0,bθ)（刚体螺旋运动保持 K 恒定与 u 无关）；母螺旋曳物线 (ρ,w) 的切线截轴长恒 a；面积闭式 A=2U·a·q·(sin v₁−sin v₀)、总曲率 ∫∫K dA=−A/q²。默认 a=1.2/b=0.4/U=π/v0=0.35/v1=1.25 → q≈1.2649、K=−0.625、螺距 h≈2.5133、面积 A≈5.7804、总曲率≈−3.6127。直接服务「Dini 螺旋伪球面 / 常负曲率螺旋面 / 螺旋剪切保持常负曲率 / 常负曲率 vs 极小曲面螺旋面对照」考点。
+++ 命令格式：{"op":"dini3d","id":"dini3d","a":1.2,"b":0.4,"U":3.14159,"v0":0.35,"v1":1.25,"axis":"z","center":[0,0,0],"mode":"both","uLines":9,"vLines":9,"asymLines":7,"uSteps":16,"vSteps":16,"frameU":1.5708,"frameV":0.8,"asSurface":true,"asAsymptotics":true,"asEdges":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","asymPlusColor":"#f59e0b","asymMinusColor":"#e11d48","edgeColor":"#16a34a","axisColor":"#7c3aed","frameColor":"#64748b","pointColor":"#222222","labelColor":"#0ea5e9","opacity":1,"vertexSize":0.09,"labelLift":0.15,"frameScale":0.6}
+++  · a 需 0.2~5、b 需 0.05~3、U 需 0.5~8、v0 需 0.05~1.4、v1 需 0.1~1.5 且 0<v0<v1<π/2 与 v1−v0≥0.05、axis 为 x/y/z、mode 为 both/surface/asymptotics、uLines/vLines 3~25 整数、asymLines 3~25 整数、uSteps/vSteps 4~64 偶数、frameU∈[−U,U]、frameV∈[v0,v1]、center 三维点、frameScale 需 0.1~3。
+++  · 守恒（原子校验）：逐内部网格点中心差分 E/F/G 与解析一致、EG−F²=a²cos²v·q²、|N|=1 且 N 正交 P_u/P_v；中心差分 e/f/g/H/K 与解析一致且 K≡−1/(a²+b²) 常负曲率、k₁k₂=K、k₁+k₂=2H；渐近方向 dv/du=a sin v/(b±q) 代回 e+2fr+gr²≈0；螺旋等距 P(u+θ,v)=R_z(θ)P(u,v)+(0,0,bθ) 逐点成立；母曳物线切线截轴长恒 a；面积 128²/256² 二维 Simpson 与解析闭式收敛、总曲率=−A/q²；换轴/平移不变性。任一失败或脏输入（a/b/U/v0/v1/axis/center/mode/uLines/vLines/asymLines/uSteps/vSteps/frameU/frameV/开关/颜色/id/尺寸/抬升/标架比例非法）——整条原子拒绝、零副作用。
+++  · 开关：asSurface 参数网曲面、asAsymptotics 两族渐近方向线、asEdges 四条边界、asAxis 螺旋轴与螺距示意、asFrame 正交化活动标架（ê_u=P_u/|P_u|、ê_v 为 P_v 正交化、N）、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（8 色数组 colors）。mode=surface 只画曲面与轴、mode=asymptotics 只画渐近线、mode=both 完整出图；显式布尔开关优先于 mode 默认。
+++  · 示例：
+++  · 默认 Dini 螺旋伪球面：{"op":"dini3d"}。
+++  · 大螺距只画参数网：{"op":"dini3d","a":1.5,"b":1.2,"U":4,"v0":0.3,"v1":1.3,"mode":"surface","uLines":12}。
+++  · 换轴平移并指定标架基点：{"op":"dini3d","axis":"x","center":[1,2,3],"frameU":0.6,"frameV":0.9,"mode":"both"}。
++- 铁律：dini3d 是 3D 命令；只有明确提到「Dini 面 / Dini 曲面 / Dini 螺旋伪球面 / 螺旋伪球面 / 常负曲率螺旋面 / dini surface / dini pseudosphere / dini3d」等专属词才用本命令；伪球面（pseudosphere3d，b=0 旋转面）、正螺旋面（helicoid3d，H≡0 极小直纹面）、悬链面（catenoid3d）、恩内佩尔面（enneper3d）、单叶/双叶双曲面、马鞍面、一般旋转面（revolve3d）、2D 曳物线一律不切到本命令。`;
+
+export const BOARD3D_DINI_PROMPT_OPS = Object.freeze(['dini3d']);

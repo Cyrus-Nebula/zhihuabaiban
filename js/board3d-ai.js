@@ -983,6 +983,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画双叶双曲面（a=${m.a != null ? m.a : '?'}、c=${m.c != null ? m.c : '?'}、U=${m.U != null ? m.U : '?'}、叶=${m.leaves || '?'}、轴=${m.axis || '?'}；K=c²/W²>0、顶点 K=${m.vertexK != null ? m.vertexK : '?'}、主曲率半径 a²/c=${m.vertexRadius != null ? m.vertexRadius : '?'}、面积 A=${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // Dini 螺旋伪球面读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'dini3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画 Dini 螺旋伪球面（a=${m.a != null ? m.a : '?'}、b=${m.b != null ? m.b : '?'}、U=${m.U != null ? m.U : '?'}、v∈[${m.v0 != null ? m.v0 : '?'},${m.v1 != null ? m.v1 : '?'}]、轴=${m.axis || '?'}；K≡−1/(a²+b²)=${m.K != null ? m.K : '?'}、螺距 h=${m.pitch != null ? m.pitch : '?'}、面积 A=${m.area != null ? m.area : '?'}、总曲率=${m.totalCurvature != null ? m.totalCurvature : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
