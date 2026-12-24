@@ -3158,3 +3158,33 @@
 - 极值符号别反：g′(x)=3x(x−2)，M(0,1) 极大、N(2,−3) 极小；"恰 3 个不同实根"为开区间 (−3,1)，a=1/a=−3 恰 2 个不同根（含二重根）；坐标写数值，先创建后引用；online 第二项只认 line/segment/ray/xaxis/yaxis。
 - 数值全经 Python 核算 + executor 同款 evalExprAt 复核 22 项 evaluate 与 10 项 distance 全对：|MN|=|QR|=√20≈4.4721、|MP|=|NP|=√5≈2.2361、|MQ|=|NR|=3、|PQ|=|PR|=√8≈2.8284、|QR|=√32≈5.6569、|C1P|=|C2P|=0，M/P/N 与 Q/P/R 共线残差 0。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 271（第一百零六轮 · 例129 · 三角函数的奇偶性与周期性统一判定）
+- 自然语言：在同一坐标系画 y=sin x 和 y=cos x，验证 sin x 是奇函数、cos x 是偶函数，并验证它们的最小正周期都是 2π。
+- 期望行为：
+  - 先读状态→规划：π/2π 数值化 π≈3.141593、T=2π≈6.283185，不写 "pi"/"π"；奇偶性取两处坐标交叉核（x=±1 ⇒ sin(±1)=±0.8415、cos(±1)=0.5403；x=±2 ⇒ sin(±2)=±0.9093、cos(±2)=−0.4161），sin 奇（关于原点中心对称）、cos 偶（关于 y 轴对称）；奇函数对称点对 P(1,0.8415)/P2(−1,−0.8415) 中点 MO=(0,0)=O，偶函数对称点对 Q(1,0.5403)/Q2(−1,0.5403) 中点 MQ=(0,0.5403) 在 y 轴上；周期性各水平右移一个周期 T 取 R(7.283185,0.8415)、S(7.283185,0.5403) 同高点。
+  - 命令序列：`function f "sin(x)" from:-8 to:8` → `function g "cos(x)" from:-8 to:8 dash:1` → `point O(0,0)` → `point P(1,0.8415)` → `point P2(-1,-0.8415)` → `point Q(1,0.5403)` → `point Q2(-1,0.5403)` → `midpoint MO of:[P,P2]` → `midpoint MQ of:[Q,Q2]` → `point R(7.283185,0.8415)` → `point S(7.283185,0.5403)` → verify evaluate×15（"sin(x)"@1/−1/2/−2=0.8415/−0.8415/0.9093/−0.9093；"cos(x)"@1/−1/2/−2=0.5403/0.5403/−0.4161/−0.4161；"sin(x)"@7.283185=0.8415、"sin(x-6.283185)"@7.283185=0.8415、"sin(x+6.283185)"@1=0.8415、"cos(x)"@7.283185=0.5403、"cos(x+6.283185)"@1=0.5403；"7.283185-1"=6.2832、"0.8415-0.8415"=0）→ verify distance×10（|MO−O|=0、|P−MO|=|P2−MO|≈1.3070、|Q−MQ|=|Q2−MQ|=1、|P−P2|≈2.6139、|Q−Q2|=2、|P−R|=|Q−S|≈6.2832、|MQ−O|=0.5403）→ verify online×4（MO/MQ/O 落 xaxis/yaxis）→ verify collinear×2（P/MO/P2、Q/MQ/Q2）→ verify perpendicular×1（["Q","Q2","O","MQ"]）→ verify parallel×1（["P","R","Q","Q2"]）→ inspect 十一图元。
+  - 注意 π/2π 数值化，sin/cos 用 JessieCode 小写 sin(x)/cos(x)，evaluate tol:0.01；奇偶性至少取 ±1、±2 两处交叉核；最小正周期 2π≈6.283185（不是 π、不是 2）；周期横坐标差与同高差用纯算术常量式核，不塞滑动条名；online 第二项只认 line/segment/ray/xaxis/yaxis，点落曲线用 evaluate 核 y=f(x)；坐标写数值不写表达式，先创建后引用。
+- 判定要点：协议无 parity/periodicity/symmetryAxis op、verify 无 kind:parity/period/axis/center，靠 function + point + midpoint + verify evaluate/distance/online/collinear/perpendicular/parallel 表达，不编 op/kind；sin 奇 / cos 偶、T=2π 数值化与两处交叉核是核心易错。
+
+## 用例 272（第一百零六轮 · 例129 变式 · 对称轴与对称中心 / 周期与奇偶联动 / 快照上改）
+- 自然语言变式：①标出 sin x 的对称轴与对称中心并与 cos x 对照；②换 sin(2x)、sin(x)+1 看周期与奇偶如何变化；③已有 f/g/P/P2/Q/Q2/MO/MQ/R/S 快照上改周期/相位只补偏差项。
+- 期望行为：
+  - 变式 A（对称轴与对称中心）：sin x 对称轴 x=π/2≈1.570796（U(1.070796,0.8776)/U′(2.070796,0.8776) 关于 x=1.570796 对称，evaluate "sin(x)"@1.070796 与 @2.070796 均≈0.8776）、对称中心 (π,0)≈(3.141593,0)（V(2.641593,0.4794)/V′(3.641593,−0.4794)，两值互为相反数、midpoint=(3.141593,0)）；cos x 的对称轴 x=kπ、对称中心 (π/2+kπ,0) 与 sin x 互换，别抄反。
+  - 变式 B（周期与奇偶联动）：sin(2x) 最小正周期 π≈3.141593、仍为奇函数（evaluate "sin(2*x+3.141593)"@1≈−0.9093=sin(2)）；sin(x)+1 周期仍 2π 但非奇非偶（evaluate "sin(x)+1"@1≈1.8415、@−1≈0.1585，既不相反也不相等）。
+  - 变式 C（快照上改）：先 inspect 回读 f/g 的 expr；换频率/相位时重算最小正周期 T、对称点对与 R/S 坐标，只补偏差的 point/verify 或换 id 新建，不 clear 整板。
+- 判定要点：与例46（正弦型五点法作图）、例113（幂函数奇偶）、例114（绝对值函数偶对称）、例28（对称演示）方向不同；本例把奇偶性与周期性统一为可机器判定的自检闭环。
+
+## TODO 交接更新（2026-12-24 第一百零六轮）
+1. [本轮已完成] 例129 三角函数的奇偶性与周期性统一判定 few-shot + docs 用例 271/272（纯提示词两文件纯追加、0 删除行，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "周期性/最小正周期/f(x+T)"经 grep 在 2D 正文 0 次独立例题，"奇偶性"仅例113/114 零散出现、例46 仅五点法提及周期；承接第一百零五轮 TODO 交接项 3。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"函数图象的对称性/抽象函数性质"、"三角恒等变换辅助角公式 asin+bcos=R·sin(x+φ)"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~129 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例129 sin/cos 双曲线与对称点对 P/P2、Q/Q2 中点 MO/MQ 及周期平移点 R/S 的视觉在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百零六轮追加）
+- 例129（用例 271/272）：协议无 parity/periodicity/symmetryAxis op、verify 无 kind:parity/period/axis/center；靠 function + point + midpoint + verify evaluate/distance/online/collinear/perpendicular/parallel 表达，别编 op/kind。
+- π/2π 数值化 3.141593 / 6.283185，sin/cos 写 JessieCode 小写 sin(x)/cos(x)，evaluate tol:0.01；周期横坐标差与同高差用纯算术常量式 "7.283185-1"/"0.8415-0.8415" 核，别塞滑动条名。
+- sin 奇（原点中心对称）、cos 偶（y 轴对称）别写反，至少 ±1/±2 两处交叉核；最小正周期 2π≈6.283185，别误写 π 或 2；坐标写数值不写表达式，先创建后引用；online 第二项只认 line/segment/ray/xaxis/yaxis。
+- 数值全经 Python 核算 + 同款 evalExprAt 复核 15 项 evaluate 与 10 项 distance 全对：|MO−O|=0、|P−MO|=|P2−MO|≈1.3070、|Q−MQ|=|Q2−MQ|=1、|P−P2|≈2.6139、|Q−Q2|=2、|P−R|=|Q−S|≈6.2832、|MQ−O|=0.5403；MO/MQ/O 在线、两组三点共线、QQ2⊥y 轴、PR∥QQ2 残差 0。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。

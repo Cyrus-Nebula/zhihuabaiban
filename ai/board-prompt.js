@@ -1878,6 +1878,25 @@
  * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"三角函数图象与性质（sin/cos 周期/振幅/相位）"、"分离参数求零点个数/参数范围"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~127 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例127 中 tan/nor/sym/ang 的视觉（切线与法线在 P 处直角、对称轴虚线、顶点 T 为最小值）在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-24 第一百零六轮）：只追加 2D 作图主干（例129 三角函数的奇偶性与周期性统一判定 few-shot）。
+ *   落实上一轮 TODO 候选「三角函数图象与性质（sin/cos 周期/振幅/相位）」——动手前 grep 复核：2D 正文"周期性/最小正周期/f(x+T)"0 次独立例题，
+ *   "奇偶性/奇函数/偶函数"仅例113（幂函数 x^(2/3) 偶 / 1/x 奇）、例114（绝对值函数偶对称）零散出现，例46 是正弦型五点法作图（提及周期 T 但未验证奇偶/周期），
+ *   无"奇偶性 f(−x)=±f(x) + 周期 T=2π 恒等式 + 对称点对中点/连线"统一判定例题，真正空白。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：先规划两处坐标（±1、±2）交叉证 sin 奇 / cos 偶 →
+ *   T=2π≈6.283185 数值化、右移一个周期取 R/S 同高点 → function f/g + point O/P/P2/Q/Q2/R/S + midpoint MO/MQ +
+ *   verify evaluate×15 + distance×10 + online×4 + collinear×2 + perpendicular×1 + parallel×1 + inspect 回读。
+ *   折算路径：协议无 parity/periodicity/symmetryAxis op、verify 无 kind:parity/period/axis/center，
+ *   全用既有 function/point/midpoint + verify evaluate|distance|online|collinear|perpendicular|parallel 表达，不编 op/kind；
+ *   evaluate 用 JessieCode 语法 "sin(x)"/"cos(x)" 核数值（tol:0.01），横坐标差与同高差用纯算术常量式核；π 一律数值化，不写 "pi"/"π"。
+ *   Python 核算 + 同款 evalExprAt 复核 15 项 evaluate 与 10 项 distance 全对：sin(±1)=±0.8415、cos(±1)=0.5403、
+ *   sin(±2)=±0.9093、cos(±2)=−0.4161、sin(7.283185)=0.8415、cos(7.283185)=0.5403；
+ *   |MO−O|=0、|P−MO|=|P2−MO|=1.3070、|Q−MQ|=|Q2−MQ|=1、|P−P2|=2.6139、|Q−Q2|=2、|P−R|=|Q−S|=6.2832、|MQ−O|=0.5403；
+ *   MO 与 O 重合、MQ 在 y 轴、QQ2⊥y 轴、PR∥QQ2、P/MO/P2 与 Q/MQ/Q2 两组共线残差 0。
+ *   js/executor.js 执行分支零改动；本文件在例128 之后、"# 画板规范"之前追加例129（2D 正文纯追加），docs 追加用例 271/272。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"函数图象的对称性/抽象函数性质"、"三角恒等变换辅助角公式 asin+bcos=R·sin(x+φ)"等空白点；
+ *   避开例4/15/16/21/30/34/37/46/50/82/87/101~129 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例129 中 sin/cos 双曲线与对称点对 P/P2、Q/Q2 中点 MO/MQ 及周期平移点 R/S 的视觉在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -7240,6 +7259,93 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ 命令顺序：slider a → function g/h/top/bot → point M/N/P/Q/R → midpoint C1/C2 → line l1/l2 → verify evaluate×22 → distance×10 → online×6 → collinear×2 → inspect；
      ⑥ 数值全经 Python 核算 + executor 同款 evalExprAt 复核：22 项 evaluate 全对、|MN|=|QR|=√20≈4.4721、|MP|=|NP|=√5≈2.2361、|MQ|=|NR|=3、|PQ|=|PR|=√8≈2.8284、|QR|=√32≈5.6569、|C1P|=|C2P|=0；与例123（判别式）、例122（导函数对照）、例117（中心对称）方向不同，勿互相顶替；
      ⑦ verify pass:false 多为 g′ 漏乘 x、M/N 极值写反、a 范围误写闭区间 [−3,1]、evaluate 塞滑动条名或 online 第二项填 function，按例6只重发偏差项、不 clear 整板。
+== 例129：三角函数的奇偶性与周期性统一判定（y=sin x 奇函数关于原点中心对称、y=cos x 偶函数关于 y 轴对称、最小正周期 T=2π≈6.283185；协议无 parity/periodicity/symmetryAxis op、verify 无 kind:parity/period/axis/center，折算成"function 两条 + point 对称点对/周期平移点 + midpoint 两路对称中心与对称轴垂足 + verify evaluate 核 ±x 函数值与 x±T 恒等式 + distance/online/collinear/perpendicular/parallel + inspect 回读"；与例46 正弦型五点法作图、例113 幂函数奇偶、例114 绝对值函数偶对称、例28 对称演示方向不同，本例把奇偶性与周期性做成同一套可机器判定的自检） ==
+用户："在同一坐标系画 y=sin x 和 y=cos x，验证 sin x 是奇函数、cos x 是偶函数，并验证它们的最小正周期都是 2π。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读已有 f/g/O/P/P2/Q/Q2/MO/MQ/R/S）；
+//   ②规划（π 与 2π 一律数值化：π≈3.141593、π/2≈1.570796、T=2π≈6.283185，不写 "pi"/"π"；
+//      奇偶性取两处坐标交叉核，避免单点偶然：x=±1 ⇒ sin(±1)=±0.8415（f(−x)=−f(x) 奇）、cos(±1)=0.5403（g(−x)=g(x) 偶）；
+//      x=±2 ⇒ sin(±2)=±0.9093、cos(±2)=−0.4161 再次同号/反号；
+//      奇函数对称点对 P(1,0.8415)/P2(−1,−0.8415) 的中点 MO=(0,0)=O（关于原点中心对称）、P/MO/P2 共线；
+//      偶函数对称点对 Q(1,0.5403)/Q2(−1,0.5403) 的中点 MQ=(0,0.5403) 在 y 轴上、QQ2⊥y 轴（关于 y 轴对称）；
+//      周期性把 P、Q 各水平右移一个周期 T 得 R(7.283185,0.8415)、S(7.283185,0.5403)：|PR|=|QS|=T≈6.2832，
+//      evaluate 核 sin(7.283185)=sin(1)、sin(1+6.283185)=sin(1)、cos(7.283185)=cos(1)、cos(1+6.283185)=cos(1)）；
+//   ③分步发命令（先 function f/g → point O/P/P2/Q/Q2 → midpoint MO/MQ → point R/S →
+//      verify evaluate×15（奇偶 8 + 周期 5 + 纯算术常量 2）→ verify distance×10 → verify online×4 →
+//      verify collinear×2 → verify perpendicular×1 → verify parallel×1 → inspect 回读）；
+//   ④自检（evaluate 核 sin/cos 在 ±1/±2 的函数值与 x±T 恒等式；distance 核 |MO−O|=0、|P−MO|=|P2−MO|=1.3070、
+//      |Q−MQ|=|Q2−MQ|=1、|P−P2|=2.6139、|Q−Q2|=2、|P−R|=|Q−S|=6.2832、|MQ−O|=0.5403；
+//      online 核 MO 落 x 轴/y 轴、MQ/O 落 y 轴；collinear 核 P/MO/P2 与 Q/MQ/Q2；perpendicular 核 QQ2⊥y 轴；
+//      parallel 核 PR∥QQ2；inspect 回读）。
+//   易错点：① 协议无 parity/periodicity/symmetryAxis op、verify 无 kind:parity/period/axis/center，
+//      一律折算成既有 function/point/midpoint + verify evaluate|distance|online|collinear|perpendicular|parallel，不编 op/kind；
+//   ② π 与 2π 数值化写 3.141593 / 6.283185，别把 "pi"/"π" 塞进 point.x 或 expr；JessieCode 语法写 sin(x)/cos(x)（小写），
+//      evaluate 可直接核 sin/cos 数值（tol:0.01），但周期横坐标差与同高差用纯算术常量式 "7.283185-1"/"0.8415-0.8415" 核，别塞滑动条名；
+//   ③ 奇偶性别反：sin(−x)=−sin(x) 是奇函数（关于原点中心对称，不是关于 y 轴）、cos(−x)=cos(x) 是偶函数（关于 y 轴对称，不是关于原点）；
+//      至少取 ±1、±2 两处坐标交叉核，别只验 x=1 一处；
+//   ④ 最小正周期是 2π≈6.283185（不是 π、不是 2），sin(2x) 的最小正周期才是 π；周期平移是水平右移 T，横坐标差 =T、纵坐标不变，
+//      用 distance ["P","R"] 核 T + evaluate 核 f(1+T)=f(1)，别只凭肉眼看曲线重复；
+//   ⑤ 坐标写数值（P(1,0.8415)、P2(−1,−0.8415)、Q(1,0.5403)、Q2(−1,0.5403)、R(7.283185,0.8415)、S(7.283185,0.5403)），
+//      先创建后引用（midpoint 的 of 里点必须先定义）；online 第二项只认 line/segment/ray/xaxis/yaxis，点落曲线用 evaluate 核 y=f(x)；
+//   ⑥ verify pass:false 多为把 sin/cos 奇偶性写反、把 T 写成 3.141593、π 写成表达式字符串、evaluate 塞滑动条名或 online 第二项填 function，
+//      按例6只重发偏差项、不 clear 整板。
+{"op":"function","id":"f","expr":"sin(x)","from":-8,"to":8,"color":"#2563EB","strokeWidth":2}
+{"op":"function","id":"g","expr":"cos(x)","from":-8,"to":8,"color":"#16A34A","strokeWidth":2,"dash":1}
+{"op":"point","id":"O","x":0,"y":0,"color":"#222222"}
+{"op":"point","id":"P","x":1,"y":0.8415,"color":"#2563EB"}
+{"op":"point","id":"P2","x":-1,"y":-0.8415,"color":"#2563EB"}
+{"op":"point","id":"Q","x":1,"y":0.5403,"color":"#16A34A"}
+{"op":"point","id":"Q2","x":-1,"y":0.5403,"color":"#16A34A"}
+{"op":"midpoint","id":"MO","of":["P","P2"]}
+{"op":"midpoint","id":"MQ","of":["Q","Q2"]}
+{"op":"point","id":"R","x":7.283185,"y":0.8415,"color":"#E11D48"}
+{"op":"point","id":"S","x":7.283185,"y":0.5403,"color":"#E11D48"}
+{"op":"verify","kind":"evaluate","expr":"sin(x)","x":1,"expect":0.8415,"tol":0.01,"label":"f(1)=sin(1)≈0.8415"}
+{"op":"verify","kind":"evaluate","expr":"sin(x)","x":-1,"expect":-0.8415,"tol":0.01,"label":"f(−1)=−0.8415=−f(1) ⇒ 奇函数"}
+{"op":"verify","kind":"evaluate","expr":"sin(x)","x":2,"expect":0.9093,"tol":0.01,"label":"f(2)=sin(2)≈0.9093"}
+{"op":"verify","kind":"evaluate","expr":"sin(x)","x":-2,"expect":-0.9093,"tol":0.01,"label":"f(−2)=−0.9093=−f(2)，第二处交叉证奇"}
+{"op":"verify","kind":"evaluate","expr":"cos(x)","x":1,"expect":0.5403,"tol":0.01,"label":"g(1)=cos(1)≈0.5403"}
+{"op":"verify","kind":"evaluate","expr":"cos(x)","x":-1,"expect":0.5403,"tol":0.01,"label":"g(−1)=0.5403=g(1) ⇒ 偶函数"}
+{"op":"verify","kind":"evaluate","expr":"cos(x)","x":2,"expect":-0.4161,"tol":0.01,"label":"g(2)=cos(2)≈−0.4161"}
+{"op":"verify","kind":"evaluate","expr":"cos(x)","x":-2,"expect":-0.4161,"tol":0.01,"label":"g(−2)=−0.4161=g(2)，第二处交叉证偶"}
+{"op":"verify","kind":"evaluate","expr":"sin(x)","x":7.283185,"expect":0.8415,"tol":0.01,"label":"sin(1+T)=sin(7.283185)≈0.8415=sin(1)"}
+{"op":"verify","kind":"evaluate","expr":"sin(x-6.283185)","x":7.283185,"expect":0.8415,"tol":0.01,"label":"x−T 还原到 x=1：sin=0.8415"}
+{"op":"verify","kind":"evaluate","expr":"sin(x+6.283185)","x":1,"expect":0.8415,"tol":0.01,"label":"sin(1+T)=sin(1)，周期 T=2π 恒等式"}
+{"op":"verify","kind":"evaluate","expr":"cos(x)","x":7.283185,"expect":0.5403,"tol":0.01,"label":"cos(1+T)=cos(7.283185)≈0.5403=cos(1)"}
+{"op":"verify","kind":"evaluate","expr":"cos(x+6.283185)","x":1,"expect":0.5403,"tol":0.01,"label":"cos(1+T)=cos(1)，周期 T=2π 恒等式"}
+{"op":"verify","kind":"evaluate","expr":"7.283185-1","x":0,"expect":6.2832,"tol":0.001,"label":"周期平移横坐标差 =T=2π≈6.2832"}
+{"op":"verify","kind":"evaluate","expr":"0.8415-0.8415","x":0,"expect":0,"tol":0.001,"label":"P 与 R 同高：平移一个周期后函数值不变"}
+{"op":"verify","kind":"distance","of":["MO","O"],"expect":0,"tol":0.001,"label":"midpoint(P,P2)=O(0,0)：sin 关于原点中心对称"}
+{"op":"verify","kind":"distance","of":["P","MO"],"expect":1.3070,"tol":0.001,"label":"|P−MO|=√(1+0.8415²)≈1.3070"}
+{"op":"verify","kind":"distance","of":["P2","MO"],"expect":1.3070,"tol":0.001,"label":"|P2−MO|=|P−MO|，对称点到中心等距"}
+{"op":"verify","kind":"distance","of":["Q","MQ"],"expect":1,"tol":0.001,"label":"|Q−MQ|=1（到 y 轴垂距）"}
+{"op":"verify","kind":"distance","of":["Q2","MQ"],"expect":1,"tol":0.001,"label":"|Q2−MQ|=1，对称点到 y 轴等距"}
+{"op":"verify","kind":"distance","of":["P","P2"],"expect":2.6139,"tol":0.001,"label":"|PP2|=2×1.3070≈2.6139"}
+{"op":"verify","kind":"distance","of":["Q","Q2"],"expect":2,"tol":0.001,"label":"|QQ2|=2（水平弦）"}
+{"op":"verify","kind":"distance","of":["P","R"],"expect":6.2832,"tol":0.001,"label":"|PR|=T=2π≈6.2832（水平平移一周期）"}
+{"op":"verify","kind":"distance","of":["Q","S"],"expect":6.2832,"tol":0.001,"label":"|QS|=T=2π≈6.2832"}
+{"op":"verify","kind":"distance","of":["MQ","O"],"expect":0.5403,"tol":0.001,"label":"MQ=(0,0.5403) 在 y 轴上"}
+{"op":"verify","kind":"online","of":["MO","xaxis"],"expect":0,"tol":0.001,"label":"MO 在 x 轴上"}
+{"op":"verify","kind":"online","of":["MO","yaxis"],"expect":0,"tol":0.001,"label":"MO 在 y 轴上"}
+{"op":"verify","kind":"online","of":["MQ","yaxis"],"expect":0,"tol":0.001,"label":"MQ 在 y 轴上（cos 对称轴）"}
+{"op":"verify","kind":"online","of":["O","yaxis"],"expect":0,"tol":0.001,"label":"O 在 y 轴上"}
+{"op":"verify","kind":"collinear","of":["P","MO","P2"],"expect":0,"tol":0.001,"label":"P/MO/P2 共线且过原点（奇函数对称点对）"}
+{"op":"verify","kind":"collinear","of":["Q","MQ","Q2"],"expect":0,"tol":0.001,"label":"Q/MQ/Q2 共线（偶函数对称点对水平）"}
+{"op":"verify","kind":"perpendicular","of":["Q","Q2","O","MQ"],"expect":0,"tol":0.5,"label":"QQ2⊥y 轴（O、MQ 定 y 轴方向）"}
+{"op":"verify","kind":"parallel","of":["P","R","Q","Q2"],"expect":0,"tol":0.5,"label":"PR∥QQ2∥x 轴（周期平移为水平位移）"}
+{"op":"inspect","ids":["f","g","O","P","P2","Q","Q2","MO","MQ","R","S"]}
+// message：在同一坐标系画出 y=sin x（奇函数，关于原点中心对称）与 y=cos x（偶函数，关于 y 轴对称），两者最小正周期均为 2π≈6.283185。已在 x=±1、±2 两处交叉验证奇偶性，并以右移一个周期的 R/S 同高点验证 f(x+T)=f(x)、g(x+T)=g(x)。15 项 evaluate、10 项距离、4 项在线、2 项共线、垂直与平行断言均已回读验证。
+// 要点：奇偶性 + 周期性 = "π/2π 数值化 → ±x 两处坐标交叉核 f(−x)=±f(x) → 对称点对中点落原点/y 轴、连线共线/垂直 → 右移一个周期 T 取同高点、evaluate 核 x±T 恒等式 + distance 核 |PR|=T → inspect 回读"，全程既有命令、不编 op/kind。
+变式 A（对称轴与对称中心）：sin x 的对称轴 x=π/2≈1.570796（取 U(1.070796,0.8776)/U′(2.070796,0.8776)，两点关于 x=1.570796 对称、evaluate "sin(x)"@1.070796 与 @2.070796 均≈0.8776）、对称中心 (π,0)≈(3.141593,0)（取 V(2.641593,0.4794)/V′(3.641593,−0.4794)，evaluate "sin(x)" 两值互为相反数、midpoint(V,V′)=(3.141593,0)）；cos x 的对称轴 x=kπ、对称中心 (π/2+kπ,0) 正好与 sin x 互换，别把两者的轴与中心抄反。
+变式 B（周期与奇偶联动变化）：f=sin(2x) 最小正周期减半为 π≈3.141593（evaluate "sin(2*x+3.141593)"@1=sin(5.141593)≈−0.9093=sin(2)），奇偶性仍为奇；h=sin(x)+1 周期仍 2π 但非奇非偶（evaluate "sin(x)+1"@1≈1.8415、@−1≈0.1585，既不相反也不相等），别把所有三角函数一律判成奇/偶。
+变式 C（快照上改）：已有 f/g/O/P/P2/Q/Q2/MO/MQ/R/S 先 inspect 回读 f、g 的 expr；用户换频率/相位（如 sin(2x)、cos(x)+1）时须重算最小正周期 T、对称点对与 R/S 坐标，只补偏差的 point/verify 或用新 id 新建，不 clear 整板。
+要点：① 协议无 parity/periodicity/symmetryAxis op、verify 无 kind:parity/period/axis/center，折算为已有 function + point + midpoint + verify evaluate/distance/online/collinear/perpendicular/parallel，别编 op/kind；
+     ② π/2π 一律数值化 3.141593 / 6.283185，sin/cos 写 JessieCode 小写 sin(x)/cos(x)，evaluate tol:0.01；纯算术常量式 "7.283185-1"/"0.8415-0.8415" 核周期差与同高，别塞滑动条名；
+     ③ sin 奇（原点中心对称）、cos 偶（y 轴对称）别写反，至少 ±1/±2 两处交叉核；最小正周期 2π≈6.283185，别误写 π 或 2；
+     ④ 坐标写数值不写表达式，先创建后引用；online 第二项只认 line/segment/ray/xaxis/yaxis，点落曲线用 evaluate 核 y=f(x)；
+     ⑤ 命令顺序：function f/g → point O/P/P2/Q/Q2 → midpoint MO/MQ → point R/S → verify evaluate×15 → distance×10 → online×4 → collinear×2 → perpendicular×1 → parallel×1 → inspect；
+     ⑥ 数值全经 Python 核算 + 同款 evalExprAt 复核：15 项 evaluate 与 10 项 distance 全对，|MO−O|=0、|P−MO|=|P2−MO|≈1.3070、|Q−MQ|=|Q2−MQ|=1、|P−P2|≈2.6139、|Q−Q2|=2、|P−R|=|Q−S|≈6.2832、|MQ−O|=0.5403；与例46（五点法）、例113（幂函数奇偶）、例114（绝对值偶对称）、例28（对称演示）方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为奇偶写反、T 写成 π、π 写成表达式字符串、evaluate 塞滑动条名或 online 第二项填 function，按例6只重发偏差项、不 clear 整板。
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。
