@@ -10755,3 +10755,26 @@ export const BOARD3D_DINI_PROMPT = `
 +- 铁律：dini3d 是 3D 命令；只有明确提到「Dini 面 / Dini 曲面 / Dini 螺旋伪球面 / 螺旋伪球面 / 常负曲率螺旋面 / dini surface / dini pseudosphere / dini3d」等专属词才用本命令；伪球面（pseudosphere3d，b=0 旋转面）、正螺旋面（helicoid3d，H≡0 极小直纹面）、悬链面（catenoid3d）、恩内佩尔面（enneper3d）、单叶/双叶双曲面、马鞍面、一般旋转面（revolve3d）、2D 曳物线一律不切到本命令。`;
 
 export const BOARD3D_DINI_PROMPT_OPS = Object.freeze(['dini3d']);
+
+// ============================================================
+// 2026-12-25 D113 增量：kleinbottle3d 克莱因瓶（不可定向闭曲面 · 8 字浸入）
+// 纯末尾追加，以上 D1~D112 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const KLEIN_INTENT_RE = /kleinbottle3d|klein\s*bottle|克莱因瓶|klein\s*瓶/i;
+export function isKleinBottle3DIntent(text) {
+  return KLEIN_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_KLEINBOTTLE_PROMPT = `
++- 命令 kleinbottle3d（克莱因瓶 · 不可定向无边界闭曲面 · 8 字浸入 / figure-8 immersion of the Klein bottle · D113）：给 8 字中心双重点圆半径 r（默认 2，1.5~6，r>1 为光滑浸入条件）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,surface,sections,nonorientable}（默认 both）、8 字截面数 uLines（默认 10，3~32）、闭合 v 线对数 vLines（默认 6，2~16）、高亮 8 字截面数 sectionCount（默认 4，2~12）、分段 uSteps（默认 24，8~96 偶数）/vSteps（默认 32，8~96 偶数）、标架基点 frameU（默认 0，0~2π）/frameV（默认 0.6，0~2π），一次画出单次覆盖参数网、高亮 8 字截面、闭合 v=const 曲线对、自交双重点圆、中心轴、正交化活动标架、不可定向反法向示意、特征点与读数。核心口径：α=u/2，q(u,v)=(ρ−r,z)=R_α(sin v,sin 2v)，ρ=r+cos(u/2)sin v−sin(u/2)sin 2v，z=sin(u/2)sin v+cos(u/2)sin 2v，P(u,v)=(ρ cos u,ρ sin u,z)，u∈[0,2π]、v∈[0,2π] 单次覆盖；每个 u=const 截面是把标准 8 字曲线 (sin v,sin 2v) 旋转 α=u/2 置于径向-竖直平面所得。基本粘合 P(u+2π,v)=P(u,−v) 且法向 N(u+2π,v)=−N(u,−v)（沿 u 一周使 v 反射、法向反号 ⇒ 不可定向、无边界闭曲面，与 D106 莫比乌斯带「单侧单边界」严格对照）；唯一自交集合为横截双重点圆 P(u,0)=P(u,π)=(r cos u,r sin u,0)，两分支切向 R_α(1,2) 与 R_α(−1,2) 不平行，其余点单射。第一基本形式 E=¼(sin²v+sin²2v)+ρ²、F=−sin³v、G=cos²v+4cos²2v，EG−F²>0 处处成立，面积元 √(EG−F²)；N=(P_u×P_v)/|P_u×P_v|，e/f/g/H/K 均以固定步长中心差分独立复算与解析式对照；Gauss–Bonnet：χ=0（不可定向），∫∫K dA=2πχ=0，以 128²/256² 二维 Simpson 核对，面积同以两级 Simpson 核对。默认 r=2 → 单次覆盖面积 A≈119.7199，256² 总曲率≈8.69e−7≈0。直接服务「不可定向闭曲面 / 克莱因瓶 8 字浸入 / 自交双重点圆 / 与莫比乌斯带对照」考点。
+++ 命令格式：{"op":"kleinbottle3d","id":"kleinbottle3d","r":2,"axis":"z","center":[0,0,0],"mode":"both","uLines":10,"vLines":6,"sectionCount":4,"uSteps":24,"vSteps":32,"frameU":0,"frameV":0.6,"asSurface":true,"asSections":true,"asClosedCurves":true,"asDoubleCurve":true,"asAxis":true,"asFrame":true,"asNonorient":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","sectionColor":"#f59e0b","closedColor":"#e11d48","doubleColor":"#16a34a","axisColor":"#7c3aed","frameColor":"#64748b","pointColor":"#222222","labelColor":"#0ea5e9","flipColor":"#db2777","opacity":1,"vertexSize":0.09,"labelLift":0.15,"frameScale":0.6}
+++  · r 需 1.5~6、axis 为 x/y/z、mode 为 both/surface/sections/nonorientable、uLines 3~32 整数、vLines 2~16 整数、sectionCount 2~12 整数、uSteps/vSteps 8~96 偶数、frameU/frameV∈[0,2π]、center 三维点、frameScale 需 0.1~3。
+++  · 守恒（原子校验）：逐内部网格点解析 E/F/G 与中心差分一致、EG−F²>0、|N|=1 且 N 正交切平面；解析二阶偏导 P_uu/P_uv/P_vv 与 e/f/g/H/K 同中心差分独立复算一致；8 字截面逆旋转 R_{−u/2}q=(sin v,sin 2v) 逐点成立；不可定向粘合 P(u+2π,v)=P(u,−v) 与 N(u+2π,v)=−N(u,−v) 逐点成立；自交圆 P(u,0)=P(u,π) 逐点成立；128²/256² Simpson 面积收敛与总曲率 ∫∫K dA→0（χ=0）；换轴/平移不变性。任一失败或脏输入（r/axis/center/mode/uLines/vLines/sectionCount/uSteps/vSteps/frameU/frameV/开关/颜色/id/尺寸/抬升/标架比例非法）——整条原子拒绝、零副作用。
+++  · 开关：asSurface 单次覆盖参数网、asSections 高亮 8 字截面、asClosedCurves 闭合 v=const 曲线对、asDoubleCurve 自交双重点圆、asAxis 中心轴、asFrame 正交化活动标架、asNonorient 不可定向反法向对顶箭头（异色）、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors）。mode=surface 只画参数网与轴、mode=sections 只画 8 字截面、mode=nonorientable 只画不可定向示意与自交圆、mode=both 完整出图；显式布尔开关优先于 mode 默认。
+++  · 示例：
+++  · 默认克莱因瓶：{"op":"kleinbottle3d"}。
+++  · 更密的 8 字截面与闭合线：{"op":"kleinbottle3d","r":2.5,"uLines":16,"vLines":8,"sectionCount":6,"mode":"both"}。
+++  · 换轴平移并只画不可定向示意：{"op":"kleinbottle3d","axis":"x","center":[1,2,3],"mode":"nonorientable","frameU":1,"frameV":0.8}。
++- 铁律：kleinbottle3d 是 3D 命令；只有明确提到「克莱因瓶 / Klein bottle / kleinbottle3d / Klein 瓶」等专属词才用本命令；莫比乌斯带（mobius3d，单侧单边界直纹面）、环面（torus3d，可定向闭曲面）、球带/椭球/旋转面、双叶双曲面、Dini 螺旋伪球面、泛称「不可定向曲面」与 2D 曲线一律不切到本命令。`;
+
+export const BOARD3D_KLEINBOTTLE_PROMPT_OPS = Object.freeze(['kleinbottle3d']);

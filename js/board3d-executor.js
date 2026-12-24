@@ -118,6 +118,7 @@ import { resolveEnneper3D } from './board3d-enneper.js';
 import { resolvePseudosphere3D } from './board3d-pseudosphere.js';
 import { resolveTwohyperboloid3D } from './board3d-twohyperboloid.js';
 import { resolveDini3D } from './board3d-dini.js';
+import { resolveKleinBottle3D } from './board3d-klein.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -664,6 +665,10 @@ export const BOARD3D_TWOHYPERBOLOID_OPS = Object.freeze(['twohyperboloid3d']);
 // 渐近方向 dv/du=a sin v/(b±q)、母曳物线切线截轴长恒 a、面积与总曲率闭式原子校验，
 // 换轴/平移不变，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
 export const BOARD3D_DINI_OPS = Object.freeze(['dini3d']);
+// 2026-12-25 D113：kleinbottle3d 克莱因瓶（不可定向无边界闭曲面、8 字浸入、
+// P(u+2π,v)=P(u,−v) 与 N 反号、自交双重点圆、χ=0 总曲率归零原子校验，
+// 换轴/平移不变，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
+export const BOARD3D_KLEINBOTTLE_OPS = Object.freeze(['kleinbottle3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -3953,6 +3958,34 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'kleinbottle3d': {
+          // 克莱因瓶/不可定向闭曲面：单次覆盖参数网 + 高亮 8 字截面 + 闭合 v 线对 +
+          // 自交双重点圆 + 中心轴 + 正交化活动标架 + 不可定向反法向示意 + 特征点/标注/读数；
+          // 8 字截面、不可定向粘合、自交圆、χ=0 总曲率归零均由纯函数层原子校验。
+          let kbState = {};
+          try { kbState = (a.getState ? a.getState() : {}) || {}; } catch (_) { kbState = {}; }
+          const kb = resolveKleinBottle3D(cmd, kbState);
+          if (!kb.ok) {
+            results.push({ op, ok: false, error: kb.error });
+            break;
+          }
+          const kbCreated = [];
+          const kbFailed = [];
+          for (const item of kb.items) {
+            if (known.has(item.id)) { kbFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { kbFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            kbCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: kbFailed.length === 0 && kbCreated.length > 0,
+            count: kb.items.length, created: kbCreated, meta: kb.meta,
+            ...(kbFailed.length ? { failed: kbFailed } : {}),
+          });
+          break;
+        }
         default:
           results.push({ op, ok: false, error: `不支持的 3D 命令 ${op || '(空)'}；3D 分支不识别 2D 命令` });
       }
@@ -3964,7 +3997,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 112 ops), the single source of truth. */
+/** Canonical 3D command registry (all 113 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -4078,6 +4111,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'pseudosphere3d',
   'twohyperboloid3d',
   'dini3d',
+  'kleinbottle3d',
 ]);
 
 /**

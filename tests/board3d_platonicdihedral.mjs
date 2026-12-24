@@ -68,7 +68,7 @@ const THEORY = {
 section('一、常量与历史契约');
 assert(BOARD3D_OPS.length === 7 && BOARD3D_ALL_OPS.length === 8 && BOARD3D_FULL_OPS.length === 9, '基础契约 7/8/9 条');
 assert(COMPLETE_PREFIXES.length === 46 && COMPLETE_PREFIXES[0].length === 10 && COMPLETE_PREFIXES[45].length === 54, 'COMPLETE_PREFIXES 冻结快照 10~54 条不变');
-assert(BOARD3D_ALL_CMDS.length === 112 && BOARD3D_ALL_CMDS[84] === 'platonicdihedral3d', 'canonical 注册表第 85 条为 platonicdihedral3d');
+assert(BOARD3D_ALL_CMDS.length === 113 && BOARD3D_ALL_CMDS[84] === 'platonicdihedral3d', 'canonical 注册表第 85 条为 platonicdihedral3d');
 assert(BOARD3D_ALL_CMDS[83] === 'disphenoid3d' && BOARD3D_ALL_CMDS[82] === 'frustunfold3d', 'D84/D83 末条仍保留、仅追加');
 assert(BOARD3D_PLATONICDIHEDRAL_OPS.length === 1 && BOARD3D_PLATONICDIHEDRAL_OPS[0] === 'platonicdihedral3d', '新命令独立成组');
 assert(!COMPLETE_PREFIXES.some((ops) => ops.includes('platonicdihedral3d')), '新命令未并入任何历史冻结前缀');
@@ -257,7 +257,7 @@ section('九、协作铁律与硬约束静态复核');
   const h = readHead('js/board3d-executor.js').split('\n');
   const n = read('js/board3d-executor.js').split('\n');
   assert(isSubseq(h.filter((l) => !l.includes('Canonical 3D command registry')), n), '执行器历史行完整保留、仅追加式改动');
-  assert(n.some((l) => l.includes('all 112 ops')), '注册表注释随 85 条更新');
+  assert(n.some((l) => l.includes('all 113 ops')), '注册表注释随 85 条更新');
 }
 {
   const ed = read('js/editor.js');
