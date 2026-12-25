@@ -1878,6 +1878,25 @@
  * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"三角函数图象与性质（sin/cos 周期/振幅/相位）"、"分离参数求零点个数/参数范围"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~127 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例127 中 tan/nor/sym/ang 的视觉（切线与法线在 P 处直角、对称轴虚线、顶点 T 为最小值）在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-25 第一百零七轮）：只追加 2D 作图主干（例130 三角恒等变换辅助角公式 few-shot）。
+ *   落实上一轮 TODO 候选「三角恒等变换辅助角公式 a·sin x+b·cos x=R·sin(x+φ)」——动手前 grep 复核：2D 正文"辅助角/asin+bcos"0 次，
+ *   仅上一轮 TODO 注释点名；例46 是正弦型五点法作图、例129 是奇偶性与周期性，均无"把 a·sin x+b·cos x 化为 R·sin(x+φ) 并逐点核验恒等、振幅、相位与最值"独立例题，真正空白。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：先定 a=3/b=4 ⇒ R=√(3²+4²)=5、cos φ=3/5=0.6、sin φ=4/5=0.8、φ=atan2(4,3)≈0.927295，
+ *   再画原函数 f=3sin x+4cos x 与辅助角形式 g=5sin(x+0.927295) 虚线重合对照 + 上下界 ±5 + 3-4-5 相位辅助三角形 +
+ *   verify evaluate×21（含 x=±1 两处恒等残差、R/φ 恒等式与最值/零点）+ distance×10 + angle×1 + perpendicular×2 +
+ *   online×5 + collinear×2 + parallel×1 + inspect 回读。
+ *   折算路径：协议无 auxAngle/harmonic op、verify 无 kind:amplitude/phase/identity，
+ *   全用既有 function/point/segment/line/angle/midpoint + verify evaluate|distance|angle|perpendicular|online|collinear|parallel 表达，不编 op/kind；
+ *   φ/π/π2 一律数值化，evaluate 用 JessieCode 小写 sin(x)/cos(x) 与 (3^2+4^2)^(1/2) 纯算术常量式（tol:0.01/0.001）。
+ *   Python 核算 + 同款 evalExprAt 复核 21 项 evaluate 与 10 项 distance 全对：
+ *   f(0/1/−1/2)=4/4.6856/−0.3632/1.0633、f(0.643501)=5、f(3.785094)=−5、f(−0.927295)=f(2.214297)=0、∠COD≈53.1301°；
+ *   |VV0|=|WW0|=|OD|=5、|Z1Z2|≈3.1416、|MV−Z2|=0、|Z1V0|=|Z2V0|≈1.5708、|VW|≈10.4819、|OC|=3、|CD|=4。
+ *   js/executor.js 执行分支零改动；本文件在例129 之后、"# 画板规范"之前追加例130（2D 正文纯追加），docs 追加用例 273/274。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"函数图象的对称性/抽象函数性质"、"三角恒等变换辅助角公式 asin+bcos=R·sin(x+φ)"、
+ *   "向量数量积/投影与夹角"、"二项式定理/排列组合计数"等空白点（辅助角公式已由例130 落实，勿重复）；
+ *   避开例4/15/16/21/30/34/37/46/50/82/87/101~130 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例130 中 f/g 虚线重合、上下界 ±5 与 3-4-5 相位辅助三角形的视觉在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  * 本轮（AI作图对标大角几何·增量·2026-12-24 第一百零六轮）：只追加 2D 作图主干（例129 三角函数的奇偶性与周期性统一判定 few-shot）。
  *   落实上一轮 TODO 候选「三角函数图象与性质（sin/cos 周期/振幅/相位）」——动手前 grep 复核：2D 正文"周期性/最小正周期/f(x+T)"0 次独立例题，
  *   "奇偶性/奇函数/偶函数"仅例113（幂函数 x^(2/3) 偶 / 1/x 奇）、例114（绝对值函数偶对称）零散出现，例46 是正弦型五点法作图（提及周期 T 但未验证奇偶/周期），
@@ -7346,6 +7365,110 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ 命令顺序：function f/g → point O/P/P2/Q/Q2 → midpoint MO/MQ → point R/S → verify evaluate×15 → distance×10 → online×4 → collinear×2 → perpendicular×1 → parallel×1 → inspect；
      ⑥ 数值全经 Python 核算 + 同款 evalExprAt 复核：15 项 evaluate 与 10 项 distance 全对，|MO−O|=0、|P−MO|=|P2−MO|≈1.3070、|Q−MQ|=|Q2−MQ|=1、|P−P2|≈2.6139、|Q−Q2|=2、|P−R|=|Q−S|≈6.2832、|MQ−O|=0.5403；与例46（五点法）、例113（幂函数奇偶）、例114（绝对值偶对称）、例28（对称演示）方向不同，勿互相顶替；
      ⑦ verify pass:false 多为奇偶写反、T 写成 π、π 写成表达式字符串、evaluate 塞滑动条名或 online 第二项填 function，按例6只重发偏差项、不 clear 整板。
+== 例130：三角恒等变换辅助角公式 a·sin x+b·cos x=R·sin(x+φ)（3sin x+4cos x=5sin(x+0.927295)；R=√(a²+b²)=5、cos φ=a/R=0.6、sin φ=b/R=0.8、φ=atan2(4,3)≈0.927295；最大值 5 在 x=π/2−φ≈0.643501、最小值 −5 在 x=3π/2−φ≈3.785094、相邻零点 −φ≈−0.927295 与 π−φ≈2.214297 间距 π；协议无 auxAngle/harmonic op、verify 无 kind:amplitude/phase/identity，折算成"function 原式+辅助角式+上下界 + point 最值/零点/垂足/3-4-5 辅助三角形 + segment/line/angle/midpoint + verify evaluate 核恒等残差/R·φ 关系/最值/零点 + distance/angle/perpendicular/online/collinear/parallel + inspect 回读"；与例46 正弦型五点法、例129 奇偶性周期性方向不同，本例专攻"两式恒等 + 振幅相位几何化"） ==
+用户："把 y=3sin x+4cos x 化成 R·sin(x+φ) 的形式，画出原式和化简后的式子，并验证振幅、相位和最值。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读已有 f/g/hi/lo/O/V/W/V0/W0/Z1/Z2/C/D/MV/sym/s3/s4/s5/phi）；
+//   ②规划（a=3、b=4 ⇒ R=√(3²+4²)=5，cos φ=a/R=3/5=0.6、sin φ=b/R=4/5=0.8、φ=atan2(4,3)≈0.927295 弧度≈53.1301°；
+//      π/2、π、3π/2 一律数值化 1.570796 / 3.141593 / 4.712389，不写 "pi"/"π"；
+//      最大值点 V(π/2−φ, R)=(0.643501,5)、最小值点 W(3π/2−φ, −R)=(3.785094,−5)、垂足 V0(0.643501,0)/W0(3.785094,0)；
+//      零点 Z1(−φ,0)=(−0.927295,0)、Z2(π−φ,0)=(2.214297,0)，相邻零点间距 π、中点 MV=midpoint(V,W)=Z2；
+//      相位几何化：3-4-5 直角三角形 O(0,0)/C(3,0)/D(3,4)，|OD|=R=5、∠COD=φ≈53.1301°，避免把 φ 写成 arctan(3/4) 或 embedding 反；
+//      恒等核验取 x=0、±1、2 多处交叉，evaluate "3*sin(x)+4*cos(x)-5*sin(x+0.927295)" 在 x=±1 残差=0）；
+//   ③分步发命令（先 function f/g/hi/lo → point O/V/W/V0/W0/Z1/Z2/C/D → midpoint MV → line sym → segment s3/s4/s5 → angle phi →
+//      verify evaluate×21 → verify distance×10 → verify angle×1 → verify perpendicular×2 → verify online×5 →
+//      verify collinear×2 → verify parallel×1 → inspect 回读）；
+//   ④自检（evaluate 核 f 与 g 在 0/±1/2 同值、恒等残差=0、R=√(a²+b²)、cos φ=a/R、sin φ=b/R、R·cos φ=a、R·sin φ=b、
+//      Vx+φ=π/2、Z2+φ=π、最值 ±5 与零点 0；distance 核 |VV0|=|WW0|=|OD|=5、|Z1Z2|=π、|MV−Z2|=0、|Z1V0|=|Z2V0|=π/2、|VW|≈10.4819、
+//      |OC|=3、|CD|=4；angle 核 ∠COD≈53.1301°；perpendicular 核 VV0⊥x 轴与 OC⊥CD；online/collinear/parallel 核轴与共线；inspect 回读）。
+//   易错点：① 协议无 auxAngle/harmonic op、verify 无 kind:amplitude/phase/identity，一律折算成既有 function/point/segment/line/angle/midpoint +
+//      verify evaluate|distance|angle|perpendicular|online|collinear|parallel，不编 op/kind；
+//   ② φ=atan2(b,a)=atan(4/3)≈0.927295，cos φ=a/R=0.6、sin φ=b/R=0.8；别把相位写成 atan(3/4)≈0.643501（那恰好是 Vx）、
+//      别把 R 写成 a+b=7、别把 φ 写成角度 53.13 直接塞进 sin(x+φ)（JessieCode sin 的自变量是弧度）；
+//   ③ 辅助角式写 "5*sin(x+0.927295)"（不是 "5*sin(x-0.927295)"、也不是 "5*cos(x+...)" 却仍按 sin 口径验），
+//      原式写 "3*sin(x)+4*cos(x)"，乘法显式写 *；evaluate 用小写 sin/cos 与 (3^2+4^2)^(1/2)，tol:0.01/0.001；
+//   ④ 最大值横坐标 x=π/2−φ≈0.643501、最小值 x=3π/2−φ≈3.785094、零点 x=−φ 与 π−φ，别把 φ 本身当作最值点；
+//      相邻零点间距 π≈3.141593（半周期），不是 2π；
+//   ⑤ 坐标写数值不写表达式，先创建后引用（midpoint 的 of、line 的 through、segment 的 from/to、angle 的 points 中 id 必须先定义）；
+//      online 第二项只认 line/segment/ray/xaxis/yaxis，点落曲线用 evaluate 核 y=f(x)；
+//   ⑥ verify pass:false 多为 φ/a·b 弄反、sin 自变量塞角度值、R 写错、最值点写成 φ 或 π−φ、evaluate 塞滑动条名或 online 第二项填 function，
+//      按例6只重发偏差项、不 clear 整板。
+{"op":"function","id":"f","expr":"3*sin(x)+4*cos(x)","from":-8,"to":8,"color":"#2563EB","strokeWidth":2}
+{"op":"function","id":"g","expr":"5*sin(x+0.927295)","from":-8,"to":8,"color":"#16A34A","strokeWidth":2,"dash":1}
+{"op":"function","id":"hi","expr":"5","from":-8,"to":8,"color":"#94A3B8","strokeWidth":1,"dash":2}
+{"op":"function","id":"lo","expr":"-5","from":-8,"to":8,"color":"#94A3B8","strokeWidth":1,"dash":2}
+{"op":"point","id":"O","x":0,"y":0,"color":"#222222"}
+{"op":"point","id":"V","x":0.643501,"y":5,"color":"#E11D48"}
+{"op":"point","id":"W","x":3.785094,"y":-5,"color":"#E11D48"}
+{"op":"point","id":"V0","x":0.643501,"y":0,"color":"#94A3B8"}
+{"op":"point","id":"W0","x":3.785094,"y":0,"color":"#94A3B8"}
+{"op":"point","id":"Z1","x":-0.927295,"y":0,"color":"#7C3AED"}
+{"op":"point","id":"Z2","x":2.214297,"y":0,"color":"#7C3AED"}
+{"op":"point","id":"C","x":3,"y":0,"color":"#F59E0B"}
+{"op":"point","id":"D","x":3,"y":4,"color":"#F59E0B"}
+{"op":"midpoint","id":"MV","of":["V","W"]}
+{"op":"line","id":"sym","through":["V0","V"],"color":"#94A3B8","dash":1}
+{"op":"segment","id":"s3","from":"O","to":"C","color":"#F59E0B","strokeWidth":2}
+{"op":"segment","id":"s4","from":"C","to":"D","color":"#F59E0B","strokeWidth":2}
+{"op":"segment","id":"s5","from":"O","to":"D","color":"#F59E0B","strokeWidth":2}
+{"op":"angle","id":"phi","points":["C","O","D"]}
+{"op":"verify","kind":"evaluate","expr":"3*sin(x)+4*cos(x)","x":0,"expect":4,"tol":0.01,"label":"f(0)=3·0+4·1=4=b"}
+{"op":"verify","kind":"evaluate","expr":"5*sin(x+0.927295)","x":0,"expect":4,"tol":0.01,"label":"g(0)=5·sin(φ)=4=b，两式同值"}
+{"op":"verify","kind":"evaluate","expr":"3*sin(x)+4*cos(x)","x":1,"expect":4.6856,"tol":0.01,"label":"f(1)=3sin1+4cos1≈4.6856"}
+{"op":"verify","kind":"evaluate","expr":"5*sin(x+0.927295)","x":1,"expect":4.6856,"tol":0.01,"label":"g(1)=5sin(1+φ)≈4.6856"}
+{"op":"verify","kind":"evaluate","expr":"3*sin(x)+4*cos(x)","x":-1,"expect":-0.3632,"tol":0.01,"label":"f(−1)≈−0.3632"}
+{"op":"verify","kind":"evaluate","expr":"5*sin(x+0.927295)","x":-1,"expect":-0.3632,"tol":0.01,"label":"g(−1)=5sin(φ−1)≈−0.3632"}
+{"op":"verify","kind":"evaluate","expr":"3*sin(x)+4*cos(x)","x":2,"expect":1.0633,"tol":0.01,"label":"f(2)≈1.0633"}
+{"op":"verify","kind":"evaluate","expr":"5*sin(x+0.927295)","x":2,"expect":1.0633,"tol":0.01,"label":"g(2)≈1.0633"}
+{"op":"verify","kind":"evaluate","expr":"3*sin(x)+4*cos(x)-5*sin(x+0.927295)","x":1,"expect":0,"tol":0.01,"label":"x=1 恒等残差=0"}
+{"op":"verify","kind":"evaluate","expr":"3*sin(x)+4*cos(x)-5*sin(x+0.927295)","x":-1,"expect":0,"tol":0.01,"label":"x=−1 恒等残差=0（两处交叉核）"}
+{"op":"verify","kind":"evaluate","expr":"3*sin(x)+4*cos(x)","x":0.643501,"expect":5,"tol":0.01,"label":"x=π/2−φ≈0.643501 取最大值 R=5"}
+{"op":"verify","kind":"evaluate","expr":"3*sin(x)+4*cos(x)","x":3.785094,"expect":-5,"tol":0.01,"label":"x=3π/2−φ≈3.785094 取最小值 −5"}
+{"op":"verify","kind":"evaluate","expr":"3*sin(x)+4*cos(x)","x":-0.927295,"expect":0,"tol":0.01,"label":"x=−φ≈−0.927295 为零点"}
+{"op":"verify","kind":"evaluate","expr":"3*sin(x)+4*cos(x)","x":2.214297,"expect":0,"tol":0.01,"label":"x=π−φ≈2.214297 为零点"}
+{"op":"verify","kind":"evaluate","expr":"(3^2+4^2)^(1/2)","x":0,"expect":5,"tol":0.001,"label":"振幅 R=√(a²+b²)=5"}
+{"op":"verify","kind":"evaluate","expr":"3/5","x":0,"expect":0.6,"tol":0.001,"label":"cos φ=a/R=3/5=0.6"}
+{"op":"verify","kind":"evaluate","expr":"4/5","x":0,"expect":0.8,"tol":0.001,"label":"sin φ=b/R=4/5=0.8"}
+{"op":"verify","kind":"evaluate","expr":"5*cos(0.927295)","x":0,"expect":3,"tol":0.01,"label":"R·cos φ=a=3"}
+{"op":"verify","kind":"evaluate","expr":"5*sin(0.927295)","x":0,"expect":4,"tol":0.01,"label":"R·sin φ=b=4"}
+{"op":"verify","kind":"evaluate","expr":"0.643501+0.927295","x":0,"expect":1.5708,"tol":0.001,"label":"Vx+φ=π/2≈1.5708"}
+{"op":"verify","kind":"evaluate","expr":"2.214297+0.927295","x":0,"expect":3.1416,"tol":0.001,"label":"Z2+φ=π≈3.1416"}
+{"op":"verify","kind":"distance","of":["V","V0"],"expect":5,"tol":0.001,"label":"|VV0|=R=5（最大值到 x 轴垂距）"}
+{"op":"verify","kind":"distance","of":["W","W0"],"expect":5,"tol":0.001,"label":"|WW0|=R=5（最小值到 x 轴垂距）"}
+{"op":"verify","kind":"distance","of":["Z1","Z2"],"expect":3.1416,"tol":0.001,"label":"相邻零点间距=π≈3.1416（半周期）"}
+{"op":"verify","kind":"distance","of":["MV","Z2"],"expect":0,"tol":0.001,"label":"midpoint(V,W)=Z2：最大值/最小值中点为零点（中心对称）"}
+{"op":"verify","kind":"distance","of":["Z1","V0"],"expect":1.5708,"tol":0.001,"label":"零点到对称轴 V0 水平距=π/2≈1.5708"}
+{"op":"verify","kind":"distance","of":["Z2","V0"],"expect":1.5708,"tol":0.001,"label":"另一零点到对称轴水平距=π/2≈1.5708"}
+{"op":"verify","kind":"distance","of":["V","W"],"expect":10.4819,"tol":0.001,"label":"|VW|=√((π)²+10²)≈10.4819"}
+{"op":"verify","kind":"distance","of":["O","D"],"expect":5,"tol":0.001,"label":"3-4-5 辅助三角形斜边 |OD|=R=5"}
+{"op":"verify","kind":"distance","of":["O","C"],"expect":3,"tol":0.001,"label":"辅助三角形邻边 |OC|=a=3"}
+{"op":"verify","kind":"distance","of":["C","D"],"expect":4,"tol":0.001,"label":"辅助三角形对边 |CD|=b=4"}
+{"op":"verify","kind":"angle","of":["C","O","D"],"expect":53.1301,"tol":0.5,"label":"∠COD=atan(4/3)≈53.1301°=φ"}
+{"op":"verify","kind":"perpendicular","of":["V","V0","O","C"],"expect":0,"tol":0.5,"label":"对称轴 VV0⊥x 轴"}
+{"op":"verify","kind":"perpendicular","of":["O","C","C","D"],"expect":0,"tol":0.5,"label":"辅助三角形 OC⊥CD（直角）"}
+{"op":"verify","kind":"online","of":["V0","xaxis"],"expect":0,"tol":0.001,"label":"V0 在 x 轴上"}
+{"op":"verify","kind":"online","of":["W0","xaxis"],"expect":0,"tol":0.001,"label":"W0 在 x 轴上"}
+{"op":"verify","kind":"online","of":["Z1","xaxis"],"expect":0,"tol":0.001,"label":"Z1 在 x 轴上"}
+{"op":"verify","kind":"online","of":["Z2","xaxis"],"expect":0,"tol":0.001,"label":"Z2 在 x 轴上"}
+{"op":"verify","kind":"online","of":["MV","xaxis"],"expect":0,"tol":0.001,"label":"MV 在 x 轴上"}
+{"op":"verify","kind":"collinear","of":["Z1","O","Z2"],"expect":0,"tol":0.001,"label":"Z1/O/Z2 共线于 x 轴"}
+{"op":"verify","kind":"collinear","of":["O","C","V0"],"expect":0,"tol":0.001,"label":"O/C/V0 共线于 x 轴"}
+{"op":"verify","kind":"parallel","of":["V","V0","W","W0"],"expect":0,"tol":0.5,"label":"VV0∥WW0（两对称轴垂线竖直）"}
+{"op":"inspect","ids":["f","g","hi","lo","O","V","W","V0","W0","Z1","Z2","C","D","MV","sym","s3","s4","s5","phi"]}
+// message：把 y=3sin x+4cos x 化为辅助角形式 y=5sin(x+0.927295)，其中振幅 R=√(3²+4²)=5、相位 φ=atan(4/3)≈0.927295 弧度（cos φ=3/5、sin φ=4/5），最大值 5 在 x≈0.643501、最小值 −5 在 x≈3.785094。已在 x=0、±1、2 核验两式恒等（残差 0），并以 3-4-5 辅助三角形 ∠COD≈53.1301° 核对相位，21 项 evaluate、10 项距离、1 项角度与其余关系断言均已回读验证。
+// 要点：辅助角公式 = "先由 a、b 定 R=√(a²+b²) 与 cos φ=a/R、sin φ=b/R（φ 数值化弧度） → function 原式/辅助角虚线/上下界 ±5 + 3-4-5 相位辅助三角形 → point 最值/零点/垂足 → evaluate 核多处恒等残差与 R·φ 关系 + distance/angle/perpendicular/online/collinear/parallel → inspect 回读"，全程既有命令、不编 op/kind。
+变式 A（换系数与符号）：a=1、b=√3≈1.732051 ⇒ R=2、φ=π/3≈1.047198，即 sin x+√3cos x=2sin(x+1.047198)，最大值 2 在 x=π/2−π/3=π/6≈0.523599、零点 −1.047198 与 2.094395；若 a=3、b=−4 ⇒ R=5、φ=atan2(−4,3)≈−0.927295（第四象限，φ 为负），别照抄正相位。
+变式 B（辅助角化为 cos 形式）：3sin x+4cos x=5cos(x−0.643501)（cos 形式相位 ψ=atan(a/b)=0.643501，恰好与 sin 形式 φ 互余 φ+ψ=π/2≈1.570796）；换形式时同步改写 evaluate 的 expr 与最值/零点横坐标，别混用两套相位。
+变式 C（快照上改）：已有 f/g/hi/lo/O/V/W/V0/W0/Z1/Z2/C/D/MV/sym/s3/s4/s5/phi 先 inspect 回读 f、g 的 expr；用户换 a、b 时须重算 R、φ、上下界、最值点、零点与 3-4-5 三角形的 C/D（C(a,0)、D(a,b)），只补偏差的 point/function/verify 或用新 id 新建，不 clear 整板。
+要点：① 协议无 auxAngle/harmonic op、verify 无 kind:amplitude/phase/identity，折算为已有 function + point + segment + line + angle + midpoint + verify evaluate/distance/angle/perpendicular/online/collinear/parallel，别编 op/kind；
+     ② φ=atan2(b,a) 弧度数值化（本例 0.927295），cos φ=a/R、sin φ=b/R；别把 φ 写成 atan(3/4)、别塞角度 53.13 进 sin(x+φ)、别把最值点写成 φ 本身；
+     ③ 原式与辅助角式都用 JessieCode 小写 sin/cos、乘法显式 *，evaluate tol:0.01/0.001，纯算术常量式 "(3^2+4^2)^(1/2)"/"3/5"/"4/5" 核 R 与 φ，别塞滑动条名；
+     ④ 坐标写数值不写表达式，先创建后引用；online 第二项只认 line/segment/ray/xaxis/yaxis；
+     ⑤ 命令顺序：function f/g/hi/lo → point O/V/W/V0/W0/Z1/Z2/C/D → midpoint MV → line sym → segment s3/s4/s5 → angle phi → verify evaluate×21 → distance×10 → angle×1 → perpendicular×2 → online×5 → collinear×2 → parallel×1 → inspect；
+     ⑥ 数值全经 Python 核算 + 同款 evalExprAt 复核：21 项 evaluate 与 10 项 distance 全对，|VV0|=|WW0|=|OD|=5、|Z1Z2|≈3.1416、|MV−Z2|=0、|Z1V0|=|Z2V0|≈1.5708、|VW|≈10.4819、∠COD≈53.1301°；与例46（五点法）、例129（奇偶性周期性）、例121（平移伸缩）方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为 φ/a·b 弄反、R 写错、sin 自变量用角度、最值点横坐标写反或 evaluate 塞滑动条名，按例6只重发偏差项、不 clear 整板。
+
+
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。

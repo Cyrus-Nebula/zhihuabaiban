@@ -3188,3 +3188,33 @@
 - sin 奇（原点中心对称）、cos 偶（y 轴对称）别写反，至少 ±1/±2 两处交叉核；最小正周期 2π≈6.283185，别误写 π 或 2；坐标写数值不写表达式，先创建后引用；online 第二项只认 line/segment/ray/xaxis/yaxis。
 - 数值全经 Python 核算 + 同款 evalExprAt 复核 15 项 evaluate 与 10 项 distance 全对：|MO−O|=0、|P−MO|=|P2−MO|≈1.3070、|Q−MQ|=|Q2−MQ|=1、|P−P2|≈2.6139、|Q−Q2|=2、|P−R|=|Q−S|≈6.2832、|MQ−O|=0.5403；MO/MQ/O 在线、两组三点共线、QQ2⊥y 轴、PR∥QQ2 残差 0。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 273（第一百零七轮 · 例130 · 三角恒等变换辅助角公式 a·sin x+b·cos x=R·sin(x+φ)）
+- 自然语言：把 y=3sin x+4cos x 化成 R·sin(x+φ) 的形式，画出原式和化简后的式子，并验证振幅、相位和最值。
+- 期望行为：
+  - 先读状态→规划：a=3、b=4 ⇒ R=√(3²+4²)=5，cos φ=a/R=3/5=0.6、sin φ=b/R=4/5=0.8、φ=atan2(4,3)≈0.927295 弧度≈53.1301°；π/2、π 一律数值化 1.570796 / 3.141593；最大值点 V(0.643501,5)、最小值点 W(3.785094,−5)、零点 Z1(−0.927295,0)/Z2(2.214297,0)、垂足 V0(0.643501,0)/W0(3.785094,0)、MV=midpoint(V,W)=Z2；相位几何化为 3-4-5 直角三角形 O(0,0)/C(3,0)/D(3,4)。
+  - 命令序列：`function f "3*sin(x)+4*cos(x)" from:-8 to:8` → `function g "5*sin(x+0.927295)" from:-8 to:8 dash:1` → `function hi "5" dash:2` → `function lo "-5" dash:2` → `point O/V/W/V0/W0/Z1/Z2/C/D` → `midpoint MV of:[V,W]` → `line sym through:[V0,V]` → `segment s3 O→C / s4 C→D / s5 O→D` → `angle phi points:[C,O,D]` → verify evaluate×21（f 与 g 在 0/±1/2 同值：4/4.6856/−0.3632/1.0633；恒等残差 "3*sin(x)+4*cos(x)-5*sin(x+0.927295)"@±1=0；"(3^2+4^2)^(1/2)"=5、"3/5"=0.6、"4/5"=0.8、"5*cos(0.927295)"=3、"5*sin(0.927295)"=4、"0.643501+0.927295"=1.5708、"2.214297+0.927295"=3.1416；最值 f(0.643501)=5、f(3.785094)=−5、零点 f(−0.927295)=f(2.214297)=0）→ verify distance×10（|VV0|=|WW0|=|OD|=5、|Z1Z2|≈3.1416、|MV−Z2|=0、|Z1V0|=|Z2V0|≈1.5708、|VW|≈10.4819、|OC|=3、|CD|=4）→ verify angle×1（["C","O","D"]≈53.1301°=φ）→ verify perpendicular×2（VV0⊥x 轴、OC⊥CD）→ verify online×5 → verify collinear×2 → verify parallel×1 → inspect 19 图元。
+  - 注意 φ=atan2(b,a)=atan(4/3)≈0.927295 是弧度（不是 atan(3/4)=0.643501，也不是角度 53.13），辅助角式写 "5*sin(x+0.927295)"；R=√(a²+b²)=5 不是 a+b=7；最大值横坐标 π/2−φ≈0.643501、最小值 3π/2−φ≈3.785094、零点 −φ 与 π−φ 间距 π（半周期）；JessieCode 小写 sin/cos、乘法显式 *，evaluate tol:0.01/0.001；坐标写数值不写表达式，先创建后引用，online 第二项只认 line/segment/ray/xaxis/yaxis。
+- 判定要点：协议无 auxAngle/harmonic op、verify 无 kind:amplitude/phase/identity，靠 function + point + segment + line + angle + midpoint + verify evaluate/distance/angle/perpendicular/online/collinear/parallel 表达，不编 op/kind；φ 的象限与弧度化、原式与辅助角式多处恒等残差=0 是核心易错。
+
+## 用例 274（第一百零七轮 · 例130 变式 · 换系数与符号 / 化为 cos 形式 / 快照上改）
+- 自然语言变式：①换 a=1、b=√3 与 a=3、b=−4 看 R、φ 与最值/零点如何变化；②把 3sin x+4cos x 化为 R·cos(x−ψ) 形式；③已有 f/g/hi/lo/O/V/W/... 快照上改系数只补偏差项。
+- 期望行为：
+  - 变式 A（换系数与符号）：a=1、b=√3≈1.732051 ⇒ R=2、φ=π/3≈1.047198，即 sin x+√3cos x=2sin(x+1.047198)，最大值 2 在 x=π/6≈0.523599、零点 −1.047198 与 2.094395；a=3、b=−4 ⇒ R=5、φ=atan2(−4,3)≈−0.927295（第四象限，φ 为负），辅助角式 "5*sin(x-0.927295)"，别照抄正相位。
+  - 变式 B（化为 cos 形式）：3sin x+4cos x=5cos(x−0.643501)，cos 形式相位 ψ=atan(a/b)=0.643501 与 sin 形式 φ 互余（φ+ψ=π/2≈1.570796）；换形式时同步改写 evaluate 的 expr 与最值/零点横坐标，别混用两套相位。
+  - 变式 C（快照上改）：先 inspect 回读 f、g 的 expr；换 a、b 时重算 R、φ、上下界、最值点、零点与 3-4-5 三角形 C(a,0)/D(a,b)，只补偏差的 point/function/verify 或用新 id 新建，不 clear 整板。
+- 判定要点：与例46（正弦型五点法）、例129（奇偶性周期性）、例121（平移伸缩变换）方向不同；本例把辅助角恒等变形做成 R、φ、最值/零点与相位三角形四路可机器判定的自检闭环。
+
+## TODO 交接更新（2026-12-25 第一百零七轮）
+1. [本轮已完成] 例130 三角恒等变换辅助角公式 few-shot + docs 用例 273/274（纯提示词两文件纯追加、0 删除行，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "辅助角/asin+bcos"经 grep 在 2D 正文 0 次独立例题，仅上一轮 TODO 注释点名；承接第一百零六轮 TODO 交接项 3。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"函数图象的对称性/抽象函数性质"、"向量数量积/投影与夹角"、"二项式定理/排列组合计数"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~130 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例130 f/g 虚线重合、上下界 ±5 与 3-4-5 相位辅助三角形的视觉在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百零七轮追加）
+- 例130（用例 273/274）：协议无 auxAngle/harmonic op、verify 无 kind:amplitude/phase/identity；靠 function + point + segment + line + angle + midpoint + verify evaluate/distance/angle/perpendicular/online/collinear/parallel 表达，别编 op/kind。
+- φ=atan2(b,a) 弧度数值化（3sin x+4cos x ⇒ φ≈0.927295），cos φ=a/R=0.6、sin φ=b/R=0.8，别把 φ 写成 atan(3/4)=0.643501 或角度 53.13；最值横坐标 π/2−φ≈0.643501、3π/2−φ≈3.785094，零点 −φ、π−φ；相邻零点间距 π≈3.141593（半周期）。
+- evaluate 用 JessieCode 小写 sin/cos 与纯算术常量式 "(3^2+4^2)^(1/2)"/"3/5"/"4/5"，tol:0.01/0.001，别塞滑动条名；坐标写数值不写表达式，先创建后引用；online 第二项只认 line/segment/ray/xaxis/yaxis。
+- 数值全经 Python 核算 + 同款 evalExprAt 复核 21 项 evaluate 与 10 项 distance 全对：f(0/1/−1/2)=4/4.6856/−0.3632/1.0633、f(0.643501)=5、f(3.785094)=−5、f(−0.927295)=f(2.214297)=0，|VV0|=|WW0|=|OD|=5、|Z1Z2|≈3.1416、|MV−Z2|=0、|Z1V0|=|Z2V0|≈1.5708、|VW|≈10.4819、∠COD≈53.1301°。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
