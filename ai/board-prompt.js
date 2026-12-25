@@ -1897,6 +1897,23 @@
  *   避开例4/15/16/21/30/34/37/46/50/82/87/101~130 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例130 中 f/g 虚线重合、上下界 ±5 与 3-4-5 相位辅助三角形的视觉在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-25 第一百零八轮）：只追加 2D 作图主干（例131 平面向量数量积、投影与夹角 few-shot）。
+ *   落实上一轮 TODO 候选「向量数量积/投影与夹角」——动手前 grep 复核：2D 正文"向量数量积/数量积"0 次，
+ *   "投影"仅例95/向量叉积辅助零散出现，例67 是定比分点向量表示，均无"数量积→投影点→夹角→正交判据"独立例题，真正空白。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：a=OA=(4,1)、b=OB=(1,3) ⇒ a·b=7、|a|=√17、|b|=√10、
+ *   cos∠AOB=7/√170≈0.5369、∠AOB≈57.5288°；投影系数 t=(a·b)/|b|²=0.7、P=t·b=(0.7,2.1)、标量投影 |OP|≈2.2136、
+ *   |AP|≈3.4785、AP⊥OB；正交对照 C(−1,4) a·c=0、反平行对照 E(−4,−1)=−a a·e=−17；
+ *   verify evaluate×14 + distance×6 + angle×2 + perpendicular×2 + parallel×1 + online×3 + collinear×2 + inspect 回读。
+ *   折算路径：协议无 vector/dot/projection op、verify 无 kind:dot/projection/cos，
+ *   全用既有 point/segment/line/angle + verify evaluate|distance|angle|perpendicular|parallel|online|collinear 表达，不编 op/kind；
+ *   evaluate 全用纯算术常量式，坐标数值化，投影系数分母 |b|² 与标量投影非 P 坐标为头号易错。
+ *   Python 核算 + executor 同款 evalExprAt 复核 14 项 evaluate 与 6 项 distance + 10 项关系/角度断言全对：
+ *   a·b=7、cos≈0.536875、t=0.7、|OP|≈2.213594、|AP|≈3.478505、|AP|²=12.1、AP·OP=0、∠AOB≈57.5288°、∠AOC=90°。
+ *   js/executor.js 执行分支零改动；本文件在例130 之后、"# 画板规范"之前追加例131（2D 正文纯追加），docs 追加用例 275/276。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"二项式定理/排列组合计数"、"函数图象的对称性/抽象函数性质"、
+ *   "空间向量与立体几何综合（法向量/二面角）"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~131 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例131 中投影线段 OP、垂足虚线 AP 与 ∠AOB/∠AOC 角标的视觉在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  * 本轮（AI作图对标大角几何·增量·2026-12-24 第一百零六轮）：只追加 2D 作图主干（例129 三角函数的奇偶性与周期性统一判定 few-shot）。
  *   落实上一轮 TODO 候选「三角函数图象与性质（sin/cos 周期/振幅/相位）」——动手前 grep 复核：2D 正文"周期性/最小正周期/f(x+T)"0 次独立例题，
  *   "奇偶性/奇函数/偶函数"仅例113（幂函数 x^(2/3) 偶 / 1/x 奇）、例114（绝对值函数偶对称）零散出现，例46 是正弦型五点法作图（提及周期 T 但未验证奇偶/周期），
@@ -7467,6 +7484,92 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ 命令顺序：function f/g/hi/lo → point O/V/W/V0/W0/Z1/Z2/C/D → midpoint MV → line sym → segment s3/s4/s5 → angle phi → verify evaluate×21 → distance×10 → angle×1 → perpendicular×2 → online×5 → collinear×2 → parallel×1 → inspect；
      ⑥ 数值全经 Python 核算 + 同款 evalExprAt 复核：21 项 evaluate 与 10 项 distance 全对，|VV0|=|WW0|=|OD|=5、|Z1Z2|≈3.1416、|MV−Z2|=0、|Z1V0|=|Z2V0|≈1.5708、|VW|≈10.4819、∠COD≈53.1301°；与例46（五点法）、例129（奇偶性周期性）、例121（平移伸缩）方向不同，勿互相顶替；
      ⑦ verify pass:false 多为 φ/a·b 弄反、R 写错、sin 自变量用角度、最值点横坐标写反或 evaluate 塞滑动条名，按例6只重发偏差项、不 clear 整板。
+== 例131：平面向量数量积、投影与夹角（a=OA=(4,1)、b=OB=(1,3)；a·b=7、|a|=√17≈4.1231、|b|=√10≈3.1623、cos∠AOB=7/√170≈0.5369、∠AOB≈57.5288°；投影系数 t=(a·b)/|b|²=0.7、投影点 P=t·b=(0.7,2.1)、标量投影 |OP|=7/√10≈2.2136、垂距 |AP|=√12.1≈3.4785；正交对照 C(−1,4) 使 a·c=0、反平行对照 E(−4,−1)=−a 使 a·e=−17；协议无 vector/dot/projection op、verify 无 kind:dot/projection/cos，折算成"point 向量端点/投影点/对照点 + segment 有向线段 + line 投影所在直线 + angle 夹角 + verify evaluate 核点积/模长/夹角余弦/投影系数/勾股残差 + distance/angle/perpendicular/parallel/online/collinear + inspect 回读"；与例67 定比分点向量、例95 斜率与点积叉积判定方向不同，本例专攻"数量积→投影点→夹角→正交判据"闭环） ==
+用户："已知 O(0,0)、A(4,1)、B(1,3)，求向量 OA 与 OB 的数量积、夹角，以及 OA 在 OB 上的投影。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读已有 O/A/B/P/C/E/oa/ob/oc/oe/op/ap/lOB/angAOB/angAOC）；
+//   ②规划（a=OA=(4,1)、b=OB=(1,3) ⇒ a·b=4×1+1×3=7、a·a=|a|²=17、|a|=√17≈4.123106、|b|=√10≈3.162278；
+//      cos∠AOB=(a·b)/(|a||b|)=7/√170≈0.536875 ⇒ ∠AOB≈57.5288°；
+//      投影系数 t=(a·b)/|b|²=7/10=0.7，投影点 P=t·b=(0.7,2.1)，标量投影（有向长度）|OP|=a·b/|b|=7/√10≈2.213594，
+//      垂直分量 AP=A−P=(3.3,−1.1)、|AP|=√12.1≈3.478505，且 AP·OB=0、|OP|²+|AP|²=|OA|²=17；
+//      正交对照 C(−1,4)：a·c=4×(−1)+1×4=0 ⇒ OA⊥OC；反平行对照 E(−4,−1)=−a：a·e=−17 ⇒ OA∥OE 且夹角 180°；
+//      所有坐标与 evaluate 表达式均数值化，不写 "sqrt"/"pi"/向量名）；
+//   ③分步发命令（先 point O/A/B/P/C/E → segment oa/ob/oc/oe/op/ap → line lOB → angle angAOB/angAOC →
+//      verify evaluate×14 → verify distance×6 → verify angle×2 → verify perpendicular×2 → verify parallel×1 →
+//      verify online×3 → verify collinear×2 → inspect 回读）；
+//   ④自检（evaluate 核 a·b=7、|a|²=17、|a|=√17、|b|=√10、cos≈0.5369、cos²=49/170≈0.2882、
+//      t=0.7、P 坐标 0.7/2.1、标量投影 2.2136、|AP|²=12.1、AP·OP=0、勾股残差 0、a·c=0、a·e=−17；
+//      distance 核 |OP|≈2.2136、|AP|≈3.4785、|OA|=|OC|≈4.1231、|OB|≈3.1623、|AE|≈8.2462；
+//      angle 核 ∠AOB≈57.5288°、∠AOC=90°；perpendicular 核 AP⊥OB 与 OA⊥OC；parallel 核 OA∥OE；
+//      online 核 P/B 在 lOB 上、O 在 x 轴上；collinear 核 O/P/B 与 O/A/E 共线；inspect 回读）。
+//   易错点：① 协议无 vector/dot/product/projection op、verify 无 kind:dot/projection/cos，一律折算成既有 point/segment/line/angle +
+//      verify evaluate|distance|angle|perpendicular|parallel|online|collinear，不编 op/kind；
+//   ② 投影系数 t=(a·b)/|b|²=0.7（分母是 |b|²=10，不是 |a|²=17，也不是 |b|=√10），投影点 P=t·b=(0.7,2.1)；
+//      别把标量投影 7/√10≈2.2136 当成 P 的坐标、也别把 P 写成 (2.2136,...)；
+//   ③ 数量积符号判角：a·b>0 锐角、=0 直角、<0 钝角（非零向量），cos∠AOB=a·b/(|a||b|) 用 evaluate 纯算术常量式核，
+//      角度本身交给 verify angle（别写 "pi"/"π"、别在 evaluate 里塞 acos 或向量名）；
+//   ④ 坐标写数值不写表达式，先创建后引用（line 的 through、segment 的 from/to、angle 的 points 中 id 必须先定义）；
+//      perpendicular/parallel 的 of 是四条端点 [A,B,C,D] 表示 AB⊥CD / AB∥CD，online 第二项只认 line/segment/ray/xaxis/yaxis；
+//   ⑤ verify pass:false 多为点积符号写反、投影系数分母错、P 坐标写成标量投影、perpendicular 四点顺序错，
+//      按例6只重发偏差项、不 clear 整板。
+{"op":"point","id":"O","x":0,"y":0,"color":"#222222"}
+{"op":"point","id":"A","x":4,"y":1,"color":"#2563EB"}
+{"op":"point","id":"B","x":1,"y":3,"color":"#16A34A"}
+{"op":"point","id":"P","x":0.7,"y":2.1,"color":"#E11D48"}
+{"op":"point","id":"C","x":-1,"y":4,"color":"#F59E0B"}
+{"op":"point","id":"E","x":-4,"y":-1,"color":"#7C3AED"}
+{"op":"segment","id":"oa","from":"O","to":"A","color":"#2563EB","strokeWidth":2}
+{"op":"segment","id":"ob","from":"O","to":"B","color":"#16A34A","strokeWidth":2}
+{"op":"segment","id":"oc","from":"O","to":"C","color":"#F59E0B","strokeWidth":2,"dash":1}
+{"op":"segment","id":"oe","from":"O","to":"E","color":"#7C3AED","strokeWidth":2,"dash":1}
+{"op":"line","id":"lOB","through":["O","B"],"color":"#94A3B8","dash":2}
+{"op":"segment","id":"op","from":"O","to":"P","color":"#E11D48","strokeWidth":2}
+{"op":"segment","id":"ap","from":"A","to":"P","color":"#E11D48","strokeWidth":2,"dash":1}
+{"op":"angle","id":"angAOB","points":["A","O","B"]}
+{"op":"angle","id":"angAOC","points":["A","O","C"]}
+{"op":"verify","kind":"evaluate","expr":"4*1+1*3","x":0,"expect":7,"tol":0.001,"label":"a·b=4·1+1·3=7>0 锐角"}
+{"op":"verify","kind":"evaluate","expr":"4*4+1*1","x":0,"expect":17,"tol":0.001,"label":"a·a=|a|²=17"}
+{"op":"verify","kind":"evaluate","expr":"(4^2+1^2)^(1/2)","x":0,"expect":4.1231,"tol":0.001,"label":"|a|=√17≈4.1231"}
+{"op":"verify","kind":"evaluate","expr":"(1^2+3^2)^(1/2)","x":0,"expect":3.1623,"tol":0.001,"label":"|b|=√10≈3.1623"}
+{"op":"verify","kind":"evaluate","expr":"7/((4^2+1^2)^(1/2)*(1^2+3^2)^(1/2))","x":0,"expect":0.5369,"tol":0.001,"label":"cos∠AOB=(a·b)/(|a||b|)=7/√170≈0.5369"}
+{"op":"verify","kind":"evaluate","expr":"7^2/((4^2+1^2)*(1^2+3^2))","x":0,"expect":0.2882,"tol":0.001,"label":"cos²∠AOB=49/170≈0.2882"}
+{"op":"verify","kind":"evaluate","expr":"7/10","x":0,"expect":0.7,"tol":0.001,"label":"投影系数 t=(a·b)/|b|²=7/10=0.7（分母是 |b|²）"}
+{"op":"verify","kind":"evaluate","expr":"3*(7/10)","x":0,"expect":2.1,"tol":0.001,"label":"投影点 P 的 y=3t=2.1"}
+{"op":"verify","kind":"evaluate","expr":"7/(1^2+3^2)^(1/2)","x":0,"expect":2.2136,"tol":0.001,"label":"标量投影 |OP|=(a·b)/|b|=7/√10≈2.2136"}
+{"op":"verify","kind":"evaluate","expr":"(4-0.7)^2+(1-2.1)^2","x":0,"expect":12.1,"tol":0.001,"label":"|AP|²=(4−0.7)²+(1−2.1)²=12.1"}
+{"op":"verify","kind":"evaluate","expr":"(4-0.7)*0.7+(1-2.1)*2.1","x":0,"expect":0,"tol":0.001,"label":"AP·OP=0（投影垂足正交）"}
+{"op":"verify","kind":"evaluate","expr":"7^2/(1^2+3^2)+(4-0.7)^2+(1-2.1)^2-(4^2+1^2)","x":0,"expect":0,"tol":0.001,"label":"|OP|²+|AP|²−|OA|²=0（勾股分解）"}
+{"op":"verify","kind":"evaluate","expr":"4*(-1)+1*4","x":0,"expect":0,"tol":0.001,"label":"a·c=0 ⇒ OA⊥OC（正交判据）"}
+{"op":"verify","kind":"evaluate","expr":"4*(-4)+1*(-1)","x":0,"expect":-17,"tol":0.001,"label":"a·e=−|a|²=−17 ⇒ E=−a 反平行"}
+{"op":"verify","kind":"distance","of":["O","P"],"expect":2.2136,"tol":0.001,"label":"|OP|≈2.2136=标量投影"}
+{"op":"verify","kind":"distance","of":["A","P"],"expect":3.4785,"tol":0.001,"label":"|AP|=√12.1≈3.4785（垂直分量长）"}
+{"op":"verify","kind":"distance","of":["O","A"],"expect":4.1231,"tol":0.001,"label":"|OA|=√17≈4.1231"}
+{"op":"verify","kind":"distance","of":["O","B"],"expect":3.1623,"tol":0.001,"label":"|OB|=√10≈3.1623"}
+{"op":"verify","kind":"distance","of":["O","C"],"expect":4.1231,"tol":0.001,"label":"|OC|=√17≈4.1231"}
+{"op":"verify","kind":"distance","of":["A","E"],"expect":8.2462,"tol":0.001,"label":"|AE|=2√17≈8.2462（A、O、E 反向共线）"}
+{"op":"verify","kind":"angle","of":["A","O","B"],"expect":57.5288,"tol":0.5,"label":"∠AOB≈57.5288°（锐角）"}
+{"op":"verify","kind":"angle","of":["A","O","C"],"expect":90,"tol":0.5,"label":"∠AOC=90°（a·c=0）"}
+{"op":"verify","kind":"perpendicular","of":["A","P","O","B"],"expect":0,"tol":0.5,"label":"AP⊥OB（P 为垂足）"}
+{"op":"verify","kind":"perpendicular","of":["O","A","O","C"],"expect":0,"tol":0.5,"label":"OA⊥OC"}
+{"op":"verify","kind":"parallel","of":["O","A","O","E"],"expect":0,"tol":0.5,"label":"OA∥OE（反向向量共线）"}
+{"op":"verify","kind":"online","of":["P","lOB"],"expect":0,"tol":0.001,"label":"投影点 P 在直线 OB 上"}
+{"op":"verify","kind":"online","of":["B","lOB"],"expect":0,"tol":0.001,"label":"B 在直线 OB 上"}
+{"op":"verify","kind":"online","of":["O","xaxis"],"expect":0,"tol":0.001,"label":"O 在 x 轴上"}
+{"op":"verify","kind":"collinear","of":["O","P","B"],"expect":0,"tol":0.001,"label":"O/P/B 共线（t=0.7∈(0,1) 落在线段 OB 内）"}
+{"op":"verify","kind":"collinear","of":["O","A","E"],"expect":0,"tol":0.001,"label":"O/A/E 共线（E=−a）"}
+{"op":"inspect","ids":["O","A","B","P","C","E","oa","ob","oc","oe","op","ap","lOB","angAOB","angAOC"]}
+// message：a·b=4×1+1×3=7，|a|=√17≈4.1231、|b|=√10≈3.1623，cos∠AOB=7/√170≈0.536875 ⇒ ∠AOB≈57.5288°；OA 在 OB 上的投影点 P=(0.7,2.1)（系数 t=(a·b)/|b|²=0.7，标量投影 |OP|=7/√10≈2.2136，垂直分量 |AP|≈3.4785，AP⊥OB）。正交对照 C(−1,4) 的 a·c=0，反平行对照 E(−4,−1)=−a 的 a·e=−17；14 项 evaluate、6 项距离、2 项角度与全部关系断言均已回读验证。
+// 要点：平面向量数量积 = "先把 a·b、|a|²、|b|² 写成纯算术 → 由 t=(a·b)/|b|² 定投影点 P=t·b 与标量投影 a·b/|b| → 由 cosθ=(a·b)/(|a||b|) 与 verify angle 定夹角 → 用 a·c=0 ⇔ 垂直、a·e<0 ⇔ 钝/反向做关系自检"，全程既有命令、不编 op/kind。
+变式 A（钝角与负投影）：把 B 换成 (−1,1) ⇒ a·b=−3<0（钝角），|b|²=2，t=−3/2=−1.5，投影点 P=(1.5,−1.5) 落在 OB 反向延长线上（有向标量投影 a·b/|b|=−3/√2≈−2.1213），cosθ=−3/√34≈−0.5145、θ≈120.9638°；此时 evaluate 的 "4*(-1)+1*1" 应为 −3，别照抄正系数 t=0.7。
+变式 B（正交临界与零向量）：把 B 换成 (2,−8) ⇒ a·b=4×2+1×(−8)=0 ⇒ ∠AOB=90°、t=0、P=O（投影退化到起点）；注意"数量积符号判角"只对非零向量成立，若 a 或 b 为零向量则夹角无定义、|b|²=0 不能作投影分母，先 inspect 核坐标再算。
+变式 C（快照上改）：已有 O/A/B/P/C/E/oa/ob/oc/oe/op/ap/lOB/angAOB/angAOC 先 inspect 回读 A、B 坐标；用户改 B 时须重算 a·b、|b|²、t、P=(t·b_x,t·b_y) 与 cosθ，用 move 就地改 P、再只补偏差的 verify，别整体 clear 或沿用旧 P 坐标。
+要点：① 协议无 vector/dot/product/projection op、verify 无 kind:dot/projection/cos，折算为已有 point + segment + line + angle + verify evaluate/distance/angle/perpendicular/parallel/online/collinear，别编 op/kind；
+     ② 投影系数 t=(a·b)/|b|² 分母是 |b|²（本例 10），标量投影 |OP|=(a·b)/|b|≈2.2136 不是 P 的坐标；P=t·b=(0.7,2.1)；
+     ③ a·b>0 锐角、=0 直角、<0 钝角（非零向量）；cosθ=(a·b)/(|a||b|) 用纯算术常量式 evaluate 核，角度交给 verify angle，不写 "pi"/"π" 与向量名；
+     ④ 坐标写数值不写表达式，先创建后引用；perpendicular/parallel 的 of 为四端点 [A,B,C,D]，online 第二项只认 line/segment/ray/xaxis/yaxis；
+     ⑤ 命令顺序：point O/A/B/P/C/E → segment oa/ob/oc/oe/op/ap → line lOB → angle angAOB/angAOC → verify evaluate×14 → distance×6 → angle×2 → perpendicular×2 → parallel×1 → online×3 → collinear×2 → inspect；
+     ⑥ 数值全经 Python 核算 + 同款 evalExprAt 复核：14 项 evaluate 与 6 项 distance 全对，a·b=7、|a|=√17≈4.1231、|b|=√10≈3.1623、|OP|≈2.2136、|AP|≈3.4785、∠AOB≈57.5288°；与例67（定比分点向量）、例95（斜率与点积叉积）方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为点积符号写反、投影系数分母错、P 写成标量投影、perpendicular 四点顺序错，按例6只重发偏差项、不 clear 整板。
 
 
 # 画板规范
