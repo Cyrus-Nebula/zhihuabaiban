@@ -1956,6 +1956,24 @@
  *   避开例4/15/16/21/30/34/37/46/50/82/87/101~129 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例129 中 sin/cos 双曲线与对称点对 P/P2、Q/Q2 中点 MO/MQ 及周期平移点 R/S 的视觉在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-25 第一百一十轮）：只追加 2D 作图主干（例133 二项式定理与杨辉三角 few-shot）。
+ *   落实上一轮 TODO 候选「二项式定理/排列组合计数」——动手前 grep 复核：2D 正文"二项式/排列组合/杨辉"0 次独立例题，
+ *   历史例118 是等差/等比/斐波那契数列离散点、例120 是分段函数值域，均无"把 C(n,k) 组合数阵几何化并机器自检递推/对称/2^n 和"的例题，真正空白。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：逐行算 C(r,k)（r=0..5、k=0..r）→ 点阵映射 x=2k−r、y=5−r + label 标系数 →
+ *   4 条高亮段标出 C(5,2)=4+6=10、C(5,3)=6+4=10 的递推父子连线 + 2 条外框腰成等腰直角（顶角 90°）→
+ *   verify evaluate×14（组合数/递推/对称差/系数和 2^n/交错和）+ distance×8 + online×3 + collinear×4 +
+ *   perpendicular×2 + parallel×2 + angle×1 + inspect 回读 23 图元。
+ *   折算路径：协议无 binomial/pascal/combination/factorial op、verify 无 kind:comb/coeff/sum，
+ *   全用既有 point(带 label)/segment/line + verify evaluate|distance|online|collinear|perpendicular|parallel|angle 表达，不编 op/kind；
+ *   evaluate 只用纯算术常量式 "5*4/(2*1)"=10、"2^5"=32、"1+5+10+10+5+1"=32，不写 C()/阶乘/"pi"/"π"。
+ *   Python math.comb 核算 + executor 同款 evalExprAt 复核 34 项 verify 全对、62 条命令白名单与依赖顺序校验通过：
+ *   C(5,2)=C(5,3)=10、C(4,2)=6、ΣC(5,k)=32=2^5、|P41P52|=√2≈1.4142、|P00P50|=√50≈7.0711、顶角 ∠P50-P00-P55=90°。
+ *   js/executor.js 执行分支零改动；本文件在例132 之后、"# 画板规范"之前追加例133（2D 正文纯追加），docs 追加用例 279/280。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"导数与不等式恒成立/存在性"、"空间向量与立体几何综合（法向量/二面角，2D 平面向量已由例131 覆盖）"、
+ *   "概率与统计（古典概型/正态分布曲线）"等空白点（二项式定理/杨辉三角已由例133 落实，勿重复）；
+ *   避开例4/15/16/21/30/34/37/46/50/82/87/101~133 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例133 中 21 个系数点 label、4 条递推高亮连线与等腰直角三角形外框在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -7693,6 +7711,122 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ 命令顺序：function f/g → point O/C2/C4/P/P3/P5/Q/Q2/A1/A2/B1/B2 → midpoint M1/M2 → line ax1/ax3 → verify evaluate×18 → distance×10 → online×4 → collinear×4 → perpendicular×2 → parallel×1 → inspect；
      ⑥ 数值全经 Python 核算 + 同款 evalExprAt 复核：18 项 evaluate 与 10 项 distance + 7 项关系断言全对，f(0.5)=f(1.5)≈0.7071、f(1)=f(5)=1、f(3)=−1、|M1−Q|=|M1−Q2|=0.5、|M2−C2|=0、|P−M2|=|P3−M2|≈1.4142、|P−P5|=4，ax1⊥x 轴、ax1∥ax3；与例129（已给 sin/cos 判奇偶周期）、例117（三次函数中心对称）、例28（几何对称演示）方向不同，勿互相顶替；
      ⑦ verify pass:false 多为把半周期 2 误当周期 4、轴与中心错位、sin 自变量写角度、残差符号写反或 evaluate 塞 "pi"，按例6只重发偏差项、不 clear 整板。
+
+
+== 例133：二项式定理与杨辉三角（帕斯卡三角）——组合数递推、对称性、系数和与 (a+b)^n 展开系数可视化（n=0~5 共 21 个系数点按 x=2k−r、y=5−r 排成等腰直角三角形，顶点直角 90°、两腰 √50≈7.0711、底边 10；第 5 行 1 5 10 10 5 1 由第 4 行 1 4 6 4 1 递推，4+6=10、6+4=10；系数和 2^5=32、交错和 (1−1)^5=0；协议无 binomial/pascal/combination op、verify 无 kind:comb/coeff，折算成"point 21 系数点带 label 数值 + segment 4 条递推高亮连线 + line 2 条外框腰 + verify evaluate 核组合数/递推/对称/系数和/交错和 + distance/online/collinear/perpendicular/parallel/angle + inspect 回读"；与例120 分段函数值域、例118 数列离散点方向不同，本例专攻"离散组合系数几何化 + 整数算术自检"） ==
+用户："画出 (a+b)^0 到 (a+b)^5 展开式的二项式系数（杨辉三角），并说明 C(5,2)、相邻两行系数的递推关系与第 5 行系数和。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 P00..P55/edgeL/edgeR）；
+//   ②规划（组合数三角先定几何映射再算系数，不边画边猜：第 r 行（r=0..5）第 k 项（k=0..r）为 C(r,k)，
+//      坐标 x=2k−r、y=5−r ⇒ 行内水平步长 2、相邻行竖直间距 1、父→子斜距 √2≈1.4142，全部落在 ±10 视野内；
+//      系数用 math.comb 或逐行递推 C(r,k)=C(r−1,k−1)+C(r−1,k) 算出：行0 [1]、行1 [1,1]、行2 [1,2,1]、
+//      行3 [1,3,3,1]、行4 [1,4,6,4,1]、行5 [1,5,10,10,5,1]；
+//      每行点用 label 标出系数数值（如 P52 的 label="10"），系数>1 用蓝色、边界 1 用深色；
+//      外框两腰 P00→P50（斜率 1）与 P00→P55（斜率 −1）成等腰直角（顶角 90°、腰长 √50≈7.0711、底边 10）；
+//      第 5 行中间两项由第 4 行递推：C(5,2)=C(4,1)+C(4,2)=4+6=10、C(5,3)=C(4,2)+C(4,3)=6+4=10，
+//      用 4 条红色虚线 segment 高亮 P41/P42→P52 与 P42/P43→P53；
+//      系数和 ΣC(n,k)=2^n（第 5 行 32、第 4 行 16、第 3 行 8）、交错和 (1−1)^5=0、对称 C(n,k)=C(n,n−k)）；
+//   ③分步发命令（先 point P00..P55 共 21 个 → segment 4 条递推连线 → line edgeL/edgeR →
+//      verify evaluate×14 → verify distance×8 → verify online×3 → verify collinear×4 →
+//      verify perpendicular×2 → verify parallel×2 → verify angle×1 → inspect 回读 23 图元）；
+//   ④自检（evaluate 核 C(5,2)=10、C(5,3)=10、C(4,2)=6、递推 4+6=10/6+4=10/3+3=6、
+//      对称差 5−5=0/10−10=0、系数和 1+5+10+10+5+1=32=2^5、1+4+6+4+1=16=2^4、1+3+3+1=8、交错和 0；
+//      distance 核水平步长 2、父→子斜距 √2≈1.4142、两腰 √50≈7.0711 与底边 10、中列竖直间距 2；
+//      online 核 P00/P42 在 yaxis、P50 在 xaxis；collinear 核底行/中列/左腰/右腰四组共线；
+//      perpendicular 核两腰垂直与左右递推线垂直；parallel 核右腰∥左下递推线、左腰∥右下递推线；
+//      angle 核顶角 ∠P50-P00-P55=90°；inspect 回读）。
+//   易错点：① 协议无 binomial/pascal/combination/factorial op、verify 无 kind:comb/coeff/sum，
+//      一律折算成既有 point(带 label)/segment/line + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，
+//      不编 op/kind；别在 evaluate 里写 "C(5,2)" 或 "5!/(2!*3!)"（JessieCode 不认阶乘与 C()），
+//      改写成纯算术常量式 "5*4/(2*1)"=10、"2^5"=32、"1+5+10+10+5+1"=32；
+//   ② 组合数 C(r,k) 第 k 项是 0-based（k=0..r），C(5,2) 是第 3 个数 10（不是第 2 个数 5）；
+//      别把 C(5,2)=C(5,3)=10 抄成 C(4,2)=4 或把递推写成 4+4=8；
+//   ③ 坐标映射 x=2k−r、y=5−r 保证左右对称（关于 y 轴）与行内步长 2，别把 x 写成 k−r/2 导致半格或把 y 写成 r 倒置；
+//      点坐标写数值不写表达式，label 写组合数字符串，先创建后引用（segment 的 from/to、line 的 through 的 id 须已定义）；
+//   ④ 两腰与递推连线的平行/垂直关系由斜率 ±1 决定：P00→P50 与 P43→P53 斜率 1（平行），
+//      P00→P55 与 P41→P52 斜率 −1（平行），P41→P52⊥P43→P53；perpendicular/parallel 的 of 为四端点 [A,B,C,D]，
+//      online 第二项只认 line/segment/ray/xaxis/yaxis；
+//   ⑤ 命令顺序：point×21 → segment×4 → line edgeL/edgeR → verify evaluate×14 → distance×8 → online×3 →
+//      collinear×4 → perpendicular×2 → parallel×2 → angle×1 → inspect；
+//   ⑥ 数值全经 Python math.comb 核算 + executor 同款 evalExprAt 复核：34 项 verify 全对，
+//      C(5,2)=C(5,3)=10、C(4,2)=6、ΣC(5,k)=32=2^5、|P41P52|=√2≈1.4142、|P00P50|=√50≈7.0711、顶角 90°；
+//      与例118（等差/等比离散点列）、例120（分段函数值域）方向不同，勿互相顶替；
+//   ⑦ verify pass:false 多为组合数项号错位（0-based 误当 1-based）、递推加数抄错、evaluate 塞 C()/阶乘或坐标写表达式，
+//      按例6只重发偏差项、不 clear 整板。
+{"op": "point", "id": "P00", "x": 0, "y": 5, "label": "1", "color": "#222222"}
+{"op": "point", "id": "P10", "x": -1, "y": 4, "label": "1", "color": "#222222"}
+{"op": "point", "id": "P11", "x": 1, "y": 4, "label": "1", "color": "#222222"}
+{"op": "point", "id": "P20", "x": -2, "y": 3, "label": "1", "color": "#222222"}
+{"op": "point", "id": "P21", "x": 0, "y": 3, "label": "2", "color": "#2563EB"}
+{"op": "point", "id": "P22", "x": 2, "y": 3, "label": "1", "color": "#222222"}
+{"op": "point", "id": "P30", "x": -3, "y": 2, "label": "1", "color": "#222222"}
+{"op": "point", "id": "P31", "x": -1, "y": 2, "label": "3", "color": "#2563EB"}
+{"op": "point", "id": "P32", "x": 1, "y": 2, "label": "3", "color": "#2563EB"}
+{"op": "point", "id": "P33", "x": 3, "y": 2, "label": "1", "color": "#222222"}
+{"op": "point", "id": "P40", "x": -4, "y": 1, "label": "1", "color": "#222222"}
+{"op": "point", "id": "P41", "x": -2, "y": 1, "label": "4", "color": "#2563EB"}
+{"op": "point", "id": "P42", "x": 0, "y": 1, "label": "6", "color": "#2563EB"}
+{"op": "point", "id": "P43", "x": 2, "y": 1, "label": "4", "color": "#2563EB"}
+{"op": "point", "id": "P44", "x": 4, "y": 1, "label": "1", "color": "#222222"}
+{"op": "point", "id": "P50", "x": -5, "y": 0, "label": "1", "color": "#222222"}
+{"op": "point", "id": "P51", "x": -3, "y": 0, "label": "5", "color": "#2563EB"}
+{"op": "point", "id": "P52", "x": -1, "y": 0, "label": "10", "color": "#2563EB"}
+{"op": "point", "id": "P53", "x": 1, "y": 0, "label": "10", "color": "#2563EB"}
+{"op": "point", "id": "P54", "x": 3, "y": 0, "label": "5", "color": "#2563EB"}
+{"op": "point", "id": "P55", "x": 5, "y": 0, "label": "1", "color": "#222222"}
+{"op": "segment", "from": "P41", "to": "P52", "color": "#E11D48", "strokeWidth": 2, "dash": 1}
+{"op": "segment", "from": "P42", "to": "P52", "color": "#E11D48", "strokeWidth": 2, "dash": 1}
+{"op": "segment", "from": "P42", "to": "P53", "color": "#E11D48", "strokeWidth": 2, "dash": 1}
+{"op": "segment", "from": "P43", "to": "P53", "color": "#E11D48", "strokeWidth": 2, "dash": 1}
+{"op": "line", "id": "edgeL", "through": ["P00", "P50"], "color": "#94A3B8", "dash": 2}
+{"op": "line", "id": "edgeR", "through": ["P00", "P55"], "color": "#94A3B8", "dash": 2}
+{"op": "verify", "kind": "evaluate", "expr": "5*4/(2*1)", "x": 0, "expect": 10, "tol": 0.001, "label": "C(5,2)=10（第5行第3项）"}
+{"op": "verify", "kind": "evaluate", "expr": "5*4*3/(3*2*1)", "x": 0, "expect": 10, "tol": 0.001, "label": "C(5,3)=10（第5行第4项）"}
+{"op": "verify", "kind": "evaluate", "expr": "4*3/(2*1)", "x": 0, "expect": 6, "tol": 0.001, "label": "C(4,2)=6（第4行中项）"}
+{"op": "verify", "kind": "evaluate", "expr": "4+6", "x": 0, "expect": 10, "tol": 0.001, "label": "帕斯卡递推 C(5,2)=C(4,1)+C(4,2)=4+6=10"}
+{"op": "verify", "kind": "evaluate", "expr": "6+4", "x": 0, "expect": 10, "tol": 0.001, "label": "帕斯卡递推 C(5,3)=C(4,2)+C(4,3)=6+4=10"}
+{"op": "verify", "kind": "evaluate", "expr": "3+3", "x": 0, "expect": 6, "tol": 0.001, "label": "帕斯卡递推 C(4,2)=C(3,1)+C(3,2)=3+3=6"}
+{"op": "verify", "kind": "evaluate", "expr": "5-5", "x": 0, "expect": 0, "tol": 0.001, "label": "对称性 C(5,1)=C(5,4)=5，差为0"}
+{"op": "verify", "kind": "evaluate", "expr": "10-10", "x": 0, "expect": 0, "tol": 0.001, "label": "对称性 C(5,2)=C(5,3)=10，差为0"}
+{"op": "verify", "kind": "evaluate", "expr": "1+5+10+10+5+1", "x": 0, "expect": 32, "tol": 0.001, "label": "第5行系数和=32"}
+{"op": "verify", "kind": "evaluate", "expr": "2^5", "x": 0, "expect": 32, "tol": 0.001, "label": "二项式系数和公式 2^5=32"}
+{"op": "verify", "kind": "evaluate", "expr": "1+4+6+4+1", "x": 0, "expect": 16, "tol": 0.001, "label": "第4行系数和=16"}
+{"op": "verify", "kind": "evaluate", "expr": "2^4", "x": 0, "expect": 16, "tol": 0.001, "label": "二项式系数和公式 2^4=16"}
+{"op": "verify", "kind": "evaluate", "expr": "1+3+3+1", "x": 0, "expect": 8, "tol": 0.001, "label": "第3行系数和=8"}
+{"op": "verify", "kind": "evaluate", "expr": "1-5+10-10+5-1", "x": 0, "expect": 0, "tol": 0.001, "label": "交错和 (1-1)^5=0"}
+{"op": "verify", "kind": "distance", "of": ["P50", "P51"], "expect": 2, "tol": 0.001, "label": "底行相邻点距=2（水平步长2）"}
+{"op": "verify", "kind": "distance", "of": ["P52", "P53"], "expect": 2, "tol": 0.001, "label": "底行中两系数10间距=2（关于y轴对称）"}
+{"op": "verify", "kind": "distance", "of": ["P41", "P52"], "expect": 1.4142, "tol": 0.001, "label": "父→子斜距 |P41P52|=√2≈1.4142"}
+{"op": "verify", "kind": "distance", "of": ["P42", "P53"], "expect": 1.4142, "tol": 0.001, "label": "父→子斜距 |P42P53|=√2≈1.4142"}
+{"op": "verify", "kind": "distance", "of": ["P00", "P50"], "expect": 7.0711, "tol": 0.001, "label": "左腰 |P00P50|=√50≈7.0711"}
+{"op": "verify", "kind": "distance", "of": ["P00", "P55"], "expect": 7.0711, "tol": 0.001, "label": "右腰 |P00P55|=√50≈7.0711（等腰）"}
+{"op": "verify", "kind": "distance", "of": ["P50", "P55"], "expect": 10, "tol": 0.001, "label": "底边长 |P50P55|=10（=2×腰长/√2）"}
+{"op": "verify", "kind": "distance", "of": ["P21", "P42"], "expect": 2, "tol": 0.001, "label": "中列相邻行垂直间距=2"}
+{"op": "verify", "kind": "online", "of": ["P00", "yaxis"], "expect": 0, "tol": 0.001, "label": "顶点 P00 在对称轴 y 轴上"}
+{"op": "verify", "kind": "online", "of": ["P42", "yaxis"], "expect": 0, "tol": 0.001, "label": "中列 P42 在对称轴 y 轴上"}
+{"op": "verify", "kind": "online", "of": ["P50", "xaxis"], "expect": 0, "tol": 0.001, "label": "底行 P50 在 x 轴上"}
+{"op": "verify", "kind": "collinear", "of": ["P50", "P51", "P52", "P53", "P54", "P55"], "expect": 0, "tol": 0.001, "label": "底行6点共线（水平）"}
+{"op": "verify", "kind": "collinear", "of": ["P00", "P21", "P42"], "expect": 0, "tol": 0.001, "label": "中列3点沿对称轴共线"}
+{"op": "verify", "kind": "collinear", "of": ["P00", "P10", "P20", "P30", "P40", "P50"], "expect": 0, "tol": 0.001, "label": "左腰6点共线（斜率1）"}
+{"op": "verify", "kind": "collinear", "of": ["P00", "P11", "P22", "P33", "P44", "P55"], "expect": 0, "tol": 0.001, "label": "右腰6点共线（斜率−1）"}
+{"op": "verify", "kind": "perpendicular", "of": ["P00", "P50", "P00", "P55"], "expect": 0, "tol": 0.5, "label": "两腰垂直：顶角=90°（等腰直角三角形）"}
+{"op": "verify", "kind": "perpendicular", "of": ["P41", "P52", "P43", "P53"], "expect": 0, "tol": 0.5, "label": "左右两条递推连线互相垂直（斜率±1）"}
+{"op": "verify", "kind": "parallel", "of": ["P00", "P55", "P41", "P52"], "expect": 0, "tol": 0.5, "label": "右腰∥左下递推连线（斜率−1）"}
+{"op": "verify", "kind": "parallel", "of": ["P00", "P50", "P43", "P53"], "expect": 0, "tol": 0.5, "label": "左腰∥右下递推连线（斜率1）"}
+{"op": "verify", "kind": "angle", "of": ["P50", "P00", "P55"], "expect": 90, "tol": 0.5, "label": "∠P50-P00-P55=90°（顶角）"}
+{"op": "inspect", "ids": ["P00", "P10", "P11", "P20", "P21", "P22", "P30", "P31", "P32", "P33", "P40", "P41", "P42", "P43", "P44", "P50", "P51", "P52", "P53", "P54", "P55", "edgeL", "edgeR"]}
+// message：已画出 (a+b)^0~(a+b)^5 的杨辉三角（共 21 个系数点，各点标注组合数）：第 5 行为 1 5 10 10 5 1，C(5,2)=C(4,1)+C(4,2)=4+6=10（对称地 C(5,3)=6+4=10），第 5 行系数和 32=2^5。三角形外框为等腰直角三角形（顶角 90°），4 条高亮线标出递推来源；14 项 evaluate、8 项距离与全部关系断言均已回读验证。
+// 要点：二项式定理 = "逐行算 C(r,k)（递推 C(r,k)=C(r−1,k−1)+C(r−1,k)）→ 点阵几何映射 x=2k−r、y=5−r + label 标系数 → 高亮递推父子连线 → verify evaluate 纯算术常量式核组合/递推/对称/2^n 和 + distance/共线/垂直/平行/角度核等边直角布局 + inspect 回读"，全程既有命令、不编 op/kind。
+变式 A（扩展到 n=6 或更高）：加行 r=6（y=−1）7 个点 x=−6,−4,−2,0,2,4,6，系数 1 6 15 20 15 6 1；C(6,3)=C(5,2)+C(5,3)=10+10=20、第 6 行和 "1+6+15+20+15+6+1"=64="2^6"；点阵仍在 ±10 视野内，外框腰长变为 √72≈8.4853，别照抄 n=5 的 "2^5"/"√50"。
+变式 B（只画指定行与展开系数对照）：只画第 4 行 1 4 6 4 1，在 message 里说明 (a+b)^4=a^4+4a^3b+6a^2b^2+4ab^3+b^4；系数即 C(4,k)，verify evaluate "4*3/(2*1)"=6 与 "1+4+6+4+1"=16="2^4"；别把 4a^3b 的系数 4 与指数 3 对调。
+变式 C（快照上改）：已有 P00..P55/edgeL/edgeR 先 inspect 回读；用户要求加行或改系数高亮时按新 n 重算受影响点的坐标与 label、用 move 或新 id 局部更新、只补偏差 verify，不 clear 整板。
+要点：① 协议无 binomial/pascal/combination/factorial op、verify 无 kind:comb/coeff/sum，折算为已有 point(带 label)/segment/line + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，别编 op/kind；
+     ② 0-based 项号：C(5,2) 是第 3 个数 10，不是第 2 个数 5；递推 C(r,k)=C(r−1,k−1)+C(r−1,k)，第 5 行 4+6=10、6+4=10；
+     ③ evaluate 全用纯算术常量式（"5*4/(2*1)"、"2^5"、"1+5+10+10+5+1"），不写 C()/阶乘/"pi"/"π"；坐标写数值不写表达式，label 写组合数字符串，先创建后引用；
+     ④ 坐标映射 x=2k−r、y=5−r 关于 y 轴对称、行内步长 2、父→子斜距 √2≈1.4142，两腰斜率 ±1 成 90° 顶角；
+     ⑤ 命令顺序：point×21 → segment×4 → line×2 → verify evaluate×14 → distance×8 → online×3 → collinear×4 → perpendicular×2 → parallel×2 → angle×1 → inspect；
+     ⑥ 数值全经 Python math.comb 核算 + executor 同款 evalExprAt 复核：34 项 verify 全对，C(5,2)=C(5,3)=10、ΣC(5,k)=32=2^5、|P00P50|=√50≈7.0711、顶角 90°；与例118（数列离散点）、例120（分段函数值域）方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为项号 0-based/1-based 混淆、递推加数错、evaluate 塞 C()/阶乘或平行垂直四点顺序错，按例6只重发偏差项、不 clear 整板。
 
 
 # 画板规范
