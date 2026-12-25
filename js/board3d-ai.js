@@ -1007,6 +1007,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画 Scherk 第一曲面（双周期极小曲面，a=${m.a != null ? m.a : '?'}、轴=${m.axis || '?'}、周期 πa=${m.period != null ? m.period : '?'}；H≡0、K<0、渐近线闭式 asinh(tan v)∓asinh(tan u)=const、曲面内直线 z=0；单胞腔总曲率 ∫∫K dA=${m.totalCurvature != null ? m.totalCurvature : '?'}≈−2π）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // Scherk 第二曲面读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'scherk2nd3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画 Scherk 第二曲面（周期极小曲面，a=${m.a != null ? m.a : '?'}、轴=${m.axis || '?'}、ρ=${m.rho != null ? m.rho : '?'}、z 向周期 2πa=${m.period != null ? m.period : '?'}；H≡0、K=−sech²u sech²v/a²<0、隐式 sin(z/a)=sinh(x/a)sinh(y/a)、曲面含两条正交坐标轴直线；全曲面总曲率 ∫∫K dA=${m.totalCurvature != null ? m.totalCurvature : '?'}≈−2π）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

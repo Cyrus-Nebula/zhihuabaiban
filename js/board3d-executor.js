@@ -121,6 +121,7 @@ import { resolveDini3D } from './board3d-dini.js';
 import { resolveKleinBottle3D } from './board3d-klein.js';
 import { resolveRomanSurface3D } from './board3d-roman.js';
 import { resolveScherk3D } from './board3d-scherk.js';
+import { resolveScherk2nd3D } from './board3d-scherk2nd.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -679,6 +680,11 @@ export const BOARD3D_ROMANSURFACE_OPS = Object.freeze(['romansurface3d']);
 // 渐近线闭式 asinh(tan v)∓asinh(tan u)=const、曲面内直线族、单胞腔总曲率 −2π 原子校验，
 // 换轴/平移不变，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
 export const BOARD3D_SCHERK_OPS = Object.freeze(['scherk3d']);
+// 2026-12-26 D116：scherk2nd3d Scherk 第二曲面（隐式 sin(z/a)=sinh(x/a)sinh(y/a)、
+// (tanh u,tanh v) 开放单位圆盘域、半球面高斯映射、两条正交坐标轴直线、z 向 2πa 周期与
+// πa/2 反射对称、全曲面总曲率 −2π 原子校验，换轴/平移不变，脏输入原子拒绝）。
+// 单独成组、不并入任何历史契约常量。
+export const BOARD3D_SCHERK2ND_OPS = Object.freeze(['scherk2nd3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4024,6 +4030,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'scherk2nd3d': {
+          // Scherk 第二曲面（极小曲面）：ρ 截断圆盘参数网 + 两条正交坐标轴直线 +
+          // 两族渐近线 RK4 积分 + z 向周期/反射示意线 + 正交化活动标架 + 特征点/标注/读数；
+          // 度量/法向/差分曲率/极小 H≡0/隐式 sin(z/a)=sinh(x/a)sinh(y/a)/z 周期反射/
+          // 三向对称/渐近法曲率为 0/正交直线/总曲率 −2π 均由纯函数层原子校验。
+          let s2State = {};
+          try { s2State = (a.getState ? a.getState() : {}) || {}; } catch (_) { s2State = {}; }
+          const s2 = resolveScherk2nd3D(cmd, s2State);
+          if (!s2.ok) {
+            results.push({ op, ok: false, error: s2.error });
+            break;
+          }
+          const s2Created = [];
+          const s2Failed = [];
+          for (const item of s2.items) {
+            if (known.has(item.id)) { s2Failed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { s2Failed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            s2Created.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: s2Failed.length === 0 && s2Created.length > 0,
+            count: s2.items.length, created: s2Created, meta: s2.meta,
+            ...(s2Failed.length ? { failed: s2Failed } : {}),
+          });
+          break;
+        }
         case 'romansurface3d': {
           // 罗马曲面（Steiner 罗马曲面，RP² 浸入）：单次覆盖参数网 + 高亮截面与 u=π/4 蝶形环 +
           // 3 条二重线 + 6 个 pinch 点（Whitney 伞）+ 原点三重点 + 正交化活动标架 + 特征点/标注/读数；
@@ -4063,7 +4098,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 115 ops), the single source of truth. */
+/** Canonical 3D command registry (all 116 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -4180,6 +4215,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'kleinbottle3d',
   'romansurface3d',
   'scherk3d',
+  'scherk2nd3d',
 ]);
 
 /**

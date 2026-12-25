@@ -11307,3 +11307,29 @@ export const BOARD3D_SCHERK_PROMPT = `
 +- 铁律：scherk3d 是 3D 命令；只有明确提到「Scherk 第一曲面 / Scherk 曲面 / Scherk's first surface / 舍尔克曲面 / 双周期极小曲面 / scherk3d」等专属词才用本命令；正螺旋面（helicoid3d）、悬链面（catenoid3d）、Enneper 面（enneper3d）、伪球面（pseudosphere3d）、罗马曲面（romansurface3d）、克莱因瓶（kleinbottle3d）、泛称「极小曲面 / 双周期曲面」与 2D 曲线一律不切到本命令。`;
 
 export const BOARD3D_SCHERK_PROMPT_OPS = Object.freeze(['scherk3d']);
+
+
+// ============================================================
+// 2026-12-26 D116 增量：scherk2nd3d Scherk 第二曲面（周期极小曲面 · Scherk's second surface）
+// 纯末尾追加，以上 D1~D115 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const SCHERK2ND_INTENT_RE = /scherk2nd3d|scherk(?:'s)?\s*second\s+surface|scherk\s*第二\s*曲面|舍尔克\s*第二\s*曲面|第二\s*(?:舍尔克|scherk)\s*曲面|second\s+scherk\s+surface/i;
+export function isScherk2nd3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (/第一\s*曲面|first\s+surface|scherk3d/i.test(s)) return false;
+  return SCHERK2ND_INTENT_RE.test(s);
+}
+
+export const BOARD3D_SCHERK2ND_PROMPT = `
++- 命令 scherk2nd3d（Scherk 第二曲面 · Scherk's second surface · 周期极小曲面 · D116）：给各向同性尺度 a（默认 1.5，0.5~6）、圆盘截断半径 rho（默认 0.96，0.4~0.995，在 p=tanh u、q=tanh v 平面取 p²+q²≤rho² 避开边界 z 尖点）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,surface,asymptotics,straight}（默认 both）、参数网 uLines（默认 8，2~24）/vLines（默认 8，2~24）、分段 uSteps（默认 24，6~64）/vSteps（默认 24，6~64）、渐近线种子档数 asymCount（默认 4，2~12）、标架基点 frameU（默认 0.5）/frameV（默认 0.35，需 tanh²(frameU)+tanh²(frameV)<rho²）、标架比例 frameScale（默认 0.6，0.1~3），一次画出 ρ 截断圆盘参数网、曲面内两条正交直线（x 轴与 y 轴）、两族 RK4 渐近线、z 向 2πa 周期与 z=πa/2 反射对称示意线、正交化活动标架、特征点与读数。几何口径：P(u,v)=(a u,a v,a arcsin(sinh u sinh v))，隐式 sin(z/a)=sinh(x/a)sinh(y/a)，定义域 |sinh u sinh v|<1 等价于 p²+q²<1；记 S=sinh u、C=cosh u、s=sinh v、c=cosh v、T=S s、W=√(1−T²)，E=a²c²/W²、F=a² T C c/W²、G=a² C²/W²、EG−F²=a⁴C²c²/W²，单位法向 N=(−tanh v,−tanh u,W/(C c))=(-q,-p,√(1−p²−q²))（半球面高斯映射），e=a T c/(C W²)、f=a/W²、g=a T C/(c W²)，极小 H≡0、K=−sech²u sech²v/a²<0、主曲率 k₁=−k₂=sech u sech v/a；渐近方向 dv/du=(−1±W)c/(T C) 且判别式 f²−eg=a²/W²>0；曲面含两条正交直线 u=0 与 v=0（z=0）；z 向周期 2πa 且关于 z=πa/2 反射对称；全曲面总曲率 ∫∫K dA=−2π（ρ 截断闭式 −2π(1−√(1−ρ²))）。
++- 命令格式：{"op":"scherk2nd3d","id":"scherk2nd3d","a":1.5,"rho":0.96,"axis":"z","center":[0,0,0],"mode":"both","uLines":8,"vLines":8,"uSteps":24,"vSteps":24,"asymCount":4,"frameU":0.5,"frameV":0.35,"frameScale":0.6,"asSurface":true,"asAsymptotics":true,"asStraight":true,"asPlanes":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","sectionColor":"#f59e0b","asymColor":"#22c55e","straightColor":"#e11d48","planeColor":"#7c3aed","frameColor":"#64748b","pointColor":"#222222","labelColor":"#0ea5e9","centerColor":"#d97706","opacity":1,"vertexSize":0.09,"labelLift":0.15,"colors":["#38bdf8","#f59e0b","#22c55e","#e11d48","#7c3aed","#64748b","#222222","#0ea5e9","#d97706"]}。
++-  · a 需 0.5~6、rho 需 0.4~0.995、axis 为 x/y/z、mode 为 both/surface/asymptotics/straight、uLines/vLines 2~24 整数、uSteps/vSteps 6~64 整数、asymCount 2~12 整数、|frameU|<atanh(rho)、|frameV|<atanh(sqrt(rho²−tanh²(frameU)))、center 三维点、frameScale 需 0.1~3。
++-  · 守恒（原子校验）：逐内部网格点解析 E/F/G 与中心差分一致、EG−F²=a⁴C²c²/W²；|N|=1 且 N 正交两切向；解析二阶偏导与 e/f/g/H/K 同中心差分独立复算一致；H≡0 且 k₁=−k₂（极小）；隐式 sin(z/a)=sinh(x/a)sinh(y/a) 残差≈1e−16；z 向 2πa 周期与 z↔πa−z 反射；P(−u,v)/P(u,−v)/P(v,u) 三向对称；渐近方向 dv/du=(−1±W)c/(T C) 法曲率为 0 且判别式 f²−eg=a²/W²>0；u=0 与 v=0 两条正交坐标轴直线；128²/256² 极坐标中点法 + Richardson 全曲面总曲率 ∫∫K dA=−2π 及 ρ 截断闭式核对；换轴/平移不变性。任一失败整条命令原子拒绝。
++-  · 开关：asSurface ρ 截断圆盘参数网、asAsymptotics 两族 RK4 渐近线、asStraight 两条正交坐标轴直线、asPlanes z 向周期/反射与边界示意线、asFrame 正交化活动标架、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors）。mode=surface 只画参数网、mode=asymptotics 只画渐近线/直线/周期示意与特征点、mode=straight 只画正交直线/示意与特征点、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++-  · 示例：
++-  · 默认 Scherk 第二曲面：{"op":"scherk2nd3d"}。
++-  · 更密参数网与更多渐近线：{"op":"scherk2nd3d","a":2,"rho":0.98,"uLines":12,"vLines":12,"asymCount":6,"mode":"both"}。
++-  · 换轴平移只看正交直线与对称：{"op":"scherk2nd3d","axis":"x","center":[1,2,3],"mode":"straight"}。
++- 铁律：scherk2nd3d 是 3D 命令；只有明确提到「Scherk 第二曲面 / Scherk's second surface / 舍尔克第二曲面 / scherk2nd3d」等专属词才用本命令；Scherk 第一曲面（scherk3d，双周期 πa、隐式 ln|cos(x/a)/cos(y/a)|）、正螺旋面（helicoid3d）、悬链面（catenoid3d）、Enneper 面（enneper3d）、罗马曲面（romansurface3d）、克莱因瓶（kleinbottle3d）、泛称「极小曲面 / Scherk 曲面」与 2D 曲线一律不切到本命令。`;
+
+export const BOARD3D_SCHERK2ND_PROMPT_OPS = Object.freeze(['scherk2nd3d']);
