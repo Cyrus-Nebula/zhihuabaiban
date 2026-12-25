@@ -1001,6 +1001,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画罗马曲面（Steiner 罗马曲面，a=${m.a != null ? m.a : '?'}、轴=${m.axis || '?'}；RP² 浸入 χ=1 不可定向、对径二重覆盖 P(π−u,v+π)=P(u,v)、3 条二重线、6 个 pinch 点、原点三重点；面积 A=${m.area != null ? m.area : '?'}、总曲率 ∫∫K dA=${m.totalCurvature != null ? m.totalCurvature : '?'}≈2π）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // Scherk 第一曲面读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'scherk3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画 Scherk 第一曲面（双周期极小曲面，a=${m.a != null ? m.a : '?'}、轴=${m.axis || '?'}、周期 πa=${m.period != null ? m.period : '?'}；H≡0、K<0、渐近线闭式 asinh(tan v)∓asinh(tan u)=const、曲面内直线 z=0；单胞腔总曲率 ∫∫K dA=${m.totalCurvature != null ? m.totalCurvature : '?'}≈−2π）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

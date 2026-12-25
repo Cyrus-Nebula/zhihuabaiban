@@ -10801,3 +10801,26 @@ export const BOARD3D_ROMANSURFACE_PROMPT = `
 +- 铁律：romansurface3d 是 3D 命令；只有明确提到「罗马曲面 / Steiner 罗马曲面 / Roman surface / romansurface3d」等专属词才用本命令；克莱因瓶（kleinbottle3d，8 字浸入）、莫比乌斯带（mobius3d，单侧单边界直纹面）、环面（torus3d）、球面/椭球/旋转面、双叶双曲面、Dini 螺旋伪球面、Enneper 面、泛称「不可定向曲面 / 交叉帽」与 2D 曲线一律不切到本命令。`;
 
 export const BOARD3D_ROMANSURFACE_PROMPT_OPS = Object.freeze(['romansurface3d']);
+
+// ============================================================
+// 2026-12-25 D115 增量：scherk3d Scherk 第一曲面（双周期极小曲面 · Scherk's first surface）
+// 纯末尾追加，以上 D1~D114 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const SCHERK_INTENT_RE = /scherk3d|scherk(?:'s)?\s*(?:first\s+)?surface|scherk\s*(?:第一)?曲面|舍尔克\s*(?:第一)?曲面|双周期极小曲面/i;
+export function isScherk3DIntent(text) {
+  return SCHERK_INTENT_RE.test(String(text == null ? '' : text).slice(0, 500));
+}
+
+export const BOARD3D_SCHERK_PROMPT = `
++- 命令 scherk3d（Scherk 第一曲面 · Scherk's first surface · 双周期极小曲面 · D115）：给各向同性尺度 a（默认 1.5，0.5~6）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,surface,asymptotics,straight}（默认 both）、参数网 uLines（默认 8，2~24）/vLines（默认 8，2~24）、分段 uSteps（默认 24，6~64）/vSteps（默认 24，6~64）、渐近线每族常数档数 asymCount（默认 4，2~12）、标架基点 frameU（默认 0.5，|frameU|<1.391）/frameV（默认 0.35，|frameV|<1.391）、标架比例 frameScale（默认 0.6，0.1~3），一次画出基本胞腔参数网、高亮中央十字与曲面内两族直线、两族渐近线、四条渐近平面边界示意线、正交化活动标架、特征点与读数。核心口径：P(u,v)=(a u, a v, a ln|cos u / cos v|)，u,v∈(−π/2,π/2) 为基本胞腔，高度场 z=a ln|cos(x/a)/cos(y/a)| 沿 x、y 均以 πa 为周期（双周期）。第一基本形式：E=a²sec²u、F=−a²tan u tan v、G=a²sec²v、EG−F²=a⁴W0（W0=1+tan²u+tan²v）；单位法向 N=(tan u,−tan v,1)/√W0；e=−a sec²u/√W0、f=0、g=a sec²v/√W0；H≡0（极小曲面）、K=−sec²u sec²v/(a²W0²)<0（处处双曲无脐点）、主曲率 k₁=−k₂=sec u sec v/(a W0)。渐近方向 dv/du=±cos v/cos u，闭式积分 asinh(tan v)∓asinh(tan u)=const（等价 (sec v+tan v)(sec u+tan u)^{∓1}=C）。渐近平面 x=πa/2+kπa、y=πa/2+kπa；曲面含两族直线 u=±v（z=0，周期平移 x∓y=kπa、z=0）。单胞腔总曲率 ∫∫K dA=−2π（与 a 无关，换元 p=tan u、q=tan v 得 −∫∫dp dq/(1+p²+q²)^{3/2}），以 128²/256² 中点法 + Richardson 外推核对；单胞腔面积在四角发散，不做面积收敛校验。直接服务「双周期极小曲面 / 隐式图面 ln(cos x/cos y) / 渐近线闭式 / 曲面内直线 / 单胞腔总曲率 −2π」考点。
++- 命令格式：{"op":"scherk3d","id":"scherk3d","a":1.5,"axis":"z","center":[0,0,0],"mode":"both","uLines":8,"vLines":8,"uSteps":24,"vSteps":24,"asymCount":4,"frameU":0.5,"frameV":0.35,"frameScale":0.6,"asSurface":true,"asAsymptotics":true,"asStraight":true,"asPlanes":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","sectionColor":"#f59e0b","asymColor":"#22c55e","straightColor":"#e11d48","planeColor":"#7c3aed","frameColor":"#64748b","pointColor":"#222222","labelColor":"#0ea5e9","centerColor":"#d97706","opacity":1,"vertexSize":0.09,"labelLift":0.15}
++-  · a 需 0.5~6、axis 为 x/y/z、mode 为 both/surface/asymptotics/straight、uLines 2~24 整数、vLines 2~24 整数、uSteps 6~64 整数、vSteps 6~64 整数、asymCount 2~12 整数、frameU/frameV∈(−1.391,1.391)、center 三维点、frameScale 需 0.1~3。
++-  · 守恒（原子校验）：逐内部网格点解析 E/F/G 与中心差分一致、EG−F²=a⁴W0；|N|=1 且 N 正交切平面；解析二阶偏导与 e/f/g/H/K 同中心差分独立复算一致；H≡0 且 k₁=−k₂（极小）；隐式图面 z=a ln|cos(x/a)/cos(y/a)| 残差≈1e−16；双周期 P(u+π,v)−P(u,v)=[πa,0,0]、P(u,v+π)−P(u,v)=[0,πa,0]；渐近方向法曲率为 0 且 asinh(tan v)∓asinh(tan u) 守恒；u=±v 直线族 z=0；K<0 处处；128²/256² 中点法 + Richardson 总曲率 ∫∫K dA=−2π（−6.28318531）；换轴/平移不变性。任一失败或脏输入（a/axis/center/mode/uLines/vLines/uSteps/vSteps/asymCount/frameU/frameV/开关/颜色/id/尺寸/抬升/标架比例非法）——整条原子拒绝、零副作用。
++-  · 开关：asSurface 基本胞腔参数网、asAsymptotics 两族渐近线、asStraight 中央十字与曲面内直线族、asPlanes 四条渐近平面边界示意线、asFrame 正交化活动标架、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors）。mode=surface 只画参数网、mode=asymptotics 只画渐近线/直线/渐近平面与特征点、mode=straight 只画直线/渐近平面与特征点、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++-  · 示例：
++-  · 默认 Scherk 第一曲面：{"op":"scherk3d"}。
++-  · 更密参数网与更多渐近线：{"op":"scherk3d","a":2,"uLines":12,"vLines":12,"asymCount":6,"mode":"both"}。
++-  · 换轴平移只看渐近线：{"op":"scherk3d","axis":"x","center":[1,2,3],"mode":"asymptotics"}。
++- 铁律：scherk3d 是 3D 命令；只有明确提到「Scherk 第一曲面 / Scherk 曲面 / Scherk's first surface / 舍尔克曲面 / 双周期极小曲面 / scherk3d」等专属词才用本命令；正螺旋面（helicoid3d）、悬链面（catenoid3d）、Enneper 面（enneper3d）、伪球面（pseudosphere3d）、罗马曲面（romansurface3d）、克莱因瓶（kleinbottle3d）、泛称「极小曲面 / 双周期曲面」与 2D 曲线一律不切到本命令。`;
+
+export const BOARD3D_SCHERK_PROMPT_OPS = Object.freeze(['scherk3d']);
