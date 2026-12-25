@@ -1013,6 +1013,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画 Scherk 第二曲面（周期极小曲面，a=${m.a != null ? m.a : '?'}、轴=${m.axis || '?'}、ρ=${m.rho != null ? m.rho : '?'}、z 向周期 2πa=${m.period != null ? m.period : '?'}；H≡0、K=−sech²u sech²v/a²<0、隐式 sin(z/a)=sinh(x/a)sinh(y/a)、曲面含两条正交坐标轴直线；全曲面总曲率 ∫∫K dA=${m.totalCurvature != null ? m.totalCurvature : '?'}≈−2π）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 克利利亚曲线读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'cleliacurve3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画克利利亚曲线（球面螺旋，R=${m.R != null ? m.R : '?'}、p=${m.p != null ? m.p : '?'}、q=${m.q != null ? m.q : '?'}、轴=${m.axis || '?'}、周期 2πp=${m.period != null ? m.period : '?'}；|P|≡R、φ=(q/p)θ、κ≥1/R、κ(N·er)=−1/R；椭圆积分弧长 L=${m.arcLength != null ? m.arcLength : '?'}、Fenchel 总曲率 ∮κ ds=${m.totalCurvature != null ? m.totalCurvature : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

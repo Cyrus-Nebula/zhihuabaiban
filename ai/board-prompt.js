@@ -11333,3 +11333,28 @@ export const BOARD3D_SCHERK2ND_PROMPT = `
 +- 铁律：scherk2nd3d 是 3D 命令；只有明确提到「Scherk 第二曲面 / Scherk's second surface / 舍尔克第二曲面 / scherk2nd3d」等专属词才用本命令；Scherk 第一曲面（scherk3d，双周期 πa、隐式 ln|cos(x/a)/cos(y/a)|）、正螺旋面（helicoid3d）、悬链面（catenoid3d）、Enneper 面（enneper3d）、罗马曲面（romansurface3d）、克莱因瓶（kleinbottle3d）、泛称「极小曲面 / Scherk 曲面」与 2D 曲线一律不切到本命令。`;
 
 export const BOARD3D_SCHERK2ND_PROMPT_OPS = Object.freeze(['scherk2nd3d']);
+
+// ============================================================
+// 2026-12-26 D117 增量：cleliacurve3d 克利利亚曲线（球面螺旋 · 空间闭曲线族 / Clelia curve）
+// 纯末尾追加，以上 D1~D116 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const CLELIA_INTENT_RE = /cleliacurve3d|clelia|克利利亚|球面螺旋(?!线)|spherical\s*spiral/i;
+export function isClelia3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (/斜驶线|斜航线|恒向线|等角航线|球面等角螺线|球面螺旋线|loxodrome|rhumb\s*line|环面结|环面纽结|torus\s*knot|圆柱螺旋|helix3d/i.test(s)) return false;
+  return CLELIA_INTENT_RE.test(s);
+}
+
+export const BOARD3D_CLELIA_PROMPT = `
++- 命令 cleliacurve3d（克利利亚曲线 · 球面螺旋 / Clelia curve · spherical spiral · 空间闭曲线族 · D117）：给球面半径 R（默认 2，0.5~8）、经度绕数 p（默认 3，1~12 整数）、纬度绕数 q（默认 1，1~12 整数，要求 gcd(p,q)=1 单次覆盖）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,curve,sphere,frame}（默认 both）、主曲线分段 steps（默认 360，60~1440 整数）、参考球经线数 meridians（默认 6，2~16 整数）、纬圈数 parallels（默认 4，2~12 整数）、标架参数 frameT（默认 0.6，0~2πp）、标架比例 frameScale（默认 0.6，0.1~3），一次画出球面闭曲线、参考球面经纬网、赤道大圆与本初经线、极轴与半径示意、Frenet 活动标架（T/N/B）、特征点与读数。核心口径：记 k=q/p，t∈[0,2πp]，θ=t，φ=k t，P(t)=R(cos φ cos θ, cos φ sin θ, sin φ)，|P(t)|≡R 逐点落于球面，P(t+2πp)=P(t) 闭合，纬度-经度线性关系 φ=(q/p)θ。取球坐标正交标架 er=(c cosθ,c sinθ,s)、eθ=(−sinθ,cosθ,0)、eφ=(−s cosθ,−s sinθ,c)，s=sin φ、c=cos φ、A=k²+c²：P'/R=c eθ+k eφ，P''/R=−A er−2k s eθ+c s eφ，P'''/R=3k s c er−c(1+3k²)eθ−k(k²+3s²)eφ；|P'|=R√A、T=(c eθ+k eφ)/√A、B=(P'×P'')/|P'×P''|、N=B×T。记 D=s²(c²+2k²)²+A³≥A³，则曲率 κ=√D/(R·A^{3/2})≥1/R（赤道 φ=0 处取等，与球大圆切触）、挠率 τ=k c[(1+k²)(1+2k²)+s²(k²−1)]/(R·D)、测地曲率 kg=|s|(c²+2k²)/(R·A^{3/2})；Meusnier 定理 κ(N·er)≡−1/R（球面法曲率恒 1/R）。弧长 L=R∫₀^{2πp}√(k²+cos²(k t))dt 为椭圆积分，以 128/256 级复合 Simpson + Richardson 外推求得并与 4096 折线长度独立核对；总曲率 ∮κ ds=∫₀^{2πp}√D/A dt≥2π（Fenchel 定理）。默认 R=2/p=3/q=1 → 弧长≈27.9488、总曲率≈24.3076、κ∈[0.5021,2.8432]、τ∈[−0.2830,0.2830]。直接服务「球面闭曲线 / 纬度-经度线性缠绕 (p,q) / Frenet 曲率挠率闭式 / κ≥1/R 与 Meusnier / 椭圆积分弧长与 Fenchel 总曲率」考点。
++- 命令格式：{"op":"cleliacurve3d","id":"cleliacurve3d","R":2,"p":3,"q":1,"axis":"z","center":[0,0,0],"mode":"both","steps":360,"meridians":6,"parallels":4,"frameT":0.6,"frameScale":0.6,"asCurve":true,"asSphere":true,"asEquator":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"curveColor":"#38bdf8","sphereColor":"#f59e0b","meridianColor":"#22c55e","equatorColor":"#e11d48","axisColor":"#7c3aed","frameColor":"#64748b","pointColor":"#222222","labelColor":"#0ea5e9","centerColor":"#d97706","opacity":1,"vertexSize":0.09,"labelLift":0.15,"colors":["#38bdf8","#f59e0b","#22c55e","#e11d48","#7c3aed","#64748b","#222222","#0ea5e9","#d97706"]}。
++-  · R 需 0.5~8、p/q 为 1~12 整数且 gcd(p,q)=1、axis 为 x/y/z、mode 为 both/curve/sphere/frame、steps 60~1440 整数、meridians 2~16 整数、parallels 2~12 整数、frameT∈[0,2πp]、center 三维点、frameScale 需 0.1~3。
++-  · 守恒（原子校验）：逐参数点 |P|=R、P(t+2πp)=P(t)、φ=(q/p)θ；解析一/二/三阶导与速度 |P'| 同中心差分独立复算一致；T/N/B 正交归一且 B=T×N、N=B×T，与中心差分 Frenet 标架一致；解析 κ/τ 与中心差分叉积/挠率一致；Meusnier κ(N·er)=−1/R、kg=√(κ²−1/R²)、κ≥1/R；128/256 段复合 Simpson + Richardson 弧长与 4096 折线长度对照、总曲率 ∮κ ds≥2π（Fenchel）；换轴/平移不变性。任一失败或脏输入（R/p/q/互质/axis/center/mode/steps/meridians/parallels/frameT/开关/颜色/id/尺寸/抬升/标架比例非法）——整条原子拒绝、零副作用。
++-  · 开关：asCurve 主球面闭曲线、asSphere 参考球面经纬网、asEquator 赤道大圆与本初经线、asAxis 极轴与半径示意、asFrame Frenet 活动标架、asPoints 特征点（起点/标架基点/球心/纬度极值点）、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors）。mode=curve 只画主曲线、mode=sphere 只画参考球与赤道/本初经线、mode=frame 只画极轴/半径/Frenet 标架与特征点、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++-  · 示例：
++-  · 默认克利利亚曲线（三瓣球面螺旋）：{"op":"cleliacurve3d"}。
++-  · 五绕经度两绕纬度：{"op":"cleliacurve3d","R":3,"p":5,"q":2,"steps":600,"mode":"both"}。
++-  · 换轴平移只看曲线与 Frenet 标架：{"op":"cleliacurve3d","axis":"x","center":[1,2,3],"mode":"frame","frameT":1.5}。
++- 铁律：cleliacurve3d 是 3D 命令；只有明确提到「克利利亚曲线 / Clelia / 球面螺旋 / spherical spiral / cleliacurve3d」等专属词才用本命令；球面斜驶线（loxodrome3d，等角航线、非闭合；「球面螺旋线」「球面等角螺线」均归 loxodrome3d，不切本命令）、环面结（torusknot3d，环面上 T(p,q)）、圆柱螺旋（helix3d，不闭合）、球大圆（greatcircle3d）、球面/球冠/球带与 2D 曲线一律不切到本命令。`;
+
+export const BOARD3D_CLELIA_PROMPT_OPS = Object.freeze(['cleliacurve3d']);

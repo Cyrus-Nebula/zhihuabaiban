@@ -122,6 +122,7 @@ import { resolveKleinBottle3D } from './board3d-klein.js';
 import { resolveRomanSurface3D } from './board3d-roman.js';
 import { resolveScherk3D } from './board3d-scherk.js';
 import { resolveScherk2nd3D } from './board3d-scherk2nd.js';
+import { resolveClelia3D } from './board3d-clelia.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -685,6 +686,11 @@ export const BOARD3D_SCHERK_OPS = Object.freeze(['scherk3d']);
 // πa/2 反射对称、全曲面总曲率 −2π 原子校验，换轴/平移不变，脏输入原子拒绝）。
 // 单独成组、不并入任何历史契约常量。
 export const BOARD3D_SCHERK2ND_OPS = Object.freeze(['scherk2nd3d']);
+// 2026-12-26 D117：cleliacurve3d 克利利亚曲线（球面 |P|=R、闭合 P(t+2πp)=P(t)、
+// 纬度-经度线性 φ=(q/p)θ、解析一二三阶导与 Frenet 标架/曲率/挠率闭式、Meusnier
+// κ(N·er)=−1/R、κ≥1/R、椭圆积分弧长与 Fenchel 总曲率原子校验，换轴/平移不变，
+// 脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
+export const BOARD3D_CLELIA_OPS = Object.freeze(['cleliacurve3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4059,6 +4065,36 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'cleliacurve3d': {
+          // 克利利亚曲线（球面螺旋 / 空间闭曲线）：球面闭曲线 + 参考球面经纬网 +
+          // 赤道大圆与本初经线 + 极轴/半径 + Frenet 活动标架 + 特征点/标注/读数；
+          // 球面归属、闭合、纬度-经度线性、解析导数/速度/Frenet 标架与中心差分、
+          // 曲率/挠率闭式、Meusnier κ(N·er)=−1/R、κ≥1/R、椭圆积分弧长与
+          // Fenchel 总曲率均由纯函数层原子校验。
+          let clState = {};
+          try { clState = (a.getState ? a.getState() : {}) || {}; } catch (_) { clState = {}; }
+          const cl = resolveClelia3D(cmd, clState);
+          if (!cl.ok) {
+            results.push({ op, ok: false, error: cl.error });
+            break;
+          }
+          const clCreated = [];
+          const clFailed = [];
+          for (const item of cl.items) {
+            if (known.has(item.id)) { clFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { clFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            clCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: clFailed.length === 0 && clCreated.length > 0,
+            count: cl.items.length, created: clCreated, meta: cl.meta,
+            ...(clFailed.length ? { failed: clFailed } : {}),
+          });
+          break;
+        }
         case 'romansurface3d': {
           // 罗马曲面（Steiner 罗马曲面，RP² 浸入）：单次覆盖参数网 + 高亮截面与 u=π/4 蝶形环 +
           // 3 条二重线 + 6 个 pinch 点（Whitney 伞）+ 原点三重点 + 正交化活动标架 + 特征点/标注/读数；
@@ -4098,7 +4134,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 116 ops), the single source of truth. */
+/** Canonical 3D command registry (all 117 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -4216,6 +4252,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'romansurface3d',
   'scherk3d',
   'scherk2nd3d',
+  'cleliacurve3d',
 ]);
 
 /**
