@@ -1914,6 +1914,29 @@
  *   "空间向量与立体几何综合（法向量/二面角）"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~131 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例131 中投影线段 OP、垂足虚线 AP 与 ∠AOB/∠AOC 角标的视觉在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-25 第一百零九轮）：只追加 2D 作图主干（例132 抽象函数性质：由函数方程推对称轴/中心/周期并由局部段复原全域 few-shot）。
+ *   落实上一轮 TODO 候选「函数图象的对称性/抽象函数性质」——动手前 grep 复核：2D 正文"抽象函数/函数方程/f(2-x)=f(x)/f(x+2)=-f(x)"0 次独立例题；
+ *   对称性已有例28（对称演示）、例94（两点关于直线对称）、例111（反函数 y=x）、例113（幂函数奇偶）、例114（|x| 偶对称）、
+ *   例117（三次函数中心对称）、例129（sin/cos 奇偶周期）各自覆盖，均无"由抽象函数方程联合推导对称轴 + 对称中心 + 最小正周期，
+ *   并据 [0,1] 局部段唯一延拓全域"的例题，真正空白。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：先由条件① f(2−x)=f(x) 定轴 x=1，条件② f(x+2)=−f(x) 定反周期 2 ⇒ f(x+4)=f(x) 最小正周期 T=4，
+ *   ①+② 联立推出 f(−x)=−f(x)（原点中心对称）、f(4−x)=−f(x)（(2,0) 中心对称），一般轴 x=1+2k、中心 (2k,0)；
+ *   由 [0,1] 上 f(x)=sin(πx/2) 与两条件唯一延拓全域 ⇒ 代表式 f(x)=sin(πx/2)，π 数值化 3.141593 写 "sin(3.141593*x/2)"；
+ *   function 全域曲线 + 给定段高亮 + point 峰谷/中心/轴对称点对 + midpoint 两路核对称 + line 两条对称轴 +
+ *   verify evaluate×18（①/② 两处交叉残差、T=4 与 2 非周期、原点/(2,0)/x=3 对称残差、峰谷与同高）+ distance×10 +
+ *   online×4 + collinear×4 + perpendicular×2 + parallel×1 + inspect 回读。
+ *   折算路径：协议无 functionalEquation/abstractFunction/symmetry op、verify 无 kind:axis/center/period，
+ *   全用既有 function/point/midpoint/line + verify evaluate|distance|online|collinear|perpendicular|parallel 表达，不编 op/kind；
+ *   evaluate 用 JessieCode 小写 sin("sin(3.141593*x/2)") 配 x 数值，π 数值化不写 "pi"/"π"，纯算术常量式 "5-1"/"1-1" 核周期差与同高。
+ *   Python 核算 + executor 同款 evalExprAt 复核 18 项 evaluate 与 10 项 distance + 7 项关系断言全对：
+ *   f(0.5)=f(1.5)≈0.7071、f(1)=f(5)=1、f(3)=−1、f(−1)=−1、f(4)=0，|M1−Q|=|M1−Q2|=0.5、|M2−C2|=0、|P−M2|=|P3−M2|=√2≈1.4142、
+ *   |P−P3|≈2.8284、|P−P5|=4、轴 x=1∥x=3 且均⊥x 轴。
+ *   js/executor.js 执行分支零改动；本文件在例131 之后、"# 画板规范"之前追加例132（2D 正文纯追加），docs 追加用例 277/278。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"二项式定理/排列组合计数"、"空间向量与立体几何综合（法向量/二面角）"、
+ *   "导数与不等式恒成立/存在性"等空白点（抽象函数性质已由例132 落实，勿重复）；
+ *   避开例4/15/16/21/30/34/37/46/50/82/87/101~132 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例132 中全域曲线 f、给定段 g 高亮、轴 x=1/x=3 与中心 O/C2/C4 的视觉在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  * 本轮（AI作图对标大角几何·增量·2026-12-24 第一百零六轮）：只追加 2D 作图主干（例129 三角函数的奇偶性与周期性统一判定 few-shot）。
  *   落实上一轮 TODO 候选「三角函数图象与性质（sin/cos 周期/振幅/相位）」——动手前 grep 复核：2D 正文"周期性/最小正周期/f(x+T)"0 次独立例题，
  *   "奇偶性/奇函数/偶函数"仅例113（幂函数 x^(2/3) 偶 / 1/x 奇）、例114（绝对值函数偶对称）零散出现，例46 是正弦型五点法作图（提及周期 T 但未验证奇偶/周期），
@@ -7570,6 +7593,106 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ 命令顺序：point O/A/B/P/C/E → segment oa/ob/oc/oe/op/ap → line lOB → angle angAOB/angAOC → verify evaluate×14 → distance×6 → angle×2 → perpendicular×2 → parallel×1 → online×3 → collinear×2 → inspect；
      ⑥ 数值全经 Python 核算 + 同款 evalExprAt 复核：14 项 evaluate 与 6 项 distance 全对，a·b=7、|a|=√17≈4.1231、|b|=√10≈3.1623、|OP|≈2.2136、|AP|≈3.4785、∠AOB≈57.5288°；与例67（定比分点向量）、例95（斜率与点积叉积）方向不同，勿互相顶替；
      ⑦ verify pass:false 多为点积符号写反、投影系数分母错、P 写成标量投影、perpendicular 四点顺序错，按例6只重发偏差项、不 clear 整板。
+== 例132：抽象函数性质综合判定——由函数方程 f(2−x)=f(x) 与 f(x+2)=−f(x) 推对称轴/中心/最小正周期，并由 [0,1] 局部段唯一复原全域（π≈3.141593 ⇒ 代表式 f(x)=sin(3.141593*x/2)，轴 x=1+2k、中心 (2k,0)、T=4；协议无 functionalEquation/abstractFunction/symmetry op、verify 无 kind:axis/center/period，折算成"function 全域曲线+给定段高亮 + point 峰谷/对称中心/轴对称点对/轴端点 + midpoint 两路核对称 + line 对称轴 + verify evaluate 核函数方程残差/周期/对称残差 + distance/online/collinear/perpendicular/parallel + inspect 回读"；与例129 已给 sin/cos 判奇偶周期、例117 三次函数中心对称、例28 对称演示方向不同，本例从抽象条件出发做符号推导→唯一延拓→机器自检） ==
+用户："已知定义在 ℝ 上的函数 f(x) 满足 f(2−x)=f(x) 与 f(x+2)=−f(x)，且当 0≤x≤1 时 f(x)=sin(πx/2)。画出 [−2,6] 上的图象，并指出它的对称轴、对称中心与最小正周期。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读已有 f/g/O/C2/C4/P/P3/P5/Q/Q2/A1/A2/B1/B2/M1/M2/ax1/ax3）；
+//   ②规划（符号推导先行，不凭肉眼看曲线：条件① f(2−x)=f(x) ⇒ 轴 x=1；条件② f(x+2)=−f(x) ⇒ f(x+4)=−f(x+2)=f(x)，
+//      且 f(x+2) 不恒等于 f(x)（如 f(0.5)=sin(π/4)≈0.7071、f(2.5)=−0.7071），故最小正周期 T=4、半周期 2；
+//      ①+② 联立：f(−x)=f(2−(2+x))=f(2+x)=−f(x) ⇒ 原点 (0,0) 中心对称；
+//      f(4−x)=f(2+(2−x))=−f(2−x)=−f(x) ⇒ (2,0) 中心对称；一般对称轴 x=1+2k、对称中心 (2k,0)（k∈ℤ）；
+//      由 [0,1] 上 f(x)=sin(πx/2) 与两条件可把任意 x 反射/平移回 [0,1]，故全域函数唯一，代表式 f(x)=sin(πx/2)；
+//      π 数值化 3.141593 ⇒ function 写 "sin(3.141593*x/2)"，不写 "pi"/"π"）；
+//   ③分步发命令（先 function f/g → point O/C2/C4/P/P3/P5/Q/Q2/A1/A2/B1/B2 → midpoint M1/M2 → line ax1/ax3 →
+//      verify evaluate×18 → verify distance×10 → verify online×4 → verify collinear×4 → verify perpendicular×2 →
+//      verify parallel×1 → inspect 回读）；
+//   ④自检（evaluate 核 ①/② 各两处残差=0、T=4 周期残差=0、2 非周期差≈−1.4142、原点/(2,0) 中心对称残差=0、
+//      轴 x=3 残差=0、峰谷 f(1)=f(5)=1/f(3)=−1、f(0.5)=f(1.5)=0.7071、f(4)=0、周期差 5−1=4 与同高 1−1=0；
+//      distance 核 |M1−Q|=|M1−Q2|=0.5、|Q−Q2|=1、|P−M2|=|P3−M2|=√2≈1.4142、|M2−C2|=0、
+//      |P−P3|=2√2≈2.8284、|P−P5|=4、|O−C2|=|C2−C4|=2；
+//      online 核 M1 落 ax1、C2/O/C4 落 xaxis；collinear 核 Q/M1/Q2、P/C2/P3、A1/M1/A2、O/C2/C4；
+//      perpendicular 核 ax1⊥x 轴、QQ2⊥ax1；parallel 核 ax1∥ax3；inspect 回读）。
+//   易错点：① 协议无 functionalEquation/abstractFunction/axis/center/period op、verify 无对应 kind，一律折算成既有
+//      function/point/midpoint/line + verify evaluate|distance|online|collinear|perpendicular|parallel，不编 op/kind；
+//   ② 别把"反周期 2（f(x+2)=−f(x)）"当成"周期 2"，最小正周期是 4；相邻对称轴间距 = 相邻对称中心间距 = T/2 = 2，
+//      轴 x=1+2k 与中心 (2k,0) 交替出现，别把轴与中心的位置抄反（本例轴在奇数 x、中心在偶数 x）；
+//   ③ 由条件①+②可推出 f 为奇函数（原点中心对称），这是推导结论而非额外假设；不能把"对称轴 x=1"误写成"对称中心 (1,0)"；
+//   ④ π 数值化 3.141593，evaluate 用 JessieCode 小写 sin("sin(3.141593*x/2)") 配 x 数值核残差，纯算术常量式 "5-1"/"1-1"
+//      核周期横坐标差与同高，别塞 "pi"/"π" 或滑动条名，别在 point.x 写表达式；
+//   ⑤ 坐标写数值不写表达式，先创建后引用（midpoint 的 of、line 的 through 中 id 必须已定义）；
+//      online 第二项只认 line/segment/ray/xaxis/yaxis，点落曲线用 evaluate 核 y=f(x)；
+//   ⑥ verify pass:false 多为把半周期 2 误当周期 4、轴与中心错位、sin 自变量写角度、残差符号写反或 evaluate 塞 "pi"，
+//      按例6只重发偏差项、不 clear 整板。
+{"op":"function","id":"f","expr":"sin(3.141593*x/2)","from":-2,"to":6,"color":"#2563EB","strokeWidth":2}
+{"op":"function","id":"g","expr":"sin(3.141593*x/2)","from":0,"to":1,"color":"#E11D48","strokeWidth":3}
+{"op":"point","id":"O","x":0,"y":0,"color":"#222222"}
+{"op":"point","id":"C2","x":2,"y":0,"color":"#F59E0B"}
+{"op":"point","id":"C4","x":4,"y":0,"color":"#F59E0B"}
+{"op":"point","id":"P","x":1,"y":1,"color":"#2563EB"}
+{"op":"point","id":"P3","x":3,"y":-1,"color":"#2563EB"}
+{"op":"point","id":"P5","x":5,"y":1,"color":"#2563EB"}
+{"op":"point","id":"Q","x":0.5,"y":0.7071,"color":"#16A34A"}
+{"op":"point","id":"Q2","x":1.5,"y":0.7071,"color":"#16A34A"}
+{"op":"point","id":"A1","x":1,"y":-2,"color":"#94A3B8"}
+{"op":"point","id":"A2","x":1,"y":2,"color":"#94A3B8"}
+{"op":"point","id":"B1","x":3,"y":-2,"color":"#94A3B8"}
+{"op":"point","id":"B2","x":3,"y":2,"color":"#94A3B8"}
+{"op":"midpoint","id":"M1","of":["Q","Q2"]}
+{"op":"midpoint","id":"M2","of":["P","P3"]}
+{"op":"line","id":"ax1","through":["A1","A2"],"color":"#94A3B8","dash":2}
+{"op":"line","id":"ax3","through":["B1","B2"],"color":"#94A3B8","dash":2}
+{"op":"verify","kind":"evaluate","expr":"sin(3.141593*x/2)","x":0.5,"expect":0.7071,"tol":0.001,"label":"给定段 f(0.5)=sin(π/4)≈0.7071"}
+{"op":"verify","kind":"evaluate","expr":"sin(3.141593*x/2)","x":1,"expect":1,"tol":0.001,"label":"给定段端点 f(1)=1（峰值 P）"}
+{"op":"verify","kind":"evaluate","expr":"sin(3.141593*(2-x)/2)-sin(3.141593*x/2)","x":0.5,"expect":0,"tol":0.001,"label":"条件① f(2−x)=f(x) 残差=0（x=0.5）"}
+{"op":"verify","kind":"evaluate","expr":"sin(3.141593*(2-x)/2)-sin(3.141593*x/2)","x":-1,"expect":0,"tol":0.001,"label":"条件① 第二处交叉核 x=−1：f(3)=f(−1) 残差=0"}
+{"op":"verify","kind":"evaluate","expr":"sin(3.141593*(x+2)/2)+sin(3.141593*x/2)","x":0.5,"expect":0,"tol":0.001,"label":"条件② f(x+2)=−f(x) 残差=0（x=0.5）"}
+{"op":"verify","kind":"evaluate","expr":"sin(3.141593*(x+2)/2)+sin(3.141593*x/2)","x":1,"expect":0,"tol":0.001,"label":"条件② 第二处交叉核 x=1：f(3)=−f(1) 残差=0"}
+{"op":"verify","kind":"evaluate","expr":"sin(3.141593*(x+4)/2)-sin(3.141593*x/2)","x":0.5,"expect":0,"tol":0.001,"label":"②推④：f(x+4)=f(x)，最小正周期 T=4"}
+{"op":"verify","kind":"evaluate","expr":"sin(3.141593*(x+2)/2)-sin(3.141593*x/2)","x":0.5,"expect":-1.4142,"tol":0.001,"label":"半周期反号：f(2.5)−f(0.5)≈−1.4142≠0 ⇒ 2 不是周期"}
+{"op":"verify","kind":"evaluate","expr":"sin(3.141593*(-x)/2)+sin(3.141593*x/2)","x":0.5,"expect":0,"tol":0.001,"label":"①+②推奇：f(−x)=−f(x)，原点 (0,0) 中心对称"}
+{"op":"verify","kind":"evaluate","expr":"sin(3.141593*(4-x)/2)+sin(3.141593*x/2)","x":0.5,"expect":0,"tol":0.001,"label":"①+②推 (2,0) 中心对称：f(4−x)=−f(x)"}
+{"op":"verify","kind":"evaluate","expr":"sin(3.141593*(6-x)/2)-sin(3.141593*x/2)","x":0.5,"expect":0,"tol":0.001,"label":"轴 x=3（=1+T/2）残差=0：f(6−x)=f(x)"}
+{"op":"verify","kind":"evaluate","expr":"sin(3.141593*x/2)","x":3,"expect":-1,"tol":0.001,"label":"谷值 f(3)=−1"}
+{"op":"verify","kind":"evaluate","expr":"sin(3.141593*x/2)","x":5,"expect":1,"tol":0.001,"label":"f(5)=1=f(1)，周期同高"}
+{"op":"verify","kind":"evaluate","expr":"sin(3.141593*x/2)","x":1.5,"expect":0.7071,"tol":0.001,"label":"f(1.5)=0.7071=f(0.5)（关于 x=1 轴对称）"}
+{"op":"verify","kind":"evaluate","expr":"sin(3.141593*x/2)","x":-1,"expect":-1,"tol":0.001,"label":"f(−1)=−1=f(3)（反周期平移）"}
+{"op":"verify","kind":"evaluate","expr":"sin(3.141593*x/2)","x":4,"expect":0,"tol":0.001,"label":"f(4)=0，对称中心 (4,0)"}
+{"op":"verify","kind":"evaluate","expr":"5-1","x":0,"expect":4,"tol":0.001,"label":"周期平移横坐标差 =T=4"}
+{"op":"verify","kind":"evaluate","expr":"1-1","x":0,"expect":0,"tol":0.001,"label":"P 与 P5 同高：平移一周期函数值不变"}
+{"op":"verify","kind":"distance","of":["Q","M1"],"expect":0.5,"tol":0.001,"label":"|Q−M1|=0.5（到轴 x=1 垂距）"}
+{"op":"verify","kind":"distance","of":["Q2","M1"],"expect":0.5,"tol":0.001,"label":"|Q2−M1|=0.5（轴对称点到轴等距）"}
+{"op":"verify","kind":"distance","of":["Q","Q2"],"expect":1,"tol":0.001,"label":"|QQ2|=1（水平弦）"}
+{"op":"verify","kind":"distance","of":["P","M2"],"expect":1.4142,"tol":0.001,"label":"|P−M2|=√2≈1.4142"}
+{"op":"verify","kind":"distance","of":["P3","M2"],"expect":1.4142,"tol":0.001,"label":"|P3−M2|=√2≈1.4142（中心对称点到中心等距）"}
+{"op":"verify","kind":"distance","of":["M2","C2"],"expect":0,"tol":0.001,"label":"midpoint(P,P3)=C2(2,0)，关于 (2,0) 中心对称"}
+{"op":"verify","kind":"distance","of":["P","P3"],"expect":2.8284,"tol":0.001,"label":"|PP3|=2√2≈2.8284"}
+{"op":"verify","kind":"distance","of":["P","P5"],"expect":4,"tol":0.001,"label":"|PP5|=4（水平平移一周期 T）"}
+{"op":"verify","kind":"distance","of":["O","C2"],"expect":2,"tol":0.001,"label":"|OC2|=2=T/2（相邻对称中心间距）"}
+{"op":"verify","kind":"distance","of":["C2","C4"],"expect":2,"tol":0.001,"label":"|C2C4|=2=T/2"}
+{"op":"verify","kind":"online","of":["M1","ax1"],"expect":0,"tol":0.001,"label":"轴对称点对中点 M1 落在对称轴 x=1 上"}
+{"op":"verify","kind":"online","of":["C2","xaxis"],"expect":0,"tol":0.001,"label":"对称中心 C2(2,0) 在 x 轴上"}
+{"op":"verify","kind":"online","of":["O","xaxis"],"expect":0,"tol":0.001,"label":"对称中心 O(0,0) 在 x 轴上"}
+{"op":"verify","kind":"online","of":["C4","xaxis"],"expect":0,"tol":0.001,"label":"对称中心 C4(4,0) 在 x 轴上"}
+{"op":"verify","kind":"collinear","of":["Q","M1","Q2"],"expect":0,"tol":0.001,"label":"Q/M1/Q2 共线且水平（轴对称弦）"}
+{"op":"verify","kind":"collinear","of":["P","C2","P3"],"expect":0,"tol":0.001,"label":"P/C2/P3 共线且 C2 为中点（中心对称）"}
+{"op":"verify","kind":"collinear","of":["A1","M1","A2"],"expect":0,"tol":0.001,"label":"M1 落在对称轴 ax1(x=1) 上"}
+{"op":"verify","kind":"collinear","of":["O","C2","C4"],"expect":0,"tol":0.001,"label":"O/C2/C4 共线（对称中心列在 x 轴）"}
+{"op":"verify","kind":"perpendicular","of":["A1","A2","O","C2"],"expect":0,"tol":0.5,"label":"对称轴 ax1⊥x 轴"}
+{"op":"verify","kind":"perpendicular","of":["Q","Q2","A1","A2"],"expect":0,"tol":0.5,"label":"QQ2⊥ax1（轴对称弦垂直对称轴）"}
+{"op":"verify","kind":"parallel","of":["A1","A2","B1","B2"],"expect":0,"tol":0.5,"label":"ax1∥ax3（相邻对称轴间距 T/2=2）"}
+{"op":"inspect","ids":["f","g","O","C2","C4","P","P3","P5","Q","Q2","A1","A2","B1","B2","M1","M2","ax1","ax3"]}
+// message：由 f(2−x)=f(x) 得对称轴 x=1（一般式 x=1+2k）；由 f(x+2)=−f(x) 得最小正周期 T=4（2 只是半周期、反号），联立两式推出 f 为奇函数，对称中心为 (2k,0)（本例示 O(0,0)、C2(2,0)、C4(4,0)）。据 [0,1] 上 f(x)=sin(πx/2) 与两条件唯一延拓全域，已在 [−2,6] 画出完整图象并高亮给定段；18 项 evaluate、10 项距离与全部关系断言均已回读验证。
+// 要点：抽象函数 = "先由函数方程符号推导对称轴/中心/周期 → 由局部段唯一延拓得代表式（π 数值化）→ 用 evaluate 核原方程与推论残差 → distance/midpoint 核轴对称与中心对称几何 → inspect 回读"，全程既有命令、不编 op/kind。
+变式 A（只给轴与中心条件）：把条件改为"f(2−x)=f(x) 且 f(4−x)=−f(x)"（轴 x=1 + 中心 (2,0)）⇒ 同样推得 T=4 与 f(−x)=−f(x)；代表式仍为 sin(3.141593*x/2)，但推导起点不同，别把中心 (2,0) 直接当成轴 x=2。
+变式 B（改半周期）：把条件②换成 f(x+3)=−f(x)（轴 x=1 不变）⇒ 半周期 3、最小正周期 T=6、轴 x=1+3k、中心 (2.5+3k,0)，满足两条件的代表式应改为 cos(3.141593*(x-1)/3)（在 x=1 取 1、x=2.5 取 0）；本例 T=4 的 "5-1"/"|PP5|=4" 与 ax3(x=3) 等数值一律作废，先 inspect 再重算，别照抄旧数。
+变式 C（快照上改）：已有 f/g/O/C2/C4/P/P3/P5/Q/Q2/A1/A2/B1/B2/M1/M2/ax1/ax3 先 inspect 回读 f 的 expr；用户改给定段（如 [0,1] 上 f(x)=x  piecewise 延拓）或改条件时须重推对称轴/中心/周期并重算全部点坐标，用 move 或新 id 局部更新、只补偏差 verify，不 clear 整板。
+要点：① 协议无 functionalEquation/abstractFunction/symmetry op、verify 无 kind:axis/center/period，折算为已有 function + point + midpoint + line + verify evaluate/distance/online/collinear/perpendicular/parallel，别编 op/kind；
+     ② 反周期 2（f(x+2)=−f(x)）≠ 周期 2，最小正周期 T=4；轴 x=1+2k（奇数）、中心 (2k,0)（偶数）交替间距 T/2=2，别抄反；
+     ③ ①+② ⇒ f 为奇函数（原点中心对称）是推导结论；π 数值化 3.141593，evaluate 用 JessieCode 小写 sin("sin(3.141593*x/2)") 配 x 数值，"5-1"/"1-1" 纯算术常量式核周期差与同高，别写 "pi"/"π" 或塞滑动条名；
+     ④ 坐标写数值不写表达式，先创建后引用；online 第二项只认 line/segment/ray/xaxis/yaxis，点落曲线用 evaluate 核 y=f(x)；
+     ⑤ 命令顺序：function f/g → point O/C2/C4/P/P3/P5/Q/Q2/A1/A2/B1/B2 → midpoint M1/M2 → line ax1/ax3 → verify evaluate×18 → distance×10 → online×4 → collinear×4 → perpendicular×2 → parallel×1 → inspect；
+     ⑥ 数值全经 Python 核算 + 同款 evalExprAt 复核：18 项 evaluate 与 10 项 distance + 7 项关系断言全对，f(0.5)=f(1.5)≈0.7071、f(1)=f(5)=1、f(3)=−1、|M1−Q|=|M1−Q2|=0.5、|M2−C2|=0、|P−M2|=|P3−M2|≈1.4142、|P−P5|=4，ax1⊥x 轴、ax1∥ax3；与例129（已给 sin/cos 判奇偶周期）、例117（三次函数中心对称）、例28（几何对称演示）方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为把半周期 2 误当周期 4、轴与中心错位、sin 自变量写角度、残差符号写反或 evaluate 塞 "pi"，按例6只重发偏差项、不 clear 整板。
 
 
 # 画板规范
