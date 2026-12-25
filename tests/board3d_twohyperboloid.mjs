@@ -73,7 +73,7 @@ const TAU = 2 * Math.PI;
 section('一、常量与历史契约');
 assert(BOARD3D_OPS.length === 7 && BOARD3D_ALL_OPS.length === 8 && BOARD3D_FULL_OPS.length === 9, '基础契约 7/8/9 条');
 assert(COMPLETE_PREFIXES.length === 46 && COMPLETE_PREFIXES[0].length === 10 && COMPLETE_PREFIXES[45].length === 54, 'COMPLETE_PREFIXES 冻结快照 10~54 条不变');
-assert(BOARD3D_ALL_CMDS.length === 117 && BOARD3D_ALL_CMDS[110] === 'twohyperboloid3d', 'canonical 注册表第 111 条为 twohyperboloid3d');
+assert(BOARD3D_ALL_CMDS.length === 118 && BOARD3D_ALL_CMDS[110] === 'twohyperboloid3d', 'canonical 注册表第 111 条为 twohyperboloid3d');
 assert(BOARD3D_ALL_CMDS[109] === 'pseudosphere3d' && BOARD3D_ALL_CMDS[108] === 'enneper3d' && BOARD3D_ALL_CMDS[107] === 'hyperbolicparaboloid3d' && BOARD3D_ALL_CMDS[106] === 'hyperboloid3d', 'D107~D110 末条仍保留、仅追加');
 assert(BOARD3D_TWOHYPERBOLOID_OPS.length === 1 && BOARD3D_TWOHYPERBOLOID_OPS[0] === 'twohyperboloid3d', '新命令独立成组');
 assert(!COMPLETE_PREFIXES.some((ops) => ops.includes('twohyperboloid3d')), '新命令未并入任何历史冻结前缀');
@@ -336,7 +336,7 @@ section('九、协作铁律与硬约束静态复核');
   const n = read('js/board3d-executor.js').split('\n');
   const skip = (l) => l.includes('Canonical 3D command registry');
   assert(isSubseq(h.filter((l) => !skip(l)), n), '执行器历史行完整保留、仅追加式改动');
-  assert(n.some((l) => l.includes('all 117 ops')), '注册表注释随 111 条更新');
+  assert(n.some((l) => l.includes('all 118 ops')), '注册表注释随 111 条更新');
 }
 {
   const h = readHead('js/board3d-ai.js').split('\n');

@@ -1019,6 +1019,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画克利利亚曲线（球面螺旋，R=${m.R != null ? m.R : '?'}、p=${m.p != null ? m.p : '?'}、q=${m.q != null ? m.q : '?'}、轴=${m.axis || '?'}、周期 2πp=${m.period != null ? m.period : '?'}；|P|≡R、φ=(q/p)θ、κ≥1/R、κ(N·er)=−1/R；椭圆积分弧长 L=${m.arcLength != null ? m.arcLength : '?'}、Fenchel 总曲率 ∮κ ds=${m.totalCurvature != null ? m.totalCurvature : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 环面 Villarceau 圆读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'villarceau3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画环面 Villarceau 圆（斜截圆，R=${m.R != null ? m.R : '?'}、r=${m.r != null ? m.r : '?'}、c=√(R²−r²)=${m.c != null ? m.c : '?'}、轴=${m.axis || '?'}、倾角 α=${m.alphaDeg != null ? m.alphaDeg + '°' : '?'}、两圆交角 ψ=${m.crossAngleDeg != null ? m.crossAngleDeg + '°' : '?'}；半径恒 R、κ≡1/R、τ≡0、双切点法向平行、两族叶状结构）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

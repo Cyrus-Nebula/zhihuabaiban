@@ -11358,3 +11358,28 @@ export const BOARD3D_CLELIA_PROMPT = `
 +- 铁律：cleliacurve3d 是 3D 命令；只有明确提到「克利利亚曲线 / Clelia / 球面螺旋 / spherical spiral / cleliacurve3d」等专属词才用本命令；球面斜驶线（loxodrome3d，等角航线、非闭合；「球面螺旋线」「球面等角螺线」均归 loxodrome3d，不切本命令）、环面结（torusknot3d，环面上 T(p,q)）、圆柱螺旋（helix3d，不闭合）、球大圆（greatcircle3d）、球面/球冠/球带与 2D 曲线一律不切到本命令。`;
 
 export const BOARD3D_CLELIA_PROMPT_OPS = Object.freeze(['cleliacurve3d']);
+
+// ============================================================
+// 2026-12-26 D118 增量：villarceau3d 环面 Villarceau 圆（斜截圆 · 双切平面截环面）
+// 纯末尾追加，以上 D1~D117 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const VILLARCEAU_INTENT_RE = /villarceau3d|villarceau|维拉尔索|斜截圆(?!柱|锥)|环面双切平面|环面斜截圆/i;
+export function isVillarceau3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (/斜截圆柱|斜截圆锥|斜截椭圆|截球|球带|环面结|环面纽结|torus\s*knot|圆柱螺旋|2D|平面圆/i.test(s)) return false;
+  return VILLARCEAU_INTENT_RE.test(s);
+}
+
+export const BOARD3D_VILLARCEAU_PROMPT = `
++- 命令 villarceau3d（环面 Villarceau 圆 · 斜截圆 / Villarceau circles · bitangent plane · D118）：给环面大半径 R（默认 3，1~8）、小半径 r（默认 1.5，0.2~6 且严格 r<R）、方位角 phi（默认 0，0~2π）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,section,torus,families}（默认 both）、主圆分段 steps（默认 120，60~360 整数）、每族圆数 circlesPerFamily（默认 4，2~8 整数）、族圆分段 familySegments（默认 60，24~180 整数）、参考环面经纬密度 meridians/parallels（默认 8/6）、平面片尺度 planeScale（默认 1.4，0.2~3），一次画出双切平面截环面所得的两条 Villarceau 主圆、双切平面片、参考环面经纬网、两族代表圆、环面轴与管心圆、圆心与双切点、标注与读数。核心口径：环面 (√(x²+y²)−R)²+z²=r² ⇔ (x²+y²+z²+R²−r²)²=4R²(x²+y²)，记 c=√(R²−r²)、倾角 α=arcsin(r/R)（sin α=r/R、cos α=c/R）；过环面中心且与其在 (0,±c²/R,±rc/R) 两对径点相切的双切平面 r y = c z 与环面交出两条半径均为 R 的空间圆 C_σ=(σ r,0,0)、P_σ(θ)=(σ r+R cos θ, c sin θ, r sin θ)（σ=±1、θ∈[0,2π]）；两条主圆同处双切平面、圆心距 2r、交于两对径切点，交点处两圆切向夹角 ψ=2α=2 arcsin(r/R)（cos ψ=(R²−2r²)/R²，R=√2 r 时正交）；双切点处环面法向 ∥ 平面法向；圆曲率 κ≡1/R、挠率 τ≡0、周长 2πR；将 P_σ 绕 z 轴旋转 φ 得两族 Villarceau 圆（各为环面 1 维叶状结构，每环面点 (u,v) 恰过两族各一圆，θ₊=v、θ₋=π−v、φ_σ=u−atan2(c sin θ_σ, σ r+R cos θ_σ)）。默认 R=3/r=1.5 → c=2.5981、α=30°、ψ=60°、周长 2πR≈18.8496。直接服务「环面斜截圆 / 双切平面倾角 / 圆半径等于大半径 / 两族叶状结构 / 交角 2arcsin(r/R) / κ≡1/R、τ≡0」考点。
++- 命令格式：{"op":"villarceau3d","id":"villarceau3d","R":3,"r":1.5,"phi":0,"axis":"z","center":[0,0,0],"mode":"both","steps":120,"circlesPerFamily":4,"familySegments":60,"meridians":8,"parallels":6,"planeScale":1.4,"asPrimary":true,"asPlane":true,"asTorus":true,"asFamilies":true,"asAxis":true,"asPoints":true,"asLabels":true,"asReadouts":true,"circlePosColor":"#38bdf8","circleNegColor":"#f59e0b","torusColor":"#22c55e","planeColor":"#e11d48","axisColor":"#7c3aed","familyPosColor":"#64748b","familyNegColor":"#d97706","pointColor":"#222222","labelColor":"#0ea5e9","centerColor":"#d97706","opacity":1,"vertexSize":0.09,"labelLift":0.15,"colors":["#38bdf8","#f59e0b","#22c55e","#e11d48","#7c3aed","#64748b","#222222","#0ea5e9","#d97706"]}。
++-  · R 需 1~8、r 需 0.2~6 且严格 r<R、phi 需 0~2π、axis 为 x/y/z、mode 为 both/section/torus/families、steps 60~360 整数、circlesPerFamily 2~8 整数、familySegments 24~180 整数、meridians 2~24 整数、parallels 2~16 整数、planeScale 0.2~3、center 三维点。
++-  · 守恒（原子校验）：逐点环面四次隐式与标准式归属、双切平面归属、圆周半径恒 R；解析一/二/三阶导与 Frenet 标架及 κ=1/R、τ=0 同中心差分独立复算一致；两对径切点同时落两圆且环面法向 ∥ 平面法向；两圆切向夹角 ψ=2 arcsin(r/R)；两族叶状结构反算（每个环面点恰过两族各一圆）；高密折线周长与 2πR 核对；换轴/平移不变性。任一失败或脏输入（R/r/r<R/phi/axis/center/mode/分段/网格/尺度/开关/颜色/id/尺寸/抬升非法）——整条原子拒绝、零副作用。
++-  · 开关：asPrimary 两条主 Villarceau 圆、asPlane 双切平面片与两圆心连线、asTorus 参考环面经纬网、asFamilies 两族代表圆、asAxis 环面轴与管心圆、asPoints 圆心/双切点/起点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors）。mode=section 只画主圆/平面/特征点、mode=torus 只画参考环面与轴、mode=families 只画两族代表圆、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++-  · 示例：
++-  · 默认环面 Villarceau 圆（R=3、r=1.5、α=30°、ψ=60°）：{"op":"villarceau3d"}。
++-  · 正交两族（R=√2 r，取 r=2、R≈2.8284，ψ=90°）：{"op":"villarceau3d","R":2.8284,"r":2,"mode":"families"}。
++-  · 换轴平移只看双切平面与两条主圆：{"op":"villarceau3d","axis":"x","center":[1,2,3],"phi":0.5,"mode":"section"}。
++- 铁律：villarceau3d 是 3D 命令；只有明确提到「Villarceau 圆 / 维拉尔索圆 / 环面斜截圆 / 环面双切平面 / villarceau3d」等专属词才用本命令；环面本身（torus3d）、环面结（torusknot3d，T(p,q) 结线）、斜截圆柱（sectioncylinder3d，得椭圆）、斜截圆锥（sectioncone3d）、截球（sectionsphere3d，永远得圆）、球带与 2D 圆一律不切到本命令。`;
+
+export const BOARD3D_VILLARCEAU_PROMPT_OPS = Object.freeze(['villarceau3d']);
