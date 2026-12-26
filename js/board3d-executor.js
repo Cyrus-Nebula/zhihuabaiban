@@ -126,6 +126,7 @@ import { resolveClelia3D } from './board3d-clelia.js';
 import { resolveVillarceau3D } from './board3d-villarceau.js';
 import { resolveTorusLink3D } from './board3d-toruslink.js';
 import { resolveConjugateEnneper3D } from './board3d-conjenneper.js';
+import { resolveBoySurface3D } from './board3d-boy.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -711,6 +712,13 @@ export const BOARD3D_TORUSLINK_OPS = Object.freeze(['toruslink3d']);
 // 渐近方向 ψ=θ/2+π/4+kπ/2、面积与总曲率闭式原子校验，换轴/平移不变，
 // 脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
 export const BOARD3D_CONJ_ENNEPER_OPS = Object.freeze(['conjugateenneper3d']);
+
+// 2026-12-27 D121：boysurface3d Boy 曲面 / Bryant–Kusner 参数化
+// （P(w)=a·g/|g|²、对合 P(w)=P(−1/w*) ⇒ RP² 无边界浸入、边界对径粘合、
+// 三重旋转对称 P(ζw)=R_z(−120°)P(w)、三重点原像 w_k=r ζ^k ⇒ 唯一三重点 O 且无 pinch、
+// 共形 E=G/F=0、面积 29.40104 a²、Gauss–Bonnet ∫K dA=2π、Willmore ∫H² dA=12π，
+// 64×128/128×256 极坐标中点法 + Richardson 原子校验，换轴/平移不变，脏输入原子拒绝）。
+export const BOARD3D_BOY_OPS = Object.freeze(['boysurface3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4144,6 +4152,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'boysurface3d': {
+          // Boy 曲面 / Bryant–Kusner 参数化：共形极坐标网 + 边界 Möbius 闭曲线 +
+          // 三重点原像圆 ρ=r 与三重轴/主射线 + 唯一三重点 O 与轴端 S + 活动标架 + 特征点与读数；
+          // 对合/RP² 归属、三重旋转对称、三重点原像、共形与无 pinch、面积/Gauss–Bonnet 2π/
+          // Willmore 12π 均由纯函数层原子校验。
+          let byState = {};
+          try { byState = (a.getState ? a.getState() : {}) || {}; } catch (_) { byState = {}; }
+          const by = resolveBoySurface3D(cmd, byState);
+          if (!by.ok) {
+            results.push({ op, ok: false, error: by.error });
+            break;
+          }
+          const byCreated = [];
+          const byFailed = [];
+          for (const item of by.items) {
+            if (known.has(item.id)) { byFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { byFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            byCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: byFailed.length === 0 && byCreated.length > 0,
+            count: by.items.length, created: byCreated, meta: by.meta,
+            ...(byFailed.length ? { failed: byFailed } : {}),
+          });
+          break;
+        }
         case 'toruslink3d': {
           // 环面链环 T(p,q)（非互质 d=gcd(p,q) 条分支）：d 条链环折线 + 参考环面线框 +
           // 管心圆 + 对称轴 + 分支起点/环心/管顶 + 分支标注与读数；
@@ -4241,7 +4278,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 120 ops), the single source of truth. */
+/** Canonical 3D command registry (all 121 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -4363,6 +4400,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'villarceau3d',
   'toruslink3d',
   'conjugateenneper3d',
+  'boysurface3d',
 ]);
 
 /**

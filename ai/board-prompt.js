@@ -12098,3 +12098,29 @@ export const BOARD3D_CONJ_ENNEPER_PROMPT = `
 +- 铁律：conjugateenneper3d 是 3D 命令；只有明确提到「共轭恩内佩尔面 / conjugate Enneper / 恩内佩尔伴随曲面 / Weierstrass 伴随族 / conjugateenneper3d」等专属词才用本命令；泛称「恩内佩尔曲面 / Enneper 面」（θ=0）、正螺旋面 helicoid3d、悬链面 catenoid3d、舍尔克面 scherk3d/scherk2nd3d、克莱因瓶、莫比乌斯带与 2D 图形一律不切到本命令。`;
 
 export const BOARD3D_CONJ_ENNEPER_PROMPT_OPS = Object.freeze(['conjugateenneper3d']);
+
+// ============================================================
+// 2026-12-27 D121 增量：boysurface3d Boy 曲面 / Bryant–Kusner 参数化
+// 纯末尾追加，以上 D1~D120 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const BOY_INTENT_RE = /boysurface3d|boy['’]?s?\s*surface|boy\s*曲面|鲍伊曲面|博伊曲面|布瓦曲面|bryant[\s\-–]*kusner|唯一三重点|willmore\s*(?:能量|下界|极小)|(?:12π|willmore).*(?:rp2|射影平面)|(?:rp2|射影平面).*(?:12π|willmore)/i;
+export function isBoy3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (/2D|二维|平面|罗马曲面|romansurface|克莱因瓶|klein|莫比乌斯|mobius|环面|torus|恩内佩尔|enneper|舍尔克|scherk|悬链面|catenoid|螺旋面|helicoid/i.test(s)) return false;
+  return BOY_INTENT_RE.test(s);
+}
+
+export const BOARD3D_BOY_PROMPT = `
++- 命令 boysurface3d（Boy 曲面 · Bryant–Kusner 参数化 · RP² 无 pinch 点浸入 · 唯一三重点 · Willmore 能量 12π / Boy's surface · D121）：给尺度 a（默认 1，0.2~5）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,surface,symmetry,singular}（默认 both）、径向线数 radialLines（默认 12，4~36）、同心圆环数 ringLines（默认 7，3~25）、径向分段 radialSteps（默认 24，8~72）、圆环分段 ringSteps（默认 36，12~96）、标架基点 frameRho（默认 0.5，0.05~0.98）/frameTheta（默认 0.4，0~2π，需避开三重点原像）、frameScale（默认 0.6，0.1~3），一次画出共形极坐标网、边界三重对称 Möbius 闭曲线、三重点原像圆 ρ=r 与三条主射线、三重对称轴、唯一三重点 O 与轴端 P(0)=(0,0,−2a)、活动标架、特征点与读数。核心口径：令 w=u+iv、|w|≤1，D(w)=w⁶+√5 w³−1，g₁=−(3/2)Im[w(1−w⁴)/D]、g₂=−(3/2)Re[w(1+w⁴)/D]、g₃=Im[(1+w⁶)/D]−1/2，P(w)=a(g₁,g₂,g₃)/(g₁²+g₂²+g₃²)。对合 P(w)=P(−1/w*) 给出 RP²（边界 |w|=1 上 P(e^{iθ})=P(−e^{iθ}) 对径粘合，χ=1、不可定向、无边界）；三重对称 P(ζw)=R_z(−120°)P(w)（ζ=e^{2πi/3}，对称轴 z 轴）；D(w)=0 在单位圆内恰有三根 w_k=r ζ^k，r=((3−√5)/2)^{1/3}≈0.725563，共同映到唯一三重点 O=(0,0,0)，三叶横截且除 O 外处处正则（无 pinch 点，与 D114 罗马曲面 6 个 Whitney 伞对照）；共形浸入 E=G=|P_u|²、F=0；面积 A≈29.40104 a²，Gauss–Bonnet ∫∫K dA=2πχ=2π，Willmore 能量 W=∫∫H² dA=12π（Kusner 1989 RP² 浸入下界）；边界 Möbius 闭曲线弧长≈13.48666 a。默认 700 图元=688 线+3 点+9 标签。直接服务「Boy 曲面 / Bryant–Kusner 参数化 / RP² 无奇点浸入 / 唯一三重点 / 三重旋转对称 / Willmore 能量 12π / Gauss–Bonnet 2π」考点。
++- 命令格式：{"op":"boysurface3d","id":"boysurface3d","a":1,"axis":"z","center":[0,0,0],"mode":"both","radialLines":12,"ringLines":7,"radialSteps":24,"ringSteps":36,"frameRho":0.5,"frameTheta":0.4,"frameScale":0.6,"asSurface":true,"asBoundary":true,"asSymmetry":true,"asTriple":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","boundaryColor":"#f59e0b","symmetryColor":"#22c55e","axisColor":"#e11d48","frameColor":"#7c3aed","pointColor":"#64748b","labelColor":"#222222","centerColor":"#0ea5e9","poleColor":"#d97706","opacity":1,"vertexSize":0.09,"labelLift":0.15,"colors":["#38bdf8","#f59e0b","#22c55e","#e11d48","#7c3aed","#64748b","#222222","#0ea5e9","#d97706"]}。
++-  · a 需 0.2~5；axis 为 x/y/z；center 三维点；mode 为 both/surface/symmetry/singular；radialLines 4~36、ringLines 3~25、radialSteps 8~72、ringSteps 12~96 均为整数；frameRho 0.05~0.98、frameTheta 0~2π 且不得落在三重点原像 w_k=r ζ^k 上；frameScale 0.1~3。
++-  · 守恒（原子校验）：逐内部采样点共形 E=G、F=0、|P_u×P_v|/√(EG)=1（无 pinch）、单位法向正交两切向、k₁+k₂=2H 与 k₁k₂=K；对合 |P(w)−P(−1/w*)|、边界对径 |P(e^{iθ})−P(−e^{iθ})|、三重对称 |P(ζw)−R_z(−120°)P(w)|；三根原像 |D(w_k)|≈0 且 P(w_k+ε)→O；64×128/128×256 极坐标中点法 + Richardson 核对面积 29.40104、Gauss–Bonnet 2π 与 Willmore 12π；换轴/平移不变性。任一失败或脏输入——整条原子拒绝、零副作用。
++-  · 开关：asSurface 共形极坐标网（Oberwolfach 钢带模型：每条射线为 180° 扭转 Möbius 带）、asBoundary 边界 3×180° 扭转 Möbius 闭曲线、asSymmetry 三重点原像圆 ρ=r 与三重轴/主射线、asTriple 三重点 O 与轴端 S、asFrame 正交活动标架、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=surface 只画参数网、mode=symmetry 只画三重对称与边界、mode=singular 只画三重点与边界、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++-  · 示例：
++-  · 默认 Boy 曲面（含 Willmore 12π 读数）：{"op":"boysurface3d"}。
++-  · 放大量纲 a=1.5：{"op":"boysurface3d","a":1.5}。
++-  · 只看三重对称与唯一三重点：{"op":"boysurface3d","mode":"singular","asSymmetry":true}。
++-  · 换轴平移只看共形网：{"op":"boysurface3d","axis":"x","center":[1,2,3],"mode":"surface"}。
++- 铁律：boysurface3d 是 3D 命令；只有明确提到「Boy 曲面 / Boy's surface / 鲍伊曲面 / 博伊曲面 / Bryant–Kusner / 唯一三重点 / Willmore 能量 12π / boysurface3d」等专属词才用本命令；罗马曲面 romansurface3d（6 个 pinch 点、3 条二重线）、克莱因瓶 kleinbottle3d、莫比乌斯带 mobius3d、恩内佩尔面与 2D 图形一律不切到本命令。`;
+
+export const BOARD3D_BOY_PROMPT_OPS = Object.freeze(['boysurface3d']);

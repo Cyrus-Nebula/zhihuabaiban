@@ -1037,6 +1037,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画共轭恩内佩尔面 / Weierstrass 伴随族（θ=${m.theta != null ? m.theta : '?'}≈${m.thetaDeg != null ? m.thetaDeg : '?'}°、R=${m.R != null ? m.R : '?'}、轴=${m.axis || '?'}；E=G=Q² 与 θ 无关故全族局部等距、共享高斯映射 N、H≡0、K=−4/Q⁴、渐近方向 ψ₁=${m.psi1 != null ? m.psi1 : '?'}；面积 ${m.area != null ? m.area : '?'}、总曲率 ${m.totalCurv != null ? m.totalCurv : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // Boy 曲面 / Bryant–Kusner 参数化读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'boysurface3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画 Boy 曲面 / Bryant–Kusner 参数化（a=${m.a != null ? m.a : '?'}、轴=${m.axis || '?'}；RP² 无 pinch 浸入、唯一三重点 O、三重旋转对称、共形 E=G/F=0；面积 ${m.area != null ? m.area : '?'}、Gauss–Bonnet ∫∫K dA=${m.totalCurvature != null ? m.totalCurvature : '?'}≈2π、Willmore ∫∫H² dA=${m.willmore != null ? m.willmore : '?'}≈12π、边界 Möbius 闭曲线长 ${m.boundaryLength != null ? m.boundaryLength : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
