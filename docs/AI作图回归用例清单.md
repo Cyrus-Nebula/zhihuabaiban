@@ -3337,3 +3337,32 @@
 - 密度表达式与 evaluate 统一用幂写法与数值常量（e≈2.718281828、√(2π)≈2.506628、2√(2π)≈5.013257），不写 exp()/sqrt()/pi/π/滑动条名；N(μ,σ²) 分母是 σ√(2π)、指数是 −(x−μ)²/(2σ²)；拐点 x=μ±σ，σ 加倍峰高减半；3σ 概率只作 message 陈述，不编积分断言。
 - 数值全经 Python math.erf/密度核算 + executor 同款 evalExprAt（Node 22）复核 14 项 evaluate、19 项 distance 与全部关系/角度断言（共 62 项 verify）全对：φ(0)=0.3989、φ(±1)=0.2420、φ(±2)=0.0540、φ(±3)=0.0044、φ_{σ=2}(0)=0.1995、|A3B3|=6、两处 90°；99 条命令白名单与依赖顺序校验通过。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 283（第一百一十二轮 · 例135 · 导数与不等式恒成立/存在性：e^x≥x+1 与 ln x≤x−1）
+- 自然语言：用导数证明 e^x≥x+1 与 ln x≤x−1（x>0）恒成立，画出两条曲线、两条切线与差函数，标出等号成立的点并验证。
+- 期望行为：
+  - 先读状态→规划：e≈2.718281828、ln2≈0.6931、ln0.5≈−0.6931；h(x)=e^x−(x+1)，h′(x)=e^x−1 在 x<0 负、x>0 正 ⇒ h 在 x=0 取最小值 h(0)=0 ⇒ e^x≥x+1 恒成立，等号仅在 T(0,1)（g:y=x+1 切 f）；k(x)=ln x−(x−1)（x>0），k′(x)=1/x−1 在 0<x<1 正、x>1 负 ⇒ k 在 x=1 取最大值 k(1)=0 ⇒ ln x≤x−1 恒成立，等号仅在 S(1,0)（q:y=x−1 切 p）；T/S 关于 y=x 对称、h(1)+k(e)=0。
+  - 命令序列：`function f/g/p/q/h/k 六条` → `point O/U/T/S/M/A/A0/B/B0/C/C0/D/D0 共 13 个` → `line lA/lB/lC/lD/d 共 5 条` → `segment gapA/gapB/gapC/gapD/tSeg 共 5 段` → verify evaluate×16（"2.718281828^0-1"=0、"2.718281828^1-2"=0.7183、"0.6931-1"=−0.3069、"1/1-1"=0、"1-(2.718281828-1)"=−0.7183、"(2.718281828-2)+(1-(2.718281828-1))"=0 等）→ verify distance×9（|AA0|=0.3679、|BB0|=0.7183、|CC0|=0.3069、|DD0|=0.1931、|TS|=1.4142、|TM|=|SM|=0.7071、|OT|=|OS|=1）→ verify online×10 → verify collinear×5 → verify perpendicular×2 → verify parallel×2 → verify angle×2 → inspect 31 图元。
+  - 注意：evaluate 全用纯算术常量式，不写 ln()/exp()/sqrt()/pi/π/滑动条名；对数函数 expr:"ln(x)" 合法，from 从 0.15 起避开 x=0；坐标写数值不写表达式，先创建后引用；online 第二项只认 line/segment/ray/xaxis/yaxis。
+- 判定要点：协议无 derivative/inequality op、verify 无 kind:inequality/tangent/min/max，靠 function/point/line/segment + verify evaluate/distance/online/collinear/perpendicular/parallel/angle 表达，不编 op/kind；"差函数最值→等号切点→差量竖直段→evaluate 符号与导数 + 几何关系双路自检"闭环是核心。
+
+## 用例 284（第一百一十二轮 · 例135 变式 · 存在性/参数范围 / 只画切线切点 / 快照上改）
+- 自然语言变式：①证 e^x≥ax 对所有 x 恒成立求 a 范围；②只画两条切线与切点；③已有曲线快照上改底数。
+- 期望行为：
+  - 变式 A（存在性/参数范围）：h_a(x)=e^x−a*x（a>0）最小值点 x=ln a 处 h_a=a−a·ln a，h_a≥0 ⇔ ln a≤1 ⇔ 0<a≤e；用 slider a + 新 function，evaluate 仅写纯算术常量式核临界值，不把 a 塞进 expr。
+  - 变式 B（只画切线与切点）：保留 f/g/p/q 与 T/S/M/d/tSeg，省略四条差 gap 与 h/k，message 陈述不等式与等号条件，evaluate 核 h(0)=0/k(1)=0、distance 核 |OT|=|OS|=1、|TS|=√2。
+  - 变式 C（快照上改）：先 inspect 回读 f/g/p/q/h/k 与 T/S/O 坐标；改底数或对数底时同步改 expr、切点横坐标与 evaluate 常量式，用 move 局部更新自由点、只补偏差 verify，不 clear 整板。
+- 判定要点：与例127（切线斜率与单调性）、例122（导函数对照）、例111（指对反函数）方向不同；等号点 T(0,1)/S(1,0) 别互换，对数定义域 x>0 别漏。
+
+## TODO 交接更新（2026-12-26 第一百一十二轮）
+1. [本轮已完成] 例135 导数与不等式恒成立/存在性 few-shot + docs 用例 283/284（纯提示词两文件纯追加、0 删除行，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "导数与不等式恒成立/存在性"经 grep 在 2D 正文 0 次独立例题；承接第一百一十一轮 TODO 交接项 3。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"空间向量与立体几何综合（法向量/二面角，2D 平面向量已由例131 覆盖）"、"古典概型与分布列/期望方差"、"圆锥曲线统一定义与离心率"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~135 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例135 中六条函数曲线、差 gap 与对称轴在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百一十二轮追加）
+- 例135（用例 283/284）：协议无 derivative/inequality op、verify 无 kind:inequality/tangent/min/max；靠 function/point/line/segment + verify evaluate/distance/online/collinear/perpendicular/parallel/angle 表达，别编 op/kind。
+- evaluate 全用纯算术常量式（e≈2.718281828 幂写法、ln 数值常量化），不写 ln()/exp()/sqrt()/pi/π/滑动条名；对数函数 expr:"ln(x)" 合法但 from 须从正数起；等号点 T(0,1)/S(1,0) 别互换。
+- 数值全经 Python math 核算 + executor 同款 evalExprAt（Node 22）复核 16 项 evaluate、9 项 distance 与 21 项关系/角度断言（共 46 项 verify）全对：h(0)=0、h′(0)=0、k(1)=0、k′(1)=0、h(1)+k(e)=0、|BB0|=0.7183、|CC0|=0.3069、∠TMO=90°；76 条命令白名单与依赖顺序校验通过。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。

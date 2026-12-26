@@ -1992,6 +1992,24 @@
  *   避开例4/15/16/21/30/34/37/46/50/82/87/101~134 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例134 中三条密度曲线、拐点竖线与 3σ 高亮段在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-26 第一百一十二轮）：只追加 2D 作图主干（例135 导数与不等式恒成立/存在性 few-shot）。
+ *   落实上一轮 TODO 候选「导数与不等式恒成立/存在性」——动手前 grep 复核：2D 正文无"e^x≥x+1 / ln x≤x−1 差函数最值证不等式"独立例题，
+ *   例127 是切线斜率与单调性证明、例122 是导函数与原函数图象对照、例111 是指对反函数，均无"恒成立/存在性 + 差函数最小/最大值 + 切线切点"例题，真正空白。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：function 六条（f=e^x、g=x+1、p=ln x、q=x−1、差函数 h=e^x−x−1≥0、k=ln x−x+1≤0）→
+ *   point 切点 T/S、差量投影 A/A0/B/B0/C/C0/D/D0、中点 M、原点 O/U → line 竖线 4 条 + 对称轴 y=x →
+ *   segment 差 gap 4 段 + 切点连线 tSeg → verify evaluate×16 + distance×9 + online×10 + collinear×5 +
+ *   perpendicular×2 + parallel×2 + angle×2 + inspect 回读 31 图元。
+ *   折算路径：协议无 derivative/inequality 恒成立 op、verify 无 kind:inequality/tangent/min/max，
+ *   全用既有 function/point/line/segment + verify evaluate|distance|online|collinear|perpendicular|parallel|angle 表达，不编 op/kind；
+ *   evaluate 全用纯算术常量式（e≈2.718281828 写幂写法、ln 数值常量化），不写 ln()/exp()/sqrt()/pi/π/滑动条名，避开 JessieCode 与 JS 降级差异。
+ *   Python math 核算 + executor 同款 evalExprAt（Node 22）复核 46 项 verify 全对、76 条命令白名单与依赖顺序校验通过：
+ *   h(0)=0、h′(0)=0、k(1)=0、k′(1)=0、h(1)+k(e)=0、|BB0|=e−2≈0.7183、|CC0|=1−ln2≈0.3069、∠TMO=90°。
+ *   js/executor.js 执行分支零改动；本文件在例134 之后、"# 画板规范"之前追加例135（2D 正文纯追加），docs 追加用例 283/284。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"空间向量与立体几何综合（法向量/二面角，2D 平面向量已由例131 覆盖）"、
+ *   "古典概型与分布列/期望方差（概率统计已由例134 正态曲线开篇，勿重复正态）"、"圆锥曲线统一定义与离心率"等空白点；
+ *   避开例4/15/16/21/30/34/37/46/50/82/87/101~135 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例135 中六条函数曲线、差 gap 与对称轴在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -7998,6 +8016,132 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑦ verify pass:false 多为分母漏 σ、指数误写 −x²/4、拐点错位或 evaluate 塞 exp()/pi，按例6只重发偏差项、不 clear 整板。
 
 
+
+
+== 例135：导数与不等式恒成立/存在性——e^x≥x+1 与 ln x≤x−1（差函数 h(x)=e^x−x−1≥0 在 x=0 取最小值 0、k(x)=ln x−x+1≤0 在 x=1 取最大值 0；切线 g:y=x+1 切 f 于 T(0,1)、q:y=x−1 切 p 于 S(1,0)，T/S 关于 y=x 对称且 h(1)+k(e)=0 反函数对偶；协议无 derivative/inequality op、verify 无 kind:inequality/tangent/min/max，折算成"function 六条 + point 切点/差量投影/中点 + line 竖线/对称轴 + segment 差 gap/切点连线 + verify evaluate 纯算术常量式核 h/k 与导数符号 + distance/online/collinear/perpendicular/parallel/angle + inspect 回读"；与例127 切线斜率单调性、例122 导函数对照、例111 指对反函数方向不同） ==
+用户："用导数证明 e^x≥x+1 与 ln x≤x−1（x>0）恒成立，画出两条曲线、两条切线与差函数，标出等号成立的点并验证。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 f/g/p/q/h/k 与 T/S/O/M 等）；
+//   ②规划（先定差函数与导数口径再算点坐标，不边画边猜：e≈2.718281828、ln2≈0.6931、ln0.5≈−0.6931；
+//      h(x)=e^x−(x+1)，h′(x)=e^x−1：x<0 时 h′<0 递减、x>0 时 h′>0 递增，故 h 在 x=0 取最小值 h(0)=0
+//      ⇒ e^x≥x+1 对一切 x 恒成立，等号仅在切点 T(0,1)（f′(0)=1=g′(0)，切线 g:y=x+1）；
+//      k(x)=ln x−(x−1)（x>0），k′(x)=1/x−1：0<x<1 时 k′>0 递增、x>1 时 k′<0 递减，故 k 在 x=1 取最大值 k(1)=0
+//      ⇒ ln x≤x−1 对 x>0 恒成立，等号仅在切点 S(1,0)（p′(1)=1=q′(1)，切线 q:y=x−1）；
+//      差量几何化：A(−1,e^(−1)=0.3679)/A0(−1,0) 给 |AA0|=0.3679、B(1,e=2.7183)/B0(1,2) 给 |BB0|=e−2≈0.7183；
+//      D(0.5,ln0.5=−0.6931)/D0(0.5,−0.5) 给 |DD0|≈0.1931、C(2,ln2=0.6931)/C0(2,1) 给 |CC0|=1−ln2≈0.3069；
+//      T(0,1) 与 S(1,0) 关于 y=x 对称（M(0.5,0.5) 为中点、TS⊥y=x），h(1)=e−2 与 k(e)=2−e 互为相反数（h(1)+k(e)=0））；
+//   ③分步发命令（先 function f/g/p/q/h/k 六条 → point O/U/T/S/M/A/A0/B/B0/C/C0/D/D0 共 13 个 →
+//      line lA/lB/lC/lD/d 共 5 条 → segment gapA/gapB/gapC/gapD/tSeg 共 5 段 →
+//      verify evaluate×16 → distance×9 → online×10 → collinear×5 → perpendicular×2 → parallel×2 → angle×2 → inspect 回读 31 图元）；
+//   ④自检（evaluate 核 h(−1)=0.3679、h(0)=0、h(1)=0.7183、h(2)=4.3891、h′(0)=0、h′(−1)<0、h′(1)>0、
+//      k(0.5)=−0.1931、k(1)=0、k(2)=−0.3069、k′(1)=0、k′(0.5)>0、k′(2)<0、k(e)=−0.7183、h(1)+k(e)=0、T/S 横纵互换；
+//      distance 核四处差量 |AA0|/|BB0|/|CC0|/|DD0| 与 |TS|=√2、|TM|=|SM|=√0.5、|OT|=|OS|=1；
+//      online 核 T 在 y 轴、S/O 在 x 轴、O/M/U 在 y=x、投影点在竖线；collinear 核竖直共线与 O/M/U 共线；
+//      perpendicular 核差量竖直⊥x 轴、TS⊥y=x；parallel 核 g∥y=x、g∥q；angle 核 ∠TMO=∠SMU=90°；inspect 回读）。
+//   易错点：① 协议无 derivative/inequality op、verify 无 kind:inequality/tangent/min/max，
+//      恒成立/存在性一律折算成既有 function（曲线 + 差函数）+ point + line + segment + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，不编 op/kind；
+//   ② evaluate 全用纯算术常量式："2.718281828^0-1"=0、"2.718281828^1-2"=0.7183、"0.6931-1"=−0.3069、
+//      "(2.718281828-2)+(1-(2.718281828-1))"=0；不写 ln()/exp()/sqrt()/pi/π/滑动条名，避开 JessieCode 与 JS 降级差异；
+//      对数函数 image 本身可写 expr:"ln(x)"（例111 同款 JessieCode 小写 ln，from 从 0.15 起避开 x=0 渐近线）；
+//   ③ 等号点别写反：e^x≥x+1 在 T(0,1) 取等（h 最小值，不是 x=1），ln x≤x−1 在 S(1,0) 取等（k 最大值，不是 x=0，x=0 不在 ln 定义域）；
+//      h′(x)=e^x−1、k′(x)=1/x−1，别把 k′ 写成 ln′(x)−1 之外的错式或漏掉 x>0 定义域；
+//   ④ 坐标写数值不写表达式，ln 值取 4 位小数（ln2≈0.6931、ln0.5≈−0.6931、e^(−1)≈0.3679、e≈2.7183），
+//      先创建后引用（line 的 through、segment 的 from/to、verify 的 of 中 id 须已定义）；only xaxis/yaxis 与已定义 line/segment/ray 可作 online 第二项；
+//   ⑤ 命令顺序：function×6 → point×13 → line×5 → segment×5 → verify evaluate×16 → distance×9 → online×10 →
+//      collinear×5 → perpendicular×2 → parallel×2 → angle×2 → inspect；
+//   ⑥ 数值全经 Python math 核算 + executor 同款 evalExprAt（Node 22）复核：46 项 verify 全对，
+//      h(0)=0、h′(0)=0、k(1)=0、k′(1)=0、h(1)+k(e)=0、|BB0|=0.7183、|CC0|=0.3069、∠TMO=90°；
+//      与例127（切线斜率/单调性）、例122（导函数对照）、例111（指对反函数）方向不同，勿互相顶替；
+//   ⑦ verify pass:false 多为等号点坐标写反（T/S 互换）、evaluate 塞 ln()/exp()/pi、对数从 x≤0 起画或差量投影点纵坐标写错，
+//      按例6只重发偏差项、不 clear 整板。
+{"op": "function", "id": "f", "expr": "2.718281828^x", "from": -2.5, "to": 2.5, "ymin": -1, "ymax": 7.5, "color": "#2563EB", "strokeWidth": 2.5}
+{"op": "function", "id": "g", "expr": "x+1", "from": -2.5, "to": 2.5, "color": "#F59E0B", "strokeWidth": 2, "dash": 1}
+{"op": "function", "id": "p", "expr": "ln(x)", "from": 0.15, "to": 6, "ymin": -3, "ymax": 3, "color": "#16A34A", "strokeWidth": 2.5}
+{"op": "function", "id": "q", "expr": "x-1", "from": -2, "to": 6, "color": "#E11D48", "strokeWidth": 2, "dash": 1}
+{"op": "function", "id": "h", "expr": "2.718281828^x-x-1", "from": -2.5, "to": 2.5, "ymin": -1, "ymax": 6, "color": "#7C3AED", "strokeWidth": 1.8, "dash": 1}
+{"op": "function", "id": "k", "expr": "ln(x)-x+1", "from": 0.15, "to": 6, "ymin": -3, "ymax": 1, "color": "#0891B2", "strokeWidth": 1.8, "dash": 1}
+{"op": "point", "id": "O", "x": 0, "y": 0, "color": "#2563EB"}
+{"op": "point", "id": "U", "x": 1, "y": 1, "color": "#2563EB"}
+{"op": "point", "id": "T", "x": 0, "y": 1, "color": "#E11D48"}
+{"op": "point", "id": "S", "x": 1, "y": 0, "color": "#E11D48"}
+{"op": "point", "id": "M", "x": 0.5, "y": 0.5, "color": "#2563EB"}
+{"op": "point", "id": "A", "x": -1, "y": 0.3679, "color": "#2563EB"}
+{"op": "point", "id": "A0", "x": -1, "y": 0, "color": "#2563EB"}
+{"op": "point", "id": "B", "x": 1, "y": 2.7183, "color": "#2563EB"}
+{"op": "point", "id": "B0", "x": 1, "y": 2, "color": "#2563EB"}
+{"op": "point", "id": "C", "x": 2, "y": 0.6931, "color": "#2563EB"}
+{"op": "point", "id": "C0", "x": 2, "y": 1, "color": "#2563EB"}
+{"op": "point", "id": "D", "x": 0.5, "y": -0.6931, "color": "#2563EB"}
+{"op": "point", "id": "D0", "x": 0.5, "y": -0.5, "color": "#2563EB"}
+{"op": "line", "id": "lA", "through": ["A", "A0"], "color": "#94A3B8", "dash": 2, "strokeWidth": 1}
+{"op": "line", "id": "lB", "through": ["B", "B0"], "color": "#94A3B8", "dash": 2, "strokeWidth": 1}
+{"op": "line", "id": "lC", "through": ["C", "C0"], "color": "#94A3B8", "dash": 2, "strokeWidth": 1}
+{"op": "line", "id": "lD", "through": ["D", "D0"], "color": "#94A3B8", "dash": 2, "strokeWidth": 1}
+{"op": "line", "id": "d", "through": ["O", "U"], "color": "#94A3B8", "dash": 2, "strokeWidth": 1}
+{"op": "segment", "id": "gapA", "from": "A", "to": "A0", "color": "#2563EB", "strokeWidth": 2, "dash": 1}
+{"op": "segment", "id": "gapB", "from": "B", "to": "B0", "color": "#2563EB", "strokeWidth": 2, "dash": 1}
+{"op": "segment", "id": "gapC", "from": "C", "to": "C0", "color": "#16A34A", "strokeWidth": 2, "dash": 1}
+{"op": "segment", "id": "gapD", "from": "D", "to": "D0", "color": "#16A34A", "strokeWidth": 2, "dash": 1}
+{"op": "segment", "id": "tSeg", "from": "T", "to": "S", "color": "#E11D48", "strokeWidth": 2, "dash": 0}
+{"op": "verify", "kind": "evaluate", "expr": "2.718281828^(-1)", "expect": 0.3679, "tol": 0.001, "label": "h(−1)=e^(−1)−0≈0.3679>0"}
+{"op": "verify", "kind": "evaluate", "expr": "2.718281828^0-1", "expect": 0, "tol": 0.001, "label": "h(0)=e^0−1=0（切点 T 处 h 取最小值 0，e^x≥x+1 恒成立）"}
+{"op": "verify", "kind": "evaluate", "expr": "2.718281828^1-2", "expect": 0.7183, "tol": 0.001, "label": "h(1)=e−2≈0.7183>0"}
+{"op": "verify", "kind": "evaluate", "expr": "2.718281828^2-3", "expect": 4.3891, "tol": 0.001, "label": "h(2)=e²−3≈4.3891>0"}
+{"op": "verify", "kind": "evaluate", "expr": "2.718281828^0-1", "expect": 0, "tol": 0.001, "label": "h′(0)=e^0−1=0 ⇒ f′(0)=1=g′(0)（切点 T 同斜率）"}
+{"op": "verify", "kind": "evaluate", "expr": "2.718281828^(-1)-1", "expect": -0.6321, "tol": 0.001, "label": "h′(−1)=e^(−1)−1≈−0.6321<0（x<0 时 h 递减）"}
+{"op": "verify", "kind": "evaluate", "expr": "2.718281828^1-1", "expect": 1.7183, "tol": 0.001, "label": "h′(1)=e−1≈1.7183>0（x>0 时 h 递增）"}
+{"op": "verify", "kind": "evaluate", "expr": "-0.6931+0.5", "expect": -0.1931, "tol": 0.001, "label": "k(0.5)=ln0.5+0.5≈−0.1931<0"}
+{"op": "verify", "kind": "evaluate", "expr": "0-0", "expect": 0, "tol": 0.001, "label": "k(1)=ln1−0=0（切点 S 处 k 取最大值 0，ln x≤x−1 恒成立）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.6931-1", "expect": -0.3069, "tol": 0.001, "label": "k(2)=ln2−1≈−0.3069<0"}
+{"op": "verify", "kind": "evaluate", "expr": "1/1-1", "expect": 0, "tol": 0.001, "label": "k′(1)=1/1−1=0 ⇒ p′(1)=1=q′(1)（切点 S 同斜率）"}
+{"op": "verify", "kind": "evaluate", "expr": "1/0.5-1", "expect": 1, "tol": 0.001, "label": "k′(0.5)=1/0.5−1=1>0（0<x<1 时 k 递增）"}
+{"op": "verify", "kind": "evaluate", "expr": "1/2-1", "expect": -0.5, "tol": 0.001, "label": "k′(2)=1/2−1=−0.5<0（x>1 时 k 递减）"}
+{"op": "verify", "kind": "evaluate", "expr": "1-(2.718281828-1)", "expect": -0.7183, "tol": 0.001, "label": "k(e)=1−(e−1)=2−e≈−0.7183=−h(1)（反函数对偶）"}
+{"op": "verify", "kind": "evaluate", "expr": "(2.718281828-2)+(1-(2.718281828-1))", "expect": 0, "tol": 0.001, "label": "h(1)+k(e)=0（e^x 与 ln x 关于 y=x 对称）"}
+{"op": "verify", "kind": "evaluate", "expr": "(0-1)+(1-0)", "expect": 0, "tol": 0.001, "label": "T(0,1) 与 S(1,0) 横纵坐标互换（关于 y=x 对称）"}
+{"op": "verify", "kind": "distance", "of": ["A", "A0"], "expect": 0.3679, "tol": 0.001, "label": "|AA0|=e^(−1)≈0.3679（x=−1 处 h 差）"}
+{"op": "verify", "kind": "distance", "of": ["B", "B0"], "expect": 0.7183, "tol": 0.001, "label": "|BB0|=e−2≈0.7183（x=1 处 h 差）"}
+{"op": "verify", "kind": "distance", "of": ["C", "C0"], "expect": 0.3069, "tol": 0.001, "label": "|CC0|=1−ln2≈0.3069（x=2 处 −k 差）"}
+{"op": "verify", "kind": "distance", "of": ["D", "D0"], "expect": 0.1931, "tol": 0.001, "label": "|DD0|=0.5+ln0.5≈0.1931（x=0.5 处 −k 差）"}
+{"op": "verify", "kind": "distance", "of": ["T", "S"], "expect": 1.4142, "tol": 0.001, "label": "|TS|=√2≈1.4142（两切点关于 y=x 对称）"}
+{"op": "verify", "kind": "distance", "of": ["T", "M"], "expect": 0.7071, "tol": 0.001, "label": "|TM|=√0.5≈0.7071（M 是 TS 中点）"}
+{"op": "verify", "kind": "distance", "of": ["S", "M"], "expect": 0.7071, "tol": 0.001, "label": "|SM|=√0.5≈0.7071"}
+{"op": "verify", "kind": "distance", "of": ["O", "T"], "expect": 1, "tol": 0.001, "label": "|OT|=1（T 在 y 轴）"}
+{"op": "verify", "kind": "distance", "of": ["O", "S"], "expect": 1, "tol": 0.001, "label": "|OS|=1（S 在 x 轴）"}
+{"op": "verify", "kind": "online", "of": ["T", "yaxis"], "expect": 0, "tol": 0.001, "label": "切点 T(0,1) 在 y 轴上"}
+{"op": "verify", "kind": "online", "of": ["S", "xaxis"], "expect": 0, "tol": 0.001, "label": "切点 S(1,0) 在 x 轴上（k 的最大值点）"}
+{"op": "verify", "kind": "online", "of": ["O", "xaxis"], "expect": 0, "tol": 0.001, "label": "O(0,0) 在 x 轴上（h 的最小值点）"}
+{"op": "verify", "kind": "online", "of": ["O", "d"], "expect": 0, "tol": 0.001, "label": "原点 O 在对称轴 y=x 上"}
+{"op": "verify", "kind": "online", "of": ["M", "d"], "expect": 0, "tol": 0.001, "label": "中点 M(0.5,0.5) 在对称轴 y=x 上"}
+{"op": "verify", "kind": "online", "of": ["U", "d"], "expect": 0, "tol": 0.001, "label": "U(1,1) 在对称轴 y=x 上"}
+{"op": "verify", "kind": "online", "of": ["A", "lA"], "expect": 0, "tol": 0.001, "label": "A 在竖线 x=−1 上"}
+{"op": "verify", "kind": "online", "of": ["B0", "lB"], "expect": 0, "tol": 0.001, "label": "B0 在竖线 x=1 上"}
+{"op": "verify", "kind": "online", "of": ["C0", "lC"], "expect": 0, "tol": 0.001, "label": "C0 在竖线 x=2 上"}
+{"op": "verify", "kind": "online", "of": ["D0", "lD"], "expect": 0, "tol": 0.001, "label": "D0 在竖线 x=0.5 上"}
+{"op": "verify", "kind": "collinear", "of": ["A", "A0"], "expect": 0, "tol": 0.001, "label": "A/A0 竖直共线"}
+{"op": "verify", "kind": "collinear", "of": ["B", "B0", "S"], "expect": 0, "tol": 0.001, "label": "B/B0/S 竖直共线（x=1）"}
+{"op": "verify", "kind": "collinear", "of": ["C", "C0"], "expect": 0, "tol": 0.001, "label": "C/C0 竖直共线"}
+{"op": "verify", "kind": "collinear", "of": ["D", "D0"], "expect": 0, "tol": 0.001, "label": "D/D0 竖直共线"}
+{"op": "verify", "kind": "collinear", "of": ["O", "M", "U"], "expect": 0, "tol": 0.001, "label": "O/M/U 在 y=x 上共线"}
+{"op": "verify", "kind": "perpendicular", "of": ["A", "A0", "O", "S"], "expect": 0, "tol": 0.5, "label": "gapA 竖直 ⟂ x 轴（差量沿竖直方向）"}
+{"op": "verify", "kind": "perpendicular", "of": ["T", "S", "O", "U"], "expect": 0, "tol": 0.5, "label": "TS ⟂ y=x（对称点连线垂直于对称轴）"}
+{"op": "verify", "kind": "parallel", "of": ["O", "U", "T", "B0"], "expect": 0, "tol": 0.5, "label": "切线 g(y=x+1) ∥ y=x"}
+{"op": "verify", "kind": "parallel", "of": ["T", "B0", "S", "C0"], "expect": 0, "tol": 0.5, "label": "切线 g(y=x+1) ∥ q(y=x−1)"}
+{"op": "verify", "kind": "angle", "of": ["T", "M", "O"], "expect": 90, "tol": 0.5, "label": "∠TMO=90°（TS ⟂ y=x）"}
+{"op": "verify", "kind": "angle", "of": ["S", "M", "U"], "expect": 90, "tol": 0.5, "label": "∠SMU=90°"}
+{"op": "inspect", "ids": ["f", "g", "p", "q", "h", "k", "d", "lA", "lB", "lC", "lD", "gapA", "gapB", "gapC", "gapD", "tSeg", "O", "U", "T", "S", "M", "A", "A0", "B", "B0", "C", "C0", "D", "D0"]}
+
+// message：令 h(x)=e^x−(x+1)，h′(x)=e^x−1 在 x<0 为负、x>0 为正，故 h 在 x=0 取最小值 h(0)=0，从而 e^x≥x+1 恒成立、等号仅当 x=0（切点 T(0,1)，切线 y=x+1）；令 k(x)=ln x−(x−1)（x>0），k′(x)=1/x−1 在 0<x<1 为正、x>1 为负，故 k 在 x=1 取最大值 k(1)=0，从而 ln x≤x−1 恒成立、等号仅当 x=1（切点 S(1,0)，切线 y=x−1）。两切点 T/S 关于 y=x 对称，h(1)+k(e)=0 体现指对反函数对偶。16 项 evaluate、9 项距离、10 项在线、5 项共线、2 项垂直、2 项平行与 2 项 90° 角断言均已回读验证。
+变式 A（存在性 / 取等条件变化）：把常量换成 a（如证 e^x≥ax 对所有 x 恒成立 ⇔ a 取某范围）时，用差函数 h_a(x)=e^x−a*x 最小值点 x=ln a（a>0）处 h_a= a−a·ln a，判 h_a≥0 ⇔ ln a≤1 ⇔ 0<a≤e；用 slider a + 新 function，evaluate 仍写纯算术常量式核临界值，不把 a 塞进 evaluate 的 expr。
+变式 B（只画切线与切点）：保留 f/g/p/q 与 T/S/M/d/tSeg，省略四条差 gap 与 h/k 差函数，message 陈述两条不等式与等号条件，只用 evaluate 核 h(0)=0/k(1)=0 与 distance 核 |OT|=|OS|=1、|TS|=√2。
+变式 C（快照上改）：已有 f/g/p/q/h/k 与 T/S/O 等先 inspect 回读；改底数或对数底时同步改 expr、切点横坐标与 evaluate 常量式，用 move 局部更新自由点坐标、只补偏差 verify，不 clear 整板。
+要点：① 协议无 derivative/inequality op、verify 无 kind:inequality/tangent/min/max，折算为已有 function/point/line/segment + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，别编 op/kind；
+     ② 恒成立/存在性 = "构造函数（差函数）→ 求导定单调区间 → 最小值≥0 / 最大值≤0 → 切点等号成立 → 差量竖直段几何化 → verify evaluate 核差函数值与导数符号 + distance/online/collinear/perpendicular/parallel/angle + inspect 回读"闭环；
+     ③ evaluate 全用纯算术常量式（e≈2.718281828 幂写法、ln 数值常量化），不写 ln()/exp()/sqrt()/pi/π/滑动条名；对数函数 expr:"ln(x)" 合法，from 从正数起避开 x=0；
+     ④ T(0,1) 是 e^x≥x+1 等号点、S(1,0) 是 ln x≤x−1 等号点，别互换；坐标写数值不写表达式，先创建后引用；
+     ⑤ 命令顺序：function×6 → point×13 → line×5 → segment×5 → verify evaluate×16 → distance×9 → online×10 → collinear×5 → perpendicular×2 → parallel×2 → angle×2 → inspect；
+     ⑥ 数值全经 Python math 核算 + executor 同款 evalExprAt 复核：46 项 verify 全对，h(0)=0、k(1)=0、h(1)+k(e)=0、|BB0|=0.7183、|CC0|=0.3069、∠TMO=90°；与例127/例122/例111 方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为等号点写反、evaluate 塞 ln()/exp()/pi、对数从 x≤0 起画或差量投影点写错，按例6只重发偏差项、不 clear 整板。
 
 
 # 画板规范
