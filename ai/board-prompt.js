@@ -2029,6 +2029,25 @@
  *   避开例4/15/16/21/30/34/37/46/50/82/87/101~136 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例136 中 11 根概率柱、期望对称轴与等高对称段在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-26 第一百一十四轮）：只追加 2D 作图主干（例137 条件概率与贝叶斯公式 few-shot）。
+ *   落实上一轮 TODO 候选「条件概率与贝叶斯公式」——动手前 grep 复核：2D 正文"条件概率/贝叶斯/全概率/积事件"0 次独立例题，
+ *   例136 是离散分布列与期望方差、例134 是正态连续密度曲线、例133 是杨辉三角点阵，均无"列联面积模型 + 先验/似然/联合/后验"例题，真正空白。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：10×10 正方形（面积 100=样本空间）按先验 P(D)=0.2 横切（宽 2/8）
+ *   再按似然 P(+|D)=0.9、P(+|¬D)=0.2 纵切（高 9/1 与 2/8）→ point 15 个 → line 3 条 → segment 4 段 →
+ *   polygon tp/fn/fp/tn 四块（面积 18/2/16/64）→ style 4 条 →
+ *   verify evaluate×23（四块面积/边缘/条件概率/全概率/后验 18/34≈0.5294 与 2/66≈0.0303）+ distance×12 +
+ *   online×14 + collinear×5 + perpendicular×5 + parallel×5 + angle×3 + inspect 回读 26 图元。
+ *   折算路径：协议无 conditionalProbability/bayes/contingency op、verify 无 kind:posterior/prior/likelihood，
+ *   全用既有 point/line/segment/polygon + verify evaluate|distance|online|collinear|perpendicular|parallel|angle 表达，不编 op/kind；
+ *   evaluate 全用纯算术常量式（"2*9"=18、"18/34"=0.5294、"0.9*0.2+0.2*0.8"=0.34），不写 P()/Σ()/"pi"/"π"/滑动条名。
+ *   Python 核算 + executor 同款 evalExprAt（Node 22）复核 67 项 verify 全对、98 条命令白名单与依赖顺序校验通过：
+ *   TP=18、FP=16、P(+)=0.34、P(D|+)=18/34≈0.5294、P(D|−)=2/66≈0.0303、|OB|=|OK|=10、∠AOK=90°。
+ *   js/executor.js 执行分支零改动；本文件在例136 之后、"# 画板规范"之前追加例137（2D 正文纯追加），docs 追加用例 287/288。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"空间向量与立体几何综合（法向量/二面角，2D 平面向量已由例131 覆盖）"、
+ *   "数列极限与函数极限的 ε 语言"、"圆锥曲线统一定义与离心率"等空白点（条件概率/贝叶斯已由例137 落实，勿重复）；
+ *   避开例4/15/16/21/30/34/37/46/50/82/87/101~137 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例137 中四块列联矩形、先验分界线与中心标签在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -8308,6 +8327,154 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ 命令顺序：point×25 → line×3 → segment×13 → verify evaluate×17 → distance×12 → online×11 → collinear×6 → perpendicular×5 → parallel×3 → angle×2 → inspect；
      ⑥ 数值全经 Python fractions/math 核算 + executor 同款 evalExprAt 复核：56 项 verify 全对；与例134/例133 方向不同，勿互相顶替；
      ⑦ verify pass:false 多为 k≥8 频数写错、方差漏减 49、柱高未除 36 或 evaluate 塞非算术符号，按例6只重发偏差项、不 clear 整板。
+
+
+== 例137：条件概率与贝叶斯公式——2×2 列联表/单位面积模型（疾病检测：先验 P(D)=0.2、灵敏度 P(+|D)=0.9、假阳性率 P(+|¬D)=0.2，求后验 P(D|+)） ==
+用户："某病患病率 20%，检测对患者阳性率 90%、对健康人假阳性率 20%。画一张列联面积图说明阳性时真正患病的概率，并验证结果。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 O/A/B/tp/fn/fp/tn 等）；
+//   ②规划（先定先验与似然再算四块联合面积，不边画边猜：Ω 取 [0,10]×[0,10] 正方形，面积 100 代表样本空间；
+//      横向按先验 P(D)=0.2 切：D 带 x∈[0,2] 宽 2、¬D 带 x∈[2,10] 宽 8；
+//      纵向按各带内检测阳性率切（阳性 + 在下、阴性 − 在上）：
+//      D 带 P(+|D)=0.9 ⇒ TP 高 9、FN 高 1；¬D 带 P(+|¬D)=0.2 ⇒ FP 高 2、TN 高 8；
+//      四块面积 = 联合频数：TP=2×9=18、FN=2×1=2、FP=8×2=16、TN=8×8=64，和=100；
+//      边缘 P(D)=20/100=0.2、P(¬D)=80/100=0.8、P(+)=34/100=0.34、P(−)=66/100=0.66；
+//      条件概率 P(+|D)=18/20=0.9、P(−|D)=2/20=0.1、P(+|¬D)=16/80=0.2、P(−|¬D)=64/80=0.8；
+//      全概率 P(+)=0.9×0.2+0.2×0.8=0.34；贝叶斯后验 P(D|+)=P(D∩+)/P(+)=18/34=9/17≈0.5294、
+//      P(¬D|+)=16/34≈0.4706、P(D|−)=2/66=1/33≈0.0303；后验和 18/34+16/34=1）；
+//   ③分步发命令（先 point O/A/B/C/E/K/H/G/F/I/J/M/N/P/Q 共 15 个 → line lPrior/lPosD/lPosN 共 3 条 →
+//      segment boxB/boxR/boxT/boxL 共 4 段 → polygon tp/fn/fp/tn 共 4 块 → style 4 条上色 →
+//      verify evaluate×23 → distance×12 → online×14 → collinear×5 → perpendicular×5 → parallel×5 → angle×3 → inspect 回读 26 图元）；
+//   ④自检（evaluate 核四块面积 18/2/16/64 与和 100、边缘 P(D)/P(¬D)/P(+)/P(−)、四个条件概率、
+//      全概率公式 0.9*0.2+0.2*0.8=0.34、贝叶斯后验 18/34≈0.5294 与 16/34≈0.4706、后验和=1、P(D|−)≈0.0303；
+//      distance 核横向带宽 2/8/10 与纵向高 9/1/2/8；online 核分割点落三条分割线与坐标轴；
+//      collinear 核 Ω 四边与先验分界四点共线；perpendicular/parallel/angle 核两带阈值线水平且先验分界竖直；inspect 回读）。
+//   易错点：① 协议无 conditionalProbability/bayes/contingency op、verify 无 kind:posterior/prior/likelihood，
+//      条件概率一律折算成既有 point/line/segment/polygon + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，不编 op/kind；
+//   ② evaluate 全用纯算术常量式："2*9"=18、"18/34"=0.5294、"0.9*0.2+0.2*0.8"=0.34，
+//      不写 P()/Σ()/"pi"/"π"/滑动条名；近似后验按 4 位小数配 tol:0.0001，避开 JessieCode 与 JS 降级差异；
+//   ③ 后验分母是 P(+)=P(+|D)P(D)+P(+|¬D)P(¬D)=0.34（阳性两块面积 18+16=34），不是 P(D)=0.2；
+//      别把灵敏度 0.9 当后验、别把假阳性率 0.2 与患病率 0.2 混为一谈，也别用 18/20=0.9 代替 18/34；
+//   ④ 坐标写数值不写表达式，先创建后引用（line 的 through、polygon 的 points、verify 的 of 中 id 须已定义）；
+//      online 第二项只认 line/segment/ray/xaxis/yaxis；面积模型四块用 polygon 拼、顶点按逆时针给；
+//   ⑤ 命令顺序：point×15 → line×3 → segment×4 → polygon×4 → style×4 →
+//      verify evaluate×23 → distance×12 → online×14 → collinear×5 → perpendicular×5 → parallel×5 → angle×3 → inspect；
+//   ⑥ 数值全经 Python fractions/math 核算 + executor 同款 evalExprAt（Node 22）复核：67 项 verify 全对，
+//      TP=18、FP=16、P(+)=0.34、P(D|+)=18/34≈0.5294、P(D|−)=2/66≈0.0303、|OB|=|OK|=10、∠AOK=90°；
+//      与例136（离散分布列柱状图）、例134（正态密度曲线）、例133（杨辉三角点阵）方向不同，勿互相顶替；
+//   ⑦ verify pass:false 多为四块面积写反（把 ¬D 带高 2/8 对调）、后验分母漏加 FP 或 evaluate 塞 P()/Σ()，
+//      按例6只重发偏差项、不 clear 整板。
+{"op": "point", "id": "O", "x": 0, "y": 0}
+{"op": "point", "id": "A", "x": 2, "y": 0}
+{"op": "point", "id": "B", "x": 10, "y": 0}
+{"op": "point", "id": "C", "x": 10, "y": 2}
+{"op": "point", "id": "E", "x": 10, "y": 10}
+{"op": "point", "id": "K", "x": 0, "y": 10}
+{"op": "point", "id": "H", "x": 0, "y": 9}
+{"op": "point", "id": "G", "x": 2, "y": 9}
+{"op": "point", "id": "F", "x": 2, "y": 10}
+{"op": "point", "id": "I", "x": 2, "y": 2}
+{"op": "point", "id": "J", "x": 0, "y": 2}
+{"op": "point", "id": "M", "x": 1, "y": 4.5, "label": "TP=18", "color": "#16A34A"}
+{"op": "point", "id": "N", "x": 6, "y": 1, "label": "FP=16", "color": "#E11D48"}
+{"op": "point", "id": "P", "x": 1, "y": 9.5, "label": "FN=2", "color": "#F59E0B"}
+{"op": "point", "id": "Q", "x": 6, "y": 6, "label": "TN=64", "color": "#64748B"}
+{"op": "line", "id": "lPrior", "through": ["A", "F"], "color": "#7C3AED", "dash": 2, "strokeWidth": 1.8}
+{"op": "line", "id": "lPosD", "through": ["H", "G"], "color": "#16A34A", "dash": 1, "strokeWidth": 1.5}
+{"op": "line", "id": "lPosN", "through": ["I", "C"], "color": "#E11D48", "dash": 1, "strokeWidth": 1.5}
+{"op": "segment", "id": "boxB", "from": "O", "to": "B", "color": "#222222", "strokeWidth": 1.5}
+{"op": "segment", "id": "boxR", "from": "B", "to": "E", "color": "#222222", "strokeWidth": 1.5}
+{"op": "segment", "id": "boxT", "from": "E", "to": "K", "color": "#222222", "strokeWidth": 1.5}
+{"op": "segment", "id": "boxL", "from": "K", "to": "O", "color": "#222222", "strokeWidth": 1.5}
+{"op": "polygon", "id": "tp", "points": ["O", "A", "G", "H"], "color": "#16A34A", "fillColor": "#86EFAC", "fillOpacity": 0.35}
+{"op": "polygon", "id": "fn", "points": ["H", "G", "F", "K"], "color": "#F59E0B", "fillColor": "#FDE68A", "fillOpacity": 0.35}
+{"op": "polygon", "id": "fp", "points": ["A", "B", "C", "I"], "color": "#E11D48", "fillColor": "#FDA4AF", "fillOpacity": 0.35}
+{"op": "polygon", "id": "tn", "points": ["I", "C", "E", "F"], "color": "#64748B", "fillColor": "#CBD5E1", "fillOpacity": 0.2}
+{"op": "style", "target": "tp", "strokeColor": "#16A34A", "fillColor": "#86EFAC", "fillOpacity": 0.35}
+{"op": "style", "target": "fn", "strokeColor": "#F59E0B", "fillColor": "#FDE68A", "fillOpacity": 0.35}
+{"op": "style", "target": "fp", "strokeColor": "#E11D48", "fillColor": "#FDA4AF", "fillOpacity": 0.35}
+{"op": "style", "target": "tn", "strokeColor": "#64748B", "fillColor": "#CBD5E1", "fillOpacity": 0.2}
+{"op": "verify", "kind": "evaluate", "expr": "2*9", "x": 0, "expect": 18, "tol": 0.001, "label": "TP 面积=2×9=18 → P(D∩+)=18/100=0.18"}
+{"op": "verify", "kind": "evaluate", "expr": "2*1", "x": 0, "expect": 2, "tol": 0.001, "label": "FN 面积=2×1=2 → P(D∩−)=2/100=0.02"}
+{"op": "verify", "kind": "evaluate", "expr": "8*2", "x": 0, "expect": 16, "tol": 0.001, "label": "FP 面积=8×2=16 → P(¬D∩+)=16/100=0.16"}
+{"op": "verify", "kind": "evaluate", "expr": "8*8", "x": 0, "expect": 64, "tol": 0.001, "label": "TN 面积=8×8=64 → P(¬D∩−)=64/100=0.64"}
+{"op": "verify", "kind": "evaluate", "expr": "18+2+16+64", "x": 0, "expect": 100, "tol": 0.001, "label": "四块面积和=100（样本空间 Ω 归一）"}
+{"op": "verify", "kind": "evaluate", "expr": "18+2", "x": 0, "expect": 20, "tol": 0.001, "label": "D 频数=20（宽 2×高 10）"}
+{"op": "verify", "kind": "evaluate", "expr": "20/100", "x": 0, "expect": 0.2, "tol": 0.001, "label": "先验 P(D)=20/100=0.2"}
+{"op": "verify", "kind": "evaluate", "expr": "16+64", "x": 0, "expect": 80, "tol": 0.001, "label": "¬D 频数=80（宽 8×高 10）"}
+{"op": "verify", "kind": "evaluate", "expr": "80/100", "x": 0, "expect": 0.8, "tol": 0.001, "label": "先验 P(¬D)=80/100=0.8"}
+{"op": "verify", "kind": "evaluate", "expr": "18+16", "x": 0, "expect": 34, "tol": 0.001, "label": "检测阳性 + 频数=34"}
+{"op": "verify", "kind": "evaluate", "expr": "34/100", "x": 0, "expect": 0.34, "tol": 0.001, "label": "全概率 P(+)=34/100=0.34"}
+{"op": "verify", "kind": "evaluate", "expr": "2+64", "x": 0, "expect": 66, "tol": 0.001, "label": "检测阴性 − 频数=66"}
+{"op": "verify", "kind": "evaluate", "expr": "66/100", "x": 0, "expect": 0.66, "tol": 0.001, "label": "全概率 P(−)=66/100=0.66"}
+{"op": "verify", "kind": "evaluate", "expr": "18/20", "x": 0, "expect": 0.9, "tol": 0.001, "label": "灵敏度 P(+|D)=18/20=0.9"}
+{"op": "verify", "kind": "evaluate", "expr": "2/20", "x": 0, "expect": 0.1, "tol": 0.001, "label": "漏诊率 P(−|D)=2/20=0.1"}
+{"op": "verify", "kind": "evaluate", "expr": "16/80", "x": 0, "expect": 0.2, "tol": 0.001, "label": "假阳性率 P(+|¬D)=16/80=0.2"}
+{"op": "verify", "kind": "evaluate", "expr": "64/80", "x": 0, "expect": 0.8, "tol": 0.001, "label": "特异度 P(−|¬D)=64/80=0.8"}
+{"op": "verify", "kind": "evaluate", "expr": "0.9*0.2+0.2*0.8", "x": 0, "expect": 0.34, "tol": 0.001, "label": "全概率公式 P(+)=P(+|D)P(D)+P(+|¬D)P(¬D)=0.34"}
+{"op": "verify", "kind": "evaluate", "expr": "18/34", "x": 0, "expect": 0.5294, "tol": 0.0001, "label": "贝叶斯后验 P(D|+)=18/34=9/17≈0.5294"}
+{"op": "verify", "kind": "evaluate", "expr": "16/34", "x": 0, "expect": 0.4706, "tol": 0.0001, "label": "后验 P(¬D|+)=16/34=8/17≈0.4706"}
+{"op": "verify", "kind": "evaluate", "expr": "18/34+16/34", "x": 0, "expect": 1, "tol": 0.001, "label": "阳性后验归一化 P(D|+)+P(¬D|+)=1"}
+{"op": "verify", "kind": "evaluate", "expr": "2/66", "x": 0, "expect": 0.0303, "tol": 0.0001, "label": "阴性后验 P(D|−)=2/66=1/33≈0.0303"}
+{"op": "verify", "kind": "evaluate", "expr": "0.18/0.34", "x": 0, "expect": 0.5294, "tol": 0.0001, "label": "贝叶斯公式 P(D|+)=P(D∩+)/P(+)=0.18/0.34≈0.5294"}
+{"op": "verify", "kind": "distance", "of": ["O", "A"], "expect": 2, "tol": 0.001, "label": "D 带宽=2（先验 20%）"}
+{"op": "verify", "kind": "distance", "of": ["A", "B"], "expect": 8, "tol": 0.001, "label": "¬D 带宽=8（先验 80%）"}
+{"op": "verify", "kind": "distance", "of": ["O", "B"], "expect": 10, "tol": 0.001, "label": "总宽 |OB|=10"}
+{"op": "verify", "kind": "distance", "of": ["O", "H"], "expect": 9, "tol": 0.001, "label": "TP 高=9（灵敏度 0.9）"}
+{"op": "verify", "kind": "distance", "of": ["H", "K"], "expect": 1, "tol": 0.001, "label": "FN 高=1（漏诊率 0.1）"}
+{"op": "verify", "kind": "distance", "of": ["B", "C"], "expect": 2, "tol": 0.001, "label": "FP 高=2（假阳性率 0.2）"}
+{"op": "verify", "kind": "distance", "of": ["C", "E"], "expect": 8, "tol": 0.001, "label": "TN 高=8（特异度 0.8）"}
+{"op": "verify", "kind": "distance", "of": ["H", "G"], "expect": 2, "tol": 0.001, "label": "TP 宽=2"}
+{"op": "verify", "kind": "distance", "of": ["I", "C"], "expect": 8, "tol": 0.001, "label": "FP 宽=8"}
+{"op": "verify", "kind": "distance", "of": ["O", "K"], "expect": 10, "tol": 0.001, "label": "总高 |OK|=10"}
+{"op": "verify", "kind": "distance", "of": ["K", "E"], "expect": 10, "tol": 0.001, "label": "顶边 |KE|=10"}
+{"op": "verify", "kind": "distance", "of": ["A", "F"], "expect": 10, "tol": 0.001, "label": "先验分界线 |AF|=10"}
+{"op": "verify", "kind": "online", "of": ["O", "xaxis"], "expect": 0, "tol": 0.05, "label": "O 在 xaxis 上"}
+{"op": "verify", "kind": "online", "of": ["A", "xaxis"], "expect": 0, "tol": 0.05, "label": "A 在 xaxis 上"}
+{"op": "verify", "kind": "online", "of": ["B", "xaxis"], "expect": 0, "tol": 0.05, "label": "B 在 xaxis 上"}
+{"op": "verify", "kind": "online", "of": ["K", "yaxis"], "expect": 0, "tol": 0.05, "label": "K 在 yaxis 上"}
+{"op": "verify", "kind": "online", "of": ["H", "yaxis"], "expect": 0, "tol": 0.05, "label": "H 在 yaxis 上"}
+{"op": "verify", "kind": "online", "of": ["J", "yaxis"], "expect": 0, "tol": 0.05, "label": "J 在 yaxis 上"}
+{"op": "verify", "kind": "online", "of": ["A", "lPrior"], "expect": 0, "tol": 0.05, "label": "A 在 lPrior 上"}
+{"op": "verify", "kind": "online", "of": ["I", "lPrior"], "expect": 0, "tol": 0.05, "label": "I 在 lPrior 上"}
+{"op": "verify", "kind": "online", "of": ["G", "lPrior"], "expect": 0, "tol": 0.05, "label": "G 在 lPrior 上"}
+{"op": "verify", "kind": "online", "of": ["F", "lPrior"], "expect": 0, "tol": 0.05, "label": "F 在 lPrior 上"}
+{"op": "verify", "kind": "online", "of": ["H", "lPosD"], "expect": 0, "tol": 0.05, "label": "H 在 lPosD 上"}
+{"op": "verify", "kind": "online", "of": ["G", "lPosD"], "expect": 0, "tol": 0.05, "label": "G 在 lPosD 上"}
+{"op": "verify", "kind": "online", "of": ["I", "lPosN"], "expect": 0, "tol": 0.05, "label": "I 在 lPosN 上"}
+{"op": "verify", "kind": "online", "of": ["C", "lPosN"], "expect": 0, "tol": 0.05, "label": "C 在 lPosN 上"}
+{"op": "verify", "kind": "collinear", "of": ["O", "A", "B"], "expect": 0, "tol": 0.05, "label": "Ω 底边 y=0 共线"}
+{"op": "verify", "kind": "collinear", "of": ["K", "F", "E"], "expect": 0, "tol": 0.05, "label": "Ω 顶边 y=10 共线"}
+{"op": "verify", "kind": "collinear", "of": ["K", "H", "J"], "expect": 0, "tol": 0.05, "label": "Ω 左边 x=0 共线"}
+{"op": "verify", "kind": "collinear", "of": ["B", "C", "E"], "expect": 0, "tol": 0.05, "label": "Ω 右边 x=10 共线"}
+{"op": "verify", "kind": "collinear", "of": ["A", "I", "G", "F"], "expect": 0, "tol": 0.05, "label": "先验分界线 x=2 四点共线"}
+{"op": "verify", "kind": "perpendicular", "of": ["A", "F", "O", "B"], "expect": 0, "tol": 0.5, "label": "先验分界线 x=2 ⊥ x 轴"}
+{"op": "verify", "kind": "perpendicular", "of": ["K", "O", "O", "B"], "expect": 0, "tol": 0.5, "label": "Ω 左边 ⊥ Ω 底边"}
+{"op": "verify", "kind": "perpendicular", "of": ["B", "E", "O", "B"], "expect": 0, "tol": 0.5, "label": "Ω 右边 ⊥ Ω 底边"}
+{"op": "verify", "kind": "perpendicular", "of": ["A", "F", "H", "G"], "expect": 0, "tol": 0.5, "label": "先验分界线 ⊥ D 带阈值线"}
+{"op": "verify", "kind": "perpendicular", "of": ["A", "F", "I", "C"], "expect": 0, "tol": 0.5, "label": "先验分界线 ⊥ ¬D 带阈值线"}
+{"op": "verify", "kind": "parallel", "of": ["H", "G", "I", "C"], "expect": 0, "tol": 0.5, "label": "两条阈值线 lPosD ∥ lPosN"}
+{"op": "verify", "kind": "parallel", "of": ["O", "B", "K", "E"], "expect": 0, "tol": 0.5, "label": "Ω 底边 ∥ 顶边"}
+{"op": "verify", "kind": "parallel", "of": ["K", "O", "B", "E"], "expect": 0, "tol": 0.5, "label": "Ω 左边 ∥ 右边"}
+{"op": "verify", "kind": "parallel", "of": ["H", "G", "O", "B"], "expect": 0, "tol": 0.5, "label": "lPosD ∥ x 轴"}
+{"op": "verify", "kind": "parallel", "of": ["I", "C", "O", "B"], "expect": 0, "tol": 0.5, "label": "lPosN ∥ x 轴"}
+{"op": "verify", "kind": "angle", "of": ["A", "O", "K"], "expect": 90, "tol": 0.5, "label": "∠AOK=90°（左下角）"}
+{"op": "verify", "kind": "angle", "of": ["O", "B", "E"], "expect": 90, "tol": 0.5, "label": "∠OBE=90°（右下角）"}
+{"op": "verify", "kind": "angle", "of": ["O", "A", "G"], "expect": 90, "tol": 0.5, "label": "∠OAG=90°（先验分界⊥底边）"}
+{"op": "inspect", "ids": ["O", "A", "B", "C", "E", "K", "H", "G", "F", "I", "J", "M", "N", "P", "Q", "lPrior", "lPosD", "lPosN", "boxB", "boxR", "boxT", "boxL", "tp", "fn", "fp", "tn"]}
+// message：把 10×10 正方形看作 100 个等可能样本点，横向按患病率 0.2 分成 D(宽 2) 与 ¬D(宽 8)，纵向按阳性率分成 TP=18、FN=2、FP=16、TN=64 四块；检测阳性共 34 份，其中真患病 18 份，故 P(D|+)=18/34=9/17≈0.5294（约 52.9%），而阴性后验 P(D|−)=2/66≈0.0303。23 项 evaluate、12 项距离、14 项在线、5 项共线、5 项垂直、5 项平行与 3 项 90° 角断言均已回读验证。
+变式 A（换先验/似然）：改患病率 P(D) 或灵敏度/假阳性率时，先按新比例重算 D 带宽 10·P(D)、¬D 带宽 10·(1−P(D))、四块高 10·P(+|D)、10·(1−P(+|D))、10·P(+|¬D)、10·(1−P(+|¬D)) 与四块面积，再同步改所有 point 坐标、polygon 顶点与 evaluate 常量式；别照抄 2/8/9/1/2/8 与 18/34。
+变式 B（只画四块与后验）：保留 O/A/B/C/E/K/H/G/F/I/J 与四个 polygon，省略 M/N/P/Q 中心点与部分关系断言，message 陈述 P(+)=0.34、P(D|+)=18/34≈0.5294、P(D|−)=2/66≈0.0303，evaluate 至少核 "2*9"=18、"8*2"=16、"18+16"=34、"18/34"=0.5294。
+变式 C（快照上改）：已有 tp/fn/fp/tn 与 O/A/B/… 先 inspect 回读顶点坐标；改先验只 move 先验分界线上 A/I/G/F 与四块相关顶点，改似然只 move 对应阈值线端点，再只补偏差 verify，不 clear 整板。
+要点：① 协议无 conditionalProbability/bayes/contingency op、verify 无 kind:posterior/prior/likelihood，折算为已有 point/line/segment/polygon + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，别编 op/kind；
+     ② 条件概率 = "先验定横切 → 似然定纵切 → 四块面积=联合频数 → 后验=目标块/同条件边缘块"闭环，把贝叶斯公式做成可机器判定的面积比；
+     ③ evaluate 全用纯算术常量式（"2*9"、"18/34"、"0.9*0.2+0.2*0.8"），不写 P()/Σ()/"pi"/"π"/滑动条名；坐标写数值不写表达式，先创建后引用；
+     ④ 后验分母是同条件边缘 P(+)=18+16=34（不是 P(D)=20），灵敏度 P(+|D)=0.9 是条件概率而非后验；
+     ⑤ 命令顺序：point×15 → line×3 → segment×4 → polygon×4 → style×4 → verify evaluate×23 → distance×12 → online×14 → collinear×5 → perpendicular×5 → parallel×5 → angle×3 → inspect；
+     ⑥ 数值全经 Python 核算 + executor 同款 evalExprAt 复核：67 项 verify 全对；与例136/例134/例133 方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为 ¬D 带高写反、后验分母漏加 FP 或 evaluate 塞 P()/Σ()，按例6只重发偏差项、不 clear 整板。
+
+
 
 
 # 画板规范
