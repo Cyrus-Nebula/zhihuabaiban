@@ -1043,6 +1043,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画 Boy 曲面 / Bryant–Kusner 参数化（a=${m.a != null ? m.a : '?'}、轴=${m.axis || '?'}；RP² 无 pinch 浸入、唯一三重点 O、三重旋转对称、共形 E=G/F=0；面积 ${m.area != null ? m.area : '?'}、Gauss–Bonnet ∫∫K dA=${m.totalCurvature != null ? m.totalCurvature : '?'}≈2π、Willmore ∫∫H² dA=${m.willmore != null ? m.willmore : '?'}≈12π、边界 Möbius 闭曲线长 ${m.boundaryLength != null ? m.boundaryLength : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 交叉帽 / RP² 四次浸入读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'crosscap3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画交叉帽 / cross-cap（a=${m.a != null ? m.a : '?'}、轴=${m.axis || '?'}；F=(BC,2AB,A²−B²) 给 RP² 四次浸入、唯一自交线段 O→T 与两处 pinch 点、过 z 轴椭圆截口；面积 ${m.area != null ? m.area : '?'}≈8.629004 a²、内部正则最小奇异值 ${m.minRegularSigma != null ? m.minRegularSigma : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

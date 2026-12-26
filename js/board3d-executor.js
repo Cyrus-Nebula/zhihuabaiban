@@ -127,6 +127,7 @@ import { resolveVillarceau3D } from './board3d-villarceau.js';
 import { resolveTorusLink3D } from './board3d-toruslink.js';
 import { resolveConjugateEnneper3D } from './board3d-conjenneper.js';
 import { resolveBoySurface3D } from './board3d-boy.js';
+import { resolveCrossCap3D } from './board3d-crosscap.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -719,6 +720,13 @@ export const BOARD3D_CONJ_ENNEPER_OPS = Object.freeze(['conjugateenneper3d']);
 // 共形 E=G/F=0、面积 29.40104 a²、Gauss–Bonnet ∫K dA=2π、Willmore ∫H² dA=12π，
 // 64×128/128×256 极坐标中点法 + Richardson 原子校验，换轴/平移不变，脏输入原子拒绝）。
 export const BOARD3D_BOY_OPS = Object.freeze(['boysurface3d']);
+
+// 2026-12-27 D122：crosscap3d 交叉帽 / 实射影平面 RP² 四次浸入
+// （球面 F(A,B,C)=(BC,2AB,A²−B²)、F(−p)=F(p) ⇒ RP²、隐式四次方程、
+// 两处 Whitney 伞 pinch 点 + 唯一自交线段、过 z 轴椭圆截口族、
+// 面积 8.629004 a²，对映/隐式/秩/自交/椭圆/面积两级 Richardson 原子校验，
+// 换轴/平移不变，脏输入原子拒绝）。
+export const BOARD3D_CROSSCAP_OPS = Object.freeze(['crosscap3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4181,6 +4189,34 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'crosscap3d': {
+          // 交叉帽 / RP² 四次浸入：球面参数网 + 唯一自交线段 O→T + 赤道单位圆 +
+          // 过 z 轴椭圆截口族 + 两处 pinch 点 + 活动标架 + 特征点与读数；
+          // 对映不变、隐式四次、pinch 秩退化、自交双参数、椭圆归属与面积收敛均原子校验。
+          let ccState = {};
+          try { ccState = (a.getState ? a.getState() : {}) || {}; } catch (_) { ccState = {}; }
+          const cc = resolveCrossCap3D(cmd, ccState);
+          if (!cc.ok) {
+            results.push({ op, ok: false, error: cc.error });
+            break;
+          }
+          const ccCreated = [];
+          const ccFailed = [];
+          for (const item of cc.items) {
+            if (known.has(item.id)) { ccFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { ccFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            ccCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: ccFailed.length === 0 && ccCreated.length > 0,
+            count: cc.items.length, created: ccCreated, meta: cc.meta,
+            ...(ccFailed.length ? { failed: ccFailed } : {}),
+          });
+          break;
+        }
         case 'toruslink3d': {
           // 环面链环 T(p,q)（非互质 d=gcd(p,q) 条分支）：d 条链环折线 + 参考环面线框 +
           // 管心圆 + 对称轴 + 分支起点/环心/管顶 + 分支标注与读数；
@@ -4278,7 +4314,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 121 ops), the single source of truth. */
+/** Canonical 3D command registry (all 122 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -4401,6 +4437,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'toruslink3d',
   'conjugateenneper3d',
   'boysurface3d',
+  'crosscap3d',
 ]);
 
 /**

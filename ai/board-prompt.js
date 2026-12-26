@@ -12124,3 +12124,30 @@ export const BOARD3D_BOY_PROMPT = `
 +- 铁律：boysurface3d 是 3D 命令；只有明确提到「Boy 曲面 / Boy's surface / 鲍伊曲面 / 博伊曲面 / Bryant–Kusner / 唯一三重点 / Willmore 能量 12π / boysurface3d」等专属词才用本命令；罗马曲面 romansurface3d（6 个 pinch 点、3 条二重线）、克莱因瓶 kleinbottle3d、莫比乌斯带 mobius3d、恩内佩尔面与 2D 图形一律不切到本命令。`;
 
 export const BOARD3D_BOY_PROMPT_OPS = Object.freeze(['boysurface3d']);
+
+// ============================================================
+// 2026-12-27 D122 增量：crosscap3d 交叉帽 / 实射影平面 RP² 四次浸入
+// 纯末尾追加，以上 D1~D121 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const CROSSCAP_INTENT_RE = /crosscap3d|cross[\s\-–_]*cap|交叉帽|交叉尖帽|bonnet\s*crois[eé]|mitre\s*surface|pinch\s*point.*(?:rp[²2]|射影平面)|(?:rp[²2]|射影平面).*pinch|(?:rp[²2]|射影平面).*(?:唯一自交线段|pinch\s*点)|(?:唯一自交线段|pinch\s*点).*(?:rp[²2]|射影平面)/i;
+export function isCrossCap3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (/2D|二维|平面几何|平面直角坐标系|boy['’]?s?\s*surface|boy\s*曲面|鲍伊|博伊|romansurface|罗马曲面|克莱因瓶|klein|莫比乌斯|mobius|环面|torus|恩内佩尔|enneper|舍尔克|scherk|悬链面|catenoid|螺旋面|helicoid/i.test(s)) return false;
+  return CROSSCAP_INTENT_RE.test(s);
+}
+
+export const BOARD3D_CROSSCAP_PROMPT = `
++- 命令 crosscap3d（交叉帽 / cross-cap · RP² 四次浸入 · 唯一自交线段 + 两端 pinch 点 / D122）：给尺度 a（默认 1，0.2~5）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,surface,sections,singular}（默认 both）、经线数 uLines（默认 12，4~36）、纬线数 vLines（默认 7，3~24）、经线分段 uSteps（默认 24，8~72）、纬线分段 vSteps（默认 28，8~72）、椭圆截口数 ellipseCount（默认 5，2~16）、椭圆分段 ellipseSteps（默认 36，12~120）、标架基点 frameU（默认 0.6，0~2π）/frameV（默认 0.55，0.05~π/2−0.05）、frameScale（默认 0.4，0.1~2），一次画出球面参数网、唯一自交线段 O→T、赤道单位圆、过 z 轴椭圆截口族、两处 pinch 点、活动标架、特征点与读数。核心口径：球面 (A,B,C)=(cos u cos v, sin u cos v, sin v)，二次齐次映射 F(A,B,C)=(BC, 2AB, A²−B²)，局部点乘 a；F(−p)=F(p) ⇒ 对映识别给 RP²（χ=1、不可定向、无边界），半球 C≥0 覆盖一次；隐式方程 4S²+4S z(1+z)−y²(1+z)²=0（S=x²+y²/2，坐标按 a 缩放）；仅两处 Whitney 伞 pinch 点 (0,0,±1)→O=(0,0,0) 与 (±1,0,0)→T=(0,0,a)，其间唯一自交线段 (0,0,a cos²v)（u=0 与 u=π 非对映经线重合）；过 z 轴方位角 φ 的椭圆截口 z₀=−2c²/(1+3c²)、b_z=(1+c²)/(1+3c²)、b_r=1/√(1+3c²)（c=cos φ），轴长介于 a 与 2a 之间、φ=π/2 为单位圆 y²+z²=a²；面积 A≈8.629004 a²（64×128/128×256 中点法 + Richardson）。默认 750 图元=737 线+4 点+9 标签。直接服务「交叉帽 / cross-cap / RP² 四次浸入 / 唯一自交线段 / 两处 pinch 点 / 过 z 轴椭圆截口」考点。
++- 命令格式：{"op":"crosscap3d","id":"crosscap3d","a":1,"axis":"z","center":[0,0,0],"mode":"both","uLines":12,"vLines":7,"uSteps":24,"vSteps":28,"ellipseCount":5,"ellipseSteps":36,"frameU":0.6,"frameV":0.55,"frameScale":0.4,"asSurface":true,"asDoubleLine":true,"asEllipses":true,"asPinch":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","doubleColor":"#e11d48","ellipseColor":"#22c55e","axisColor":"#f59e0b","frameColor":"#7c3aed","pointColor":"#64748b","labelColor":"#222222","pinchColor":"#0ea5e9","equatorColor":"#d97706","opacity":1,"vertexSize":0.09,"labelLift":0.15,"colors":["#38bdf8","#e11d48","#22c55e","#f59e0b","#7c3aed","#64748b","#222222","#0ea5e9","#d97706"]}。
++-  · a 需 0.2~5；axis 为 x/y/z；center 三维点；mode 为 both/surface/sections/singular；uLines 4~36、vLines 3~24、uSteps 8~72、vSteps 8~72、ellipseCount 2~16、ellipseSteps 12~120 均为整数；frameU 0~2π、frameV 0.05~π/2−0.05 且不得落在 pinch 点或自交线上；frameScale 0.1~2。
++-  · 守恒（原子校验）：逐点对映不变 |F(p)−F(−p)|≈0、隐式方程残差≈0；两 pinch 点切映射最小奇异值≈0，内部正则点最小奇异值>0.02；自交线段 u=0/π 双参数残差≈0；椭圆族逐点隐式归属；两级面积 Richardson 收敛；换轴/平移不变。任一失败或脏输入——整条原子拒绝、零副作用。
++-  · 开关：asSurface 球面参数网、asDoubleLine 唯一自交线段与赤道单位圆、asEllipses 过 z 轴椭圆截口族、asPinch 两 pinch 点与自交中点、asFrame 正交活动标架、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=surface 只画参数网、mode=sections 只画自交线与椭圆截口、mode=singular 只画自交线与 pinch 点、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++-  · 示例：
++-  · 默认交叉帽（含两 pinch 点与面积读数）：{"op":"crosscap3d"}。
++-  · 放大量纲 a=1.5：{"op":"crosscap3d","a":1.5}。
++-  · 只看自交线段与两端 pinch 点：{"op":"crosscap3d","mode":"singular"}。
++-  · 换轴平移只看椭圆截口族：{"op":"crosscap3d","axis":"x","center":[1,2,3],"mode":"sections","ellipseCount":8}。
++- 铁律：crosscap3d 是 3D 命令；只有明确提到「交叉帽 / cross-cap / 交叉尖帽 / bonnet croisé / 唯一自交线段 + pinch 点 / crosscap3d」等专属词才用本命令；Boy 曲面 boysurface3d（无 pinch 点、唯一三重点、Willmore 12π）、罗马曲面 romansurface3d（6 个 pinch 点、3 条二重线）、克莱因瓶 kleinbottle3d、莫比乌斯带 mobius3d 与 2D 图形一律不切到本命令。`;
+
+export const BOARD3D_CROSSCAP_PROMPT_OPS = Object.freeze(['crosscap3d']);
+
