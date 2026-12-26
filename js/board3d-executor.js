@@ -125,6 +125,7 @@ import { resolveScherk2nd3D } from './board3d-scherk2nd.js';
 import { resolveClelia3D } from './board3d-clelia.js';
 import { resolveVillarceau3D } from './board3d-villarceau.js';
 import { resolveTorusLink3D } from './board3d-toruslink.js';
+import { resolveConjugateEnneper3D } from './board3d-conjenneper.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -703,6 +704,13 @@ export const BOARD3D_VILLARCEAU_OPS = Object.freeze(['villarceau3d']);
 // 解析一二三阶导与中心差分 Frenet/κ/τ、Simpson 与折线弧长、最小间距 > 0 原子校验，
 // 换轴/平移不变，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
 export const BOARD3D_TORUSLINK_OPS = Object.freeze(['toruslink3d']);
+
+// 2026-12-27 D120：conjugateenneper3d 共轭恩内佩尔曲面 / Weierstrass 伴随族
+// （P_θ=cosθ·P_E+sinθ·P_C、第一基本形式 E=G=Q²/F=0 与 θ 无关 ⇒ 全族局部等距、
+// 共享高斯映射 N=(−2u,2v,1−ρ²)/Q、e=2cosθ/f=2sinθ/g=−2cosθ、H≡0/K=−4/Q⁴、
+// 渐近方向 ψ=θ/2+π/4+kπ/2、面积与总曲率闭式原子校验，换轴/平移不变，
+// 脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
+export const BOARD3D_CONJ_ENNEPER_OPS = Object.freeze(['conjugateenneper3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4107,6 +4115,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'conjugateenneper3d': {
+          // 共轭恩内佩尔曲面 / Weierstrass 伴随族：圆盘等温参数网 + 两族正交渐近弦 +
+          // 边界与主截线 + 中心轴 + 共享高斯映射单位球 + 正交活动标架 + 特征点与读数；
+          // 局部等距、θ 无关的高斯映射、中心差分 II 与 H≡0/K=−4/Q⁴、渐近方向、
+          // 旋转对称、面积与总曲率闭式均由纯函数层原子校验。
+          let ceState = {};
+          try { ceState = (a.getState ? a.getState() : {}) || {}; } catch (_) { ceState = {}; }
+          const ce = resolveConjugateEnneper3D(cmd, ceState);
+          if (!ce.ok) {
+            results.push({ op, ok: false, error: ce.error });
+            break;
+          }
+          const ceCreated = [];
+          const ceFailed = [];
+          for (const item of ce.items) {
+            if (known.has(item.id)) { ceFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { ceFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            ceCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: ceFailed.length === 0 && ceCreated.length > 0,
+            count: ce.items.length, created: ceCreated, meta: ce.meta,
+            ...(ceFailed.length ? { failed: ceFailed } : {}),
+          });
+          break;
+        }
         case 'toruslink3d': {
           // 环面链环 T(p,q)（非互质 d=gcd(p,q) 条分支）：d 条链环折线 + 参考环面线框 +
           // 管心圆 + 对称轴 + 分支起点/环心/管顶 + 分支标注与读数；
@@ -4204,7 +4241,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 119 ops), the single source of truth. */
+/** Canonical 3D command registry (all 120 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -4325,6 +4362,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'cleliacurve3d',
   'villarceau3d',
   'toruslink3d',
+  'conjugateenneper3d',
 ]);
 
 /**

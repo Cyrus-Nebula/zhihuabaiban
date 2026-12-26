@@ -1031,6 +1031,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画环面链环 T(${m.p != null ? m.p : '?'},${m.q != null ? m.q : '?'})（非互质链环，d=gcd(p,q)=${m.d != null ? m.d : '?'} 条分支，各支型 T(${m.p2 != null ? m.p2 : '?'},${m.q2 != null ? m.q2 : '?'})、两两环绕数 |Lk|=${m.linking != null ? m.linking : '?'}、R=${m.R != null ? m.R : '?'}、r=${m.r != null ? m.r : '?'}、轴=${m.axis || '?'}；各支弧长 L=${m.arcLength != null ? m.arcLength : '?'}、总长 ${m.totalLength != null ? m.totalLength : '?'}、最小间距 ${m.minSep != null ? m.minSep : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 共轭恩内佩尔曲面 / Weierstrass 伴随族读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'conjugateenneper3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画共轭恩内佩尔面 / Weierstrass 伴随族（θ=${m.theta != null ? m.theta : '?'}≈${m.thetaDeg != null ? m.thetaDeg : '?'}°、R=${m.R != null ? m.R : '?'}、轴=${m.axis || '?'}；E=G=Q² 与 θ 无关故全族局部等距、共享高斯映射 N、H≡0、K=−4/Q⁴、渐近方向 ψ₁=${m.psi1 != null ? m.psi1 : '?'}；面积 ${m.area != null ? m.area : '?'}、总曲率 ${m.totalCurv != null ? m.totalCurv : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

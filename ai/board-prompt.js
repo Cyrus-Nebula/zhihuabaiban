@@ -12072,3 +12072,29 @@ export const BOARD3D_TORUSLINK_PROMPT = `
 +- 铁律：toruslink3d 是 3D 命令；只有明确提到「环面链环 / torus link / 链环 / Hopf 链环 / Hopf link / 多分支链环 / 互扣环 / toruslink3d」或给出非互质 T(p,q)（如 T(2,2)、T(2,4)、T(6,9)）时才用本命令；互质 T(p,q) 环面纽结（torusknot3d，如三叶结 T(2,3)）、环面本体（torus3d）、环面 Villarceau 斜截圆（villarceau3d）、圆柱螺旋（helix3d）、球面曲线与 2D 图形一律不切到本命令。`;
 
 export const BOARD3D_TORUSLINK_PROMPT_OPS = Object.freeze(['toruslink3d']);
+
+// ============================================================
+// 2026-12-27 D120 增量：conjugateenneper3d 共轭恩内佩尔曲面 / Weierstrass 伴随族
+// 纯末尾追加，以上 D1~D119 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const CONJ_ENNEPER_INTENT_RE = /conjugateenneper3d|conjugate\s*enneper|共轭\s*恩内佩尔|恩内佩尔\s*(伴随|共轭)|enneper\s*(conjugate|associate)|weierstrass\s*伴随/i;
+export function isConjugateEnneper3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (/2D|二维|平面|悬链线|抛物线|正螺旋面|悬链面|舍尔克|scherk|helicoid|catenoid|克莱因瓶|莫比乌斯|环面/i.test(s)) return false;
+  return CONJ_ENNEPER_INTENT_RE.test(s);
+}
+
+export const BOARD3D_CONJ_ENNEPER_PROMPT = `
++- 命令 conjugateenneper3d（共轭恩内佩尔曲面 · Weierstrass 伴随族 θ=π/2 · 局部等距变形 · 共享高斯映射 / conjugate Enneper surface · associate family · D120）：给伴随角 theta（默认 π/2≈1.570796，0.1~π 弧度；θ=0 退化为 D109 enneper3d，故须 ≥0.1）、参数圆盘半径 R（默认 1.2，0.3~2.5）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,surface,asymptotics}（默认 both）、径向线数 radialLines（默认 12，4~48）、同心圆环数 ringLines（默认 7，3~25）、径向分段 radialSteps（默认 16，4~64）、圆环分段 ringSteps（默认 36，8~96）、每族渐近线数 asymLines（默认 5，2~15）、标架基点 frameU（默认 R/2，−R~R）/frameV（默认 0，−R~R 且 u²+v²≤R²）、高斯映射球半径 gaussScale（默认 0.8，0.2~3），一次画出圆盘等温参数网、两族正交渐近弦、边界圆与两条主截线、中心轴与原点 O、共享高斯映射单位球、(frameU,frameV) 处正交活动标架、特征点与读数。核心口径：令 Φ(w)=(w−w³/3, −i(w+w³/3), w²)（w=u+iv），P_E=ReΦ=(u−u³/3+uv², v−v³/3+vu², u²−v²)（θ=0 即 D109 enneper3d）、P_C=ImΦ=(v−u²v+v³/3, −u−u³/3+uv², 2uv)（θ=π/2 即共轭恩内佩尔面）、P_θ=cosθ·P_E+sinθ·P_C=Re(e^{iθ}Φ)；记 ρ²=u²+v²、Q=1+ρ²，则第一基本形式 E=G=Q²、F=0、EG−F²=Q⁴ 与 θ 无关，故全族两两局部等距（等距弯曲变形）；单位法向/高斯映射 N=(−2u,2v,1−ρ²)/Q 亦与 θ 无关（Weierstrass 定理：高斯映射只由 g=w 决定）；第二基本形式 e=2cosθ、f=2sinθ、g=−2cosθ 随 θ 线性组合，故 H≡0（全族极小）、K=(eg−f²)/Q⁴=−4/Q⁴<0、k₁=2/Q²、k₂=−2/Q²、面积 A(R)=π[(1+R²)³−1]/3、总曲率 ∫K dA=−4πR²/(1+R²)→−4π；渐近方程 cosθ(du²−dv²)+2sinθ du dv=cos(2ψ−θ)=0 定出两族正交渐近方向 ψ₁=θ/2+π/4、ψ₂=ψ₁+π/2（θ=0 为 ±45° 弦；θ=π/2 为 ψ=π/2,π 即 u=const、v=const 坐标网本身即渐近网）；对称性 P_θ(−u,−v)=(−x,−y,z)（关于 z 轴 180° 旋转，与 θ 无关）。默认 θ=π/2、R=1.2 → 面积≈14.1652、总曲率≈−7.4162、K(O)=−4、e=0、f=2、g=0、默认 704 图元=684 线+8 点+12 标签。直接服务「共轭恩内佩尔面 / Weierstrass 伴随族 / 局部等距变形 / 共享高斯映射 / 渐近网随 θ 旋转 / 坐标网渐近特例」考点。
++- 命令格式：{"op":"conjugateenneper3d","id":"conjugateenneper3d","theta":1.570796,"R":1.2,"axis":"z","center":[0,0,0],"mode":"both","radialLines":12,"ringLines":7,"radialSteps":16,"ringSteps":36,"asymLines":5,"frameU":0.6,"frameV":0,"gaussScale":0.8,"asSurface":true,"asAsymptotics":true,"asEdges":true,"asAxis":true,"asGauss":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","asymUColor":"#f59e0b","asymVColor":"#e11d48","edgeColor":"#16a34a","axisColor":"#7c3aed","frameColor":"#64748b","pointColor":"#222222","labelColor":"#0ea5e9","gaussColor":"#a855f7","opacity":1,"vertexSize":0.09,"labelLift":0.15,"frameScale":0.6,"colors":["#38bdf8","#f59e0b","#e11d48","#16a34a","#7c3aed","#64748b","#222222","#0ea5e9","#a855f7"]}。
++-  · theta 需 0.1~π 弧度（θ=0 为 D109 enneper3d，改用 enneper3d）；R 需 0.3~2.5；axis 为 x/y/z；center 三维点；mode 为 both/surface/asymptotics；radialLines 4~48、ringLines 3~25、radialSteps 4~64、ringSteps 8~96、asymLines 2~15 均为整数；frameU∈[−R,R]、frameV∈[−R,R] 且 frameU²+frameV²≤R²；frameScale 0.1~3、gaussScale 0.2~3。
++-  · 守恒（原子校验）：逐圆盘点等温网 E=G=Q²、F=0、EG−F²=Q⁴ 并与 θ=0 逐点相等（局部等距）；单位法向 N 与 θ 无关且 |N|=1、正交两切向；固定步长中心差分独立复算 e=2cosθ、f=2sinθ、g=−2cosθ、H≡0、K=−4/Q⁴、k₁=2/Q²、k₂=−2/Q²；两族渐近方向 ψ₁/ψ₂ 法曲率为 0；旋转对称 P_θ(−u,−v)=(−x,−y,z) 与复表示（含 θ=0 与 D109 enneperPoint 逐点一致）；面积闭式与 128²/256² 极坐标 Simpson 收敛、总曲率闭式与 Simpson 核对及 R→∞ 下界 −4π；换轴/平移不变性。任一失败或脏输入（theta/R/axis/center/mode/各分段/标架/开关/颜色/id/尺寸/抬升非法）——整条原子拒绝、零副作用。
++-  · 开关：asSurface 圆盘等温参数网、asAsymptotics 两族正交渐近弦、asEdges 边界圆与两条主截线、asAxis 中心轴与 O、asGauss 共享高斯映射单位球、asFrame 正交活动标架 ê_u/ê_v/N、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=surface 只画参数网与轴、mode=asymptotics 只画两族渐近线/边界/轴/特征点、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++-  · 示例：
++-  · 默认共轭恩内佩尔面（θ=π/2，坐标网 u=const、v=const 即渐近网）：{"op":"conjugateenneper3d"}。
++-  · 伴随族中间态 θ=π/3：{"op":"conjugateenneper3d","theta":1.047198}。
++-  · 只看共享高斯映射球与等温网：{"op":"conjugateenneper3d","theta":2.0,"mode":"surface","asGauss":true}。
++-  · 换轴平移只看渐近网：{"op":"conjugateenneper3d","axis":"x","center":[1,2,3],"mode":"asymptotics"}。
++- 铁律：conjugateenneper3d 是 3D 命令；只有明确提到「共轭恩内佩尔面 / conjugate Enneper / 恩内佩尔伴随曲面 / Weierstrass 伴随族 / conjugateenneper3d」等专属词才用本命令；泛称「恩内佩尔曲面 / Enneper 面」（θ=0）、正螺旋面 helicoid3d、悬链面 catenoid3d、舍尔克面 scherk3d/scherk2nd3d、克莱因瓶、莫比乌斯带与 2D 图形一律不切到本命令。`;
+
+export const BOARD3D_CONJ_ENNEPER_PROMPT_OPS = Object.freeze(['conjugateenneper3d']);
