@@ -1025,6 +1025,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画环面 Villarceau 圆（斜截圆，R=${m.R != null ? m.R : '?'}、r=${m.r != null ? m.r : '?'}、c=√(R²−r²)=${m.c != null ? m.c : '?'}、轴=${m.axis || '?'}、倾角 α=${m.alphaDeg != null ? m.alphaDeg + '°' : '?'}、两圆交角 ψ=${m.crossAngleDeg != null ? m.crossAngleDeg + '°' : '?'}；半径恒 R、κ≡1/R、τ≡0、双切点法向平行、两族叶状结构）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 环面链环读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'toruslink3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画环面链环 T(${m.p != null ? m.p : '?'},${m.q != null ? m.q : '?'})（非互质链环，d=gcd(p,q)=${m.d != null ? m.d : '?'} 条分支，各支型 T(${m.p2 != null ? m.p2 : '?'},${m.q2 != null ? m.q2 : '?'})、两两环绕数 |Lk|=${m.linking != null ? m.linking : '?'}、R=${m.R != null ? m.R : '?'}、r=${m.r != null ? m.r : '?'}、轴=${m.axis || '?'}；各支弧长 L=${m.arcLength != null ? m.arcLength : '?'}、总长 ${m.totalLength != null ? m.totalLength : '?'}、最小间距 ${m.minSep != null ? m.minSep : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

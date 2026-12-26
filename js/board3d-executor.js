@@ -124,6 +124,7 @@ import { resolveScherk3D } from './board3d-scherk.js';
 import { resolveScherk2nd3D } from './board3d-scherk2nd.js';
 import { resolveClelia3D } from './board3d-clelia.js';
 import { resolveVillarceau3D } from './board3d-villarceau.js';
+import { resolveTorusLink3D } from './board3d-toruslink.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -696,6 +697,12 @@ export const BOARD3D_CLELIA_OPS = Object.freeze(['cleliacurve3d']);
 // 倾角 α=arcsin(r/R)、交角 2α、两族叶状结构、双切点法向平行、κ≡1/R 与 τ≡0
 // 原子校验，换轴/平移不变，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
 export const BOARD3D_VILLARCEAU_OPS = Object.freeze(['villarceau3d']);
+
+// 2026-12-26 D119：toruslink3d 环面链环 T(p,q)（非互质 d=gcd(p,q)≥2 条两两不相交分支、
+// 各分支 (p/d,q/d) 型、两两环绕数 |Lk|=pq/d²、Hopf 链环 T(2,2)、分支闭合与绕数、
+// 解析一二三阶导与中心差分 Frenet/κ/τ、Simpson 与折线弧长、最小间距 > 0 原子校验，
+// 换轴/平移不变，脏输入原子拒绝）。单独成组、不并入任何历史契约常量。
+export const BOARD3D_TORUSLINK_OPS = Object.freeze(['toruslink3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4100,6 +4107,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'toruslink3d': {
+          // 环面链环 T(p,q)（非互质 d=gcd(p,q) 条分支）：d 条链环折线 + 参考环面线框 +
+          // 管心圆 + 对称轴 + 分支起点/环心/管顶 + 分支标注与读数；
+          // 环面归属、分支闭合与绕数、解析导数与中心差分 Frenet/曲率/挠率、各支弧长、
+          // 两两最小间距与两两环绕数 |Lk|=pq/d² 均由纯函数层原子校验。
+          let tlState = {};
+          try { tlState = (a.getState ? a.getState() : {}) || {}; } catch (_) { tlState = {}; }
+          const tl = resolveTorusLink3D(cmd, tlState);
+          if (!tl.ok) {
+            results.push({ op, ok: false, error: tl.error });
+            break;
+          }
+          const tlCreated = [];
+          const tlFailed = [];
+          for (const item of tl.items) {
+            if (known.has(item.id)) { tlFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { tlFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            tlCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: tlFailed.length === 0 && tlCreated.length > 0,
+            count: tl.items.length, created: tlCreated, meta: tl.meta,
+            ...(tlFailed.length ? { failed: tlFailed } : {}),
+          });
+          break;
+        }
         case 'villarceau3d': {
           // 环面 Villarceau 圆（斜截圆）：双切平面截环面所得两条主圆 + 双切平面片 +
           // 参考环面经纬网 + 两族代表圆 + 环面轴/管心圆 + 特征点/标注/读数；
@@ -4168,7 +4204,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 118 ops), the single source of truth. */
+/** Canonical 3D command registry (all 119 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -4288,6 +4324,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'scherk2nd3d',
   'cleliacurve3d',
   'villarceau3d',
+  'toruslink3d',
 ]);
 
 /**

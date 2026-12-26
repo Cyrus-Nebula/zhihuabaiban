@@ -67,7 +67,7 @@ const unit = (a) => { const L = norm3(a); return [a[0] / L, a[1] / L, a[2] / L];
 section('A. constants and history contract');
 assert(BOARD3D_OPS.length === 7 && BOARD3D_ALL_OPS.length === 8 && BOARD3D_FULL_OPS.length === 9, 'base contracts 7/8/9');
 assert(COMPLETE_PREFIXES.length === 46 && COMPLETE_PREFIXES[0].length === 10 && COMPLETE_PREFIXES[45].length === 54, 'prefix snapshots 10..54');
-assert(BOARD3D_ALL_CMDS.length === 118 && BOARD3D_ALL_CMDS[117] === 'villarceau3d' && BOARD3D_ALL_CMDS[116] === 'cleliacurve3d', 'registry 118, last = villarceau3d');
+assert(BOARD3D_ALL_CMDS.length === 119 && BOARD3D_ALL_CMDS[117] === 'villarceau3d' && BOARD3D_ALL_CMDS[116] === 'cleliacurve3d', 'registry 118, last = villarceau3d');
 assert(BOARD3D_ALL_CMDS[115] === 'scherk2nd3d' && BOARD3D_ALL_CMDS[114] === 'scherk3d' && BOARD3D_ALL_CMDS[113] === 'romansurface3d', 'history tail intact, append only');
 assert(BOARD3D_VILLARCEAU_OPS.length === 1 && BOARD3D_VILLARCEAU_OPS[0] === 'villarceau3d', 'new op standalone group');
 assert(!COMPLETE_PREFIXES.some((ops) => ops.includes('villarceau3d')), 'new op not in frozen prefixes');
@@ -324,7 +324,7 @@ section('J. collaboration rules and hard constraints (static)');
   const n = read('js/board3d-executor.js').split('\n');
   const skip = (l) => l.includes('Canonical 3D command registry');
   assert(isSubseq(h.filter((l) => !skip(l)), n), 'executor history lines preserved, append-only edits');
-  assert(n.some((l) => l.includes('all 118 ops')), 'registry comment updated to 118 ops');
+  assert(n.some((l) => l.includes('all 119 ops')), 'registry comment updated to 118 ops');
 }
 {
   const h = readHead('js/board3d-ai.js').split('\n');

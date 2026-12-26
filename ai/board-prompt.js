@@ -11383,3 +11383,44 @@ export const BOARD3D_VILLARCEAU_PROMPT = `
 +- 铁律：villarceau3d 是 3D 命令；只有明确提到「Villarceau 圆 / 维拉尔索圆 / 环面斜截圆 / 环面双切平面 / villarceau3d」等专属词才用本命令；环面本身（torus3d）、环面结（torusknot3d，T(p,q) 结线）、斜截圆柱（sectioncylinder3d，得椭圆）、斜截圆锥（sectioncone3d）、截球（sectionsphere3d，永远得圆）、球带与 2D 圆一律不切到本命令。`;
 
 export const BOARD3D_VILLARCEAU_PROMPT_OPS = Object.freeze(['villarceau3d']);
+
+// ============================================================
+// 2026-12-26 D119 增量：toruslink3d 环面链环 T(p,q)（非互质 · d=gcd(p,q) 条分支）
+// 纯末尾追加，以上 D1~D118 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const TORUSLINK_INTENT_RE = /toruslink3d|torus\s*link|链环|Hopf\s*link|互扣环|互锁环|多分支链/i;
+const TORUSLINK_T_PQ_RE = /T\s*[（(]\s*(\d+)\s*[,，]\s*(\d+)\s*[)）]/g;
+function torusLinkGcdSmall(a, b) {
+  let x = a, y = b;
+  while (y) { const t = x % y; x = y; y = t; }
+  return x;
+}
+export function isTorusLink3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (/三叶结|trefoil|环面纽结|环面结(?!构)|torusknot3d|torus\s*knot|torus3d|villarceau|维拉尔索|斜截圆(?!柱|锥)|斜截圆柱|斜截圆锥|截球|圆柱螺旋|helix3d|平面圆|二维|2D/i.test(s)) return false;
+  const pairs = [];
+  let m;
+  TORUSLINK_T_PQ_RE.lastIndex = 0;
+  while ((m = TORUSLINK_T_PQ_RE.exec(s))) pairs.push([Number(m[1]), Number(m[2])]);
+  if (TORUSLINK_INTENT_RE.test(s)) {
+    // 明确点名叫链环，但同句仅给出互质 T(p,q)（属环面纽结）时让位给 torusknot3d
+    if (pairs.length && pairs.every(([a, b]) => torusLinkGcdSmall(a, b) === 1)) return false;
+    return true;
+  }
+  return pairs.some(([a, b]) => a >= 2 && b >= 2 && torusLinkGcdSmall(a, b) >= 2);
+}
+
+export const BOARD3D_TORUSLINK_PROMPT = `
++- 命令 toruslink3d（环面链环 · 非互质 T(p,q) / torus link · Hopf 链环 · D119）：给环面主圆半径 R（默认 3，1~20）、管半径 r（默认 1，0.1~10 且严格 r<R）、绕轴整数 p（默认 2，1~9）、绕管整数 q（默认 2，1~9，要求 d=gcd(p,q)≥2，互质时请改用 torusknot3d）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、mode∈{both,link,torus}（默认 both）、每条分支分段 samples（默认 192，24~1024 整数）、参考环面 slices（默认 20，8~64 整数）、minorSegments（默认 10，6~32 整数），一次画出 d 条互不相交的链环分支、参考环面经纬网、管心圆、对称轴、分支起点、标注与读数。核心口径：环面 P(θ,φ)=((R+r cos φ)cos θ,(R+r cos φ)sin θ,r sin φ)，隐式 (√(a²+b²)−R)²+w²=r²；d=gcd(p,q)、p′=p/d、q′=q/d 互质，T(2,2) 为 Hopf 链环（|Lk|=1），T(2,4)/T(4,2) 为 |Lk|=2，T(3,3) 三条两两环绕数 1，T(6,9) 三条两两 |Lk|=6。第 k 条分支（k=0..d−1）：θ_k(u)=p′u、φ_k(u)=q′u+2πk/p，u∈[0,2π]；每条分支闭合且为环面上的 (p′,q′) 环面纽结（绕轴 p′ 圈、绕管 q′ 圈），d 条分支位于环面片段 φ=(q′/p′)θ+2πk/p 上两两不相交，任意两条环绕数 |Lk|=p′q′=pq/d²。解析导数（ρ=R+r cos φ、e_r=(cosθ,sinθ,0)、e_θ=(−sinθ,cosθ,0)）：P′=ρ′e_r+ρp′e_θ+r q′ cos φ ẑ，速度 |P′|=√(p′²ρ²+q′²r²)，P″=(ρ″−ρp′²)e_r+2ρ′p′e_θ−r q′² sin φ ẑ，P‴=(ρ‴−3ρ′p′²)e_r+(3ρ″p′−ρp′³)e_θ−r q′³ cos φ ẑ，Frenet 标架与 κ、τ 由叉积给出。默认 R=3/r=1/p=2/q=2 → d=2、p′=q′=1、|Lk|=1、各分支弧长 L≈19.9223、总长 39.8447、最小间距≈2、默认 818 图元=805 线+4 点+9 标签。直接服务「非互质 T(p,q) 链环分解 / d=gcd(p,q) 条分支 / 两两环绕数 pq/d² / Hopf 链环 / 各分支 (p/d,q/d) 型 / (θ,φ) 缠绕数」考点。
++- 命令格式：{"op":"toruslink3d","id":"toruslink3d","R":3,"r":1,"p":2,"q":2,"axis":"z","center":[0,0,0],"mode":"both","samples":192,"slices":20,"minorSegments":10,"asLink":true,"asTorus":true,"asCore":true,"asAxis":true,"asPoints":true,"asLabels":true,"asReadouts":true,"torusColor":"#94a3b8","axisColor":"#475569","coreColor":"#f59e0b","pointColor":"#222222","labelColor":"#0ea5e9","opacity":1,"vertexSize":0.09,"labelLift":0.15,"colors":["#16a34a","#7c3aed","#0ea5e9","#d97706","#e11d48","#f59e0b","#64748b","#222222","#38bdf8"]}。
++-  · R 需 1~20、r 需 0.1~10 且严格 r<R、p 与 q 均为 1~9 整数且 gcd(p,q)≥2（互质 gcd=1 属环面纽结，改用 torusknot3d）、axis 为 x/y/z、center 三维点、mode 为 both/link/torus、samples 24~1024 整数、slices 8~64 整数、minorSegments 6~32 整数。
++-  · 守恒（原子校验）：逐分支逐点落于环面（隐式残差≈0）、分支闭合 P_k(u+2π)=P_k(u)、数值绕数 θ 绕 p′ 圈、φ 绕 q′ 圈；解析一/二/三阶导与速度同中心差分独立复算一致，Frenet 标架正交归一且 κ/τ 同差分一致；d 条分支两两不相交（高密采样最小间距>0）；两两环绕数 |Lk|=p′q′（投影交叉计数，精确整数）；各分支 Simpson 与高密折线弧长一致且彼此相等、总长=d·L；换轴/平移不变性。任一失败或脏输入（R/r/r<R/p/q/互质/axis/center/mode/samples/slices/minorSegments/开关/颜色/id/尺寸/抬升非法）——整条原子拒绝、零副作用。
++-  · 开关：asLink d 条链环分支、asTorus 参考环面经纬网、asCore 管心圆、asAxis 对称轴、asPoints 环心/各分支起点/管顶、asLabels 分支与环面标注、asReadouts 读数；颜色可选 torusColor/axisColor/coreColor/pointColor/labelColor 与 9 色数组 colors（分支按色循环）。mode=link 只画链环分支/轴/起点、mode=torus 只画参考环面/管心圆/轴、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++-  · 示例：
++-  · 默认 Hopf 链环 T(2,2)（两条互扣圆环，|Lk|=1）：{"op":"toruslink3d"}。
++-  · T(2,4) 两条各 (1,2) 型链环（|Lk|=2）：{"op":"toruslink3d","p":2,"q":4}。
++-  · T(3,3) 三条两两环绕数 1 的链环：{"op":"toruslink3d","p":3,"q":3,"mode":"both"}。
++-  · 换轴平移只看链环：{"op":"toruslink3d","axis":"x","center":[1,2,3],"p":4,"q":6,"mode":"link"}。
++- 铁律：toruslink3d 是 3D 命令；只有明确提到「环面链环 / torus link / 链环 / Hopf 链环 / Hopf link / 多分支链环 / 互扣环 / toruslink3d」或给出非互质 T(p,q)（如 T(2,2)、T(2,4)、T(6,9)）时才用本命令；互质 T(p,q) 环面纽结（torusknot3d，如三叶结 T(2,3)）、环面本体（torus3d）、环面 Villarceau 斜截圆（villarceau3d）、圆柱螺旋（helix3d）、球面曲线与 2D 图形一律不切到本命令。`;
+
+export const BOARD3D_TORUSLINK_PROMPT_OPS = Object.freeze(['toruslink3d']);
