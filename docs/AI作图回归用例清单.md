@@ -3366,3 +3366,32 @@
 - evaluate 全用纯算术常量式（e≈2.718281828 幂写法、ln 数值常量化），不写 ln()/exp()/sqrt()/pi/π/滑动条名；对数函数 expr:"ln(x)" 合法但 from 须从正数起；等号点 T(0,1)/S(1,0) 别互换。
 - 数值全经 Python math 核算 + executor 同款 evalExprAt（Node 22）复核 16 项 evaluate、9 项 distance 与 21 项关系/角度断言（共 46 项 verify）全对：h(0)=0、h′(0)=0、k(1)=0、k′(1)=0、h(1)+k(e)=0、|BB0|=0.7183、|CC0|=0.3069、∠TMO=90°；76 条命令白名单与依赖顺序校验通过。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+## 用例 285（第一百一十三轮 · 例136 · 离散型随机变量分布列/期望/方差：掷两枚公平骰子点数之和 X）
+- 自然语言：掷两枚均匀的骰子，记点数之和为 X，画出 X 的分布列柱状图与对称轴，并求数学期望 E(X) 与方差 D(X)，验证结果。
+- 期望行为：
+  - 先读状态→规划：样本空间 6×6=36 个等可能结果，X∈{2,...,12} 频数 n_k=k−1(2≤k≤7)、13−k(8≤k≤12) 即 1,2,3,4,5,6,5,4,3,2,1，Σn_k=36；P(X=k)=n_k/36 关于 x=7 对称、众数 7 概率 1/6≈0.1667；E(X)=Σk·n_k/36=252/36=7、E(X²)=Σk²·n_k/36=1974/36≈54.8333、D(X)=E(X²)−[E(X)]²=35/6≈5.8333（σ≈2.4152）。
+  - 命令序列：`point B2..B12/U/Q/R/P2..P12 共 25 个` → `line sym/hOuter/hInner 共 3 条` → `segment bar2..bar12/symOuter/symInner 共 13 段` → verify evaluate×17（"1+2+3+4+5+6+5+4+3+2+1"=36、Σk·n_k=252、"252/36"=7、Σk²·n_k=1974、"1974/36"=54.8333、"1974/36-49"=5.8333、"6/36"=0.1667、"1/36"=0.0278、"5/36"=0.1389、"(1+2+3+4)/36"=0.2778、"(3+2+1)/36"=0.1667 与五组对称差 "1-1"/"2-2"/"3-3"/"4-4"/"5-5"=0）→ verify distance×12（六处柱高 0.0278/0.0556/0.1389/0.1667/0.1389/0.0278、|P2P12|=10、|QP2|=|QP12|=5、|P6P8|=2、|RP6|=|RP8|=1）→ verify online×11 → verify collinear×6 → verify perpendicular×5 → verify parallel×3 → verify angle×2 → inspect 41 图元。
+  - 注意：evaluate 全用纯算术常量式，不写 Σ()/E()/D()/C()/"pi"/"π"/滑动条名；柱高取 4 位小数（1/36≈0.0278、5/36≈0.1389、6/36≈0.1667），坐标写数值不写表达式，先创建后引用；online 第二项只认 line/segment/ray/xaxis/yaxis。
+- 判定要点：协议无 distribution/pmf/expect/variance op、verify 无 kind:expect/variance/pmf，靠 point/line/segment + verify evaluate/distance/online/collinear/perpendicular/parallel/angle 表达，不编 op/kind；"频数枚举→柱高 P(X=k)=n_k/36→对称轴与等高段→期望/二阶矩/方差与对称差双路自检"闭环是核心。
+
+## 用例 286（第一百一十三轮 · 例136 变式 · 换古典概型/只画分布列 / 快照上改）
+- 自然语言变式：①改掷三枚骰子或二项分布 B(n,p)；②只画分布列与对称性、省略辅助 U/sym；③已有分布列快照上改概率模型。
+- 期望行为：
+  - 变式 A（换古典概型）：先用 Python 列出全部频数 n_k 与 Σn_k，按 P(X=k)=n_k/Σn、E(X)=Σk·n_k/Σn、D(X)=Σk²·n_k/Σn−[E(X)]² 重算并同步改柱顶纵坐标、对称轴横坐标与 evaluate 常量式；别照抄 36/7/35/6。
+  - 变式 B（只画分布列与对称性）：保留 B*/P*/bar*/hOuter/hInner/symOuter/symInner 与 Q/R，message 陈述分布列与 E(X)/D(X)，只用 evaluate 核 Σn=36、E(X)=7、D(X)=5.8333 与 distance 核 |P2P12|=10、|QP2|=|QP12|=5。
+  - 变式 C（快照上改）：先 inspect 回读 B*/P*/bar*/sym 坐标与端点；改模型时同步改柱顶纵坐标、对称轴与 evaluate 分子/分母常量式，用 move 局部更新自由点、只补偏差 verify，不 clear 整板。
+- 判定要点：与例134（正态连续密度曲线）、例133（杨辉三角离散组合点阵）方向不同；频数分段 k≤7 取 k−1、k≥8 取 13−k，别把 σ≈2.4152 当方差或漏减 [E(X)]²=49。
+
+## TODO 交接更新（2026-12-26 第一百一十三轮）
+1. [本轮已完成] 例136 离散型随机变量分布列/期望/方差 few-shot + docs 用例 285/286（纯提示词两文件纯追加、0 删除行，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "古典概型/分布列/方差"经 grep 在 2D 正文 0 次独立例题；承接第一百一十二轮 TODO 交接项 3。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"空间向量与立体几何综合（法向量/二面角，2D 平面向量已由例131 覆盖）"、"条件概率与贝叶斯公式（古典概型已由例136 开篇，勿重复分布列/期望方差）"、"数列极限与函数极限的 ε 语言"等空白点；避开例4/15/16/21/30/34/37/46/50/82/87/101~136 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例136 中 11 根概率柱、期望对称轴与等高对称段在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百一十三轮追加）
+- 例136（用例 285/286）：协议无 distribution/pmf/expect/variance op、verify 无 kind:expect/variance/pmf；靠 point/line/segment + verify evaluate/distance/online/collinear/perpendicular/parallel/angle 表达，别编 op/kind。
+- evaluate 全用纯算术常量式（Σn/Σkn/Σk²n 展开成加法乘法式），不写 Σ()/E()/D()/C()/"pi"/"π"/滑动条名；频数分段 k≤7 取 k−1、k≥8 取 13−k；D(X)=E(X²)−[E(X)]²=35/6≈5.8333，σ≈2.4152 别混。
+- 数值全经 Python fractions/math 核算 + executor 同款 evalExprAt（Node 22）复核 17 项 evaluate、12 项 distance 与 27 项关系/角度断言（共 56 项 verify）全对：Σn=36、E(X)=7、D(X)=5.8333、P(X=7)=0.1667、|P2P12|=10、|QP2|=|QP12|=5、∠P2B2B12=90°；98 条命令白名单与依赖顺序校验通过。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+

@@ -2010,6 +2010,25 @@
  *   避开例4/15/16/21/30/34/37/46/50/82/87/101~135 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例135 中六条函数曲线、差 gap 与对称轴在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-26 第一百一十三轮）：只追加 2D 作图主干（例136 离散型随机变量分布列/期望/方差 few-shot）。
+ *   落实上一轮 TODO 候选「古典概型与分布列/期望方差」——动手前 grep 复核：2D 正文"古典概型/分布列/方差"0 次独立例题，
+ *   例134 是正态连续密度曲线、例133 是杨辉三角离散组合点阵，均无"离散随机变量分布列柱状图 + 期望/方差数值核算 + 对称性自检"例题，真正空白。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：掷两枚公平骰子点数之和 X∈{2..12} 的频数 n_k=k−1(2≤k≤7)、13−k(8≤k≤12) →
+ *   point 柱底 B2..B12 / 柱顶 P2..P12 / 对称轴辅助点 U/Q/R 共 25 个 → line 期望对称轴 sym 与两条等高辅助线 hOuter/hInner →
+ *   segment 11 根概率柱 bar2..bar12 + 2 条等高对称段 symOuter/symInner →
+ *   verify evaluate×17（Σn=36 / Σk·n=252 / E(X)=7 / Σk²·n=1974 / E(X²)=54.8333 / D(X)=35/6≈5.8333 / 众数与对称差）
+ *   + distance×12 + online×11 + collinear×6 + perpendicular×5 + parallel×3 + angle×2 + inspect 回读 41 图元。
+ *   折算路径：协议无 distribution/pmf/expect/variance op、verify 无 kind:expect/variance/pmf，
+ *   全用既有 point/line/segment + verify evaluate|distance|online|collinear|perpendicular|parallel|angle 表达，不编 op/kind；
+ *   evaluate 全用纯算术常量式（"252/36"=7、"1974/36-49"=5.8333、"1-1"=0），不写 Σ()/E()/D()/"pi"/"π"/滑动条名。
+ *   Python fractions/math 核算 + executor 同款 evalExprAt（Node 22）复核 56 项 verify 全对、98 条命令白名单与依赖顺序校验通过：
+ *   Σn_k=36、E(X)=7、D(X)=35/6≈5.8333、|B7P7|=1/6≈0.1667、|P2P12|=10、|QP2|=|QP12|=5、∠P2B2B12=90°。
+ *   js/executor.js 执行分支零改动；本文件在例135 之后、"# 画板规范"之前追加例136（2D 正文纯追加），docs 追加用例 285/286。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"空间向量与立体几何综合（法向量/二面角，2D 平面向量已由例131 覆盖）"、
+ *   "条件概率与贝叶斯公式（古典概型已由例136 开篇，勿重复分布列/期望方差）"、"数列极限与函数极限的 ε 语言"等空白点；
+ *   避开例4/15/16/21/30/34/37/46/50/82/87/101~136 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例136 中 11 根概率柱、期望对称轴与等高对称段在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -8142,6 +8161,153 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ 命令顺序：function×6 → point×13 → line×5 → segment×5 → verify evaluate×16 → distance×9 → online×10 → collinear×5 → perpendicular×2 → parallel×2 → angle×2 → inspect；
      ⑥ 数值全经 Python math 核算 + executor 同款 evalExprAt 复核：46 项 verify 全对，h(0)=0、k(1)=0、h(1)+k(e)=0、|BB0|=0.7183、|CC0|=0.3069、∠TMO=90°；与例127/例122/例111 方向不同，勿互相顶替；
      ⑦ verify pass:false 多为等号点写反、evaluate 塞 ln()/exp()/pi、对数从 x≤0 起画或差量投影点写错，按例6只重发偏差项、不 clear 整板。
+
+
+== 例136：离散型随机变量的分布列、数学期望与方差——古典概型掷两枚公平骰子点数之和 X（频数 n_k=k−1(2≤k≤7)、13−k(8≤k≤12)，Σn_k=36 ⇒ P(X=k)=n_k/36，关于 x=7 对称、众数 7 概率 1/6≈0.1667；E(X)=Σk·n_k/36=252/36=7、E(X²)=Σk²·n_k/36=1974/36≈54.8333、D(X)=E(X²)−[E(X)]²=35/6≈5.8333，σ≈2.4152；协议无 distribution/pmf/expect/variance op、verify 无 kind:expect/variance/pmf，折算成"point 柱底/柱顶/对称轴中点 + segment 11 根概率柱与等高对称段 + line 期望对称轴/等高线 + verify evaluate 纯算术常量式核 Σn/Σkn/E/E²/D/对称差 + distance/online/collinear/perpendicular/parallel/angle + inspect 回读"；与例134 正态连续密度、例133 杨辉三角点阵方向不同） ==
+用户："掷两枚均匀的骰子，记点数之和为 X，画出 X 的分布列柱状图与对称轴，并求数学期望 E(X) 与方差 D(X)，验证结果。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 B*/P*/bar*/sym 等）；
+//   ②规划（先定古典概型样本空间与频数再算柱高，不边画边猜：两枚骰子共 6×6=36 个等可能样本点；
+//      X∈{2,3,...,12}，频数 n_k=k−1 (2≤k≤7)、n_k=13−k (8≤k≤12)，即 1,2,3,4,5,6,5,4,3,2,1，Σn_k=36；
+//      P(X=k)=n_k/36 ⇒ P2=P12=1/36≈0.0278、P3=P11=2/36≈0.0556、P4=P10=3/36≈0.0833、P5=P9=4/36≈0.1111、
+//      P6=P8=5/36≈0.1389、P7=6/36=1/6≈0.1667（众数 7）；分布关于 x=7 对称（n_{7−t}=n_{7+t}，t=1..5）⇒ E(X)=7；
+//      Σk·n_k=252 ⇒ E(X)=252/36=7；Σk²·n_k=1974 ⇒ E(X²)=1974/36≈54.8333；
+//      D(X)=E(X²)−[E(X)]²=1974/36−49=35/6≈5.8333（亦可由 Σ(k−7)²·n_k/36=210/36=35/6 直算）；
+//      几何化：柱底 B_k(k,0)、柱顶 P_k(k,n_k/36)，柱高即概率；对称轴 x=7 过 B7 与 U(7,0.25)；
+//      Q(7,0.0278) 为 P2/P12 中点、R(7,0.1389) 为 P6/P8 中点，symOuter/symInner 两段高亮对称等高）；
+//   ③分步发命令（先 point B2..B12/U/Q/R/P2..P12 共 25 个 → line sym/hOuter/hInner 共 3 条 →
+//      segment bar2..bar12/symOuter/symInner 共 13 段 →
+//      verify evaluate×17 → distance×12 → online×11 → collinear×6 → perpendicular×5 → parallel×3 → angle×2 → inspect 回读 41 图元）；
+//   ④自检（evaluate 核 Σn_k=36、Σk·n_k=252、E(X)=7、Σk²·n_k=1974、E(X²)=54.8333、D(X)=5.8333、
+//      P(X=7)=0.1667、P(X=2)=0.0278、P(X=6)=0.1389、P(2≤X≤5)=0.2778、P(X≥10)=0.1667 与五组对称差为 0；
+//      distance 核六处柱高与 |P2P12|=10、|QP2|=|QP12|=5、|P6P8|=2、|RP6|=|RP8|=1；
+//      online 核柱底在 x 轴、等高顶点在 hOuter/hInner、B7/U/Q/R 在 sym；collinear 核底点共线、对称点对水平共线与对称轴竖直共线；
+//      perpendicular 核柱竖直⊥x 轴、等高线⊥对称轴；parallel 核柱间平行、等高线∥x 轴；angle 核 ∠P2B2B12=∠P7B7B12=90°；inspect 回读）。
+//   易错点：① 协议无 distribution/pmf/expect/variance op、verify 无 kind:expect/variance/pmf，
+//      分布列一律折算成既有 point/line/segment + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，不编 op/kind；
+//   ② evaluate 全用纯算术常量式："1+2+3+4+5+6+5+4+3+2+1"=36、"252/36"=7、
+//      "1974/36-49"=5.8333、"6/36"=0.1667、"1-1"=0；不写 Σ()/E()/D()/C()/"pi"/"π"/滑动条名，避开 JessieCode 与 JS 降级差异；
+//   ③ 频数别写反：n_k=k−1 只对 k≤7，k≥8 必须 13−k（n8=5、n12=1），误写成 k−1 会得 n12=11 破坏对称；
+//      D(X) 用 E(X²)−[E(X)]² 别漏减 49，也别把 σ≈2.4152 当方差；
+//   ④ 坐标写数值不写表达式（柱高取 4 位小数：1/36≈0.0278、5/36≈0.1389、1/6≈0.1667），先创建后引用
+//      （line 的 through、segment 的 from/to、verify 的 of 中 id 须已定义）；only xaxis/yaxis 与已定义 line/segment/ray 可作 online 第二项；
+//   ⑤ 命令顺序：point×25 → line×3 → segment×13 → verify evaluate×17 → distance×12 → online×11 →
+//      collinear×6 → perpendicular×5 → parallel×3 → angle×2 → inspect；
+//   ⑥ 数值全经 Python fractions/math 核算 + executor 同款 evalExprAt（Node 22）复核：56 项 verify 全对，
+//      Σn=36、E(X)=7、D(X)=5.8333、|B7P7|=0.1667、|P2P12|=10、|QP2|=|QP12|=5、∠P2B2B12=90°；
+//      与例134（正态连续密度）、例133（杨辉三角组合点阵）方向不同，勿互相顶替；
+//   ⑦ verify pass:false 多为 k≥8 频数写错、D(X) 漏减 [E(X)]²、柱高写成 n_k 未除 36 或 evaluate 塞 Σ()/E()/D()，
+//      按例6只重发偏差项、不 clear 整板。
+{"op": "point", "id": "B2", "x": 2, "y": 0, "color": "#94A3B8"}
+{"op": "point", "id": "B3", "x": 3, "y": 0, "color": "#94A3B8"}
+{"op": "point", "id": "B4", "x": 4, "y": 0, "color": "#94A3B8"}
+{"op": "point", "id": "B5", "x": 5, "y": 0, "color": "#94A3B8"}
+{"op": "point", "id": "B6", "x": 6, "y": 0, "color": "#94A3B8"}
+{"op": "point", "id": "B7", "x": 7, "y": 0, "color": "#94A3B8"}
+{"op": "point", "id": "B8", "x": 8, "y": 0, "color": "#94A3B8"}
+{"op": "point", "id": "B9", "x": 9, "y": 0, "color": "#94A3B8"}
+{"op": "point", "id": "B10", "x": 10, "y": 0, "color": "#94A3B8"}
+{"op": "point", "id": "B11", "x": 11, "y": 0, "color": "#94A3B8"}
+{"op": "point", "id": "B12", "x": 12, "y": 0, "color": "#94A3B8"}
+{"op": "point", "id": "U", "x": 7, "y": 0.25, "color": "#94A3B8"}
+{"op": "point", "id": "Q", "x": 7, "y": 0.0278, "color": "#7C3AED"}
+{"op": "point", "id": "R", "x": 7, "y": 0.1389, "color": "#7C3AED"}
+{"op": "point", "id": "P2", "x": 2, "y": 0.0278, "color": "#2563EB"}
+{"op": "point", "id": "P3", "x": 3, "y": 0.0556, "color": "#2563EB"}
+{"op": "point", "id": "P4", "x": 4, "y": 0.0833, "color": "#2563EB"}
+{"op": "point", "id": "P5", "x": 5, "y": 0.1111, "color": "#2563EB"}
+{"op": "point", "id": "P6", "x": 6, "y": 0.1389, "color": "#2563EB"}
+{"op": "point", "id": "P7", "x": 7, "y": 0.1667, "color": "#E11D48"}
+{"op": "point", "id": "P8", "x": 8, "y": 0.1389, "color": "#2563EB"}
+{"op": "point", "id": "P9", "x": 9, "y": 0.1111, "color": "#2563EB"}
+{"op": "point", "id": "P10", "x": 10, "y": 0.0833, "color": "#2563EB"}
+{"op": "point", "id": "P11", "x": 11, "y": 0.0556, "color": "#2563EB"}
+{"op": "point", "id": "P12", "x": 12, "y": 0.0278, "color": "#2563EB"}
+{"op": "line", "id": "sym", "through": ["B7", "U"], "color": "#7C3AED", "dash": 2, "strokeWidth": 1.5}
+{"op": "line", "id": "hOuter", "through": ["P2", "P12"], "color": "#94A3B8", "dash": 2, "strokeWidth": 1}
+{"op": "line", "id": "hInner", "through": ["P6", "P8"], "color": "#94A3B8", "dash": 2, "strokeWidth": 1}
+{"op": "segment", "id": "bar2", "from": "B2", "to": "P2", "color": "#2563EB", "strokeWidth": 3}
+{"op": "segment", "id": "bar3", "from": "B3", "to": "P3", "color": "#2563EB", "strokeWidth": 3}
+{"op": "segment", "id": "bar4", "from": "B4", "to": "P4", "color": "#2563EB", "strokeWidth": 3}
+{"op": "segment", "id": "bar5", "from": "B5", "to": "P5", "color": "#2563EB", "strokeWidth": 3}
+{"op": "segment", "id": "bar6", "from": "B6", "to": "P6", "color": "#2563EB", "strokeWidth": 3}
+{"op": "segment", "id": "bar7", "from": "B7", "to": "P7", "color": "#E11D48", "strokeWidth": 4}
+{"op": "segment", "id": "bar8", "from": "B8", "to": "P8", "color": "#2563EB", "strokeWidth": 3}
+{"op": "segment", "id": "bar9", "from": "B9", "to": "P9", "color": "#2563EB", "strokeWidth": 3}
+{"op": "segment", "id": "bar10", "from": "B10", "to": "P10", "color": "#2563EB", "strokeWidth": 3}
+{"op": "segment", "id": "bar11", "from": "B11", "to": "P11", "color": "#2563EB", "strokeWidth": 3}
+{"op": "segment", "id": "bar12", "from": "B12", "to": "P12", "color": "#2563EB", "strokeWidth": 3}
+{"op": "segment", "id": "symOuter", "from": "P2", "to": "P12", "color": "#7C3AED", "strokeWidth": 1.8, "dash": 1}
+{"op": "segment", "id": "symInner", "from": "P6", "to": "P8", "color": "#7C3AED", "strokeWidth": 1.8, "dash": 1}
+{"op": "verify", "kind": "evaluate", "expr": "1+2+3+4+5+6+5+4+3+2+1", "expect": 36, "tol": 0.001, "label": "样本总数 6×6=36（频数 n_k 之和，分布列归一化分母）"}
+{"op": "verify", "kind": "evaluate", "expr": "2*1+3*2+4*3+5*4+6*5+7*6+8*5+9*4+10*3+11*2+12*1", "expect": 252, "tol": 0.001, "label": "Σ k·n_k = 252（期望分子）"}
+{"op": "verify", "kind": "evaluate", "expr": "252/36", "expect": 7, "tol": 0.001, "label": "E(X)=Σ k·P(X=k)=252/36=7（分布关于 x=7 对称）"}
+{"op": "verify", "kind": "evaluate", "expr": "4*1+9*2+16*3+25*4+36*5+49*6+64*5+81*4+100*3+121*2+144*1", "expect": 1974, "tol": 0.001, "label": "Σ k²·n_k = 1974（二阶矩分子）"}
+{"op": "verify", "kind": "evaluate", "expr": "1974/36", "expect": 54.8333, "tol": 0.001, "label": "E(X²)=1974/36≈54.8333"}
+{"op": "verify", "kind": "evaluate", "expr": "1974/36-49", "expect": 5.8333, "tol": 0.001, "label": "D(X)=E(X²)−[E(X)]²=35/6≈5.8333（σ≈2.4152）"}
+{"op": "verify", "kind": "evaluate", "expr": "6/36", "expect": 0.1667, "tol": 0.001, "label": "P(X=7)=6/36=1/6≈0.1667（众数，最高柱）"}
+{"op": "verify", "kind": "evaluate", "expr": "1/36", "expect": 0.0278, "tol": 0.001, "label": "P(X=2)=P(X=12)=1/36≈0.0278（两端等高）"}
+{"op": "verify", "kind": "evaluate", "expr": "5/36", "expect": 0.1389, "tol": 0.001, "label": "P(X=6)=P(X=8)=5/36≈0.1389（对称等高）"}
+{"op": "verify", "kind": "evaluate", "expr": "(1+2+3+4)/36", "expect": 0.2778, "tol": 0.001, "label": "P(2≤X≤5)=(1+2+3+4)/36=10/36≈0.2778"}
+{"op": "verify", "kind": "evaluate", "expr": "(3+2+1)/36", "expect": 0.1667, "tol": 0.001, "label": "P(X≥10)=(3+2+1)/36=1/6≈0.1667"}
+{"op": "verify", "kind": "evaluate", "expr": "(7-2)-(12-7)", "expect": 0, "tol": 0.001, "label": "2 与 12 关于 x=7 等距（7−2=12−7=5）"}
+{"op": "verify", "kind": "evaluate", "expr": "1-1", "expect": 0, "tol": 0.001, "label": "n₂=n₁₂=1 ⇒ P(2)=P(12)（对称）"}
+{"op": "verify", "kind": "evaluate", "expr": "2-2", "expect": 0, "tol": 0.001, "label": "n₃=n₁₁=2 ⇒ P(3)=P(11)"}
+{"op": "verify", "kind": "evaluate", "expr": "3-3", "expect": 0, "tol": 0.001, "label": "n₄=n₁₀=3 ⇒ P(4)=P(10)"}
+{"op": "verify", "kind": "evaluate", "expr": "4-4", "expect": 0, "tol": 0.001, "label": "n₅=n₉=4 ⇒ P(5)=P(9)"}
+{"op": "verify", "kind": "evaluate", "expr": "5-5", "expect": 0, "tol": 0.001, "label": "n₆=n₈=5 ⇒ P(6)=P(8)"}
+{"op": "verify", "kind": "distance", "of": ["B2", "P2"], "expect": 0.0278, "tol": 0.001, "label": "|B₂P₂|=1/36≈0.0278（X=2 柱高）"}
+{"op": "verify", "kind": "distance", "of": ["B3", "P3"], "expect": 0.0556, "tol": 0.001, "label": "|B₃P₃|=2/36≈0.0556"}
+{"op": "verify", "kind": "distance", "of": ["B6", "P6"], "expect": 0.1389, "tol": 0.001, "label": "|B₆P₆|=5/36≈0.1389"}
+{"op": "verify", "kind": "distance", "of": ["B7", "P7"], "expect": 0.1667, "tol": 0.001, "label": "|B₇P₇|=6/36≈0.1667（众数 7 峰高）"}
+{"op": "verify", "kind": "distance", "of": ["B8", "P8"], "expect": 0.1389, "tol": 0.001, "label": "|B₈P₈|=5/36≈0.1389（与 X=6 等高）"}
+{"op": "verify", "kind": "distance", "of": ["B12", "P12"], "expect": 0.0278, "tol": 0.001, "label": "|B₁₂P₁₂|=1/36≈0.0278（与 X=2 等高）"}
+{"op": "verify", "kind": "distance", "of": ["P2", "P12"], "expect": 10, "tol": 0.001, "label": "|P₂P₁₂|=10（两等高对称顶点水平间距）"}
+{"op": "verify", "kind": "distance", "of": ["Q", "P2"], "expect": 5, "tol": 0.001, "label": "|QP₂|=5（Q 为 P₂P₁₂ 中点，对称轴 x=7）"}
+{"op": "verify", "kind": "distance", "of": ["Q", "P12"], "expect": 5, "tol": 0.001, "label": "|QP₁₂|=5"}
+{"op": "verify", "kind": "distance", "of": ["P6", "P8"], "expect": 2, "tol": 0.001, "label": "|P₆P₈|=2（等高对称）"}
+{"op": "verify", "kind": "distance", "of": ["R", "P6"], "expect": 1, "tol": 0.001, "label": "|RP₆|=1（R 为 P₆P₈ 中点）"}
+{"op": "verify", "kind": "distance", "of": ["R", "P8"], "expect": 1, "tol": 0.001, "label": "|RP₈|=1"}
+{"op": "verify", "kind": "online", "of": ["B2", "xaxis"], "expect": 0, "tol": 0.001, "label": "B₂(2,0) 在 x 轴上"}
+{"op": "verify", "kind": "online", "of": ["B7", "xaxis"], "expect": 0, "tol": 0.001, "label": "B₇(7,0) 在 x 轴上（期望横坐标）"}
+{"op": "verify", "kind": "online", "of": ["B12", "xaxis"], "expect": 0, "tol": 0.001, "label": "B₁₂(12,0) 在 x 轴上"}
+{"op": "verify", "kind": "online", "of": ["P2", "hOuter"], "expect": 0, "tol": 0.001, "label": "P₂ 在外侧等高线 y=1/36 上"}
+{"op": "verify", "kind": "online", "of": ["P12", "hOuter"], "expect": 0, "tol": 0.001, "label": "P₁₂ 在外侧等高线上"}
+{"op": "verify", "kind": "online", "of": ["P6", "hInner"], "expect": 0, "tol": 0.001, "label": "P₆ 在内侧等高线 y=5/36 上"}
+{"op": "verify", "kind": "online", "of": ["P8", "hInner"], "expect": 0, "tol": 0.001, "label": "P₈ 在内侧等高线上"}
+{"op": "verify", "kind": "online", "of": ["B7", "sym"], "expect": 0, "tol": 0.001, "label": "B₇ 在对称轴 x=7 上"}
+{"op": "verify", "kind": "online", "of": ["U", "sym"], "expect": 0, "tol": 0.001, "label": "U 在对称轴 x=7 上"}
+{"op": "verify", "kind": "online", "of": ["Q", "sym"], "expect": 0, "tol": 0.001, "label": "Q 在对称轴 x=7 上"}
+{"op": "verify", "kind": "online", "of": ["R", "sym"], "expect": 0, "tol": 0.001, "label": "R 在对称轴 x=7 上"}
+{"op": "verify", "kind": "collinear", "of": ["B2", "B7", "B12"], "expect": 0, "tol": 0.001, "label": "B₂/B₇/B₁₂ 共线于 x 轴"}
+{"op": "verify", "kind": "collinear", "of": ["B3", "B7", "B11"], "expect": 0, "tol": 0.001, "label": "对称底点 B₃/B₇/B₁₁ 共线于 x 轴"}
+{"op": "verify", "kind": "collinear", "of": ["B6", "B7", "B8"], "expect": 0, "tol": 0.001, "label": "对称底点 B₆/B₇/B₈ 共线于 x 轴"}
+{"op": "verify", "kind": "collinear", "of": ["P2", "Q", "P12"], "expect": 0, "tol": 0.001, "label": "P₂/Q/P₁₂ 水平共线（对称等高）"}
+{"op": "verify", "kind": "collinear", "of": ["P6", "R", "P8"], "expect": 0, "tol": 0.001, "label": "P₆/R/P₈ 水平共线（对称等高）"}
+{"op": "verify", "kind": "collinear", "of": ["B7", "Q", "R", "U"], "expect": 0, "tol": 0.001, "label": "B₇/Q/R/U 竖直共线于对称轴 x=7"}
+{"op": "verify", "kind": "perpendicular", "of": ["B2", "P2", "B2", "B12"], "expect": 0, "tol": 0.5, "label": "bar₂ 竖直 ⟂ x 轴"}
+{"op": "verify", "kind": "perpendicular", "of": ["B7", "P7", "B2", "B12"], "expect": 0, "tol": 0.5, "label": "bar₇ 竖直 ⟂ x 轴（众数柱）"}
+{"op": "verify", "kind": "perpendicular", "of": ["B12", "P12", "B2", "B12"], "expect": 0, "tol": 0.5, "label": "bar₁₂ 竖直 ⟂ x 轴"}
+{"op": "verify", "kind": "perpendicular", "of": ["P2", "P12", "B7", "U"], "expect": 0, "tol": 0.5, "label": "外侧等高线 hOuter ⟂ 对称轴 x=7"}
+{"op": "verify", "kind": "perpendicular", "of": ["P6", "P8", "B7", "U"], "expect": 0, "tol": 0.5, "label": "内侧等高线 hInner ⟂ 对称轴 x=7"}
+{"op": "verify", "kind": "parallel", "of": ["B2", "P2", "B7", "P7"], "expect": 0, "tol": 0.5, "label": "bar₂ ∥ bar₇"}
+{"op": "verify", "kind": "parallel", "of": ["B6", "P6", "B8", "P8"], "expect": 0, "tol": 0.5, "label": "bar₆ ∥ bar₈"}
+{"op": "verify", "kind": "parallel", "of": ["P2", "P12", "B2", "B12"], "expect": 0, "tol": 0.5, "label": "hOuter ∥ x 轴"}
+{"op": "verify", "kind": "angle", "of": ["P2", "B2", "B12"], "expect": 90, "tol": 0.5, "label": "∠P₂B₂B₁₂=90°（柱垂直底边）"}
+{"op": "verify", "kind": "angle", "of": ["P7", "B7", "B12"], "expect": 90, "tol": 0.5, "label": "∠P₇B₇B₁₂=90°（众数柱垂直底边）"}
+{"op": "inspect", "ids": ["B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11", "B12", "U", "Q", "R", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "sym", "hOuter", "hInner", "bar2", "bar3", "bar4", "bar5", "bar6", "bar7", "bar8", "bar9", "bar10", "bar11", "bar12", "symOuter", "symInner"]}
+
+// message：两枚公平骰子点数之和 X∈{2,...,12} 共有 36 个等可能结果，频数依次为 1,2,3,4,5,6,5,4,3,2,1，故分布列 P(X=k)=n_k/36，柱状图关于 x=7 对称、众数为 7（概率 1/6≈0.1667）。由 Σk·n_k=252 得 E(X)=252/36=7；由 Σk²·n_k=1974 得 E(X²)=1974/36≈54.8333，从而 D(X)=E(X²)−[E(X)]²=35/6≈5.8333（标准差 σ≈2.4152）。17 项 evaluate、12 项距离、11 项在线、6 项共线、5 项垂直、3 项平行与 2 项 90° 角断言均已回读验证。
+变式 A（换古典概型/参数）：改掷三枚骰子或改为二项分布 B(n,p) 时，先用 Python 列出全部频数 n_k 与 Σn_k，按同一公式重算 P(X=k)=n_k/Σn、E(X)=Σk·n_k/Σn、D(X)=Σk²·n_k/Σn−[E(X)]²，再同步改柱顶纵坐标与 evaluate 常量式；别照抄 36/7/35/6。
+变式 B（只画分布列与对称性）：保留 B*/P*/bar*/hOuter/hInner/symOuter/symInner 与 Q/R，省略 U/sym 以外辅助项，message 陈述分布列与 E(X)/D(X)，只用 evaluate 核 Σn=36、E(X)=7、D(X)=5.8333 与 distance 核 |P2P12|=10、|QP2|=|QP12|=5。
+变式 C（快照上改）：已有 B*/P*/bar*/sym 等先 inspect 回读；改骰子面数或改概率模型时同步改柱顶纵坐标、对称轴横坐标与 evaluate 的分子/分母常量式，用 move 局部更新自由点、只补偏差 verify，不 clear 整板。
+要点：① 协议无 distribution/pmf/expect/variance op、verify 无 kind:expect/variance/pmf，折算为已有 point/line/segment + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，别编 op/kind；
+     ② 离散分布列 = "枚举样本空间频数 n_k → 柱底/柱顶几何化 P(X=k)=n_k/Σn → 对称轴与等高段体现对称 → evaluate 核 Σn/Σkn/Σk²n/E/D/对称差 + distance/online/collinear/perpendicular/parallel/angle + inspect 回读"闭环；
+     ③ evaluate 全用纯算术常量式，不写 Σ()/E()/D()/C()/"pi"/"π"/滑动条名；坐标写数值不写表达式，先创建后引用；
+     ④ 频数分段 k≤7 取 k−1、k≥8 取 13−k，D(X)=E(X²)−[E(X)]² 别漏减 [E(X)]²；
+     ⑤ 命令顺序：point×25 → line×3 → segment×13 → verify evaluate×17 → distance×12 → online×11 → collinear×6 → perpendicular×5 → parallel×3 → angle×2 → inspect；
+     ⑥ 数值全经 Python fractions/math 核算 + executor 同款 evalExprAt 复核：56 项 verify 全对；与例134/例133 方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为 k≥8 频数写错、方差漏减 49、柱高未除 36 或 evaluate 塞非算术符号，按例6只重发偏差项、不 clear 整板。
 
 
 # 画板规范
