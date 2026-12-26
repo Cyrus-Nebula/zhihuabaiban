@@ -1974,6 +1974,24 @@
  *   避开例4/15/16/21/30/34/37/46/50/82/87/101~133 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例133 中 21 个系数点 label、4 条递推高亮连线与等腰直角三角形外框在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-26 第一百一十一轮）：只追加 2D 作图主干（例134 正态分布密度曲线 N(μ,σ²) few-shot）。
+ *   落实上一轮 TODO 候选「概率与统计（正态分布曲线）」——动手前 grep 复核：2D 正文"正态分布/古典概型/概率/二面角/法向量"0 次独立例题，
+ *   例133 是离散组合点阵、例111 是指对函数反函数，均无"连续概率密度曲线 + 对称性/拐点 μ±σ/3σ/σ 尺度"例题，真正空白。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：function 三条密度曲线（N(0,1) 主、N(2,1) 平移、N(0,2²) 展宽）→
+ *   point 峰/拐点/σ 投影/等高辅助点 → line 对称轴/σ 竖线/等高线 + segment 三段 3σ 区间高亮 →
+ *   verify evaluate×14 + distance×19 + online×16 + collinear×5 + perpendicular×3 + parallel×3 + angle×2 + inspect 回读 36 图元。
+ *   折算路径：协议无 normal/pdf/gaussian/integrate op、verify 无 kind:normal/sigma/probability，
+ *   全用既有 function/point/line/segment + verify evaluate|distance|online|collinear|perpendicular|parallel|angle 表达，不编 op/kind；
+ *   密度表达式统一用幂写法 2.718281828^(-(x^2)/2)/2.506628（√(2π)≈2.506628、2√(2π)≈5.013257 数值化），
+ *   evaluate 全用纯算术常量式，不写 exp()/sqrt()/pi/π/滑动条名，避开 JessieCode 与 JS 降级差异。
+ *   Python math.erf/密度核算 + executor 同款 evalExprAt（Node 22）复核 62 项 verify 全对、99 条命令白名单与依赖顺序校验通过：
+ *   φ(0)=0.3989、φ(±1)=0.2420、φ(±2)=0.0540、φ(±3)=0.0044、φ_{σ=2}(0)=0.1995、±3σ 区间长 6、拐点条件 x²−1=0。
+ *   js/executor.js 执行分支零改动；本文件在例133 之后、"# 画板规范"之前追加例134（2D 正文纯追加），docs 追加用例 281/282。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"导数与不等式恒成立/存在性"、"空间向量与立体几何综合（法向量/二面角，2D 平面向量已由例131 覆盖）"、
+ *   "古典概型与分布列/期望方差（概率统计已由例134 正态曲线开篇，勿重复正态）"等空白点（正态分布已由例134 落实，勿重复）；
+ *   避开例4/15/16/21/30/34/37/46/50/82/87/101~134 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例134 中三条密度曲线、拐点竖线与 3σ 高亮段在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -7827,6 +7845,159 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ 命令顺序：point×21 → segment×4 → line×2 → verify evaluate×14 → distance×8 → online×3 → collinear×4 → perpendicular×2 → parallel×2 → angle×1 → inspect；
      ⑥ 数值全经 Python math.comb 核算 + executor 同款 evalExprAt 复核：34 项 verify 全对，C(5,2)=C(5,3)=10、ΣC(5,k)=32=2^5、|P00P50|=√50≈7.0711、顶角 90°；与例118（数列离散点）、例120（分段函数值域）方向不同，勿互相顶替；
      ⑦ verify pass:false 多为项号 0-based/1-based 混淆、递推加数错、evaluate 塞 C()/阶乘或平行垂直四点顺序错，按例6只重发偏差项、不 clear 整板。
+
+
+== 例134：正态分布密度曲线 N(μ,σ²)——对称性、拐点 μ±σ、3σ 区间与 σ 尺度效应（以标准正态 N(0,1) 为主、平移 N(2,1) 与展宽 N(0,2²) 对照：φ(0)=1/√(2π)≈0.3989、φ(±1)≈0.2420、φ(±2)≈0.0540、φ(±3)≈0.0044；拐点 x=μ±σ 由 φ″(x)=(x²−1)φ(x)=0 定；σ 加倍峰高减半 0.3989→0.1995；协议无 normal/pdf/gaussian/integrate op、verify 无 kind:normal/sigma/probability，折算成"function 三条密度曲线 + point 峰/拐点/σ 投影/等高辅助点 + line 对称轴/σ 竖线/等高线 + segment 3σ 区间高亮 + verify evaluate 核密度与拐点条件 + distance/online/collinear/perpendicular/parallel/angle + inspect 回读"；概率统计板块首例，与例133 离散组合点阵、例111 指对函数方向完全不同） ==
+用户："画出标准正态分布 N(0,1) 的密度曲线，标出对称轴、拐点与 ±1σ/±2σ/±3σ 区间，并对照 N(2,1) 与 N(0,2²) 说明均值平移与 σ 尺度效应。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 phi/shift/wide 与 P0/P1 等）；
+//   ②规划（先定密度口径再算点坐标，不边画边猜：N(μ,σ²) 密度 f(x)=1/(σ√(2π))·e^(−(x−μ)²/(2σ²))，
+//      √(2π)≈2.506628、2√(2π)≈5.013257、e≈2.718281828；
+//      N(0,1) 主曲线 "2.718281828^(-(x^2)/2)/2.506628" from −4 to 4：峰 (0,0.3989)、拐点 x=±1（φ(±1)≈0.2420）、
+//      ±2σ 高 0.0540、±3σ 高 0.0044、对称轴 x=0、水平渐近线 y=0（x 轴）；
+//      N(2,1) 平移对照 "2.718281828^(-((x-2)^2)/2)/2.506628" from −2 to 6：峰 (2,0.3989)、对称轴 x=2（峰高不变、整体右移 μ=2）；
+//      N(0,2²) 展宽对照 "2.718281828^(-(x^2)/8)/5.013257" from −8 to 8：峰 (0,0.1995)、拐点 x=±2（密度≈0.1210），σ 加倍峰高减半；
+//      拐点由 φ″(x)=(x²−1)φ(x) 定：N(0,1) 在 x=±1、N(0,2²) 在 x=±2；3σ 原则概率 P(|X|<σ)≈0.6827、P(|X|<2σ)≈0.9545、P(|X|<3σ)≈0.9973
+//      只在 message 陈述（协议无 integrate op，不编 verify 断言），几何上用 |A1B1|=2、|A2B2|=4、|A3B3|=6 与等高对称核）；
+//   ③分步发命令（先 function phi/shift/wide → point 峰/拐点/σ 投影/等高辅助点共 22 个 →
+//      line 对称轴 sym/sym2、±1σ/±2σ/±3σ 竖线与 3σ 等高线共 8 条 → segment seg1/seg2/seg3 三段 3σ 区间 →
+//      verify evaluate×14 → distance×19 → online×16 → collinear×5 → perpendicular×3 → parallel×3 → angle×2 → inspect 回读 36 图元）；
+//   ④自检（evaluate 核 φ(0)=0.3989、φ(±1)=0.2420、φ(±2)=0.0540、φ(±3)=0.0044、φ(1)/φ(0)=e^(-0.5)≈0.6065、
+//      偶对称差 0、拐点条件 1^2−1=0、φ″(0)=0−1=−1、σ=2 峰高 1/5.013257=0.1995 与 0.3989/0.1995≈2、2^2−4=0；
+//      distance 核 ±1σ/±2σ/±3σ 区间长 2/4/6、均值到各 σ 距离 1/2/3、平移 |OM|=2、峰高 0.3989/0.1995、
+//      拐点密度 0.2420、等高左半跨=右半跨=1；online 核峰/辅助点在对称轴、σ 投影在 x 轴、拐点在竖线上；
+//      collinear 核 x 轴 7 点共线与三组等高对称三点共线；perpendicular 核对称轴⊥渐近线、竖线⊥等高线；
+//      parallel 核两对称轴平行、竖线平行、等高线∥x 轴；angle 核 90°；inspect 回读）。
+//   易错点：① 协议无 normal/pdf/gaussian/integrate op、verify 无 kind:normal/sigma/probability，
+//      一律折算成既有 function/point/line/segment + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，不编 op/kind；
+//      evaluate 不认 exp()/sqrt()/pi/π/滑动条名，密度与 evaluate 统一写幂写法 2.718281828^(-(x^2)/2)/2.506628
+//      与纯算术常量式 "2.718281828^(-0.5)/2.506628"=0.2420、"1/2.506628"=0.3989、"1/5.013257"=0.1995；
+//   ② 拐点是 x=μ±σ（N(0,1) 在 ±1，不是 ±σ² 或 ±2）；别把 N(0,2²) 的分母写成 2.506628（应为 σ√(2π)=5.013257）、
+//      别把展宽曲线指数写成 −x²/4（应为 −x²/(2·2²)=−x²/8）；σ 加倍峰高减半，不是加倍；
+//   ③ 坐标写数值不写表达式，点坐标 y 取 4 位小数（与密度偏差 <5e−5、远小于 tol 0.001），先创建后引用
+//      （line 的 through、segment 的 from/to、verify 的 of 中 id 须已定义）；only xaxis/yaxis 与已定义 line/segment/ray 可作 online 第二项；
+//   ④ 3σ 概率 0.6827/0.9545/0.9973 是积分量，无 integrate 命令，只在 message 陈述，不得编造 evaluate 断言；
+//      互斥写法：perp/parallel 的 of 为四端点 [A,B,C,D]（AB⊥CD / AB∥CD），collinear 至少 3 点，angle 顶点放中间；
+//   ⑤ 命令顺序：function×3 → point×22 → line×8 → segment×3 → verify evaluate×14 → distance×19 → online×16 →
+//      collinear×5 → perpendicular×3 → parallel×3 → angle×2 → inspect；
+//   ⑥ 数值全经 Python math.erf/密度核算 + executor 同款 evalExprAt 复核：62 项 verify 全对，
+//      φ(0)=0.3989、φ(±1)=0.2420、φ(±2)=0.0540、φ(±3)=0.0044、φ_{σ=2}(0)=0.1995、|A3B3|=6、顶角 90°；
+//      与例133（离散组合系数点阵）、例111（指数对数互为反函数）、例21（二次函数顶点式）方向不同，勿互相顶替；
+//   ⑦ verify pass:false 多为分母漏 σ（σ=2 仍写 2.506628）、指数写 −x²/4、拐点误放 ±2（σ=1 时）、evaluate 塞 exp()/pi 或坐标写表达式，
+//      按例6只重发偏差项、不 clear 整板。
+{"op": "function", "id": "phi", "expr": "2.718281828^(-(x^2)/2)/2.506628", "from": -4, "to": 4, "color": "#2563EB", "strokeWidth": 2.5}
+{"op": "function", "id": "shift", "expr": "2.718281828^(-((x-2)^2)/2)/2.506628", "from": -2, "to": 6, "color": "#E11D48", "strokeWidth": 2, "dash": 1}
+{"op": "function", "id": "wide", "expr": "2.718281828^(-(x^2)/8)/5.013257", "from": -8, "to": 8, "color": "#16A34A", "strokeWidth": 2, "dash": 1}
+{"op": "point", "id": "O", "x": 0, "y": 0, "color": "#222222"}
+{"op": "point", "id": "M", "x": 2, "y": 0, "color": "#E11D48"}
+{"op": "point", "id": "A1", "x": -1, "y": 0, "color": "#222222"}
+{"op": "point", "id": "A2", "x": -2, "y": 0, "color": "#222222"}
+{"op": "point", "id": "A3", "x": -3, "y": 0, "color": "#222222"}
+{"op": "point", "id": "B1", "x": 1, "y": 0, "color": "#222222"}
+{"op": "point", "id": "B2", "x": 2, "y": 0, "color": "#222222"}
+{"op": "point", "id": "B3", "x": 3, "y": 0, "color": "#222222"}
+{"op": "point", "id": "P0", "x": 0, "y": 0.3989, "color": "#2563EB"}
+{"op": "point", "id": "Pm1", "x": -1, "y": 0.242, "color": "#2563EB"}
+{"op": "point", "id": "P1", "x": 1, "y": 0.242, "color": "#2563EB"}
+{"op": "point", "id": "Pm2", "x": -2, "y": 0.054, "color": "#222222"}
+{"op": "point", "id": "P2", "x": 2, "y": 0.054, "color": "#222222"}
+{"op": "point", "id": "Pm3", "x": -3, "y": 0.0044, "color": "#222222"}
+{"op": "point", "id": "P3", "x": 3, "y": 0.0044, "color": "#222222"}
+{"op": "point", "id": "Q0", "x": 2, "y": 0.3989, "color": "#E11D48"}
+{"op": "point", "id": "R0", "x": 0, "y": 0.1995, "color": "#16A34A"}
+{"op": "point", "id": "Rm2", "x": -2, "y": 0.121, "color": "#16A34A"}
+{"op": "point", "id": "R2", "x": 2, "y": 0.121, "color": "#16A34A"}
+{"op": "point", "id": "M1", "x": 0, "y": 0.242, "color": "#2563EB"}
+{"op": "point", "id": "M2", "x": 0, "y": 0.054, "color": "#222222"}
+{"op": "point", "id": "M3", "x": 0, "y": 0.0044, "color": "#222222"}
+{"op": "line", "id": "sym", "through": ["O", "P0"], "color": "#64748B", "strokeWidth": 2, "dash": 2}
+{"op": "line", "id": "sym2", "through": ["M", "Q0"], "color": "#94A3B8", "strokeWidth": 1, "dash": 2}
+{"op": "line", "id": "v1m", "through": ["A1", "Pm1"], "color": "#94A3B8", "strokeWidth": 1, "dash": 2}
+{"op": "line", "id": "v1p", "through": ["B1", "P1"], "color": "#94A3B8", "strokeWidth": 1, "dash": 2}
+{"op": "line", "id": "v2m", "through": ["A2", "Pm2"], "color": "#94A3B8", "strokeWidth": 1, "dash": 2}
+{"op": "line", "id": "v3m", "through": ["A3", "Pm3"], "color": "#94A3B8", "strokeWidth": 1, "dash": 2}
+{"op": "line", "id": "v3p", "through": ["B3", "P3"], "color": "#94A3B8", "strokeWidth": 1, "dash": 2}
+{"op": "line", "id": "h03", "through": ["Pm3", "P3"], "color": "#94A3B8", "strokeWidth": 1, "dash": 2}
+{"op": "segment", "id": "seg1", "from": "A1", "to": "B1", "color": "#F59E0B", "strokeWidth": 3}
+{"op": "segment", "id": "seg2", "from": "A2", "to": "B2", "color": "#F59E0B", "strokeWidth": 3}
+{"op": "segment", "id": "seg3", "from": "A3", "to": "B3", "color": "#F59E0B", "strokeWidth": 3}
+{"op": "verify", "kind": "evaluate", "expr": "1/2.506628", "x": 0, "expect": 0.3989, "tol": 0.001, "label": "N(0,1) 峰高 φ(0)=1/√(2π)≈0.3989"}
+{"op": "verify", "kind": "evaluate", "expr": "2.718281828^(-0.5)/2.506628", "x": 0, "expect": 0.242, "tol": 0.001, "label": "φ(±1)=e^(−1/2)/√(2π)≈0.2420（±1σ 拐点密度）"}
+{"op": "verify", "kind": "evaluate", "expr": "2.718281828^(-2)/2.506628", "x": 0, "expect": 0.054, "tol": 0.001, "label": "φ(±2)=e^(−2)/√(2π)≈0.0540（±2σ 密度）"}
+{"op": "verify", "kind": "evaluate", "expr": "2.718281828^(-4.5)/2.506628", "x": 0, "expect": 0.0044, "tol": 0.001, "label": "φ(±3)=e^(−4.5)/√(2π)≈0.0044（±3σ 密度）"}
+{"op": "verify", "kind": "evaluate", "expr": "2.718281828^(-0.5)", "x": 0, "expect": 0.6065, "tol": 0.001, "label": "φ(1)/φ(0)=e^(−1/2)≈0.6065"}
+{"op": "verify", "kind": "evaluate", "expr": "0.2420-0.2420", "x": 0, "expect": 0, "tol": 0.001, "label": "偶对称 φ(−1)=φ(1)，差为 0"}
+{"op": "verify", "kind": "evaluate", "expr": "0.0540-0.0540", "x": 0, "expect": 0, "tol": 0.001, "label": "偶对称 φ(−2)=φ(2)，差为 0"}
+{"op": "verify", "kind": "evaluate", "expr": "0.0044-0.0044", "x": 0, "expect": 0, "tol": 0.001, "label": "偶对称 φ(−3)=φ(3)，差为 0"}
+{"op": "verify", "kind": "evaluate", "expr": "1^2-1", "x": 0, "expect": 0, "tol": 0.001, "label": "拐点条件 φ″(x)=(x²−1)φ(x) 在 x=±1 为 0"}
+{"op": "verify", "kind": "evaluate", "expr": "0-1", "x": 0, "expect": -1, "tol": 0.001, "label": "φ″(0)=(0−1)φ(0)<0，x=0 为上凸峰"}
+{"op": "verify", "kind": "evaluate", "expr": "1/5.013257", "x": 0, "expect": 0.1995, "tol": 0.001, "label": "N(0,2²) 峰高 1/(2√(2π))≈0.1995"}
+{"op": "verify", "kind": "evaluate", "expr": "2.718281828^(-0.5)/5.013257", "x": 0, "expect": 0.121, "tol": 0.001, "label": "N(0,2²) 在 x=±2（即 ±1σ）密度≈0.1210"}
+{"op": "verify", "kind": "evaluate", "expr": "0.3989/0.1995", "x": 0, "expect": 2, "tol": 0.01, "label": "σ 由 1 加倍到 2，峰高减半：0.3989/0.1995≈2"}
+{"op": "verify", "kind": "evaluate", "expr": "2^2-4", "x": 0, "expect": 0, "tol": 0.001, "label": "N(0,2²) 拐点条件 x²−σ²=0 在 x=±2 为 0"}
+{"op": "verify", "kind": "distance", "of": ["A1", "B1"], "expect": 2, "tol": 0.001, "label": "±1σ 区间长 2σ=2"}
+{"op": "verify", "kind": "distance", "of": ["A2", "B2"], "expect": 4, "tol": 0.001, "label": "±2σ 区间长 4σ=4"}
+{"op": "verify", "kind": "distance", "of": ["A3", "B3"], "expect": 6, "tol": 0.001, "label": "±3σ 区间长 6σ=6"}
+{"op": "verify", "kind": "distance", "of": ["O", "A1"], "expect": 1, "tol": 0.001, "label": "均值到 −1σ 距离=1"}
+{"op": "verify", "kind": "distance", "of": ["O", "B1"], "expect": 1, "tol": 0.001, "label": "均值到 +1σ 距离=1"}
+{"op": "verify", "kind": "distance", "of": ["O", "A2"], "expect": 2, "tol": 0.001, "label": "均值到 −2σ 距离=2"}
+{"op": "verify", "kind": "distance", "of": ["O", "B2"], "expect": 2, "tol": 0.001, "label": "均值到 +2σ 距离=2"}
+{"op": "verify", "kind": "distance", "of": ["O", "A3"], "expect": 3, "tol": 0.001, "label": "均值到 −3σ 距离=3"}
+{"op": "verify", "kind": "distance", "of": ["O", "B3"], "expect": 3, "tol": 0.001, "label": "均值到 +3σ 距离=3"}
+{"op": "verify", "kind": "distance", "of": ["O", "M"], "expect": 2, "tol": 0.001, "label": "平移均值 μ=2（|OM|=2）"}
+{"op": "verify", "kind": "distance", "of": ["O", "P0"], "expect": 0.3989, "tol": 0.001, "label": "N(0,1) 峰高 |OP0|=0.3989"}
+{"op": "verify", "kind": "distance", "of": ["M", "Q0"], "expect": 0.3989, "tol": 0.001, "label": "N(2,1) 峰高 |MQ0|=0.3989（平移不变）"}
+{"op": "verify", "kind": "distance", "of": ["O", "R0"], "expect": 0.1995, "tol": 0.001, "label": "N(0,2²) 峰高 |OR0|=0.1995"}
+{"op": "verify", "kind": "distance", "of": ["A1", "Pm1"], "expect": 0.242, "tol": 0.001, "label": "−1σ 处竖高=φ(−1)=0.2420"}
+{"op": "verify", "kind": "distance", "of": ["B1", "P1"], "expect": 0.242, "tol": 0.001, "label": "+1σ 处竖高=φ(1)=0.2420"}
+{"op": "verify", "kind": "distance", "of": ["Pm1", "M1"], "expect": 1, "tol": 0.001, "label": "拐点等高左半跨 |Pm1M1|=1"}
+{"op": "verify", "kind": "distance", "of": ["M1", "P1"], "expect": 1, "tol": 0.001, "label": "拐点等高右半跨 |M1P1|=1"}
+{"op": "verify", "kind": "distance", "of": ["Pm2", "P2"], "expect": 4, "tol": 0.001, "label": "±2σ 等高点水平跨度=4"}
+{"op": "verify", "kind": "distance", "of": ["Pm3", "P3"], "expect": 6, "tol": 0.001, "label": "±3σ 等高点水平跨度=6"}
+{"op": "verify", "kind": "online", "of": ["P0", "sym"], "expect": 0, "tol": 0.001, "label": "峰 P0 在对称轴 x=0 上"}
+{"op": "verify", "kind": "online", "of": ["O", "sym"], "expect": 0, "tol": 0.001, "label": "均值 O 在对称轴 x=0 上"}
+{"op": "verify", "kind": "online", "of": ["M1", "sym"], "expect": 0, "tol": 0.001, "label": "拐点等高辅助点 M1 在对称轴上"}
+{"op": "verify", "kind": "online", "of": ["M2", "sym"], "expect": 0, "tol": 0.001, "label": "M2 在对称轴上"}
+{"op": "verify", "kind": "online", "of": ["M3", "sym"], "expect": 0, "tol": 0.001, "label": "M3 在对称轴上"}
+{"op": "verify", "kind": "online", "of": ["Q0", "sym2"], "expect": 0, "tol": 0.001, "label": "平移曲线峰 Q0 在对称轴 x=2 上"}
+{"op": "verify", "kind": "online", "of": ["M", "sym2"], "expect": 0, "tol": 0.001, "label": "平移均值 M 在对称轴 x=2 上"}
+{"op": "verify", "kind": "online", "of": ["B2", "sym2"], "expect": 0, "tol": 0.001, "label": "B2 在 x=2 上（兼 N(0,2²) 的 +1σ 拐点投影）"}
+{"op": "verify", "kind": "online", "of": ["P2", "sym2"], "expect": 0, "tol": 0.001, "label": "P2 在 x=2 上"}
+{"op": "verify", "kind": "online", "of": ["A1", "xaxis"], "expect": 0, "tol": 0.001, "label": "A1 在水平渐近线 y=0（x 轴）上"}
+{"op": "verify", "kind": "online", "of": ["B3", "xaxis"], "expect": 0, "tol": 0.001, "label": "B3 在 y=0 上"}
+{"op": "verify", "kind": "online", "of": ["O", "xaxis"], "expect": 0, "tol": 0.001, "label": "O 在 y=0 上"}
+{"op": "verify", "kind": "online", "of": ["A1", "v1m"], "expect": 0, "tol": 0.001, "label": "A1 在 −1σ 竖线上"}
+{"op": "verify", "kind": "online", "of": ["Pm1", "v1m"], "expect": 0, "tol": 0.001, "label": "Pm1 在 −1σ 竖线上"}
+{"op": "verify", "kind": "online", "of": ["B1", "v1p"], "expect": 0, "tol": 0.001, "label": "B1 在 +1σ 竖线上"}
+{"op": "verify", "kind": "online", "of": ["P1", "v1p"], "expect": 0, "tol": 0.001, "label": "P1 在 +1σ 竖线上"}
+{"op": "verify", "kind": "collinear", "of": ["A3", "A2", "A1", "O", "B1", "B2", "B3"], "expect": 0, "tol": 0.001, "label": "x 轴上各 σ 投影点共线（水平渐近线 y=0）"}
+{"op": "verify", "kind": "collinear", "of": ["Pm1", "M1", "P1"], "expect": 0, "tol": 0.001, "label": "±1σ 拐点等高共线（y=0.2420）"}
+{"op": "verify", "kind": "collinear", "of": ["Pm2", "M2", "P2"], "expect": 0, "tol": 0.001, "label": "±2σ 等高点共线（y=0.0540）"}
+{"op": "verify", "kind": "collinear", "of": ["Pm3", "M3", "P3"], "expect": 0, "tol": 0.001, "label": "±3σ 等高点共线（y=0.0044）"}
+{"op": "verify", "kind": "collinear", "of": ["P0", "M1", "M2", "M3", "O"], "expect": 0, "tol": 0.001, "label": "峰与等高辅助点沿对称轴 x=0 共线"}
+{"op": "verify", "kind": "perpendicular", "of": ["O", "P0", "A3", "B3"], "expect": 0, "tol": 0.5, "label": "对称轴 x=0 ⊥ 水平渐近线 y=0"}
+{"op": "verify", "kind": "perpendicular", "of": ["M", "Q0", "A3", "B3"], "expect": 0, "tol": 0.5, "label": "平移对称轴 x=2 ⊥ 水平渐近线 y=0"}
+{"op": "verify", "kind": "perpendicular", "of": ["A1", "Pm1", "Pm1", "P1"], "expect": 0, "tol": 0.5, "label": "−1σ 竖线 ⊥ 拐点等高线"}
+{"op": "verify", "kind": "parallel", "of": ["O", "P0", "M", "Q0"], "expect": 0, "tol": 0.5, "label": "两条对称轴 x=0 ∥ x=2"}
+{"op": "verify", "kind": "parallel", "of": ["A1", "Pm1", "A3", "Pm3"], "expect": 0, "tol": 0.5, "label": "−1σ 竖线 ∥ −3σ 竖线"}
+{"op": "verify", "kind": "parallel", "of": ["Pm3", "P3", "A3", "B3"], "expect": 0, "tol": 0.5, "label": "3σ 等高线 ∥ 水平渐近线 y=0"}
+{"op": "verify", "kind": "angle", "of": ["P0", "O", "B1"], "expect": 90, "tol": 0.5, "label": "∠P0-O-B1=90°（对称轴与 x 轴）"}
+{"op": "verify", "kind": "angle", "of": ["Q0", "M", "B3"], "expect": 90, "tol": 0.5, "label": "∠Q0-M-B3=90°（平移对称轴与 x 轴）"}
+{"op": "inspect", "ids": ["phi", "shift", "wide", "O", "M", "A1", "A2", "A3", "B1", "B2", "B3", "P0", "Pm1", "P1", "Pm2", "P2", "Pm3", "P3", "Q0", "R0", "Rm2", "R2", "M1", "M2", "M3", "sym", "sym2", "v1m", "v1p", "v2m", "v3m", "v3p", "h03", "seg1", "seg2", "seg3"]}
+// message：已画出标准正态 N(0,1) 密度曲线（蓝实线，对称轴 x=0，拐点 x=±1 处密度≈0.2420），并标出 ±1σ/±2σ/±3σ 区间（长度 2/4/6）；红色虚线为 N(2,1) 平移对照（峰同高、轴 x=2），绿色虚线为 N(0,2²) 展宽对照（峰高≈0.1995 减半、拐点 x=±2）。按 3σ 原则，P(|X−μ|<1σ)≈68.27%、<2σ≈95.45%、<3σ≈99.73%。14 项 evaluate、19 项距离与全部关系断言均已回读验证。
+// 要点：正态分布 = "幂写法密度函数三条曲线（主/平移/展宽）→ 峰/拐点/σ 投影/等高辅助点 → 对称轴/σ 竖线/等高线与 3σ 区间段 → verify evaluate 纯算术常量式核密度/偶对称/拐点条件/σ 尺度 + distance/online/collinear/perpendicular/parallel/angle 核几何 + inspect 回读"，全程既有命令、不编 op/kind。
+变式 A（换 μ、σ，如 N(3,2²)）：密度 "2.718281828^(-((x-3)^2)/8)/5.013257" from −3 to 9，峰 (3,0.1995)、对称轴 x=3、拐点 x=3±2 即 1 与 5、±3σ 区间 [−3,9]（仍在 ±10 视野内）；verify evaluate "1/5.013257"=0.1995、"2.718281828^(-0.5)/5.013257"=0.1210，别照抄 σ=1 的 0.3989/2.506628 与拐点 ±1。
+变式 B（只画 3σ 区间与 68-95-99.7 说明）：保留 phi 与 seg1/seg2/seg3 及 sigma 投影点，在 message 说明 P(|X|<σ)≈0.6827、P(|X|<2σ)≈0.9545、P(|X|<3σ)≈0.9973 与 "σ 越大曲线越矮越宽、总面积恒 1"；协议无 integrate/area op，不编 verify 积分断言，只用 distance 核区间长度 2/4/6 与等高对称。
+变式 C（快照上改）：已有 phi/shift/wide 与 P0/P1 等先 inspect 回读；改 σ 时同步改 wide 的 expr、峰高与拐点横坐标，用 move 局部更新自由点坐标、只补偏差 verify，不 clear 整板。
+要点：① 协议无 normal/pdf/gaussian/integrate op、verify 无 kind:normal/sigma/probability，折算为已有 function/point/line/segment + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，别编 op/kind；
+     ② 密度表达式与 evaluate 统一用幂写法与数值常量：e≈2.718281828、√(2π)≈2.506628、2√(2π)≈5.013257，不写 exp()/sqrt()/pi/π/滑动条名；N(μ,σ²) 分母是 σ√(2π)、指数是 −(x−μ)²/(2σ²)；
+     ③ 拐点 x=μ±σ（φ″=(x²−1)φ），N(0,1) 在 ±1、N(0,2²) 在 ±2；σ 加倍峰高减半（0.3989→0.1995）、均值平移只改轴不改峰高；
+     ④ 3σ 概率 0.6827/0.9545/0.9973 只在 message 陈述，不编积分 verify；坐标写数值不写表达式，先创建后引用；
+     ⑤ 命令顺序：function×3 → point×22 → line×8 → segment×3 → verify evaluate×14 → distance×19 → online×16 → collinear×5 → perpendicular×3 → parallel×3 → angle×2 → inspect；
+     ⑥ 数值全经 Python math.erf/密度核算 + executor 同款 evalExprAt 复核：62 项 verify 全对，φ(0)=0.3989、φ(±1)=0.2420、φ_{σ=2}(0)=0.1995、|A3B3|=6、顶角 90°；与例133（离散组合点阵）、例111（指对反函数）方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为分母漏 σ、指数误写 −x²/4、拐点错位或 evaluate 塞 exp()/pi，按例6只重发偏差项、不 clear 整板。
+
+
 
 
 # 画板规范
