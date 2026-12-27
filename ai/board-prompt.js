@@ -2066,6 +2066,26 @@
  *   避开例4/15/16/21/25/30/34/37/46/50/82/87/101~138 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例138 中 δ×ε 窗口、内点 Q1/Q2 与窗外反例 R1/R2 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-27 第一百一十六轮）：只追加 2D 作图主干（例139 定积分的几何意义与黎曼和/梯形法/中点法 few-shot）。
+ *   落实上一轮 TODO 候选「定积分的几何意义与黎曼和/梯形法」——动手前 grep 复核：2D 正文"定积分/黎曼/梯形法"0 次独立例题，
+ *   "夹逼定理与单调有界定理"仍空白留给下一轮，真正空白的是积分近似与精确值对照。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：f(x)=x²+1 在 [0,3] 上等距 n=3（Δx=1，分点 0/1/2/3），
+ *   先算 f(0)=1/f(1)=2/f(2)=5/f(3)=10 与中点 f(0.5)=1.25/f(1.5)=3.25/f(2.5)=7.25，
+ *   再得左和 L₃=8、右和 R₃=17、中点法 M₃=11.75、梯形法 T₃=12.5、精确 ∫₀³(x²+1)dx=[x³/3+x]₀³=12，
+ *   误差 −4/+5/−0.25/+0.5 与夹逼 L₃<M₃<∫<T₃<R₃；画 function×1 + point×20 + segment×16 + polygon×6 + style×6 →
+ *   verify evaluate×28 + distance×22 + online×42 + collinear×11 + perpendicular×6 + parallel×10 + angle×5 + inspect 回读 43 图元。
+ *   折算路径：协议无 integral/riemann/trapezoid op、verify 无 kind:integral/area/riemann，
+ *   全用既有 function/point/segment/polygon/style + verify evaluate|distance|online|collinear|perpendicular|parallel|angle 表达，不编 op/kind；
+ *   evaluate 全用纯算术常量式（"1+2+5"=8、"3*3*3/3+3"=12、"12.5-12"=0.5），不写 ∫()/sum()/"pi"/"π"/滑动条名。
+ *   Python math 核算 + executor 同款 evalExprAt（Node 22）复核 124 项 verify 全对、174 条命令白名单与依赖顺序校验通过：
+ *   Δx=1、L₃=8、M₃=11.75、∫=12、T₃=12.5、R₃=17、R₃−L₃=Δx[f(3)−f(0)]=9、矩形与梯形四角 90°。
+ *   js/executor.js 执行分支零改动；本文件在例138 之后、"# 画板规范"之前追加例139（2D 正文纯追加），docs 追加用例 291/292。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"夹逼定理与单调有界定理"、
+ *   "空间向量与立体几何综合（法向量/二面角，2D 平面向量已由例131 覆盖，3D 归另一任务）"等空白点
+ *   （定积分几何意义与黎曼和/梯形法/中点法已由例139 落实，勿重复）；
+ *   避开例4/15/16/21/25/30/34/37/46/50/82/87/101~139 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例139 中左和矩形/梯形/右和顶边三层叠色在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -8655,6 +8675,232 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ 命令顺序：function×1 → point×17 → line×5 → segment×8 → verify evaluate×22 → distance×16 → online×25 → collinear×6 → perpendicular×6 → parallel×6 → angle×3 → inspect；
      ⑥ 数值全经 Python math 核算 + executor 同款 evalExprAt 复核：84 项 verify 全对；与例115/例118/例124 方向不同，勿互相顶替；
      ⑦ verify pass:false 多为 δ 误写 ε、窗口边界点坐标错或 evaluate 塞 |...|/abs()，按例6只重发偏差项、不 clear 整板。
+
+
+
+
+
+
+== 例139：定积分的几何意义与黎曼和/梯形法/中点法（f(x)=x²+1 在 [0,3] 上 n=3 等距分割、Δx=1；f(0)=1/f(1)=2/f(2)=5/f(3)=10、中点 f(0.5)=1.25/f(1.5)=3.25/f(2.5)=7.25；左和 L₃=8、中点法 M₃=11.75、精确 ∫₀³(x²+1)dx=12、梯形法 T₃=12.5、右和 R₃=17，单调增凸函数夹逼 L₃<M₃<∫<T₃<R₃；协议无 integral/riemann/trapezoid op、verify 无 kind:integral/area/riemann，折算成"function 曲线 + point 分点/曲线采样点/左和右上角/右和左上角/中点 + segment 竖高/左和顶边/右和顶边/梯形割线/中点高 + polygon 左和矩形与梯形 + style 分层配色 + verify evaluate 纯算术常量式核 L₃/M₃/∫/T₃/R₃ 与误差 + distance/online/collinear/perpendicular/parallel/angle + inspect 回读"；与例115 二分法、例138 ε–δ 窗口方向不同） ==
+用户："用图说明 ∫₀³(x²+1)dx 的几何意义，把它 n=3 等分画左黎曼和、右黎曼和、梯形法与中点法近似，并核对精确值与误差。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 f1/O/x1/x2/x3/P0..P3/A1..A3/B1..B3/Q1..Q3 等）；
+//   ②规划（先把等距分点与函数值算全，不边画边猜：区间 [0,3] 等分 n=3 ⇒ Δx=(3−0)/3=1，分点 x₀=0,x₁=1,x₂=2,x₃=3，中点 0.5/1.5/2.5；
+//      f(x)=x²+1 ⇒ f(0)=1、f(1)=2、f(2)=5、f(3)=10，中点 f(0.5)=1.25、f(1.5)=3.25、f(2.5)=7.25；
+//      左和取每段左端高：L₃=Δx[f(0)+f(1)+f(2)]=1+2+5=8（低估，误差 −4）；
+//      右和取每段右端高：R₃=Δx[f(1)+f(2)+f(3)]=2+5+10=17（高估，误差 +5），且 R₃−L₃=Δx[f(3)−f(0)]=9（望远镜差，不是 3×某常数）；
+//      梯形法取每段割线 (P_{i−1},P_i)：T₃=Δx[(f(0)+f(3))/2+f(1)+f(2)]=5.5+7=12.5（凸函数 ⇒ 高估 +0.5）；
+//      中点法取每段中点高：M₃=Δx[f(0.5)+f(1.5)+f(2.5)]=1.25+3.25+7.25=11.75（凸函数 ⇒ 低估 −0.25）；
+//      精确值 ∫₀³(x²+1)dx=[x³/3+x]₀³=9+3=12；夹逼链 8<11.75<12<12.5<17，且 T₃−M₃=0.75=2×梯形误差）；
+//   ③分步发命令（先 function f1 → point O/x1/x2/x3/m1/m2/m3/P0/P1/P2/P3/A1/A2/A3/B1/B2/B3/Q1/Q2/Q3 共 20 个 →
+//      segment h0..h3/lt1..lt3/rt1..rt3/ch1..ch3/mh1..mh3 共 16 段 →
+//      polygon RL1..RL3（左和矩形）+ TT1..TT3（梯形）共 6 块 → style×6 分层配色 →
+//      verify evaluate×28 → distance×22 → online×42 → collinear×11 → perpendicular×6 → parallel×10 → angle×5 → inspect 回读 43 图元）；
+//   ④自检（evaluate 纯算术常量式核 Δx=1、四点函数值、L₃=8、R₃=17、T₃=12.5、M₃=11.75、精确 ∫=12 与四个误差 −4/+5/+0.5/−0.25、
+//      R₃−L₃=10−1=9、T₃−M₃=0.75；distance 核 Δx=1、四竖高 1/2/5/10、左/右顶边 1、右超左的差 1/3/5、中点高 1.25/3.25/7.25；
+//      online 核底边七点落 xaxis、O/P0/B1 落 yaxis 与每条 segment 端点归属；collinear/perpendicular/parallel/angle 核矩形与梯形格网；inspect 回读）。
+//   易错点：① 协议无 integral/riemann/trapezoid op、verify 无 kind:integral/area/riemann，积分近似一律折算成既有
+//      function/point/segment/polygon/style + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，不编 op/kind；
+//   ② evaluate 全用纯算术常量式（"1+2+5"=8、"3*3*3/3+3"=12、"12.5-12"=0.5、"17-8"=9），
+//      不写 ∫()/sum()/"pi"/"π"/滑动条名；误差带符号（左和 8−12=−4、右和 17−12=+5），别把面积当无符号量写反；
+//   ③ 左和右上角 A1(1,1)/A2(2,2)/A3(3,5) 与右和左上角 B1(0,2)/B2(1,5)/B3(2,10) 是两组不同点：
+//      A_i 高 f(x_{i−1})、B_i 高 f(x_i)，别把 A1 写成 (1,2) 或把 B3 写成 (2,5)；
+//   ④ 梯形割线 ch1/ch2/ch3 连的是曲线采样点 P0→P1→P2→P3（不是 A 点也不是 B 点），
+//      第 i 块梯形面积 = Δx(f(x_{i−1})+f(x_i))/2 = 1.5/3.5/7.5，总和 12.5；
+//   ⑤ 坐标写数值不写表达式，先创建后引用（segment 的 from/to、polygon 的 points、style 的 target、verify 的 of 中 id 须已定义）；
+//      曲线上的点由 evaluate 核函数值，不写 online(...,f1)（online 只认 line/segment/ray/xaxis/yaxis 或三点式）；
+//   ⑥ 命令顺序：function×1 → point×20 → segment×16 → polygon×6 → style×6 →
+//      verify evaluate×28 → distance×22 → online×42 → collinear×11 → perpendicular×6 → parallel×10 → angle×5 → inspect；
+//   ⑦ 数值全经 Python math 核算 + executor 同款 evalExprAt（Node 22）复核：124 项 verify 全对，
+//      Δx=1、L₃=8、M₃=11.75、∫=12、T₃=12.5、R₃=17、R₃−L₃=9、T₃−M₃=0.75、矩形与梯形四角 90°；
+//      与例115（二分法求零点）、例138（ε–δ 窗口）方向不同，勿互相顶替；
+//   ⑧ verify pass:false 多为左/右和取反（8 与 17 对调）、∫ 误算成 9（漏 +x 项即漏 ∫1dx=3）、
+//      或把 A_i/B_i 坐标抄错，按例6只重发偏差项、不 clear 整板。
+{"op": "function", "id": "f1", "expr": "x^2+1", "from": -0.3, "to": 3.4, "ymin": 0, "ymax": 10.5, "color": "#2563EB", "strokeWidth": 2.5}
+{"op": "point", "id": "O", "x": 0, "y": 0, "label": "x₀=0"}
+{"op": "point", "id": "x1", "x": 1, "y": 0, "label": "x₁=1"}
+{"op": "point", "id": "x2", "x": 2, "y": 0, "label": "x₂=2"}
+{"op": "point", "id": "x3", "x": 3, "y": 0, "label": "x₃=3"}
+{"op": "point", "id": "m1", "x": 0.5, "y": 0}
+{"op": "point", "id": "m2", "x": 1.5, "y": 0}
+{"op": "point", "id": "m3", "x": 2.5, "y": 0}
+{"op": "point", "id": "P0", "x": 0, "y": 1, "label": "(0,1)"}
+{"op": "point", "id": "P1", "x": 1, "y": 2, "label": "(1,2)"}
+{"op": "point", "id": "P2", "x": 2, "y": 5, "label": "(2,5)"}
+{"op": "point", "id": "P3", "x": 3, "y": 10, "label": "(3,10)"}
+{"op": "point", "id": "A1", "x": 1, "y": 1}
+{"op": "point", "id": "A2", "x": 2, "y": 2}
+{"op": "point", "id": "A3", "x": 3, "y": 5}
+{"op": "point", "id": "B1", "x": 0, "y": 2}
+{"op": "point", "id": "B2", "x": 1, "y": 5}
+{"op": "point", "id": "B3", "x": 2, "y": 10}
+{"op": "point", "id": "Q1", "x": 0.5, "y": 1.25, "label": "(0.5,1.25)"}
+{"op": "point", "id": "Q2", "x": 1.5, "y": 3.25, "label": "(1.5,3.25)"}
+{"op": "point", "id": "Q3", "x": 2.5, "y": 7.25, "label": "(2.5,7.25)"}
+{"op": "segment", "id": "h0", "from": "O", "to": "P0", "color": "#475569", "strokeWidth": 1.4, "dash": 0}
+{"op": "segment", "id": "h1", "from": "x1", "to": "P1", "color": "#475569", "strokeWidth": 1.4, "dash": 0}
+{"op": "segment", "id": "h2", "from": "x2", "to": "P2", "color": "#475569", "strokeWidth": 1.4, "dash": 0}
+{"op": "segment", "id": "h3", "from": "x3", "to": "P3", "color": "#475569", "strokeWidth": 1.4, "dash": 0}
+{"op": "segment", "id": "lt1", "from": "P0", "to": "A1", "color": "#2563EB", "strokeWidth": 2, "dash": 0}
+{"op": "segment", "id": "lt2", "from": "P1", "to": "A2", "color": "#2563EB", "strokeWidth": 2, "dash": 0}
+{"op": "segment", "id": "lt3", "from": "P2", "to": "A3", "color": "#2563EB", "strokeWidth": 2, "dash": 0}
+{"op": "segment", "id": "rt1", "from": "B1", "to": "P1", "color": "#E11D48", "strokeWidth": 2, "dash": 1}
+{"op": "segment", "id": "rt2", "from": "B2", "to": "P2", "color": "#E11D48", "strokeWidth": 2, "dash": 1}
+{"op": "segment", "id": "rt3", "from": "B3", "to": "P3", "color": "#E11D48", "strokeWidth": 2, "dash": 1}
+{"op": "segment", "id": "ch1", "from": "P0", "to": "P1", "color": "#D97706", "strokeWidth": 2, "dash": 0}
+{"op": "segment", "id": "ch2", "from": "P1", "to": "P2", "color": "#D97706", "strokeWidth": 2, "dash": 0}
+{"op": "segment", "id": "ch3", "from": "P2", "to": "P3", "color": "#D97706", "strokeWidth": 2, "dash": 0}
+{"op": "segment", "id": "mh1", "from": "m1", "to": "Q1", "color": "#16A34A", "strokeWidth": 1.8, "dash": 2}
+{"op": "segment", "id": "mh2", "from": "m2", "to": "Q2", "color": "#16A34A", "strokeWidth": 1.8, "dash": 2}
+{"op": "segment", "id": "mh3", "from": "m3", "to": "Q3", "color": "#16A34A", "strokeWidth": 1.8, "dash": 2}
+{"op": "polygon", "id": "RL1", "points": ["O", "x1", "A1", "P0"]}
+{"op": "polygon", "id": "RL2", "points": ["x1", "x2", "A2", "P1"]}
+{"op": "polygon", "id": "RL3", "points": ["x2", "x3", "A3", "P2"]}
+{"op": "polygon", "id": "TT1", "points": ["O", "x1", "P1", "P0"]}
+{"op": "polygon", "id": "TT2", "points": ["x1", "x2", "P2", "P1"]}
+{"op": "polygon", "id": "TT3", "points": ["x2", "x3", "P3", "P2"]}
+{"op": "style", "target": "RL1", "strokeColor": "#2563EB", "fillColor": "#93C5FD", "fillOpacity": 0.28}
+{"op": "style", "target": "RL2", "strokeColor": "#2563EB", "fillColor": "#93C5FD", "fillOpacity": 0.28}
+{"op": "style", "target": "RL3", "strokeColor": "#2563EB", "fillColor": "#93C5FD", "fillOpacity": 0.28}
+{"op": "style", "target": "TT1", "strokeColor": "#D97706", "fillColor": "#FDE68A", "fillOpacity": 0.2}
+{"op": "style", "target": "TT2", "strokeColor": "#D97706", "fillColor": "#FDE68A", "fillOpacity": 0.2}
+{"op": "style", "target": "TT3", "strokeColor": "#D97706", "fillColor": "#FDE68A", "fillOpacity": 0.2}
+{"op": "verify", "kind": "evaluate", "expr": "3/3", "x": 0, "expect": 1, "tol": 0.001, "label": "步长 Δx=(3−0)/3=1"}
+{"op": "verify", "kind": "evaluate", "expr": "0*0+1", "x": 0, "expect": 1, "tol": 0.001, "label": "f(0)=1"}
+{"op": "verify", "kind": "evaluate", "expr": "1*1+1", "x": 0, "expect": 2, "tol": 0.001, "label": "f(1)=2"}
+{"op": "verify", "kind": "evaluate", "expr": "2*2+1", "x": 0, "expect": 5, "tol": 0.001, "label": "f(2)=5"}
+{"op": "verify", "kind": "evaluate", "expr": "3*3+1", "x": 0, "expect": 10, "tol": 0.001, "label": "f(3)=10"}
+{"op": "verify", "kind": "evaluate", "expr": "1+2+5", "x": 0, "expect": 8, "tol": 0.001, "label": "左黎曼和 L₃=Δx[f(0)+f(1)+f(2)]=1+2+5=8"}
+{"op": "verify", "kind": "evaluate", "expr": "2+5+10", "x": 0, "expect": 17, "tol": 0.001, "label": "右黎曼和 R₃=Δx[f(1)+f(2)+f(3)]=2+5+10=17"}
+{"op": "verify", "kind": "evaluate", "expr": "1*1+1*2+1*5", "x": 0, "expect": 8, "tol": 0.001, "label": "左和三矩形面积和=1×1+1×2+1×5=8"}
+{"op": "verify", "kind": "evaluate", "expr": "1*2+1*5+1*10", "x": 0, "expect": 17, "tol": 0.001, "label": "右和三矩形面积和=1×2+1×5+1×10=17"}
+{"op": "verify", "kind": "evaluate", "expr": "(1+10)/2+2+5", "x": 0, "expect": 12.5, "tol": 0.001, "label": "梯形法 T₃=Δx[(f(0)+f(3))/2+f(1)+f(2)]=12.5"}
+{"op": "verify", "kind": "evaluate", "expr": "1*(1+2)/2", "x": 0, "expect": 1.5, "tol": 0.001, "label": "第 1 块梯形面积=1×(1+2)/2=1.5"}
+{"op": "verify", "kind": "evaluate", "expr": "1*(2+5)/2", "x": 0, "expect": 3.5, "tol": 0.001, "label": "第 2 块梯形面积=1×(2+5)/2=3.5"}
+{"op": "verify", "kind": "evaluate", "expr": "1*(5+10)/2", "x": 0, "expect": 7.5, "tol": 0.001, "label": "第 3 块梯形面积=1×(5+10)/2=7.5"}
+{"op": "verify", "kind": "evaluate", "expr": "1.5+3.5+7.5", "x": 0, "expect": 12.5, "tol": 0.001, "label": "三块梯形面积和=12.5"}
+{"op": "verify", "kind": "evaluate", "expr": "0.25+1", "x": 0, "expect": 1.25, "tol": 0.001, "label": "中点 f(0.5)=1.25"}
+{"op": "verify", "kind": "evaluate", "expr": "2.25+1", "x": 0, "expect": 3.25, "tol": 0.001, "label": "中点 f(1.5)=3.25"}
+{"op": "verify", "kind": "evaluate", "expr": "6.25+1", "x": 0, "expect": 7.25, "tol": 0.001, "label": "中点 f(2.5)=7.25"}
+{"op": "verify", "kind": "evaluate", "expr": "1.25+3.25+7.25", "x": 0, "expect": 11.75, "tol": 0.001, "label": "中点法 M₃=Δx·Σf(xᵢ+½)=11.75"}
+{"op": "verify", "kind": "evaluate", "expr": "3*3*3/3+3", "x": 0, "expect": 12, "tol": 0.001, "label": "精确定积分 ∫₀³(x²+1)dx=[x³/3+x]₀³=9+3=12"}
+{"op": "verify", "kind": "evaluate", "expr": "8-12", "x": 0, "expect": -4, "tol": 0.001, "label": "左和误差 L₃−∫=−4（单调增 ⇒ 低估）"}
+{"op": "verify", "kind": "evaluate", "expr": "17-12", "x": 0, "expect": 5, "tol": 0.001, "label": "右和误差 R₃−∫=+5（单调增 ⇒ 高估）"}
+{"op": "verify", "kind": "evaluate", "expr": "12.5-12", "x": 0, "expect": 0.5, "tol": 0.001, "label": "梯形误差 T₃−∫=+0.5（凸函数 ⇒ 高估）"}
+{"op": "verify", "kind": "evaluate", "expr": "11.75-12", "x": 0, "expect": -0.25, "tol": 0.001, "label": "中点误差 M₃−∫=−0.25（凸函数 ⇒ 低估）"}
+{"op": "verify", "kind": "evaluate", "expr": "17-8", "x": 0, "expect": 9, "tol": 0.001, "label": "R₃−L₃=Δx[f(3)−f(0)]=9"}
+{"op": "verify", "kind": "evaluate", "expr": "10-1", "x": 0, "expect": 9, "tol": 0.001, "label": "Δx[f(3)−f(0)]=10−1=9（望远镜差）"}
+{"op": "verify", "kind": "evaluate", "expr": "12.5-11.75", "x": 0, "expect": 0.75, "tol": 0.001, "label": "梯形与中点差 T₃−M₃=0.75=2|误差|"}
+{"op": "verify", "kind": "evaluate", "expr": "12-8", "x": 0, "expect": 4, "tol": 0.001, "label": "∫−L₃=4>0（夹逼下界）"}
+{"op": "verify", "kind": "evaluate", "expr": "17-12", "x": 0, "expect": 5, "tol": 0.001, "label": "R₃−∫=5>0（夹逼上界）"}
+{"op": "verify", "kind": "distance", "of": ["O", "x1"], "expect": 1, "tol": 0.001, "label": "Δx=|Ox₁|=1"}
+{"op": "verify", "kind": "distance", "of": ["x1", "x2"], "expect": 1, "tol": 0.001, "label": "Δx=|x₁x₂|=1"}
+{"op": "verify", "kind": "distance", "of": ["x2", "x3"], "expect": 1, "tol": 0.001, "label": "Δx=|x₂x₃|=1"}
+{"op": "verify", "kind": "distance", "of": ["O", "x3"], "expect": 3, "tol": 0.001, "label": "积分区间总长 |Ox₃|=3"}
+{"op": "verify", "kind": "distance", "of": ["O", "P0"], "expect": 1, "tol": 0.001, "label": "高 f(0)=|OP₀|=1"}
+{"op": "verify", "kind": "distance", "of": ["x1", "P1"], "expect": 2, "tol": 0.001, "label": "高 f(1)=|x₁P₁|=2"}
+{"op": "verify", "kind": "distance", "of": ["x2", "P2"], "expect": 5, "tol": 0.001, "label": "高 f(2)=|x₂P₂|=5"}
+{"op": "verify", "kind": "distance", "of": ["x3", "P3"], "expect": 10, "tol": 0.001, "label": "高 f(3)=|x₃P₃|=10"}
+{"op": "verify", "kind": "distance", "of": ["P0", "A1"], "expect": 1, "tol": 0.001, "label": "左和第 1 矩形顶边=1"}
+{"op": "verify", "kind": "distance", "of": ["P1", "A2"], "expect": 1, "tol": 0.001, "label": "左和第 2 矩形顶边=1"}
+{"op": "verify", "kind": "distance", "of": ["P2", "A3"], "expect": 1, "tol": 0.001, "label": "左和第 3 矩形顶边=1"}
+{"op": "verify", "kind": "distance", "of": ["B1", "P1"], "expect": 1, "tol": 0.001, "label": "右和第 1 矩形顶边=1"}
+{"op": "verify", "kind": "distance", "of": ["B2", "P2"], "expect": 1, "tol": 0.001, "label": "右和第 2 矩形顶边=1"}
+{"op": "verify", "kind": "distance", "of": ["B3", "P3"], "expect": 1, "tol": 0.001, "label": "右和第 3 矩形顶边=1"}
+{"op": "verify", "kind": "distance", "of": ["A1", "P1"], "expect": 1, "tol": 0.001, "label": "右和超出左和第 1 段=1"}
+{"op": "verify", "kind": "distance", "of": ["A2", "P2"], "expect": 3, "tol": 0.001, "label": "右和超出左和第 2 段=3"}
+{"op": "verify", "kind": "distance", "of": ["A3", "P3"], "expect": 5, "tol": 0.001, "label": "右和超出左和第 3 段=5"}
+{"op": "verify", "kind": "distance", "of": ["m1", "Q1"], "expect": 1.25, "tol": 0.001, "label": "中点高 f(0.5)=|m₁Q₁|=1.25"}
+{"op": "verify", "kind": "distance", "of": ["m2", "Q2"], "expect": 3.25, "tol": 0.001, "label": "中点高 f(1.5)=|m₂Q₂|=3.25"}
+{"op": "verify", "kind": "distance", "of": ["m3", "Q3"], "expect": 7.25, "tol": 0.001, "label": "中点高 f(2.5)=|m₃Q₃|=7.25"}
+{"op": "verify", "kind": "distance", "of": ["m1", "m2"], "expect": 1, "tol": 0.001, "label": "中点间距=1"}
+{"op": "verify", "kind": "distance", "of": ["m2", "m3"], "expect": 1, "tol": 0.001, "label": "中点间距=1"}
+{"op": "verify", "kind": "online", "of": ["O", "xaxis"], "expect": 0, "tol": 0.001, "label": "O 在 x 轴上"}
+{"op": "verify", "kind": "online", "of": ["x1", "xaxis"], "expect": 0, "tol": 0.001, "label": "x1 在 x 轴上"}
+{"op": "verify", "kind": "online", "of": ["x2", "xaxis"], "expect": 0, "tol": 0.001, "label": "x2 在 x 轴上"}
+{"op": "verify", "kind": "online", "of": ["x3", "xaxis"], "expect": 0, "tol": 0.001, "label": "x3 在 x 轴上"}
+{"op": "verify", "kind": "online", "of": ["m1", "xaxis"], "expect": 0, "tol": 0.001, "label": "m1 在 x 轴上"}
+{"op": "verify", "kind": "online", "of": ["m2", "xaxis"], "expect": 0, "tol": 0.001, "label": "m2 在 x 轴上"}
+{"op": "verify", "kind": "online", "of": ["m3", "xaxis"], "expect": 0, "tol": 0.001, "label": "m3 在 x 轴上"}
+{"op": "verify", "kind": "online", "of": ["O", "yaxis"], "expect": 0, "tol": 0.001, "label": "O 在 y 轴上"}
+{"op": "verify", "kind": "online", "of": ["P0", "yaxis"], "expect": 0, "tol": 0.001, "label": "P0 在 y 轴上"}
+{"op": "verify", "kind": "online", "of": ["B1", "yaxis"], "expect": 0, "tol": 0.001, "label": "B1 在 y 轴上"}
+{"op": "verify", "kind": "online", "of": ["O", "h0"], "expect": 0, "tol": 0.001, "label": "O 在 h0 上"}
+{"op": "verify", "kind": "online", "of": ["P0", "h0"], "expect": 0, "tol": 0.001, "label": "P0 在 h0 上"}
+{"op": "verify", "kind": "online", "of": ["x1", "h1"], "expect": 0, "tol": 0.001, "label": "x1 在 h1 上"}
+{"op": "verify", "kind": "online", "of": ["P1", "h1"], "expect": 0, "tol": 0.001, "label": "P1 在 h1 上"}
+{"op": "verify", "kind": "online", "of": ["x2", "h2"], "expect": 0, "tol": 0.001, "label": "x2 在 h2 上"}
+{"op": "verify", "kind": "online", "of": ["P2", "h2"], "expect": 0, "tol": 0.001, "label": "P2 在 h2 上"}
+{"op": "verify", "kind": "online", "of": ["x3", "h3"], "expect": 0, "tol": 0.001, "label": "x3 在 h3 上"}
+{"op": "verify", "kind": "online", "of": ["P3", "h3"], "expect": 0, "tol": 0.001, "label": "P3 在 h3 上"}
+{"op": "verify", "kind": "online", "of": ["P0", "lt1"], "expect": 0, "tol": 0.001, "label": "P0 在 lt1 上"}
+{"op": "verify", "kind": "online", "of": ["A1", "lt1"], "expect": 0, "tol": 0.001, "label": "A1 在 lt1 上"}
+{"op": "verify", "kind": "online", "of": ["P1", "lt2"], "expect": 0, "tol": 0.001, "label": "P1 在 lt2 上"}
+{"op": "verify", "kind": "online", "of": ["A2", "lt2"], "expect": 0, "tol": 0.001, "label": "A2 在 lt2 上"}
+{"op": "verify", "kind": "online", "of": ["P2", "lt3"], "expect": 0, "tol": 0.001, "label": "P2 在 lt3 上"}
+{"op": "verify", "kind": "online", "of": ["A3", "lt3"], "expect": 0, "tol": 0.001, "label": "A3 在 lt3 上"}
+{"op": "verify", "kind": "online", "of": ["B1", "rt1"], "expect": 0, "tol": 0.001, "label": "B1 在 rt1 上"}
+{"op": "verify", "kind": "online", "of": ["P1", "rt1"], "expect": 0, "tol": 0.001, "label": "P1 在 rt1 上"}
+{"op": "verify", "kind": "online", "of": ["B2", "rt2"], "expect": 0, "tol": 0.001, "label": "B2 在 rt2 上"}
+{"op": "verify", "kind": "online", "of": ["P2", "rt2"], "expect": 0, "tol": 0.001, "label": "P2 在 rt2 上"}
+{"op": "verify", "kind": "online", "of": ["B3", "rt3"], "expect": 0, "tol": 0.001, "label": "B3 在 rt3 上"}
+{"op": "verify", "kind": "online", "of": ["P3", "rt3"], "expect": 0, "tol": 0.001, "label": "P3 在 rt3 上"}
+{"op": "verify", "kind": "online", "of": ["P0", "ch1"], "expect": 0, "tol": 0.001, "label": "P0 在 ch1 上"}
+{"op": "verify", "kind": "online", "of": ["P1", "ch1"], "expect": 0, "tol": 0.001, "label": "P1 在 ch1 上"}
+{"op": "verify", "kind": "online", "of": ["P1", "ch2"], "expect": 0, "tol": 0.001, "label": "P1 在 ch2 上"}
+{"op": "verify", "kind": "online", "of": ["P2", "ch2"], "expect": 0, "tol": 0.001, "label": "P2 在 ch2 上"}
+{"op": "verify", "kind": "online", "of": ["P2", "ch3"], "expect": 0, "tol": 0.001, "label": "P2 在 ch3 上"}
+{"op": "verify", "kind": "online", "of": ["P3", "ch3"], "expect": 0, "tol": 0.001, "label": "P3 在 ch3 上"}
+{"op": "verify", "kind": "online", "of": ["m1", "mh1"], "expect": 0, "tol": 0.001, "label": "m1 在 mh1 上"}
+{"op": "verify", "kind": "online", "of": ["Q1", "mh1"], "expect": 0, "tol": 0.001, "label": "Q1 在 mh1 上"}
+{"op": "verify", "kind": "online", "of": ["m2", "mh2"], "expect": 0, "tol": 0.001, "label": "m2 在 mh2 上"}
+{"op": "verify", "kind": "online", "of": ["Q2", "mh2"], "expect": 0, "tol": 0.001, "label": "Q2 在 mh2 上"}
+{"op": "verify", "kind": "online", "of": ["m3", "mh3"], "expect": 0, "tol": 0.001, "label": "m3 在 mh3 上"}
+{"op": "verify", "kind": "online", "of": ["Q3", "mh3"], "expect": 0, "tol": 0.001, "label": "Q3 在 mh3 上"}
+{"op": "verify", "kind": "collinear", "of": ["O", "m1", "x1", "m2", "x2", "m3", "x3"], "expect": 0, "tol": 0.001, "label": "底边七点共线 y=0"}
+{"op": "verify", "kind": "collinear", "of": ["O", "P0", "B1"], "expect": 0, "tol": 0.001, "label": "左边界三点共线 x=0"}
+{"op": "verify", "kind": "collinear", "of": ["P0", "A1"], "expect": 0, "tol": 0.001, "label": "左和第 1 顶边水平"}
+{"op": "verify", "kind": "collinear", "of": ["P1", "A2"], "expect": 0, "tol": 0.001, "label": "左和第 2 顶边水平"}
+{"op": "verify", "kind": "collinear", "of": ["P2", "A3"], "expect": 0, "tol": 0.001, "label": "左和第 3 顶边水平"}
+{"op": "verify", "kind": "collinear", "of": ["B1", "P1"], "expect": 0, "tol": 0.001, "label": "右和第 1 顶边水平"}
+{"op": "verify", "kind": "collinear", "of": ["B2", "P2"], "expect": 0, "tol": 0.001, "label": "右和第 2 顶边水平"}
+{"op": "verify", "kind": "collinear", "of": ["B3", "P3"], "expect": 0, "tol": 0.001, "label": "右和第 3 顶边水平"}
+{"op": "verify", "kind": "collinear", "of": ["x1", "A1", "P1", "B2"], "expect": 0, "tol": 0.001, "label": "分界 x=1 四点竖直共线"}
+{"op": "verify", "kind": "collinear", "of": ["x2", "A2", "P2", "B3"], "expect": 0, "tol": 0.001, "label": "分界 x=2 四点竖直共线"}
+{"op": "verify", "kind": "collinear", "of": ["x3", "A3", "P3"], "expect": 0, "tol": 0.001, "label": "右边界三点竖直共线"}
+{"op": "verify", "kind": "perpendicular", "of": ["O", "x1", "x1", "P1"], "expect": 0, "tol": 0.5, "label": "x 轴 ⊥ 分界 x=1"}
+{"op": "verify", "kind": "perpendicular", "of": ["x1", "x2", "x2", "P2"], "expect": 0, "tol": 0.5, "label": "x 轴 ⊥ 分界 x=2"}
+{"op": "verify", "kind": "perpendicular", "of": ["x2", "x3", "x3", "P3"], "expect": 0, "tol": 0.5, "label": "x 轴 ⊥ 右界 x=3"}
+{"op": "verify", "kind": "perpendicular", "of": ["O", "P0", "P0", "A1"], "expect": 0, "tol": 0.5, "label": "高 h₀ ⊥ 左和第 1 顶边"}
+{"op": "verify", "kind": "perpendicular", "of": ["P1", "A2", "A2", "x2"], "expect": 0, "tol": 0.5, "label": "左和第 2 顶边 ⊥ 分界 x=2"}
+{"op": "verify", "kind": "perpendicular", "of": ["B2", "P2", "x2", "P2"], "expect": 0, "tol": 0.5, "label": "右和第 2 顶边 ⊥ 分界 x=2"}
+{"op": "verify", "kind": "parallel", "of": ["O", "P0", "x1", "P1"], "expect": 0, "tol": 0.5, "label": "h₀ ∥ h₁（竖高平行）"}
+{"op": "verify", "kind": "parallel", "of": ["x1", "P1", "x2", "P2"], "expect": 0, "tol": 0.5, "label": "h₁ ∥ h₂"}
+{"op": "verify", "kind": "parallel", "of": ["x2", "P2", "x3", "P3"], "expect": 0, "tol": 0.5, "label": "h₂ ∥ h₃"}
+{"op": "verify", "kind": "parallel", "of": ["P0", "A1", "P1", "A2"], "expect": 0, "tol": 0.5, "label": "左和顶边 lt₁ ∥ lt₂"}
+{"op": "verify", "kind": "parallel", "of": ["P1", "A2", "P2", "A3"], "expect": 0, "tol": 0.5, "label": "左和顶边 lt₂ ∥ lt₃"}
+{"op": "verify", "kind": "parallel", "of": ["B1", "P1", "B2", "P2"], "expect": 0, "tol": 0.5, "label": "右和顶边 rt₁ ∥ rt₂"}
+{"op": "verify", "kind": "parallel", "of": ["B2", "P2", "B3", "P3"], "expect": 0, "tol": 0.5, "label": "右和顶边 rt₂ ∥ rt₃"}
+{"op": "verify", "kind": "parallel", "of": ["P0", "A1", "O", "x3"], "expect": 0, "tol": 0.5, "label": "左和顶边 ∥ x 轴"}
+{"op": "verify", "kind": "parallel", "of": ["B3", "P3", "O", "x3"], "expect": 0, "tol": 0.5, "label": "右和顶边 ∥ x 轴"}
+{"op": "verify", "kind": "parallel", "of": ["m1", "Q1", "x1", "P1"], "expect": 0, "tol": 0.5, "label": "中点高 mh₁ ∥ h₁"}
+{"op": "verify", "kind": "angle", "of": ["P0", "A1", "x1"], "expect": 90, "tol": 0.5, "label": "左和第 1 矩形右下角 ∠P₀A₁x₁=90°"}
+{"op": "verify", "kind": "angle", "of": ["P1", "A2", "x2"], "expect": 90, "tol": 0.5, "label": "左和第 2 矩形右下角 ∠P₁A₂x₂=90°"}
+{"op": "verify", "kind": "angle", "of": ["P2", "A3", "x3"], "expect": 90, "tol": 0.5, "label": "左和第 3 矩形右下角 ∠P₂A₃x₃=90°"}
+{"op": "verify", "kind": "angle", "of": ["B1", "P1", "x1"], "expect": 90, "tol": 0.5, "label": "右和第 1 矩形右下角 ∠B₁P₁x₁=90°"}
+{"op": "verify", "kind": "angle", "of": ["O", "x1", "P1"], "expect": 90, "tol": 0.5, "label": "底边与分界 ∠Ox₁P₁=90°"}
+{"op": "inspect", "ids": ["f1", "O", "x1", "x2", "x3", "m1", "m2", "m3", "P0", "P1", "P2", "P3", "A1", "A2", "A3", "B1", "B2", "B3", "Q1", "Q2", "Q3", "h0", "h1", "h2", "h3", "lt1", "lt2", "lt3", "rt1", "rt2", "rt3", "ch1", "ch2", "ch3", "mh1", "mh2", "mh3", "RL1", "RL2", "RL3", "TT1", "TT2", "TT3"]}
+// message：f(x)=x²+1 在 [0,3] 上 n=3 等距（Δx=1），蓝色矩形为左黎曼和 L₃=1+2+5=8（低估），红色顶边给出右黎曼和 R₃=2+5+10=17（高估），橙色割线为梯形法 T₃=12.5、绿色中点高为中点法 M₃=11.75；精确积分 ∫₀³(x²+1)dx=[x³/3+x]₀³=12，满足单调增凸函数的夹逼 8<11.75<12<12.5<17，四个误差依次 −4/−0.25/+0.5/+5。28 项 evaluate、22 项距离、42 项在线、11 项共线、6 项垂直、10 项平行与 5 项 90° 角断言均已回读验证。
+变式 A（改函数/区间/份数）：如 f(x)=2x 在 [0,2] 上 n=4（Δx=0.5），先重算四点 f(0)=0/f(0.5)=1/f(1)=2/f(1.5)=3/f(2)=4，再得 L₄=0.5(0+1+2+3)=3、R₄=0.5(1+2+3+4)=5、T₄=4、∫₀²2x dx=4（线性函数梯形法精确，误差 0）、M₄=0.5(0.5+1.5+2.5+3.5)=4；同步改所有 point 坐标、function 表达式与 evaluate 常量式，别照抄 8/17/12/12.5。
+变式 B（只画一种近似）：只画左和矩形（去 TT1..TT3 与 B1..B3/rt1..rt3），或只画梯形格网（去 RL1..RL3 与 lt1..lt3），其余 verify 相应精简；单调减函数时左和与右和高估/低估互换，凸凹性改变时梯形与中点误差符号互换，别照抄"左低估/右高估/梯形高估/中点低估"。
+变式 C（快照上改）：先 inspect 回读 f1 与分点/采样点坐标；改 n 或 Δx 时同步 move x_i/P_i/A_i/B_i/Q_i/m_i 与相应 segment/polygon 顶点，或 remove 旧矩形后按同名 id 重建，只补偏差 verify，不 clear 整板。
+要点：① 协议无 integral/riemann/trapezoid op、verify 无 kind:integral/area/riemann，折算为已有 function/point/segment/polygon/style + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，别编 op/kind；
+     ② "先算 Δx 与采样函数值 → 算 Lₙ/Rₙ/Mₙ/Tₙ/∫ 与误差 → 分层画矩形/梯形/割线 → evaluate + 几何关系 verify"是积分近似机器判定的核心闭环；
+     ③ evaluate 全用纯算术常量式（"1+2+5"=8、"3*3*3/3+3"=12、"12.5-12"=0.5），不写 ∫()/sum()/"pi"/"π"/滑动条名；坐标写数值不写表达式，先创建后引用；
+     ④ 左和高 f(x_{i−1})、右和高 f(x_i)、中点高 f(x_i+Δx/2)、梯形割线连 P_{i−1}P_i；Rₙ−Lₙ=Δx[f(b)−f(a)]=9；
+     ⑤ 命令顺序：function×1 → point×20 → segment×16 → polygon×6 → style×6 → verify evaluate×28 → distance×22 → online×42 → collinear×11 → perpendicular×6 → parallel×10 → angle×5 → inspect；
+     ⑥ 数值全经 Python math 核算 + executor 同款 evalExprAt 复核：124 项 verify 全对；与例115/例138 方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为左/右和取反、∫ 漏 +x 项得 9（正确 12）或 A_i/B_i 坐标抄错，按例6只重发偏差项、不 clear 整板。
 
 
 
