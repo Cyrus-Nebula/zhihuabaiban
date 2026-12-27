@@ -1061,6 +1061,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画环面测地线链环 T(${m.p != null ? m.p : '?'},${m.q != null ? m.q : '?'})（d=${m.d != null ? m.d : '?'} 条分支，每支型 T(${m.p2 != null ? m.p2 : '?'},${m.q2 != null ? m.q2 : '?'})，R=${m.R != null ? m.R : '?'}、r=${m.r != null ? m.r : '?'}；Clairaut c=${m.clairaut != null ? m.clairaut : '?'}、κ_g≡0 最大切向残差 ${m.maxGeodesicErr != null ? m.maxGeodesicErr : '?'}、两两环绕数 |Lk|=${m.linking != null ? m.linking : '?'}、最小间距 ${m.minGap != null ? m.minGap : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 惠特尼伞 / RP² 奇点局部规范形读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'whitneyumbrella3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画惠特尼伞 / Whitney umbrella（a=${m.a != null ? m.a : '?'}、轴=${m.axis || '?'}；隐式 a·y²=x²·z、唯一 pinch 点 O、自交半直线 P(0,v)=P(0,−v)、z=a 截口正交 ψ=π/2；隐式残差 ${m.maxImplicit != null ? m.maxImplicit : '?'}、曲率中心差分残差 ${m.maxCurvErr != null ? m.maxCurvErr : '?'}、面积≈${m.area != null ? m.area : '?'} a²）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

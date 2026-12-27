@@ -12636,3 +12636,31 @@ export const BOARD3D_TORUSGEODESICLINK_PROMPT = `
 +- 铁律：torusgeodesiclink3d 是 3D 命令；只有明确提到「环面测地线链环 / 测地线链环 / 多分支环面测地线 / torus geodesic link / torusgeodesiclink3d」等专属词才用本命令；单条环面测地线 torusgeodesic3d、参数化环面链环 toruslink3d、环面纽结 torusknot3d、环面本体 torus3d、Villarceau 圆 villarceau3d 与 2D 图形一律不切到本命令。`;
 
 export const BOARD3D_TORUSGEODESICLINK_PROMPT_OPS = Object.freeze(['torusgeodesiclink3d']);
+
+
+// ============================================================
+// 2026-12-28 D125 增量：whitneyumbrella3d 惠特尼伞 / RP² 浸入奇点局部规范形
+// 纯末尾追加，以上 D1~D124 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const WHITNEY_INTENT_RE = /whitneyumbrella3d|whitney[\s\-–_]*umbrella|惠特尼伞|Whitney\s*伞|自交半直线/i;
+export function isWhitneyUmbrella3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (/2D|二维|平面几何|平面直角坐标系|交叉帽|crosscap|cross-cap|Boy\s*曲面|boysurface|romansurface|罗马曲面|克莱因瓶|klein|莫比乌斯|mobius|环面|torus|球面|sphere|螺旋|helix/i.test(s)) return false;
+  return WHITNEY_INTENT_RE.test(s);
+}
+
+export const BOARD3D_WHITNEY_PROMPT = `
++- 命令 whitneyumbrella3d（惠特尼伞 / Whitney umbrella · RP² 浸入奇点局部规范形 / D125）：给尺度 a（默认 1，0.2~5）、参数域半宽 uRange（默认 1.6，0.5~4）与 vRange（默认 1.4，0.3~3）、参数网 uLines/vLines（默认 9/9，3~30）、分段 uSteps/vSteps（默认 24/24，8~72）、截口数 sectionCount（默认 4，1~12）、标架基点 frameU（默认 0.65）/frameV（默认 0.55）/frameScale（默认 0.4，0.1~2）、模式 mode∈{both,surface,sections,singular}（默认 both）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]），一次画出参数网、自交半直线、z=c 横截双直线族、对称轴、正交活动标架、特征点与读数。
++- 命令格式：{"op":"whitneyumbrella3d","id":"whitneyumbrella3d","a":1,"uRange":1.6,"vRange":1.4,"uLines":9,"vLines":9,"uSteps":24,"vSteps":24,"sectionCount":4,"frameU":0.65,"frameV":0.55,"frameScale":0.4,"mode":"both","axis":"z","center":[0,0,0],"asSurface":true,"asDoubleLine":true,"asSections":true,"asPinch":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","doubleColor":"#e11d48","sectionColor":"#22c55e","axisColor":"#f59e0b","frameColor":"#7c3aed","pointColor":"#64748b","labelColor":"#222222","pinchColor":"#0ea5e9","equatorColor":"#d97706","opacity":1,"vertexSize":0.09,"labelLift":0.15,"colors":["#38bdf8","#e11d48","#22c55e","#f59e0b","#7c3aed","#64748b","#222222","#0ea5e9","#d97706"]}。
++-  · a 需 0.2~5；uRange 需 0.5~4；vRange 需 0.3~3；uLines/vLines 需 3~30 整数；uSteps/vSteps 需 8~72 整数；sectionCount 需 1~12 整数；mode 为 both/surface/sections/singular，axis 为 x/y/z；标架基点不得落在 pinch 点附近（λ=√(u²+4v²+4v⁴)>0.05）。
++-  · 几何口径：P(u,v)=(au,auv,av²)；隐式三次方程 a·y²−x²·z=0；自交二重线 P(0,v)=P(0,−v)=(0,0,av²)（像为 z 轴非负半直线），在 (0,±v) 两叶均正则、法向 ∝ (v,∓1,0)、两叶法向夹角 ψ=2arctan(1/v)（v=1 时正交 π/2）；切映射叉积 r_u×r_v=a²(2v²,−2v,u)，λ=√(u²+4v²+4v⁴)，唯一 pinch 点 O=(0,0,0)；第一基本形式 E=1+v²、F=uv、G=u²+4v²、EG−F²=λ²，第二基本形式 e=0、f=−2v/λ、g=2u/λ ⇒ K=−4v²/(a²λ⁴)≤0、H=u(1+3v²)/(aλ³)；截面 z=c 为过原点两直线 y=±x√(c/a)（交角 2arctan√(c/a)，c=a 时正交），z=0 退化为 x 轴。
++-  · 守恒（原子校验）：隐式逐点残差 <1e−9、自交配对残差 <1e−9、唯一 pinch 秩退化 λ(0,0)=0 且内部正则 λ>0.05、解析 K/H 与中心差分一致、截面直线归属、两级中点积分 + Richardson 面积收敛 <5e−4；任一失败或脏输入——整条原子拒绝、零副作用。
++-  · 开关：asSurface 参数网、asDoubleLine 自交半直线与 z=0 截线、asSections z=c 横截双直线族、asPinch 对称轴、asFrame 正交活动标架、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=surface 只画参数网、mode=sections 侧重截口族、mode=singular 侧重自交半直线与 pinch、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++-  · 示例：
++-  · 默认惠特尼伞（a=1、465 图元）：{"op":"whitneyumbrella3d"}。
++-  · 放大参数域只看参数网与自交半直线：{"op":"whitneyumbrella3d","a":2,"uRange":2.4,"vRange":1.8,"mode":"surface"}。
++-  · 6 条横截双直线与正交截口：{"op":"whitneyumbrella3d","sectionCount":6,"mode":"sections"}。
++-  · 换轴平移只看奇点与自交半直线：{"op":"whitneyumbrella3d","axis":"x","center":[1,2,3],"mode":"singular"}。
++- 铁律：whitneyumbrella3d 是 3D 命令；只有明确提到「惠特尼伞 / Whitney umbrella / Whitney 伞 / 自交半直线 / whitneyumbrella3d」等专属词才用本命令；交叉帽 crosscap3d（紧致四次 RP² 浸入、两处 pinch、唯一自交线段）、Boy 曲面 boysurface3d、罗马曲面 romansurface3d、克莱因瓶 kleinbottle3d、莫比乌斯带 mobius3d 与 2D 图形一律不切到本命令。`;
+
+export const BOARD3D_WHITNEY_PROMPT_OPS = Object.freeze(['whitneyumbrella3d']);

@@ -130,6 +130,7 @@ import { resolveBoySurface3D } from './board3d-boy.js';
 import { resolveCrossCap3D } from './board3d-crosscap.js';
 import { resolveTorusGeodesic3D } from './board3d-torusgeodesic.js';
 import { resolveTorusGeodesicLink3D } from './board3d-torusgeodesiclink.js';
+import { resolveWhitneyUmbrella3D } from './board3d-whitney.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -739,6 +740,11 @@ export const BOARD3D_TORUSGEODESIC_OPS = Object.freeze(['torusgeodesic3d']);
 // d=gcd(p,q)≥2 条穿越型闭合测地线绕 z 轴旋转 2πk/q，两两不相交、|Lk|=p′q′、等长；
 // Clairaut 守恒、单位速度、环面隐式、测地曲率 κ_g≡0、闭合与环绕数原子校验。
 export const BOARD3D_TORUSGEODESICLINK_OPS = Object.freeze(['torusgeodesiclink3d']);
+
+// 2026-12-28 D125：whitneyumbrella3d 惠特尼伞 / RP² 浸入奇点局部规范形，
+// P(u,v)=(au,auv,av²)、隐式 a y²=x²z、唯一 pinch 点 O、自交半直线 P(0,v)=P(0,−v)、
+// 两叶法向夹角 2arctan(1/v)、解析 K/H 与中心差分、截面双直线与面积收敛原子校验。
+export const BOARD3D_WHITNEY_OPS = Object.freeze(['whitneyumbrella3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4287,6 +4293,34 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'whitneyumbrella3d': {
+          // 惠特尼伞（RP² 浸入奇点局部规范形）：参数网 + 自交半直线 + z=c 横截双直线族 +
+          // 对称轴 + 正交活动标架 + 特征点与读数；隐式 a y²=x²z、自交配对、唯一 pinch
+          // 秩退化、中心差分 K/H、截面归属与面积收敛均由纯函数层原子校验。
+          let wuState = {};
+          try { wuState = (a.getState ? a.getState() : {}) || {}; } catch (_) { wuState = {}; }
+          const wu = resolveWhitneyUmbrella3D(cmd, wuState);
+          if (!wu.ok) {
+            results.push({ op, ok: false, error: wu.error });
+            break;
+          }
+          const wuCreated = [];
+          const wuFailed = [];
+          for (const item of wu.items) {
+            if (known.has(item.id)) { wuFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { wuFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            wuCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: wuFailed.length === 0 && wuCreated.length > 0,
+            count: wu.items.length, created: wuCreated, meta: wu.meta,
+            ...(wuFailed.length ? { failed: wuFailed } : {}),
+          });
+          break;
+        }
         case 'toruslink3d': {
           // 环面链环 T(p,q)（非互质 d=gcd(p,q) 条分支）：d 条链环折线 + 参考环面线框 +
           // 管心圆 + 对称轴 + 分支起点/环心/管顶 + 分支标注与读数；
@@ -4384,7 +4418,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 124 ops), the single source of truth. */
+/** Canonical 3D command registry (all 125 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -4510,6 +4544,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'crosscap3d',
   'torusgeodesic3d',
   'torusgeodesiclink3d',
+  'whitneyumbrella3d',
 ]);
 
 /**
