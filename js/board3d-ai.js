@@ -1049,6 +1049,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画交叉帽 / cross-cap（a=${m.a != null ? m.a : '?'}、轴=${m.axis || '?'}；F=(BC,2AB,A²−B²) 给 RP² 四次浸入、唯一自交线段 O→T 与两处 pinch 点、过 z 轴椭圆截口；面积 ${m.area != null ? m.area : '?'}≈8.629004 a²、内部正则最小奇异值 ${m.minRegularSigma != null ? m.minRegularSigma : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 环面测地线 / Clairaut 守恒读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'torusgeodesic3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画环面测地线（R=${m.R != null ? m.R : '?'}、r=${m.r != null ? m.r : '?'}、p=${m.p != null ? m.p : '?'}、q=${m.q != null ? m.q : '?'}、分支=${m.branch || '?'}；Clairaut c=${m.clairaut != null ? m.clairaut : '?'}、κ_g≡0 最大切向残差 ${m.maxGeodesicErr != null ? m.maxGeodesicErr : '?'}、闭合残差 ${m.closureErr != null ? m.closureErr : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

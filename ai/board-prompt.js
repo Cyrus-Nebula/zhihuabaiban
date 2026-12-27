@@ -12580,3 +12580,30 @@ export const BOARD3D_CROSSCAP_PROMPT = `
 
 export const BOARD3D_CROSSCAP_PROMPT_OPS = Object.freeze(['crosscap3d']);
 
+
+// ============================================================
+// 2026-12-28 D123 增量：torusgeodesic3d 环面测地线 / Clairaut 守恒 · (p,q) 闭合
+// 纯末尾追加，以上 D1~D122 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const TORUSGEODESIC_INTENT_RE = /torusgeodesic3d|torus[\s\-–_]*geodesic|环面测地线|环面短程线|clairaut|克拉若|测地曲率|geodesic\s*curvature|穿越型.*测地线|折返型.*测地线|测地线.*(?:环面|torus)/i;
+export function isTorusGeodesic3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (/2D|二维|平面几何|平面直角坐标系|torusknot|toruslink|villarceau|环面纽结|环面链环|维拉索|crosscap|交叉帽|boysurface|boy\s*曲面|romansurface|罗马曲面|克莱因瓶|klein|莫比乌斯|mobius|球面|sphere|loxodrome|斜驶线|enneper|helicoid/i.test(s)) return false;
+  return TORUSGEODESIC_INTENT_RE.test(s);
+}
+
+export const BOARD3D_TORUSGEODESIC_PROMPT = `
++- 命令 torusgeodesic3d（环面测地线 / Clairaut 守恒 · (p,q) 闭合条件 / D123）：给环大半径 R（默认 3，1~8）、管半径 r（默认 1，0.1~4 且 r<R−0.2）、绕轴圈数 p（默认 2，1~8 整数）、绕管圈数 q（默认 3，1~8 整数，gcd(p,q)=1）、分支 branch∈{auto,through,bounded}（默认 auto）、模式 mode∈{both,curve,torus,clairaut}（默认 both）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、曲线分段 steps（默认 720，120~2400）、经线数 uLines（默认 12，4~36）、纬线数 vLines（默认 8，3~24）、网格分段 gridSteps（默认 48，12~96）、标架位置 frameT（默认 0.25，0~1）、frameScale（默认 0.4，0.1~2）。可选显式 Clairaut 常数 c（0~R+r，给出后画单周期开放弧，不强制闭合）。核心口径：环面 P(u,v)=((R+r cos v)cos u,(R+r cos v)sin u,r sin v)，ρ=R+r cos v、E=ρ²、F=0、G=r²；测地线方程 ρ²u′=c（Clairaut 常数，几何意义 ρ·sinψ=c），单位速度 ρ²u′²+r²v′²=1，测地曲率 κ_g≡0（加速度纯沿曲面法向）；穿越型 0<c<R−r（v 单调绕管一周，Δu(c)=∫₀^{2π} c r dv/(ρ√(ρ²−c²))），折返型 R−r<c<R+r（v 在 ±v_m 间振荡、cos v_m=(c−R)/r，Δu=4∫₀^{v_m} c r dv/(ρ√(ρ²−c²))），分界 c=R−r 周期对数发散须原子拒绝；c=0 为经线、c=R+r 为外赤道。(p,q) 闭合条件为每周期 Δu=2πp/q、连续走 q 个周期总 Δu=2πp 后闭合（(p,q) 型环面纽结）；auto 分支在 p≤q 取穿越型、p>q 取折返型，二分求 c 后以 RK4 独立积分核对闭合残差与 12 点中心差分测地曲率。环面面积 4π²Rr。默认 2366 图元。
++- 命令格式：{"op":"torusgeodesic3d","id":"torusgeodesic3d","R":3,"r":1,"p":2,"q":3,"branch":"auto","mode":"both","axis":"z","center":[0,0,0],"steps":720,"uLines":12,"vLines":8,"gridSteps":48,"frameT":0.25,"frameScale":0.4,"asCurve":true,"asTorus":true,"asClairaut":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"curveColor":"#e11d48","torusColor":"#38bdf8","clairautColor":"#22c55e","axisColor":"#f59e0b","frameColor":"#7c3aed","pointColor":"#64748b","labelColor":"#222222","equatorColor":"#0ea5e9","centerColor":"#d97706","opacity":1,"vertexSize":0.09,"labelLift":0.15,"colors":["#e11d48","#38bdf8","#22c55e","#f59e0b","#7c3aed","#64748b","#222222","#0ea5e9","#d97706"]}。
++-  · R 需 1~8；r 需 0.1~4 且 r<R−0.2；p/q 为 1~8 整数且 gcd(p,q)=1；c 若给出需 0~R+r 且不得落在分界 c=R−r 附近（±1e−4）；branch 为 auto/through/bounded，mode 为 both/curve/torus/clairaut，axis 为 x/y/z。
++-  · 守恒（原子校验）：单位速度 |ρ²u′²+r²v′²−1|≈0、Clairaut |ρ²u′−c|≈0、环面隐式 (√(x²+y²)−R)²+z²−r²≈0、12 点中心差分测地曲率 |P″ 切向分量|≈0、解析积分 Δu 与 RK4 轨迹一致、闭合模式 q 周期闭合残差≈0。任一失败或脏输入——整条原子拒绝、零副作用。
++-  · 开关：asCurve 测地线折线、asTorus 环面参数网、asClairaut Clairaut 参考纬线与管心圆、asAxis 对称轴、asFrame 正交活动标架 T/N/B、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=curve 只画测地线、mode=torus 只画环面与测地线、mode=clairaut 侧重参考纬线与管心圆、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++-  · 示例：
++-  · 默认 (2,3) 穿越型环面测地线：{"op":"torusgeodesic3d"}。
++-  · (1,2) 穿越型（p≤q 自动）：{"op":"torusgeodesic3d","p":1,"q":2}。
++-  · (3,2) 折返型（p>q 自动，v 在 ±v_m 振荡）：{"op":"torusgeodesic3d","p":3,"q":2}。
++-  · 显式 c 开放单周期弧：{"op":"torusgeodesic3d","c":2.5}。
++-  · 换轴平移只看测地线与标架：{"op":"torusgeodesic3d","axis":"x","center":[1,2,3],"mode":"curve"}。
++- 铁律：torusgeodesic3d 是 3D 命令；只有明确提到「环面测地线 / 环面短程线 / Clairaut 常数 / 测地曲率 / torusgeodesic3d」等专属词才用本命令；环面本体 torus3d、环面纽结 torusknot3d、环面链环 toruslink3d、Villarceau 圆 villarceau3d、球面大圆 greatcircle3d、球面斜驶线 loxodrome3d 与 2D 图形一律不切到本命令。`;
+
+export const BOARD3D_TORUSGEODESIC_PROMPT_OPS = Object.freeze(['torusgeodesic3d']);

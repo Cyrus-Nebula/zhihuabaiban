@@ -128,6 +128,7 @@ import { resolveTorusLink3D } from './board3d-toruslink.js';
 import { resolveConjugateEnneper3D } from './board3d-conjenneper.js';
 import { resolveBoySurface3D } from './board3d-boy.js';
 import { resolveCrossCap3D } from './board3d-crosscap.js';
+import { resolveTorusGeodesic3D } from './board3d-torusgeodesic.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -727,6 +728,11 @@ export const BOARD3D_BOY_OPS = Object.freeze(['boysurface3d']);
 // 面积 8.629004 a²，对映/隐式/秩/自交/椭圆/面积两级 Richardson 原子校验，
 // 换轴/平移不变，脏输入原子拒绝）。
 export const BOARD3D_CROSSCAP_OPS = Object.freeze(['crosscap3d']);
+
+// 2026-12-28 D123：torusgeodesic3d 环面测地线 / Clairaut 守恒 ρ²u′=c、κ_g≡0、
+// (p,q) 闭合条件 Δu=2πp/q（q 周期闭合）、RK4 与无奇性 Simpson 积分交叉核对、
+// 12 点中心差分测地曲率原子校验，换轴/平移不变，脏输入原子拒绝。
+export const BOARD3D_TORUSGEODESIC_OPS = Object.freeze(['torusgeodesic3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4217,6 +4223,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'torusgeodesic3d': {
+          // 环面测地线（Clairaut 守恒 ρ²u′=c、测地曲率 κ_g≡0）：环面参数网 +
+          // 测地线 q 周期闭合折线 + Clairaut 参考纬线与管心圆 + 对称轴 +
+          // 正交活动标架 T/N/B + 特征点与读数；单位速度、Clairaut、环面隐式、
+          // 测地曲率、积分/RK4 一致性与闭合残差均由纯函数层原子校验。
+          let tgState = {};
+          try { tgState = (a.getState ? a.getState() : {}) || {}; } catch (_) { tgState = {}; }
+          const tg = resolveTorusGeodesic3D(cmd, tgState);
+          if (!tg.ok) {
+            results.push({ op, ok: false, error: tg.error });
+            break;
+          }
+          const tgCreated = [];
+          const tgFailed = [];
+          for (const item of tg.items) {
+            if (known.has(item.id)) { tgFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { tgFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            tgCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: tgFailed.length === 0 && tgCreated.length > 0,
+            count: tg.items.length, created: tgCreated, meta: tg.meta,
+            ...(tgFailed.length ? { failed: tgFailed } : {}),
+          });
+          break;
+        }
         case 'toruslink3d': {
           // 环面链环 T(p,q)（非互质 d=gcd(p,q) 条分支）：d 条链环折线 + 参考环面线框 +
           // 管心圆 + 对称轴 + 分支起点/环心/管顶 + 分支标注与读数；
@@ -4314,7 +4349,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 122 ops), the single source of truth. */
+/** Canonical 3D command registry (all 123 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -4438,6 +4473,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'conjugateenneper3d',
   'boysurface3d',
   'crosscap3d',
+  'torusgeodesic3d',
 ]);
 
 /**
