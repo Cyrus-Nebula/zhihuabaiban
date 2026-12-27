@@ -2048,6 +2048,24 @@
  *   避开例4/15/16/21/30/34/37/46/50/82/87/101~137 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例137 中四块列联矩形、先验分界线与中心标签在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-27 第一百一十五轮）：只追加 2D 作图主干（例138 函数极限 ε–δ 定义与数列极限 ε–N 定义 few-shot）。
+ *   落实上一轮 TODO 候选「数列极限与函数极限的 ε 语言」——动手前 grep 复核：2D 正文"ε/epsilon/ε-δ/ε-N/极限定义"0 次独立例题，
+ *   "圆锥曲线统一定义与离心率"已由例25 覆盖、"空间向量与立体几何综合（法向量/二面角）"属 3D 职责，真正空白的是极限 ε 语言。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：f(x)=2x+1、x₀=2、L=5、ε=0.4 ⇒ 先由 |2x+1−5|=2|x−2|<ε 反解 δ=ε/|k|=0.2，
+ *   再画 ε 带 (4.6,5.4) 与 δ 界 x=1.8/2.2 交出的矩形窗口 + 边界/内点/窗外反例 → function×1 + point×17 + line×5 + segment×8 →
+ *   verify evaluate×22（δ=ε/2、f(2±δ)=5±ε、内点偏差 0.2<0.4、窗外偏差 0.42>0.4）+ distance×16 + online×25 +
+ *   collinear×6 + perpendicular×6 + parallel×6 + angle×3 + inspect 回读 31 图元。
+ *   折算路径：协议无 epsilonDelta/limit op、verify 无 kind:limit/epsilon/delta，
+ *   全用既有 function/point/line/segment + verify evaluate|distance|online|collinear|perpendicular|parallel|angle 表达，不编 op/kind；
+ *   evaluate 全用纯算术常量式（"0.4/2"=0.2、"2*1.8+1"=4.6、"5-4.8"=0.2、"5.42-5"=0.42），不写 |...|/abs()/"pi"/"π"/滑动条名。
+ *   Python math 核算 + executor 同款 evalExprAt（Node 22）复核 84 项 verify 全对、116 条命令白名单与依赖顺序校验通过：
+ *   δ=0.2、2δ=ε=0.4、f(1.8)=4.6、f(2.2)=5.4、|PA|=√0.2≈0.4472、窗口四角 90°。
+ *   js/executor.js 执行分支零改动；本文件在例137 之后、"# 画板规范"之前追加例138（2D 正文纯追加），docs 追加用例 289/290。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"空间向量与立体几何综合（法向量/二面角，2D 平面向量已由例131 覆盖，3D 归另一任务）"、
+ *   "定积分的几何意义与黎曼和/梯形法"、"夹逼定理与单调有界定理"等空白点（极限 ε 语言已由例138 落实，勿重复）；
+ *   避开例4/15/16/21/25/30/34/37/46/50/82/87/101~138 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例138 中 δ×ε 窗口、内点 Q1/Q2 与窗外反例 R1/R2 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -8473,6 +8491,171 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ 命令顺序：point×15 → line×3 → segment×4 → polygon×4 → style×4 → verify evaluate×23 → distance×12 → online×14 → collinear×5 → perpendicular×5 → parallel×5 → angle×3 → inspect；
      ⑥ 数值全经 Python 核算 + executor 同款 evalExprAt 复核：67 项 verify 全对；与例136/例134/例133 方向不同，勿互相顶替；
      ⑦ verify pass:false 多为 ¬D 带高写反、后验分母漏加 FP 或 evaluate 塞 P()/Σ()，按例6只重发偏差项、不 clear 整板。
+
+
+
+
+== 例138：函数极限的 ε–δ 定义与数列极限的 ε–N 定义（f(x)=2x+1 在 x→2 时极限 L=5；给定 ε=0.4 解 |2x+1−5|=2|x−2|<ε ⇒ δ=ε/|k|=0.2，去心邻域 (1.8,2.2) 与 ε 带 (4.6,5.4) 交出 δ×ε 矩形窗口；边界 f(1.8)=4.6=L−ε、f(2.2)=5.4=L+ε 恰落带沿，内点 Q1(1.9,4.8)/Q2(2.1,5.2) 偏差 0.2<0.4，窗外反例 R1(1.79,4.58)/R2(2.21,5.42) 偏差 0.42>0.4；协议无 epsilonDelta/limit op、verify 无 kind:limit/epsilon/delta，折算成"function 主曲线 + point 边界/内点/反例 + line 四条 ε/δ 界线与中轴 + segment 窗口四边与半宽标尺 + verify evaluate 纯算术常量式核 δ=ε/2 与边界/内点/窗外偏差 + distance/online/collinear/perpendicular/parallel/angle + inspect 回读"；与例115 二分法、例118 数列通项、例124 渐近线方向不同） ==
+用户："用 ε–δ 语言在图上说明 lim(x→2)(2x+1)=5（取 ε=0.4），求出 δ 并画出 ε 带与 δ 邻域的窗口，验证窗口内点满足 |f(x)−5|<ε、窗口外点不满足。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 f1/P/A/B/C/D/epsLo/epsHi/delLo/delHi 等）；
+//   ②规划（先由 ε 反解 δ，不边画边猜：f(x)=2x+1、x₀=2、L=5，|f(x)−L|=|2x+1−5|=2|x−2|；
+//      给定 ε=0.4 ⇒ 2|x−2|<0.4 ⇔ |x−2|<0.2 = δ = ε/|k|（k=2 是 Lipschitz 常数，δ 不是 ε 本身）；
+//      去心邻域 (2−δ,2+δ)=(1.8,2.2) ⇒ 竖直边界 x=1.8 / x=2.2；ε 带 (L−ε,L+ε)=(4.6,5.4) ⇒ 水平边界 y=4.6 / y=5.4；
+//      曲线与四界交出窗口四角 A(1.8,4.6)、C(2.2,4.6)、B(2.2,5.4)、D(1.8,5.4)，中心极限点 P(2,5)；
+//      边界上 f(1.8)=4.6=L−ε、f(2.2)=5.4=L+ε 恰在带沿（严格不等号 "<" 故不含边界）；
+//      内点代表 Q1(1.9,4.8)、Q2(2.1,5.2) 偏差 0.2<ε；窗外反例 R1(1.79,4.58)、R2(2.21,5.42) 偏差 0.42>ε）；
+//   ③分步发命令（先 function f1 → point O/X0/A0/B0/P/A/C/B/D/E1/E2/F/G/Q1/Q2/R1/R2 共 17 个 →
+//      line epsLo/epsHi/delLo/delHi/midX 共 5 条 → segment winB/winT/winL/winR/epsUp/epsDn/delL/delR 共 8 段 →
+//      verify evaluate×22 → distance×16 → online×25 → collinear×6 → perpendicular×6 → parallel×6 → angle×3 → inspect 回读 31 图元）；
+//   ④自检（evaluate 核 δ=ε/2=0.2、2δ=ε=0.4、f(2±δ)=5±ε、内点偏差 0.2<0.4、窗外偏差 0.42>0.4 与超出量 0.02；
+//      distance 核 δ 半宽 0.2 / ε 半宽 0.4 / 窗口宽 2δ=0.4 与高 2ε=0.8 / 角点偏差 √0.2≈0.4472；
+//      online 核 A/G/C/E1 落 epsLo、D/F/B/E2 落 epsHi、A0/A/D 落 delLo、B0/C/B 落 delHi、X0/G/P/F 落 midX 及坐标轴归属；
+//      collinear 核四界与 x 轴共线、perpendicular/parallel/angle 核 δ 界 ⊥ ε 界、窗口矩形四角 90°；inspect 回读）。
+//   易错点：① 协议无 epsilonDelta/limit op、verify 无 kind:limit/epsilon/delta，极限定义一律折算成既有
+//      function/point/line/segment + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，不编 op/kind；
+//   ② evaluate 全用纯算术常量式（"0.4/2"=0.2、"2*1.8+1"=4.6、"5-4.8"=0.2、"5.42-5"=0.42），
+//      不写 |...|/abs()/"pi"/"π"/滑动条名；绝对值偏差拆成"大减小"的正差常量式；
+//   ③ δ 随 ε 与斜率联动：δ=ε/|k|（本例 ε=0.4、k=2 ⇒ δ=0.2），别把 δ 直接写成 ε=0.4；
+//      严格不等号 "<ε" 对应开区间 (x₀−δ,x₀+δ)，边界 f(x₀±δ)=L±ε 恰在带沿、不是内点；
+//      ε–δ 定义只要求 0<|x−x₀|<δ ⇒ |f(x)−L|<ε，不要求 f(x₀)=L 甚至不要求 f(x₀) 有定义（别把"连续"当"极限存在"的前提）；
+//   ④ 坐标写数值不写表达式，先创建后引用（line 的 through、segment 的 from/to、verify 的 of 中 id 须已定义）；
+//      online 第二项只认 line/segment/ray/xaxis/yaxis（不认 function），故内点/反例落曲线由 evaluate 核函数值、不写 online(...,f1)；
+//   ⑤ 命令顺序：function×1 → point×17 → line×5 → segment×8 →
+//      verify evaluate×22 → distance×16 → online×25 → collinear×6 → perpendicular×6 → parallel×6 → angle×3 → inspect；
+//   ⑥ 数值全经 Python math 核算 + executor 同款 evalExprAt（Node 22）复核：84 项 verify 全对，
+//      δ=0.2、2δ=ε=0.4、f(1.8)=4.6、f(2.2)=5.4、|f(1.9)−5|=0.2<0.4、|f(1.79)−5|=0.42>0.4、|PA|=√0.2≈0.4472；
+//      与例115（二分法求零点）、例118（数列通项离散点）、例124（渐近线）方向不同，勿互相顶替；
+//   ⑦ verify pass:false 多为 δ 误写 ε、窗口边界点坐标错（把 1.8/2.2 写成 1.6/2.4）、
+//      或 evaluate 塞 |...|/abs() 与滑动条名，按例6只重发偏差项、不 clear 整板。
+{"op": "function", "id": "f1", "expr": "2*x+1", "from": -1, "to": 4, "color": "#2563EB", "strokeWidth": 2.5}
+{"op": "point", "id": "O", "x": 0, "y": 0}
+{"op": "point", "id": "X0", "x": 2, "y": 0, "label": "x₀=2"}
+{"op": "point", "id": "A0", "x": 1.8, "y": 0, "label": "2−δ"}
+{"op": "point", "id": "B0", "x": 2.2, "y": 0, "label": "2+δ"}
+{"op": "point", "id": "P", "x": 2, "y": 5, "label": "(2,5)"}
+{"op": "point", "id": "A", "x": 1.8, "y": 4.6, "label": "(1.8,4.6)"}
+{"op": "point", "id": "C", "x": 2.2, "y": 4.6, "label": "(2.2,4.6)"}
+{"op": "point", "id": "B", "x": 2.2, "y": 5.4, "label": "(2.2,5.4)"}
+{"op": "point", "id": "D", "x": 1.8, "y": 5.4, "label": "(1.8,5.4)"}
+{"op": "point", "id": "E1", "x": 0, "y": 4.6}
+{"op": "point", "id": "E2", "x": 0, "y": 5.4}
+{"op": "point", "id": "F", "x": 2, "y": 5.4}
+{"op": "point", "id": "G", "x": 2, "y": 4.6}
+{"op": "point", "id": "Q1", "x": 1.9, "y": 4.8, "label": "(1.9,4.8)"}
+{"op": "point", "id": "Q2", "x": 2.1, "y": 5.2, "label": "(2.1,5.2)"}
+{"op": "point", "id": "R1", "x": 1.79, "y": 4.58, "label": "(1.79,4.58)"}
+{"op": "point", "id": "R2", "x": 2.21, "y": 5.42, "label": "(2.21,5.42)"}
+{"op": "line", "id": "epsLo", "through": ["E1", "C"], "color": "#16A34A", "dash": 1, "strokeWidth": 1.6}
+{"op": "line", "id": "epsHi", "through": ["E2", "D"], "color": "#16A34A", "dash": 1, "strokeWidth": 1.6}
+{"op": "line", "id": "delLo", "through": ["A0", "D"], "color": "#E11D48", "dash": 2, "strokeWidth": 1.6}
+{"op": "line", "id": "delHi", "through": ["B0", "C"], "color": "#E11D48", "dash": 2, "strokeWidth": 1.6}
+{"op": "line", "id": "midX", "through": ["X0", "P"], "color": "#7C3AED", "dash": 1, "strokeWidth": 1.4}
+{"op": "segment", "id": "winB", "from": "A", "to": "C", "color": "#F59E0B", "strokeWidth": 2}
+{"op": "segment", "id": "winT", "from": "D", "to": "B", "color": "#F59E0B", "strokeWidth": 2}
+{"op": "segment", "id": "winL", "from": "A", "to": "D", "color": "#F59E0B", "strokeWidth": 2}
+{"op": "segment", "id": "winR", "from": "C", "to": "B", "color": "#F59E0B", "strokeWidth": 2}
+{"op": "segment", "id": "epsUp", "from": "P", "to": "F", "color": "#16A34A", "strokeWidth": 2}
+{"op": "segment", "id": "epsDn", "from": "P", "to": "G", "color": "#16A34A", "strokeWidth": 2}
+{"op": "segment", "id": "delL", "from": "X0", "to": "A0", "color": "#E11D48", "strokeWidth": 2}
+{"op": "segment", "id": "delR", "from": "X0", "to": "B0", "color": "#E11D48", "strokeWidth": 2}
+{"op": "verify", "kind": "evaluate", "expr": "2-1.8", "x": 0, "expect": 0.2, "tol": 0.001, "label": "δ 左半宽=2−(2−0.2)=0.2"}
+{"op": "verify", "kind": "evaluate", "expr": "2.2-2", "x": 0, "expect": 0.2, "tol": 0.001, "label": "δ 右半宽=(2+0.2)−2=0.2"}
+{"op": "verify", "kind": "evaluate", "expr": "0.4/2", "x": 0, "expect": 0.2, "tol": 0.001, "label": "δ=ε/|k|=0.4/2=0.2"}
+{"op": "verify", "kind": "evaluate", "expr": "2*0.2", "x": 0, "expect": 0.4, "tol": 0.001, "label": "|k|·δ=2×0.2=0.4=ε"}
+{"op": "verify", "kind": "evaluate", "expr": "5-4.6", "x": 0, "expect": 0.4, "tol": 0.001, "label": "ε 下半宽=L−(L−ε)=5−4.6=0.4"}
+{"op": "verify", "kind": "evaluate", "expr": "5.4-5", "x": 0, "expect": 0.4, "tol": 0.001, "label": "ε 上半宽=(L+ε)−L=5.4−5=0.4"}
+{"op": "verify", "kind": "evaluate", "expr": "2*2+1", "x": 0, "expect": 5, "tol": 0.001, "label": "f(x₀)=f(2)=5=L"}
+{"op": "verify", "kind": "evaluate", "expr": "2*1.8+1", "x": 0, "expect": 4.6, "tol": 0.001, "label": "f(2−δ)=f(1.8)=4.6=L−ε（左边界）"}
+{"op": "verify", "kind": "evaluate", "expr": "2*2.2+1", "x": 0, "expect": 5.4, "tol": 0.001, "label": "f(2+δ)=f(2.2)=5.4=L+ε（右边界）"}
+{"op": "verify", "kind": "evaluate", "expr": "2*1.9+1", "x": 0, "expect": 4.8, "tol": 0.001, "label": "内点 f(1.9)=4.8"}
+{"op": "verify", "kind": "evaluate", "expr": "5-4.8", "x": 0, "expect": 0.2, "tol": 0.001, "label": "内点偏差 |f(1.9)−5|=0.2<ε=0.4"}
+{"op": "verify", "kind": "evaluate", "expr": "2*2.1+1", "x": 0, "expect": 5.2, "tol": 0.001, "label": "内点 f(2.1)=5.2"}
+{"op": "verify", "kind": "evaluate", "expr": "5.2-5", "x": 0, "expect": 0.2, "tol": 0.001, "label": "内点偏差 |f(2.1)−5|=0.2<ε=0.4"}
+{"op": "verify", "kind": "evaluate", "expr": "2*1.79+1", "x": 0, "expect": 4.58, "tol": 0.001, "label": "窗外反例 f(1.79)=4.58"}
+{"op": "verify", "kind": "evaluate", "expr": "5-4.58", "x": 0, "expect": 0.42, "tol": 0.001, "label": "窗外偏差 |f(1.79)−5|=0.42>ε=0.4"}
+{"op": "verify", "kind": "evaluate", "expr": "2*2.21+1", "x": 0, "expect": 5.42, "tol": 0.001, "label": "窗外反例 f(2.21)=5.42"}
+{"op": "verify", "kind": "evaluate", "expr": "5.42-5", "x": 0, "expect": 0.42, "tol": 0.001, "label": "窗外偏差 |f(2.21)−5|=0.42>ε=0.4"}
+{"op": "verify", "kind": "evaluate", "expr": "0.42-0.4", "x": 0, "expect": 0.02, "tol": 0.001, "label": "窗外超出 ε 的量=0.02"}
+{"op": "verify", "kind": "evaluate", "expr": "0.4-0.2", "x": 0, "expect": 0.2, "tol": 0.001, "label": "内点距 ε 边界余量=0.2"}
+{"op": "verify", "kind": "evaluate", "expr": "5.4-4.6", "x": 0, "expect": 0.8, "tol": 0.001, "label": "ε 带全宽 2ε=0.8"}
+{"op": "verify", "kind": "evaluate", "expr": "2.2-1.8", "x": 0, "expect": 0.4, "tol": 0.001, "label": "δ 邻域全宽 2δ=0.4"}
+{"op": "verify", "kind": "evaluate", "expr": "2*(2-1.8)", "x": 0, "expect": 0.4, "tol": 0.001, "label": "斜率 k=2 时 2δ=0.4=ε（紧界）"}
+{"op": "verify", "kind": "distance", "of": ["X0", "A0"], "expect": 0.2, "tol": 0.001, "label": "δ 左半宽 0.2"}
+{"op": "verify", "kind": "distance", "of": ["X0", "B0"], "expect": 0.2, "tol": 0.001, "label": "δ 右半宽 0.2"}
+{"op": "verify", "kind": "distance", "of": ["A0", "B0"], "expect": 0.4, "tol": 0.001, "label": "2δ=0.4"}
+{"op": "verify", "kind": "distance", "of": ["P", "F"], "expect": 0.4, "tol": 0.001, "label": "ε 上半宽 0.4"}
+{"op": "verify", "kind": "distance", "of": ["P", "G"], "expect": 0.4, "tol": 0.001, "label": "ε 下半宽 0.4"}
+{"op": "verify", "kind": "distance", "of": ["F", "G"], "expect": 0.8, "tol": 0.001, "label": "2ε=0.8"}
+{"op": "verify", "kind": "distance", "of": ["A", "C"], "expect": 0.4, "tol": 0.001, "label": "窗口下边=|AB_x|=2δ=0.4"}
+{"op": "verify", "kind": "distance", "of": ["D", "B"], "expect": 0.4, "tol": 0.001, "label": "窗口上边=2δ=0.4"}
+{"op": "verify", "kind": "distance", "of": ["A", "D"], "expect": 0.8, "tol": 0.001, "label": "窗口左边=2ε=0.8"}
+{"op": "verify", "kind": "distance", "of": ["C", "B"], "expect": 0.8, "tol": 0.001, "label": "窗口右边=2ε=0.8"}
+{"op": "verify", "kind": "distance", "of": ["O", "X0"], "expect": 2, "tol": 0.001, "label": "x₀=2"}
+{"op": "verify", "kind": "distance", "of": ["X0", "P"], "expect": 5, "tol": 0.001, "label": "L=5"}
+{"op": "verify", "kind": "distance", "of": ["P", "A"], "expect": 0.4472, "tol": 0.001, "label": "角点偏差 √(δ²+ε²)=√0.2≈0.4472"}
+{"op": "verify", "kind": "distance", "of": ["P", "B"], "expect": 0.4472, "tol": 0.001, "label": "角点偏差 √(δ²+ε²)=√0.2≈0.4472"}
+{"op": "verify", "kind": "distance", "of": ["Q1", "A"], "expect": 0.2236, "tol": 0.001, "label": "Q1 到角点 A=√0.05≈0.2236"}
+{"op": "verify", "kind": "distance", "of": ["Q2", "B"], "expect": 0.2236, "tol": 0.001, "label": "Q2 到角点 B=√0.05≈0.2236"}
+{"op": "verify", "kind": "online", "of": ["A", "epsLo"], "expect": 0, "tol": 0.001, "label": "A 在 epsLo 上"}
+{"op": "verify", "kind": "online", "of": ["G", "epsLo"], "expect": 0, "tol": 0.001, "label": "G 在 epsLo 上"}
+{"op": "verify", "kind": "online", "of": ["C", "epsLo"], "expect": 0, "tol": 0.001, "label": "C 在 epsLo 上"}
+{"op": "verify", "kind": "online", "of": ["E1", "epsLo"], "expect": 0, "tol": 0.001, "label": "E1 在 epsLo 上"}
+{"op": "verify", "kind": "online", "of": ["D", "epsHi"], "expect": 0, "tol": 0.001, "label": "D 在 epsHi 上"}
+{"op": "verify", "kind": "online", "of": ["F", "epsHi"], "expect": 0, "tol": 0.001, "label": "F 在 epsHi 上"}
+{"op": "verify", "kind": "online", "of": ["B", "epsHi"], "expect": 0, "tol": 0.001, "label": "B 在 epsHi 上"}
+{"op": "verify", "kind": "online", "of": ["E2", "epsHi"], "expect": 0, "tol": 0.001, "label": "E2 在 epsHi 上"}
+{"op": "verify", "kind": "online", "of": ["A0", "delLo"], "expect": 0, "tol": 0.001, "label": "A0 在 delLo 上"}
+{"op": "verify", "kind": "online", "of": ["A", "delLo"], "expect": 0, "tol": 0.001, "label": "A 在 delLo 上"}
+{"op": "verify", "kind": "online", "of": ["D", "delLo"], "expect": 0, "tol": 0.001, "label": "D 在 delLo 上"}
+{"op": "verify", "kind": "online", "of": ["B0", "delHi"], "expect": 0, "tol": 0.001, "label": "B0 在 delHi 上"}
+{"op": "verify", "kind": "online", "of": ["C", "delHi"], "expect": 0, "tol": 0.001, "label": "C 在 delHi 上"}
+{"op": "verify", "kind": "online", "of": ["B", "delHi"], "expect": 0, "tol": 0.001, "label": "B 在 delHi 上"}
+{"op": "verify", "kind": "online", "of": ["X0", "midX"], "expect": 0, "tol": 0.001, "label": "X0 在 midX 上"}
+{"op": "verify", "kind": "online", "of": ["G", "midX"], "expect": 0, "tol": 0.001, "label": "G 在 midX 上"}
+{"op": "verify", "kind": "online", "of": ["P", "midX"], "expect": 0, "tol": 0.001, "label": "P 在 midX 上"}
+{"op": "verify", "kind": "online", "of": ["F", "midX"], "expect": 0, "tol": 0.001, "label": "F 在 midX 上"}
+{"op": "verify", "kind": "online", "of": ["O", "xaxis"], "expect": 0, "tol": 0.001, "label": "O 在 xaxis 上"}
+{"op": "verify", "kind": "online", "of": ["A0", "xaxis"], "expect": 0, "tol": 0.001, "label": "A0 在 xaxis 上"}
+{"op": "verify", "kind": "online", "of": ["X0", "xaxis"], "expect": 0, "tol": 0.001, "label": "X0 在 xaxis 上"}
+{"op": "verify", "kind": "online", "of": ["B0", "xaxis"], "expect": 0, "tol": 0.001, "label": "B0 在 xaxis 上"}
+{"op": "verify", "kind": "online", "of": ["O", "yaxis"], "expect": 0, "tol": 0.001, "label": "O 在 yaxis 上"}
+{"op": "verify", "kind": "online", "of": ["E1", "yaxis"], "expect": 0, "tol": 0.001, "label": "E1 在 yaxis 上"}
+{"op": "verify", "kind": "online", "of": ["E2", "yaxis"], "expect": 0, "tol": 0.001, "label": "E2 在 yaxis 上"}
+{"op": "verify", "kind": "collinear", "of": ["E1", "G", "A", "C"], "expect": 0, "tol": 0.001, "label": "ε 下界 y=4.6 四点共线"}
+{"op": "verify", "kind": "collinear", "of": ["E2", "F", "D", "B"], "expect": 0, "tol": 0.001, "label": "ε 上界 y=5.4 四点共线"}
+{"op": "verify", "kind": "collinear", "of": ["A0", "A", "D"], "expect": 0, "tol": 0.001, "label": "δ 左界 x=1.8 三点共线"}
+{"op": "verify", "kind": "collinear", "of": ["B0", "C", "B"], "expect": 0, "tol": 0.001, "label": "δ 右界 x=2.2 三点共线"}
+{"op": "verify", "kind": "collinear", "of": ["X0", "G", "P", "F"], "expect": 0, "tol": 0.001, "label": "中轴 x=2 四点共线"}
+{"op": "verify", "kind": "collinear", "of": ["O", "A0", "X0", "B0"], "expect": 0, "tol": 0.001, "label": "x 轴 y=0 四点共线"}
+{"op": "verify", "kind": "perpendicular", "of": ["A0", "D", "O", "B0"], "expect": 0, "tol": 0.5, "label": "δ 左界 ⊥ x 轴"}
+{"op": "verify", "kind": "perpendicular", "of": ["B0", "C", "O", "B0"], "expect": 0, "tol": 0.5, "label": "δ 右界 ⊥ x 轴"}
+{"op": "verify", "kind": "perpendicular", "of": ["X0", "P", "O", "B0"], "expect": 0, "tol": 0.5, "label": "中轴 ⊥ x 轴"}
+{"op": "verify", "kind": "perpendicular", "of": ["A0", "D", "E1", "C"], "expect": 0, "tol": 0.5, "label": "δ 左界 ⊥ ε 下界"}
+{"op": "verify", "kind": "perpendicular", "of": ["B0", "C", "E2", "D"], "expect": 0, "tol": 0.5, "label": "δ 右界 ⊥ ε 上界"}
+{"op": "verify", "kind": "perpendicular", "of": ["A", "D", "D", "B"], "expect": 0, "tol": 0.5, "label": "窗口左边 ⊥ 上边"}
+{"op": "verify", "kind": "parallel", "of": ["E1", "C", "E2", "D"], "expect": 0, "tol": 0.5, "label": "ε 下界 ∥ ε 上界"}
+{"op": "verify", "kind": "parallel", "of": ["A0", "D", "B0", "C"], "expect": 0, "tol": 0.5, "label": "δ 左界 ∥ δ 右界"}
+{"op": "verify", "kind": "parallel", "of": ["A0", "D", "X0", "P"], "expect": 0, "tol": 0.5, "label": "δ 左界 ∥ 中轴"}
+{"op": "verify", "kind": "parallel", "of": ["E1", "C", "A0", "B0"], "expect": 0, "tol": 0.5, "label": "ε 下界 ∥ x 轴"}
+{"op": "verify", "kind": "parallel", "of": ["A", "C", "D", "B"], "expect": 0, "tol": 0.5, "label": "窗口下边 ∥ 上边"}
+{"op": "verify", "kind": "parallel", "of": ["A", "D", "C", "B"], "expect": 0, "tol": 0.5, "label": "窗口左边 ∥ 右边"}
+{"op": "verify", "kind": "angle", "of": ["A0", "A", "C"], "expect": 90, "tol": 0.5, "label": "窗口左下角 ∠A₀AC=90°"}
+{"op": "verify", "kind": "angle", "of": ["A", "D", "B"], "expect": 90, "tol": 0.5, "label": "窗口左上角 ∠ADB=90°"}
+{"op": "verify", "kind": "angle", "of": ["O", "X0", "P"], "expect": 90, "tol": 0.5, "label": "中轴与 x 轴 ∠OX₀P=90°"}
+{"op": "inspect", "ids": ["f1", "O", "X0", "A0", "B0", "P", "A", "C", "B", "D", "E1", "E2", "F", "G", "Q1", "Q2", "R1", "R2", "epsLo", "epsHi", "delLo", "delHi", "midX", "winB", "winT", "winL", "winR", "epsUp", "epsDn", "delL", "delR"]}
+// message：对 f(x)=2x+1 与 x₀=2、L=5，取 ε=0.4 时 |f(x)−5|=2|x−2|<0.4 ⇔ |x−2|<0.2，故可取 δ=0.2；图中绿色 ε 带 (4.6,5.4) 与红色 δ 界 x=1.8/2.2 交出橙色窗口，窗口内代表点偏差 0.2<0.4、窗口外反例偏差 0.42>0.4，边界 f(1.8)=4.6、f(2.2)=5.4 恰在带沿。22 项 evaluate、16 项距离、25 项在线、6 项共线、6 项垂直、6 项平行与 3 项 90° 角断言均已回读验证。
+变式 A（换 ε 或函数）：如 f(x)=3x−1 在 x→1 时 L=2、ε=0.3 ⇒ δ=ε/|k|=0.1，边界改为 (0.9,1.7)/(1.1,2.3)、ε 带 (1.7,2.3)、δ 界 x=0.9/1.1，同步改所有 point 坐标、function 表达式与 evaluate 常量式；别照抄 2/0.2/0.4 与 4.6/5.4。
+变式 B（数列 ε–N 折算）：a_n=1+2/n → L=1，给定 ε=0.2 ⇒ 2/n<0.2 ⇔ n>10，取 N=10（n=1..15 中 n≥11 全部落入 (0.8,1.2)），用 point 画离散点 + line 画 ε 带 y=0.8/1.2 + segment 画 N 分界 + verify evaluate 核 "1+2/11"=1.1818、"1.2-1.1818"=0.0182、"2/10"=0.2（n=10 恰在边界不在开带内），"对所有 n>N"的全称性由 message 陈述。
+变式 C（快照上改）：已有 epsLo/epsHi/delLo/delHi 与 P/A/B/C/D 先 inspect 回读坐标；改 ε 时按 δ=ε/|k| 同步 move 四条界线与 A/B/C/D/E1/E2/F/G/X0/A0/B0，再只补偏差 verify，不 clear 整板。
+要点：① 协议无 epsilonDelta/limit op、verify 无 kind:limit/epsilon/delta，折算为已有 function/point/line/segment + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，别编 op/kind；
+     ② "给定 ε → 解 |f(x)−L|<ε 得 δ → 画 δ×ε 窗口 → 边界/内点/窗外反例三路 verify"是极限定义机器判定的核心闭环；
+     ③ evaluate 全用纯算术常量式（"0.4/2"=0.2、"2*1.8+1"=4.6、"5-4.8"=0.2），不写 |...|/abs()/"pi"/"π"/滑动条名；坐标写数值不写表达式，先创建后引用；
+     ④ δ=ε/|k|（此处斜率 2 ⇒ δ=0.2），不是 ε；严格不等号 "<ε" 决定开区间与"边界点不算内点"，窗外反例用来说明 δ 已是紧界；
+     ⑤ 命令顺序：function×1 → point×17 → line×5 → segment×8 → verify evaluate×22 → distance×16 → online×25 → collinear×6 → perpendicular×6 → parallel×6 → angle×3 → inspect；
+     ⑥ 数值全经 Python math 核算 + executor 同款 evalExprAt 复核：84 项 verify 全对；与例115/例118/例124 方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为 δ 误写 ε、窗口边界点坐标错或 evaluate 塞 |...|/abs()，按例6只重发偏差项、不 clear 整板。
+
 
 
 
