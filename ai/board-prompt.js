@@ -12607,3 +12607,32 @@ export const BOARD3D_TORUSGEODESIC_PROMPT = `
 +- 铁律：torusgeodesic3d 是 3D 命令；只有明确提到「环面测地线 / 环面短程线 / Clairaut 常数 / 测地曲率 / torusgeodesic3d」等专属词才用本命令；环面本体 torus3d、环面纽结 torusknot3d、环面链环 toruslink3d、Villarceau 圆 villarceau3d、球面大圆 greatcircle3d、球面斜驶线 loxodrome3d 与 2D 图形一律不切到本命令。`;
 
 export const BOARD3D_TORUSGEODESIC_PROMPT_OPS = Object.freeze(['torusgeodesic3d']);
+
+
+// ============================================================
+// 2026-12-28 D124 增量：torusgeodesiclink3d 环面测地线链环 / 非互质 (p,q) 多分支测地线
+// 纯末尾追加，以上 D1~D123 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const TORUSGEODESICLINK_INTENT_RE = /torusgeodesiclink3d|torus[\s\-–_]*geodesic[\s\-–_]*link|测地线链环|环面测地线链环|geodesic\s*link|多分支.*测地线|测地线.*链环/i;
+export function isTorusGeodesicLink3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (/2D|二维|平面几何|平面直角坐标系|环面链环|toruslink|环面纽结|torusknot|villarceau|维拉索|crosscap|交叉帽|boysurface|boy\s*曲面|romansurface|罗马曲面|克莱因瓶|klein|莫比乌斯|mobius|环面本体|折返型|球面|sphere/i.test(s)) return false;
+  return TORUSGEODESICLINK_INTENT_RE.test(s);
+}
+
+export const BOARD3D_TORUSGEODESICLINK_PROMPT = `
++- 命令 torusgeodesiclink3d（环面测地线链环 / 非互质 (p,q) 多分支真正测地线 / D124）：给环大半径 R（默认 3，1~8）、管半径 r（默认 1，0.1~4 且 r<R−0.2）、绕轴圈数 p（默认 4，2~12 整数）、绕管圈数 q（默认 6，2~12 整数，要求 d=gcd(p,q)∈{2..6}）、模式 mode∈{both,link,torus,clairaut}（默认 both）、穿越型分支 branch（仅 through，默认 through）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]）、每分支采样 steps（默认 360，120~1200）、经纬网 uLines（默认 12，4~36）/vLines（默认 8，3~24）/gridSteps（默认 48，12~96）、标架 frameT（默认 0.25）/frameScale（默认 0.4），一次画出 d 条闭合测地线分支、环面参数网、Clairaut 参考纬线与管心圆、对称轴、活动标架、特征点与读数。
++- 命令格式：{"op":"torusgeodesiclink3d","id":"torusgeodesiclink3d","R":3,"r":1,"p":4,"q":6,"branch":"through","mode":"both","axis":"z","center":[0,0,0],"steps":360,"uLines":12,"vLines":8,"gridSteps":48,"frameT":0.25,"frameScale":0.4,"asLink":true,"asTorus":true,"asClairaut":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"linkColor":"#e11d48","torusColor":"#2563eb","clairautColor":"#059669","axisColor":"#d97706","frameColor":"#7c3aed","pointColor":"#0891b2","labelColor":"#db2777","equatorColor":"#38bdf8","centerColor":"#334155","opacity":1,"vertexSize":0.09,"labelLift":0.15,"colors":["#e11d48","#2563eb","#059669","#d97706","#7c3aed","#0891b2","#db2777","#38bdf8","#334155"]}。
++-  · R 需 1~8；r 需 0.1~4 且 r<R−0.2；p/q 为 2~12 整数且 d=gcd(p,q) 为 2~6（互质请用 torusgeodesic3d）；branch 仅 through（折返型同伦类为 (p′,0)，不构成 T(p,q) 链环，原子拒绝）；mode 为 both/link/torus/clairaut，axis 为 x/y/z。
++-  · 几何口径：p′=p/d、q′=q/d（互质），Clairaut 常数 c 由每周期 Δu=2πp′/q′=2πp/q 二分求解（0<c<R−r 穿越型），q′ 周期总 Δu=2πp′ 闭合；第 k 条分支（k=0..d−1）为基准测地线绕 z 轴旋转 Δu_k=2πk/q，与标准环面链环 T(p,q) 相位族 q′Δu−p′Δv≡2πm/d 同构。
++-  · 守恒（原子校验）：单位速度 ρ²u′²+r²v′²=1、Clairaut ρ²u′=c、环面隐式 (√(x²+y²)−R)²+z²−r²=0、12 点中心差分测地曲率 κ_g≡0、闭合残差≈0、d 条分支两两最小间距>0、两两环绕数 |Lk|=p′q′=pq/d²（投影交叉计数独立核对）、各分支弧长相等。任一失败或脏输入——整条原子拒绝、零副作用。
++-  · 开关：asLink d 条测地线分支折线（按分支配色）、asTorus 环面参数网、asClairaut Clairaut 参考纬线与管心圆、asAxis 对称轴、asFrame 正交活动标架 T/N/B、asPoints 各分支起点与特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=link 只画链环分支、mode=torus 只画环面与链环、mode=clairaut 侧重参考纬线与管心圆。
++-  · 示例：
++-  · 默认 (4,6) 两条测地线分支（每支型 T(2,3)、|Lk|=6）：{"op":"torusgeodesiclink3d"}。
++-  · Hopf 测地线链环 T(2,2)（|Lk|=1）：{"op":"torusgeodesiclink3d","p":2,"q":2}。
++-  · 三条 (2,3) 型分支 T(6,9)（|Lk|=6）：{"op":"torusgeodesiclink3d","p":6,"q":9}。
++-  · 四条分支 T(4,8)（每支 T(1,2)、|Lk|=2）：{"op":"torusgeodesiclink3d","p":4,"q":8}。
++-  · 换轴平移只看链环与环面：{"op":"torusgeodesiclink3d","axis":"x","center":[1,2,3],"mode":"torus"}。
++- 铁律：torusgeodesiclink3d 是 3D 命令；只有明确提到「环面测地线链环 / 测地线链环 / 多分支环面测地线 / torus geodesic link / torusgeodesiclink3d」等专属词才用本命令；单条环面测地线 torusgeodesic3d、参数化环面链环 toruslink3d、环面纽结 torusknot3d、环面本体 torus3d、Villarceau 圆 villarceau3d 与 2D 图形一律不切到本命令。`;
+
+export const BOARD3D_TORUSGEODESICLINK_PROMPT_OPS = Object.freeze(['torusgeodesiclink3d']);

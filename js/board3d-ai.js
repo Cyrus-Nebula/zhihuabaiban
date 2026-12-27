@@ -1055,6 +1055,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画环面测地线（R=${m.R != null ? m.R : '?'}、r=${m.r != null ? m.r : '?'}、p=${m.p != null ? m.p : '?'}、q=${m.q != null ? m.q : '?'}、分支=${m.branch || '?'}；Clairaut c=${m.clairaut != null ? m.clairaut : '?'}、κ_g≡0 最大切向残差 ${m.maxGeodesicErr != null ? m.maxGeodesicErr : '?'}、闭合残差 ${m.closureErr != null ? m.closureErr : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 环面测地线链环 / 非互质多分支读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'torusgeodesiclink3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画环面测地线链环 T(${m.p != null ? m.p : '?'},${m.q != null ? m.q : '?'})（d=${m.d != null ? m.d : '?'} 条分支，每支型 T(${m.p2 != null ? m.p2 : '?'},${m.q2 != null ? m.q2 : '?'})，R=${m.R != null ? m.R : '?'}、r=${m.r != null ? m.r : '?'}；Clairaut c=${m.clairaut != null ? m.clairaut : '?'}、κ_g≡0 最大切向残差 ${m.maxGeodesicErr != null ? m.maxGeodesicErr : '?'}、两两环绕数 |Lk|=${m.linking != null ? m.linking : '?'}、最小间距 ${m.minGap != null ? m.minGap : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
