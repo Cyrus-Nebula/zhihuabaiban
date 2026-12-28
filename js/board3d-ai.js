@@ -1079,6 +1079,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画 Delaunay 悬节面 / Nodoid（a=${m.a != null ? m.a : '?'}、e=${m.e != null ? m.e : '?'}、波数=${m.waves != null ? m.waves : '?'}、轴=${m.axis || '?'}；H≡1/(2a)=${m.meanCurvature != null ? m.meanCurvature : '?'}、ρ_min=${m.rhoMin != null ? m.rhoMin : '?'}、ρ_max=${m.rhoMax != null ? m.rhoMax : '?'}、K=0 拐点 ρ=b=${m.b != null ? m.b : '?'}、自交环 ρ*=${m.rhoStar != null ? m.rhoStar : '?'}、单波 Δz=${m.period != null ? m.period : '?'}；首积分残差 ${m.maxFirstInt != null ? m.maxFirstInt : '?'}、E≡a² 残差 ${m.maxE != null ? m.maxE : '?'}、自交间隙 ${m.selfIntGap != null ? m.selfIntGap : '?'}、面积≈${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // Bour 极小曲面 / k=2 Weierstrass 读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'bour3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画 Bour 极小曲面 k=2 / Weierstrass f=1,g=w²（a=${m.a != null ? m.a : '?'}、R=${m.radius != null ? m.radius : '?'}、轴=${m.axis || '?'}；H≡0、K=−16|w|²/[a²(1+|w|⁴)⁴]、高斯映射次数 ${m.gaussDegree != null ? m.gaussDegree : '?'} ⇒ ∫∫K dA≈${m.totalCurvature != null ? m.totalCurvature : '?'}（精确 −8π）；面积≈${m.area != null ? m.area : '?'}、伸展≈${m.reach != null ? m.reach : '?'}、H 残差 ${m.maxH != null ? m.maxH : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

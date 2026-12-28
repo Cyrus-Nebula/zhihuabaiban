@@ -13470,3 +13470,27 @@ export const BOARD3D_NODOID_PROMPT = `
 `;
 
 export const BOARD3D_NODOID_PROMPT_OPS = Object.freeze(['nodoid3d']);
+
+
+// ===== D128：Bour 极小曲面（k=2 / Weierstrass f=1, g=w²）3D 命令分支 =====
+export const BOUR_INTENT_RE = /bour3d|bour[\s\-_]*(?:曲面|极小曲面|minimal|surface)|布尔极小曲面|布尔曲面|二阶布尔曲面|k\s*=\s*2[^\n]{0,8}极小曲面/i;
+export function isBour3DIntent(text) {
+  const s = typeof text === 'string' ? text : '';
+  return BOUR_INTENT_RE.test(s);
+}
+export const BOARD3D_BOUR_PROMPT = `
++ 命令 bour3d（Bour 极小曲面 k=2 / Weierstrass f=1, g=w² / D128）：给尺度 a（默认 1，0.2~5）、参数圆盘半径 radius（默认 1.3，0.4~2.5）、径向线数 radialLines（默认 12，3~36）、同心圈数 ringLines（默认 9，3~30）、径向分段 radialSteps（默认 24，8~72）、环向分段 ringSteps（默认 36，12~96）、标架基点 frameU/frameV（默认 0.55/0.25，自动收进参数圆盘）、frameScale（默认 0.35，0.1~2）、mode∈{both,surface,lines,features}、axis∈{x,y,z}、center 与 8 开关 9 色 + 9 独立颜色键，一次画出等温参数网、6 条渐近直线射线、局部坐标轴、正交活动标架、高斯映射法向针、平点与三重对称轨道特征点及读数。
++ 命令格式：{"op":"bour3d","id":"bour3d","a":1,"radius":1.3,"radialLines":12,"ringLines":9,"radialSteps":24,"ringSteps":36,"frameU":0.55,"frameV":0.25,"frameScale":0.35,"mode":"both","axis":"z","center":[0,0,0],"asSurface":true,"asLines":true,"asAxis":true,"asFrame":true,"asNormals":false,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","lineColor":"#e11d48","axisColor":"#22c55e","frameColor":"#f59e0b","normalColor":"#7c3aed","labelColor":"#64748b","pointColor":"#222222","symmetryColor":"#0ea5e9","accentColor":"#d97706"}
++  · 几何口径：令复参数 w=u+iv、ρ=|w|，Φ(w)=a·((1−w⁴)/2, i(1+w⁴)/2, w²)、P=2Re∫₀^w Φ，闭式 x=a·Re(w−w̄⁵/5)、y=−a·Im(w+w⁵/5)、z=(2a/3)Re(w³)。第一基本形式 E=G=a²(1+ρ⁴)²、F=0（等温共形网）；调和性 ΔP=P_uu+P_vv≡0 ⇒ H≡0；高斯曲率 K=−16ρ²/[a²(1+ρ⁴)⁴]≤0，唯一平点 w=0（K=0、H=0）。
++  · 高斯映射与总曲率：N=(2Re(w²),2Im(w²),ρ⁴−1)/(1+ρ⁴) 即 g=w²（次数 2），故 ∫∫K dA=−4π·2=−8π；无量纲 σ=ρ⁴/(1+ρ⁴) 下 K dA=−8π dσ，两级中点积分 + Richardson 与中心差分曲率独立积分原子核对。
++  · 直线渐近射线与对称性：θ_k=π/6+kπ/3（k=0..5）时 w=ρe^{iθ_k} 映到 z=0 平面内 ζ=x−iy=e^{iθ_k}(ρ+ρ⁵/5)，即 6 条从原点出发的直线射线两两对消为 3 条过原点直线；w→ωw（ω=e^{2πi/3}）对应绕 z 轴旋转 −2π/3，另有中心反演 P(−w)=−P(w) 与镜像 P(ū)=(x,−y,z)。
++  · 开关：asSurface 参数网、asLines 6 条渐近射线、asAxis 局部坐标轴、asFrame 正交活动标架、asNormals 高斯映射法向针、asPoints 平点与三重对称轨道特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=surface 只画参数网；mode=lines 画渐近射线与轴；mode=features 画标架、法向针与特征点。
++  · 示例：
++  · 默认 Bour 极小曲面（a=1、radius=1.3、851 图元）：{"op":"bour3d"}。
++  · 只画等温参数网：{"op":"bour3d","mode":"surface","radialLines":18,"ringLines":12}。
++  · 只画三条过原点渐近直线：{"op":"bour3d","mode":"lines","radius":1.6}。
++  · 换轴平移只看高斯映射法向与对称轨道：{"op":"bour3d","axis":"x","center":[1,2,3],"mode":"features"}。
++ 铁律：bour3d 是 3D 命令；只有明确提到「Bour 曲面 / 布尔极小曲面 / 布尔曲面 / Bour minimal surface / bour3d / k=2 极小曲面」等专属词才用本命令；Enneper 曲面 enneper3d（k=1、总曲率 −4π、二重对称）、共轭恩内佩尔曲面 conjugateenneper3d（Enneper 伴随族）、悬链面 catenoid3d、正螺旋面 helicoid3d、舍尔克曲面 scherk3d/scherk2nd3d 与 2D 作图一律不用本命令；涉及 2D 布尔运算/布尔值也不得误切。
+`;
+
+export const BOARD3D_BOUR_PROMPT_OPS = Object.freeze(['bour3d']);
