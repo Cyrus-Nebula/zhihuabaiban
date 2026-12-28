@@ -2106,6 +2106,26 @@
  *   避开例4/15/16/21/25/30/34/37/46/50/82/87/101~140 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例140 中左半区三条振荡/包络曲线与右半区阶梯折线在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-28 第一百一十八轮）：只追加 2D 作图主干（例141 二阶常系数线性递推与特征方程 few-shot）。
+ *   落实上一轮 TODO 候选「数列递推与特征方程」——动手前 grep 复核：2D 正文"特征方程/特征根/极值点偏移"0 次独立例题，
+ *   "空间向量与立体几何综合（法向量/二面角）"归 3D 另一任务，"导数与极值点偏移"留给下一轮。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：a₀=1、a₁=0、a_{n+2}=0.5a_{n+1}+0.5a_n ⇒ 2r²−r−1=0 得 r₁=1、r₂=−1/2，
+ *   待定系数 c₁=1/3、c₂=2/3 ⇒ 通项 a_n=1/3+(2/3)(−1/2)ⁿ，前 9 项 1/0/0.5/0.25/0.375/0.3125/0.34375/0.328125/0.3359375，
+ *   差分 d_n=(−1)^{n+1}(1/2)ⁿ 交替变号且绝对值逐次减半，上下包络 u_n/l_n=1/3±(2/3)(1/2)ⁿ 宽 (4/3)(1/2)ⁿ→0 ⇒ 振荡收敛 L=1/3；
+ *   画 function×2 + point×38 + line×1 + segment×33 + style×6 →
+ *   verify evaluate×50 + distance×27 + online×62 + collinear×10 + perpendicular×16 + parallel×17 + angle×8 + inspect 回读 74 个 id。
+ *   折算路径：协议无 recurrence/characteristic/binet op、verify 无 kind:recurrence/characteristic/limit，
+ *   全用既有 function/point/line/segment/style + verify evaluate|distance|online|collinear|perpendicular|parallel|angle 表达，不编 op/kind；
+ *   evaluate 全用纯算术常量式（"0.5*0+0.5*1"、"1/3+1/24"、"0.5^5"、"1/3"），不写 n 变量/abs()/sqrt()/"pi"/"π"/滑动条名。
+ *   Python fractions 核算 + executor 同款 evalExprAt（Node 22）复核 190 项 verify 全对、271 条命令白名单与依赖顺序校验通过：
+ *   特征根残差 0、递推 7 条、通项 9 条、|d_n|=(1/2)ⁿ 8 条、包络宽 1.3333333→0.0052083、|P₈C|=1/384≈0.0026042、直角步长 90°。
+ *   js/executor.js 执行分支零改动；本文件在例140 之后、"# 画板规范"之前追加例141（2D 正文纯追加），docs 追加用例 295/296。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"导数与极值点偏移（x1+x2>2a）"、
+ *   "空间向量与立体几何综合（法向量/二面角，2D 平面向量已由例131 覆盖，3D 归另一任务）"等空白点
+ *   （二阶线性递推与特征方程已由例141 落实，勿重复）；
+ *   避开例4/15/16/21/25/30/34/37/46/50/82/87/101~141 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例141 中上下包络曲线、交替锯齿直角步长与极限线在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -9310,6 +9330,326 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑥ 数值全经 Python math 核算 + executor 同款 evalExprAt（Node 22）复核：243 项 verify 全对，337 条命令白名单与依赖顺序校验通过；与例115/例138/例139 方向不同，勿互相顶替；
      ⑦ verify pass:false 多为 M_i 与 U_i/L_i 取等抄反、把上界 2 误当可达值或把增量 1/[n(n+1)] 写成 1/n，按例6只重发偏差项、不 clear 整板。
 
+
+
+
+
+== 例141：二阶常系数线性递推与特征方程（振荡衰减型 a₀=1、a₁=0、a_{n+2}=0.5a_{n+1}+0.5a_n；特征方程 2r²−r−1=0 得 r₁=1、r₂=−1/2，韦达 r₁+r₂=1/2、r₁r₂=−1/2；待定系数 c₁=1/3、c₂=2/3 ⇒ 通项 a_n=1/3+(2/3)(−1/2)ⁿ，前 9 项 1/0/0.5/0.25/0.375/0.3125/0.34375/0.328125/0.3359375；差分 d_n=a_{n+1}−a_n=(−1)^{n+1}(1/2)ⁿ 交替变号且 |d_n|=(1/2)ⁿ 逐次减半 ⇒ 振荡收敛到 L=1/3≈0.3333333；上下包络 u_n=1/3+(2/3)(1/2)ⁿ、l_n=1/3−(2/3)(1/2)ⁿ，偶数 n 时 P_n=U_n、奇数 n 时 P_n=L_n，包络宽 u_n−l_n=(4/3)(1/2)ⁿ 从 1.3333333 缩到 0.0052083；协议无 recurrence/characteristic/binet op、verify 无 kind:recurrence/characteristic/limit，折算成"function 上下包络 + point 数列点/包络点/直角步长点 + segment 包络竖段/水平步长/竖直增量/序列折线 + line 极限线 + style 分层 + verify evaluate 纯算术常量式 + distance/online/collinear/perpendicular/parallel/angle + inspect 回读"；与例118 数列通项与递推图象、例140 夹逼定理与单调有界定理方向不同，本例专攻"二阶特征根→通项闭式→交替振荡包络收敛"） ==
+用户："已知数列 a₀=1、a₁=0 且 a_{n+2}=0.5a_{n+1}+0.5a_n，求特征方程、通项公式与前 9 项，并用图验证其振荡收敛到极限 L=1/3。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 envUp/envLo/limLine/P0..P8/U0..U8/L0..L8/Q0..Q7 等）；
+//   ②规划（先算全关键量，不边画边猜：
+//     特征方程 r²=0.5r+0.5 即 2r²−r−1=0 ⇒ (2r+1)(r−1)=0 ⇒ r₁=1、r₂=−1/2，韦达 r₁+r₂=0.5、r₁r₂=−0.5；
+//     设 a_n=c₁·1ⁿ+c₂·(−1/2)ⁿ，由 a₀=c₁+c₂=1、a₁=c₁−0.5c₂=0 解得 c₂=2/3、c₁=1/3 ⇒ a_n=1/3+(2/3)(−1/2)ⁿ；
+//     n=0..8 精确值为 1/0/1/2/1/4/3/8/5/16/11/32/21/64/43/128，即 1/0/0.5/0.25/0.375/0.3125/0.34375/0.328125/0.3359375；
+//     差分 d_n=a_{n+1}−a_n=(−1)^{n+1}(1/2)ⁿ=−1/+0.5/−0.25/+0.125/−0.0625/+0.03125/−0.015625/+0.0078125，|d_n|=(1/2)ⁿ 逐次减半 ⇒ 交替振荡收敛 L=1/3；
+//     上下包络 u_n=1/3+(2/3)(1/2)ⁿ、l_n=1/3−(2/3)(1/2)ⁿ，宽 u_n−l_n=(4/3)(1/2)ⁿ→0；偶数 n 时 P_n=U_n、奇数 n 时 P_n=L_n；
+//     取横坐标 x=n+1（n=0..8 → x=1..9），包络连续曲线 y=1/3±(2/3)·0.5^(x−1) 与离散点严格对齐）；
+//   ③分步发命令（先 function envUp/envLo → point limA/limB/C + P0..P8 + U0..U8 + L0..L8 + Q0..Q7 共 38 个 →
+//      line limLine → segment e0..e8/h0..h7/d0..d7/t0..t7 共 33 段 → style×6 分层配色 →
+//      verify evaluate×50 → distance×27 → online×62 → collinear×10 → perpendicular×16 → parallel×17 → angle×8 → inspect 回读 74 个 id）；
+//   ④自检（evaluate 纯算术常量式核特征根残差/韦达/c₁c₂/递推 7 条/通项 9 条/差分 8 条/|d_n|=(1/2)ⁿ 8 条/包络宽 (4/3)(1/2)ⁿ 9 条/极限 L=1/3；
+//      distance 核包络竖宽 u_n−l_n、水平步长 |P_iQ_i|=1、竖直增量 |Q_iP_{i+1}|=(1/2)^i 与收敛残差 |P₈C|=1/384≈0.0026042；
+//      online 核 P_i/U_i/L_i 落包络竖段 e_i、Q_i 落 h_i/d_i、P_i 落折线 t_i、极限点落 limLine；
+//      collinear/perpendicular/parallel/angle 核 U_i/P_i/L_i 共线、递推直角步长 90°、包络竖段与水平步长互相垂直/平行；inspect 回读）。
+//   易错点：① 协议无 recurrence/characteristic/binet op、verify 无 kind:recurrence/characteristic/limit，
+//      一律折算成既有 function/point/line/segment/style + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，不编 op/kind；
+//   ② evaluate 全用纯算术常量式（"0.5*0+0.5*1"、"1/3+1/24"、"0.5^5"、"1/3"），
+//      不写 (-0.5)^n 的 n 变量、abs()/sqrt()/"pi"/"π"/滑动条名；executor evalExprAt 把 ^→**，负底数写 "(-0.5)"；
+//   ③ 特征根 r₂=−1/2 带负号，故 (−1/2)ⁿ 交替变号；c₁=1/3、c₂=2/3 由 a₀=1、a₁=0 解出，
+//      别把 r₂ 漏负号、把 c₁/c₂ 算反或把 a₁ 写成 1；偶数 n 项取上包络、奇数 n 项取下包络；
+//   ④ 包络曲线 envUp/envLo 是 function，online 第二项只认 line/segment/ray/xaxis/yaxis，
+//      核点归属用 segment e_i 与 line limLine；包络点坐标写 7 位小数（1/3≈0.3333333）并让 P_i 与 U_i/L_i 用完全相同的数值字符串，避免共线残差抖动；
+//   ⑤ 坐标写数值不写表达式，先创建后引用（segment 的 from/to、line 的 through、style 的 target、verify 的 of 中 id 须已定义）；
+//      离散点设 fixed:true 防拖拽破坏 verify；极限锚点 C 取 (9, 0.3333333) 与 P₈ 同横坐标，|P₈C| 才是纯竖直收敛残差；
+//   ⑥ 命令顺序：function×2 → point×38 → line×1 → segment×33 → style×6 →
+//      verify evaluate×50 → distance×27 → online×62 → collinear×10 → perpendicular×16 → parallel×17 → angle×8 → inspect；
+//   ⑦ 数值全经 Python fractions 核算 + executor 同款 evalExprAt（Node 22）复核：190 项 verify 全对、271 条命令白名单与依赖顺序校验通过；
+//      与例118（数列通项初阶）、例140（夹逼/单调有界）方向不同，勿互相顶替；
+//   ⑧ verify pass:false 多为把 r₂ 漏负号、c₁/c₂ 解反、差分写成 1/(n+1)、|P₈C| 的 C 横坐标没与 P₈ 对齐，
+//      或 online 第二项误填 function id，按例6只重发偏差项、不 clear 整板。
+{"op": "function", "id": "envUp", "expr": "0.3333333+0.6666667*0.5^(x-1)", "from": 1, "to": 9, "ymin": -0.5, "ymax": 1.2, "color": "#2563EB", "strokeWidth": 2.2}
+{"op": "function", "id": "envLo", "expr": "0.3333333-0.6666667*0.5^(x-1)", "from": 1, "to": 9, "ymin": -0.5, "ymax": 1.2, "color": "#2563EB", "strokeWidth": 2.2}
+{"op": "point", "id": "limA", "x": 0.5, "y": "0.3333333", "label": "L=1/3"}
+{"op": "point", "id": "limB", "x": 9.5, "y": "0.3333333"}
+{"op": "point", "id": "C", "x": 9, "y": "0.3333333", "label": "极限 L=1/3≈0.3333333"}
+{"op": "point", "id": "P0", "x": 1, "y": "1", "label": "a0=1", "color": "#DC2626", "fixed": true}
+{"op": "point", "id": "P1", "x": 2, "y": "0", "label": "a1=0", "color": "#DC2626", "fixed": true}
+{"op": "point", "id": "P2", "x": 3, "y": "0.5", "label": "a2=0.5", "color": "#DC2626", "fixed": true}
+{"op": "point", "id": "P3", "x": 4, "y": "0.25", "label": "a3=0.25", "color": "#DC2626", "fixed": true}
+{"op": "point", "id": "P4", "x": 5, "y": "0.375", "label": "", "color": "#DC2626", "fixed": true}
+{"op": "point", "id": "P5", "x": 6, "y": "0.3125", "label": "", "color": "#DC2626", "fixed": true}
+{"op": "point", "id": "P6", "x": 7, "y": "0.34375", "label": "", "color": "#DC2626", "fixed": true}
+{"op": "point", "id": "P7", "x": 8, "y": "0.328125", "label": "", "color": "#DC2626", "fixed": true}
+{"op": "point", "id": "P8", "x": 9, "y": "0.3359375", "label": "", "color": "#DC2626", "fixed": true}
+{"op": "point", "id": "U0", "x": 1, "y": "1", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "L0", "x": 1, "y": "-0.3333333", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "U1", "x": 2, "y": "0.6666667", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "L1", "x": 2, "y": "0", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "U2", "x": 3, "y": "0.5", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "L2", "x": 3, "y": "0.1666667", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "U3", "x": 4, "y": "0.4166667", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "L3", "x": 4, "y": "0.25", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "U4", "x": 5, "y": "0.375", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "L4", "x": 5, "y": "0.2916667", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "U5", "x": 6, "y": "0.3541667", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "L5", "x": 6, "y": "0.3125", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "U6", "x": 7, "y": "0.34375", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "L6", "x": 7, "y": "0.3229167", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "U7", "x": 8, "y": "0.3385417", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "L7", "x": 8, "y": "0.328125", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "U8", "x": 9, "y": "0.3359375", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "L8", "x": 9, "y": "0.3307292", "color": "#2563EB", "fixed": true}
+{"op": "point", "id": "Q0", "x": 2, "y": "1", "color": "#64748B", "fixed": true}
+{"op": "point", "id": "Q1", "x": 3, "y": "0", "color": "#64748B", "fixed": true}
+{"op": "point", "id": "Q2", "x": 4, "y": "0.5", "color": "#64748B", "fixed": true}
+{"op": "point", "id": "Q3", "x": 5, "y": "0.25", "color": "#64748B", "fixed": true}
+{"op": "point", "id": "Q4", "x": 6, "y": "0.375", "color": "#64748B", "fixed": true}
+{"op": "point", "id": "Q5", "x": 7, "y": "0.3125", "color": "#64748B", "fixed": true}
+{"op": "point", "id": "Q6", "x": 8, "y": "0.34375", "color": "#64748B", "fixed": true}
+{"op": "point", "id": "Q7", "x": 9, "y": "0.328125", "color": "#64748B", "fixed": true}
+{"op": "line", "id": "limLine", "through": ["limA", "limB"]}
+{"op": "segment", "id": "e0", "from": "U0", "to": "L0", "color": "#93C5FD", "dash": 2}
+{"op": "segment", "id": "e1", "from": "U1", "to": "L1", "color": "#93C5FD", "dash": 2}
+{"op": "segment", "id": "e2", "from": "U2", "to": "L2", "color": "#93C5FD", "dash": 2}
+{"op": "segment", "id": "e3", "from": "U3", "to": "L3", "color": "#93C5FD", "dash": 2}
+{"op": "segment", "id": "e4", "from": "U4", "to": "L4", "color": "#93C5FD", "dash": 2}
+{"op": "segment", "id": "e5", "from": "U5", "to": "L5", "color": "#93C5FD", "dash": 2}
+{"op": "segment", "id": "e6", "from": "U6", "to": "L6", "color": "#93C5FD", "dash": 2}
+{"op": "segment", "id": "e7", "from": "U7", "to": "L7", "color": "#93C5FD", "dash": 2}
+{"op": "segment", "id": "e8", "from": "U8", "to": "L8", "color": "#93C5FD", "dash": 2}
+{"op": "segment", "id": "h0", "from": "P0", "to": "Q0", "color": "#94A3B8"}
+{"op": "segment", "id": "d0", "from": "Q0", "to": "P1", "color": "#F59E0B"}
+{"op": "segment", "id": "t0", "from": "P0", "to": "P1", "color": "#DC2626", "strokeWidth": 2}
+{"op": "segment", "id": "h1", "from": "P1", "to": "Q1", "color": "#94A3B8"}
+{"op": "segment", "id": "d1", "from": "Q1", "to": "P2", "color": "#F59E0B"}
+{"op": "segment", "id": "t1", "from": "P1", "to": "P2", "color": "#DC2626", "strokeWidth": 2}
+{"op": "segment", "id": "h2", "from": "P2", "to": "Q2", "color": "#94A3B8"}
+{"op": "segment", "id": "d2", "from": "Q2", "to": "P3", "color": "#F59E0B"}
+{"op": "segment", "id": "t2", "from": "P2", "to": "P3", "color": "#DC2626", "strokeWidth": 2}
+{"op": "segment", "id": "h3", "from": "P3", "to": "Q3", "color": "#94A3B8"}
+{"op": "segment", "id": "d3", "from": "Q3", "to": "P4", "color": "#F59E0B"}
+{"op": "segment", "id": "t3", "from": "P3", "to": "P4", "color": "#DC2626", "strokeWidth": 2}
+{"op": "segment", "id": "h4", "from": "P4", "to": "Q4", "color": "#94A3B8"}
+{"op": "segment", "id": "d4", "from": "Q4", "to": "P5", "color": "#F59E0B"}
+{"op": "segment", "id": "t4", "from": "P4", "to": "P5", "color": "#DC2626", "strokeWidth": 2}
+{"op": "segment", "id": "h5", "from": "P5", "to": "Q5", "color": "#94A3B8"}
+{"op": "segment", "id": "d5", "from": "Q5", "to": "P6", "color": "#F59E0B"}
+{"op": "segment", "id": "t5", "from": "P5", "to": "P6", "color": "#DC2626", "strokeWidth": 2}
+{"op": "segment", "id": "h6", "from": "P6", "to": "Q6", "color": "#94A3B8"}
+{"op": "segment", "id": "d6", "from": "Q6", "to": "P7", "color": "#F59E0B"}
+{"op": "segment", "id": "t6", "from": "P6", "to": "P7", "color": "#DC2626", "strokeWidth": 2}
+{"op": "segment", "id": "h7", "from": "P7", "to": "Q7", "color": "#94A3B8"}
+{"op": "segment", "id": "d7", "from": "Q7", "to": "P8", "color": "#F59E0B"}
+{"op": "segment", "id": "t7", "from": "P7", "to": "P8", "color": "#DC2626", "strokeWidth": 2}
+{"op": "style", "target": "envUp", "color": "#2563EB"}
+{"op": "style", "target": "envLo", "color": "#2563EB"}
+{"op": "style", "target": "limLine", "color": "#16A34A", "dash": 4}
+{"op": "style", "target": "e0", "color": "#93C5FD", "dash": 2}
+{"op": "style", "target": "e4", "color": "#93C5FD", "dash": 2}
+{"op": "style", "target": "e8", "color": "#93C5FD", "dash": 2}
+{"op": "verify", "kind": "evaluate", "expr": "1-0.5*1-0.5", "x": 0, "expect": 0, "tol": 0.001, "label": "特征根 r1=1 满足 r^2-0.5r-0.5=0"}
+{"op": "verify", "kind": "evaluate", "expr": "0.25-0.5*(-0.5)-0.5", "x": 0, "expect": 0, "tol": 0.001, "label": "特征根 r2=-0.5 满足 r^2-0.5r-0.5=0"}
+{"op": "verify", "kind": "evaluate", "expr": "1+(-0.5)", "x": 0, "expect": 0.5, "tol": 0.001, "label": "韦达定理 r1+r2=1/2（一次项系数相反数）"}
+{"op": "verify", "kind": "evaluate", "expr": "1*(-0.5)", "x": 0, "expect": -0.5, "tol": 0.001, "label": "韦达定理 r1*r2=-1/2（常数项取负）"}
+{"op": "verify", "kind": "evaluate", "expr": "1/3+2/3", "x": 0, "expect": 1, "tol": 0.001, "label": "c1=1/3、c2=2/3 代入 a0=1"}
+{"op": "verify", "kind": "evaluate", "expr": "1/3+2/3*(-0.5)", "x": 0, "expect": 0, "tol": 0.001, "label": "c1=1/3、c2=2/3 代入 a1=0"}
+{"op": "verify", "kind": "evaluate", "expr": "2/3-1/3", "x": 0, "expect": 0.3333333333333333, "tol": 0.001, "label": "c2-c1=1/3（由 a1=c1-c2/2=0 解出）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5*0+0.5*1", "x": 0, "expect": "0.5", "tol": 0.001, "label": "递推 a2=0.5*a1+0.5*a0=0.5"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5*0.5+0.5*0", "x": 0, "expect": "0.25", "tol": 0.001, "label": "递推 a3=0.5*a2+0.5*a1=0.25"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5*0.25+0.5*0.5", "x": 0, "expect": "0.375", "tol": 0.001, "label": "递推 a4=0.5*a3+0.5*a2=0.375"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5*0.375+0.5*0.25", "x": 0, "expect": "0.3125", "tol": 0.001, "label": "递推 a5=0.5*a4+0.5*a3=0.3125"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5*0.3125+0.5*0.375", "x": 0, "expect": "0.34375", "tol": 0.001, "label": "递推 a6=0.5*a5+0.5*a4=0.34375"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5*0.34375+0.5*0.3125", "x": 0, "expect": "0.328125", "tol": 0.001, "label": "递推 a7=0.5*a6+0.5*a5=0.328125"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5*0.328125+0.5*0.34375", "x": 0, "expect": "0.3359375", "tol": 0.001, "label": "递推 a8=0.5*a7+0.5*a6=0.3359375"}
+{"op": "verify", "kind": "evaluate", "expr": "1/3+2/3", "x": 0, "expect": "1", "tol": 0.001, "label": "通项 a0=1/3+(2/3)*(-0.5)^0=1"}
+{"op": "verify", "kind": "evaluate", "expr": "1/3-1/3", "x": 0, "expect": "0", "tol": 0.001, "label": "通项 a1=1/3+(2/3)*(-0.5)^1=0"}
+{"op": "verify", "kind": "evaluate", "expr": "1/3+1/6", "x": 0, "expect": "0.5", "tol": 0.001, "label": "通项 a2=1/3+(2/3)*(-0.5)^2=0.5"}
+{"op": "verify", "kind": "evaluate", "expr": "1/3-1/12", "x": 0, "expect": "0.25", "tol": 0.001, "label": "通项 a3=1/3+(2/3)*(-0.5)^3=0.25"}
+{"op": "verify", "kind": "evaluate", "expr": "1/3+1/24", "x": 0, "expect": "0.375", "tol": 0.001, "label": "通项 a4=1/3+(2/3)*(-0.5)^4=0.375"}
+{"op": "verify", "kind": "evaluate", "expr": "1/3-1/48", "x": 0, "expect": "0.3125", "tol": 0.001, "label": "通项 a5=1/3+(2/3)*(-0.5)^5=0.3125"}
+{"op": "verify", "kind": "evaluate", "expr": "1/3+1/96", "x": 0, "expect": "0.34375", "tol": 0.001, "label": "通项 a6=1/3+(2/3)*(-0.5)^6=0.34375"}
+{"op": "verify", "kind": "evaluate", "expr": "1/3-1/192", "x": 0, "expect": "0.328125", "tol": 0.001, "label": "通项 a7=1/3+(2/3)*(-0.5)^7=0.328125"}
+{"op": "verify", "kind": "evaluate", "expr": "1/3+1/384", "x": 0, "expect": "0.3359375", "tol": 0.001, "label": "通项 a8=1/3+(2/3)*(-0.5)^8=0.3359375"}
+{"op": "verify", "kind": "evaluate", "expr": "0-1", "x": 0, "expect": "-1", "tol": 0.001, "label": "差分 d0=a1-a0=-1（交替符号）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5-0", "x": 0, "expect": "0.5", "tol": 0.001, "label": "差分 d1=a2-a1=0.5（交替符号）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.25-0.5", "x": 0, "expect": "-0.25", "tol": 0.001, "label": "差分 d2=a3-a2=-0.25（交替符号）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.375-0.25", "x": 0, "expect": "0.125", "tol": 0.001, "label": "差分 d3=a4-a3=0.125（交替符号）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.3125-0.375", "x": 0, "expect": "-0.0625", "tol": 0.001, "label": "差分 d4=a5-a4=-0.0625（交替符号）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.34375-0.3125", "x": 0, "expect": "0.03125", "tol": 0.001, "label": "差分 d5=a6-a5=0.03125（交替符号）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.328125-0.34375", "x": 0, "expect": "-0.015625", "tol": 0.001, "label": "差分 d6=a7-a6=-0.015625（交替符号）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.3359375-0.328125", "x": 0, "expect": "0.0078125", "tol": 0.001, "label": "差分 d7=a8-a7=0.0078125（交替符号）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5^0", "x": 0, "expect": "1", "tol": 0.001, "label": "|d0|=(1/2)^0=1（几何衰减）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5^1", "x": 0, "expect": "0.5", "tol": 0.001, "label": "|d1|=(1/2)^1=0.5（几何衰减）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5^2", "x": 0, "expect": "0.25", "tol": 0.001, "label": "|d2|=(1/2)^2=0.25（几何衰减）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5^3", "x": 0, "expect": "0.125", "tol": 0.001, "label": "|d3|=(1/2)^3=0.125（几何衰减）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5^4", "x": 0, "expect": "0.0625", "tol": 0.001, "label": "|d4|=(1/2)^4=0.0625（几何衰减）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5^5", "x": 0, "expect": "0.03125", "tol": 0.001, "label": "|d5|=(1/2)^5=0.03125（几何衰减）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5^6", "x": 0, "expect": "0.015625", "tol": 0.001, "label": "|d6|=(1/2)^6=0.015625（几何衰减）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5^7", "x": 0, "expect": "0.0078125", "tol": 0.001, "label": "|d7|=(1/2)^7=0.0078125（几何衰减）"}
+{"op": "verify", "kind": "evaluate", "expr": "(4/3)*0.5^0", "x": 0, "expect": "1.3333333", "tol": 0.001, "label": "包络宽 u0-l0=(4/3)*(1/2)^0=1.3333333"}
+{"op": "verify", "kind": "evaluate", "expr": "(4/3)*0.5^1", "x": 0, "expect": "0.6666667", "tol": 0.001, "label": "包络宽 u1-l1=(4/3)*(1/2)^1=0.6666667"}
+{"op": "verify", "kind": "evaluate", "expr": "(4/3)*0.5^2", "x": 0, "expect": "0.3333333", "tol": 0.001, "label": "包络宽 u2-l2=(4/3)*(1/2)^2=0.3333333"}
+{"op": "verify", "kind": "evaluate", "expr": "(4/3)*0.5^3", "x": 0, "expect": "0.1666667", "tol": 0.001, "label": "包络宽 u3-l3=(4/3)*(1/2)^3=0.1666667"}
+{"op": "verify", "kind": "evaluate", "expr": "(4/3)*0.5^4", "x": 0, "expect": "0.0833333", "tol": 0.001, "label": "包络宽 u4-l4=(4/3)*(1/2)^4=0.0833333"}
+{"op": "verify", "kind": "evaluate", "expr": "(4/3)*0.5^5", "x": 0, "expect": "0.0416667", "tol": 0.001, "label": "包络宽 u5-l5=(4/3)*(1/2)^5=0.0416667"}
+{"op": "verify", "kind": "evaluate", "expr": "(4/3)*0.5^6", "x": 0, "expect": "0.0208333", "tol": 0.001, "label": "包络宽 u6-l6=(4/3)*(1/2)^6=0.0208333"}
+{"op": "verify", "kind": "evaluate", "expr": "(4/3)*0.5^7", "x": 0, "expect": "0.0104167", "tol": 0.001, "label": "包络宽 u7-l7=(4/3)*(1/2)^7=0.0104167"}
+{"op": "verify", "kind": "evaluate", "expr": "(4/3)*0.5^8", "x": 0, "expect": "0.0052083", "tol": 0.001, "label": "包络宽 u8-l8=(4/3)*(1/2)^8=0.0052083"}
+{"op": "verify", "kind": "evaluate", "expr": "1/3", "x": 0, "expect": 0.3333333, "tol": 0.0001, "label": "极限 L=1/3≈0.3333333"}
+{"op": "verify", "kind": "evaluate", "expr": "0.3333333-1/3", "x": 0, "expect": 0, "tol": 0.0001, "label": "极限线坐标与 1/3 一致（误差 <1e-7）"}
+{"op": "verify", "kind": "distance", "of": ["U0", "L0"], "expect": "1.3333333", "tol": 0.001, "label": "|U0L0|=包络竖宽 1.3333333"}
+{"op": "verify", "kind": "distance", "of": ["U1", "L1"], "expect": "0.6666667", "tol": 0.001, "label": "|U1L1|=包络竖宽 0.6666667"}
+{"op": "verify", "kind": "distance", "of": ["U2", "L2"], "expect": "0.3333333", "tol": 0.001, "label": "|U2L2|=包络竖宽 0.3333333"}
+{"op": "verify", "kind": "distance", "of": ["U3", "L3"], "expect": "0.1666667", "tol": 0.001, "label": "|U3L3|=包络竖宽 0.1666667"}
+{"op": "verify", "kind": "distance", "of": ["U4", "L4"], "expect": "0.0833333", "tol": 0.001, "label": "|U4L4|=包络竖宽 0.0833333"}
+{"op": "verify", "kind": "distance", "of": ["U5", "L5"], "expect": "0.0416667", "tol": 0.001, "label": "|U5L5|=包络竖宽 0.0416667"}
+{"op": "verify", "kind": "distance", "of": ["U6", "L6"], "expect": "0.0208333", "tol": 0.001, "label": "|U6L6|=包络竖宽 0.0208333"}
+{"op": "verify", "kind": "distance", "of": ["U7", "L7"], "expect": "0.0104167", "tol": 0.001, "label": "|U7L7|=包络竖宽 0.0104167"}
+{"op": "verify", "kind": "distance", "of": ["U8", "L8"], "expect": "0.0052083", "tol": 0.001, "label": "|U8L8|=包络竖宽 0.0052083"}
+{"op": "verify", "kind": "distance", "of": ["P0", "Q0"], "expect": 1, "tol": 0.001, "label": "|P0Q0|=1（横坐标步长恒 1）"}
+{"op": "verify", "kind": "distance", "of": ["Q0", "P1"], "expect": "1", "tol": 0.001, "label": "|Q0P1|=|d0|=(1/2)^0"}
+{"op": "verify", "kind": "distance", "of": ["P1", "Q1"], "expect": 1, "tol": 0.001, "label": "|P1Q1|=1（横坐标步长恒 1）"}
+{"op": "verify", "kind": "distance", "of": ["Q1", "P2"], "expect": "0.5", "tol": 0.001, "label": "|Q1P2|=|d1|=(1/2)^1"}
+{"op": "verify", "kind": "distance", "of": ["P2", "Q2"], "expect": 1, "tol": 0.001, "label": "|P2Q2|=1（横坐标步长恒 1）"}
+{"op": "verify", "kind": "distance", "of": ["Q2", "P3"], "expect": "0.25", "tol": 0.001, "label": "|Q2P3|=|d2|=(1/2)^2"}
+{"op": "verify", "kind": "distance", "of": ["P3", "Q3"], "expect": 1, "tol": 0.001, "label": "|P3Q3|=1（横坐标步长恒 1）"}
+{"op": "verify", "kind": "distance", "of": ["Q3", "P4"], "expect": "0.125", "tol": 0.001, "label": "|Q3P4|=|d3|=(1/2)^3"}
+{"op": "verify", "kind": "distance", "of": ["P4", "Q4"], "expect": 1, "tol": 0.001, "label": "|P4Q4|=1（横坐标步长恒 1）"}
+{"op": "verify", "kind": "distance", "of": ["Q4", "P5"], "expect": "0.0625", "tol": 0.001, "label": "|Q4P5|=|d4|=(1/2)^4"}
+{"op": "verify", "kind": "distance", "of": ["P5", "Q5"], "expect": 1, "tol": 0.001, "label": "|P5Q5|=1（横坐标步长恒 1）"}
+{"op": "verify", "kind": "distance", "of": ["Q5", "P6"], "expect": "0.03125", "tol": 0.001, "label": "|Q5P6|=|d5|=(1/2)^5"}
+{"op": "verify", "kind": "distance", "of": ["P6", "Q6"], "expect": 1, "tol": 0.001, "label": "|P6Q6|=1（横坐标步长恒 1）"}
+{"op": "verify", "kind": "distance", "of": ["Q6", "P7"], "expect": "0.015625", "tol": 0.001, "label": "|Q6P7|=|d6|=(1/2)^6"}
+{"op": "verify", "kind": "distance", "of": ["P7", "Q7"], "expect": 1, "tol": 0.001, "label": "|P7Q7|=1（横坐标步长恒 1）"}
+{"op": "verify", "kind": "distance", "of": ["Q7", "P8"], "expect": "0.0078125", "tol": 0.001, "label": "|Q7P8|=|d7|=(1/2)^7"}
+{"op": "verify", "kind": "distance", "of": ["limA", "limB"], "expect": 9, "tol": 0.001, "label": "|limA limB|=9（极限水平线跨度）"}
+{"op": "verify", "kind": "distance", "of": ["P8", "C"], "expect": "0.0026042", "tol": 0.001, "label": "|P8C|=a8−L=1/384≈0.0026042（收敛残差）"}
+{"op": "verify", "kind": "online", "of": ["P0", "e0"], "expect": 0, "tol": 0.001, "label": "P0 落包络竖段 e0"}
+{"op": "verify", "kind": "online", "of": ["U0", "e0"], "expect": 0, "tol": 0.001, "label": "U0 落包络竖段 e0"}
+{"op": "verify", "kind": "online", "of": ["L0", "e0"], "expect": 0, "tol": 0.001, "label": "L0 落包络竖段 e0"}
+{"op": "verify", "kind": "online", "of": ["P1", "e1"], "expect": 0, "tol": 0.001, "label": "P1 落包络竖段 e1"}
+{"op": "verify", "kind": "online", "of": ["U1", "e1"], "expect": 0, "tol": 0.001, "label": "U1 落包络竖段 e1"}
+{"op": "verify", "kind": "online", "of": ["L1", "e1"], "expect": 0, "tol": 0.001, "label": "L1 落包络竖段 e1"}
+{"op": "verify", "kind": "online", "of": ["P2", "e2"], "expect": 0, "tol": 0.001, "label": "P2 落包络竖段 e2"}
+{"op": "verify", "kind": "online", "of": ["U2", "e2"], "expect": 0, "tol": 0.001, "label": "U2 落包络竖段 e2"}
+{"op": "verify", "kind": "online", "of": ["L2", "e2"], "expect": 0, "tol": 0.001, "label": "L2 落包络竖段 e2"}
+{"op": "verify", "kind": "online", "of": ["P3", "e3"], "expect": 0, "tol": 0.001, "label": "P3 落包络竖段 e3"}
+{"op": "verify", "kind": "online", "of": ["U3", "e3"], "expect": 0, "tol": 0.001, "label": "U3 落包络竖段 e3"}
+{"op": "verify", "kind": "online", "of": ["L3", "e3"], "expect": 0, "tol": 0.001, "label": "L3 落包络竖段 e3"}
+{"op": "verify", "kind": "online", "of": ["P4", "e4"], "expect": 0, "tol": 0.001, "label": "P4 落包络竖段 e4"}
+{"op": "verify", "kind": "online", "of": ["U4", "e4"], "expect": 0, "tol": 0.001, "label": "U4 落包络竖段 e4"}
+{"op": "verify", "kind": "online", "of": ["L4", "e4"], "expect": 0, "tol": 0.001, "label": "L4 落包络竖段 e4"}
+{"op": "verify", "kind": "online", "of": ["P5", "e5"], "expect": 0, "tol": 0.001, "label": "P5 落包络竖段 e5"}
+{"op": "verify", "kind": "online", "of": ["U5", "e5"], "expect": 0, "tol": 0.001, "label": "U5 落包络竖段 e5"}
+{"op": "verify", "kind": "online", "of": ["L5", "e5"], "expect": 0, "tol": 0.001, "label": "L5 落包络竖段 e5"}
+{"op": "verify", "kind": "online", "of": ["P6", "e6"], "expect": 0, "tol": 0.001, "label": "P6 落包络竖段 e6"}
+{"op": "verify", "kind": "online", "of": ["U6", "e6"], "expect": 0, "tol": 0.001, "label": "U6 落包络竖段 e6"}
+{"op": "verify", "kind": "online", "of": ["L6", "e6"], "expect": 0, "tol": 0.001, "label": "L6 落包络竖段 e6"}
+{"op": "verify", "kind": "online", "of": ["P7", "e7"], "expect": 0, "tol": 0.001, "label": "P7 落包络竖段 e7"}
+{"op": "verify", "kind": "online", "of": ["U7", "e7"], "expect": 0, "tol": 0.001, "label": "U7 落包络竖段 e7"}
+{"op": "verify", "kind": "online", "of": ["L7", "e7"], "expect": 0, "tol": 0.001, "label": "L7 落包络竖段 e7"}
+{"op": "verify", "kind": "online", "of": ["P8", "e8"], "expect": 0, "tol": 0.001, "label": "P8 落包络竖段 e8"}
+{"op": "verify", "kind": "online", "of": ["U8", "e8"], "expect": 0, "tol": 0.001, "label": "U8 落包络竖段 e8"}
+{"op": "verify", "kind": "online", "of": ["L8", "e8"], "expect": 0, "tol": 0.001, "label": "L8 落包络竖段 e8"}
+{"op": "verify", "kind": "online", "of": ["Q0", "h0"], "expect": 0, "tol": 0.001, "label": "Q0 落水平步长 h0"}
+{"op": "verify", "kind": "online", "of": ["Q0", "d0"], "expect": 0, "tol": 0.001, "label": "Q0 落竖直增量 d0"}
+{"op": "verify", "kind": "online", "of": ["P0", "t0"], "expect": 0, "tol": 0.001, "label": "P0 落序列折线 t0"}
+{"op": "verify", "kind": "online", "of": ["P1", "t0"], "expect": 0, "tol": 0.001, "label": "P1 落序列折线 t0"}
+{"op": "verify", "kind": "online", "of": ["Q1", "h1"], "expect": 0, "tol": 0.001, "label": "Q1 落水平步长 h1"}
+{"op": "verify", "kind": "online", "of": ["Q1", "d1"], "expect": 0, "tol": 0.001, "label": "Q1 落竖直增量 d1"}
+{"op": "verify", "kind": "online", "of": ["P1", "t1"], "expect": 0, "tol": 0.001, "label": "P1 落序列折线 t1"}
+{"op": "verify", "kind": "online", "of": ["P2", "t1"], "expect": 0, "tol": 0.001, "label": "P2 落序列折线 t1"}
+{"op": "verify", "kind": "online", "of": ["Q2", "h2"], "expect": 0, "tol": 0.001, "label": "Q2 落水平步长 h2"}
+{"op": "verify", "kind": "online", "of": ["Q2", "d2"], "expect": 0, "tol": 0.001, "label": "Q2 落竖直增量 d2"}
+{"op": "verify", "kind": "online", "of": ["P2", "t2"], "expect": 0, "tol": 0.001, "label": "P2 落序列折线 t2"}
+{"op": "verify", "kind": "online", "of": ["P3", "t2"], "expect": 0, "tol": 0.001, "label": "P3 落序列折线 t2"}
+{"op": "verify", "kind": "online", "of": ["Q3", "h3"], "expect": 0, "tol": 0.001, "label": "Q3 落水平步长 h3"}
+{"op": "verify", "kind": "online", "of": ["Q3", "d3"], "expect": 0, "tol": 0.001, "label": "Q3 落竖直增量 d3"}
+{"op": "verify", "kind": "online", "of": ["P3", "t3"], "expect": 0, "tol": 0.001, "label": "P3 落序列折线 t3"}
+{"op": "verify", "kind": "online", "of": ["P4", "t3"], "expect": 0, "tol": 0.001, "label": "P4 落序列折线 t3"}
+{"op": "verify", "kind": "online", "of": ["Q4", "h4"], "expect": 0, "tol": 0.001, "label": "Q4 落水平步长 h4"}
+{"op": "verify", "kind": "online", "of": ["Q4", "d4"], "expect": 0, "tol": 0.001, "label": "Q4 落竖直增量 d4"}
+{"op": "verify", "kind": "online", "of": ["P4", "t4"], "expect": 0, "tol": 0.001, "label": "P4 落序列折线 t4"}
+{"op": "verify", "kind": "online", "of": ["P5", "t4"], "expect": 0, "tol": 0.001, "label": "P5 落序列折线 t4"}
+{"op": "verify", "kind": "online", "of": ["Q5", "h5"], "expect": 0, "tol": 0.001, "label": "Q5 落水平步长 h5"}
+{"op": "verify", "kind": "online", "of": ["Q5", "d5"], "expect": 0, "tol": 0.001, "label": "Q5 落竖直增量 d5"}
+{"op": "verify", "kind": "online", "of": ["P5", "t5"], "expect": 0, "tol": 0.001, "label": "P5 落序列折线 t5"}
+{"op": "verify", "kind": "online", "of": ["P6", "t5"], "expect": 0, "tol": 0.001, "label": "P6 落序列折线 t5"}
+{"op": "verify", "kind": "online", "of": ["Q6", "h6"], "expect": 0, "tol": 0.001, "label": "Q6 落水平步长 h6"}
+{"op": "verify", "kind": "online", "of": ["Q6", "d6"], "expect": 0, "tol": 0.001, "label": "Q6 落竖直增量 d6"}
+{"op": "verify", "kind": "online", "of": ["P6", "t6"], "expect": 0, "tol": 0.001, "label": "P6 落序列折线 t6"}
+{"op": "verify", "kind": "online", "of": ["P7", "t6"], "expect": 0, "tol": 0.001, "label": "P7 落序列折线 t6"}
+{"op": "verify", "kind": "online", "of": ["Q7", "h7"], "expect": 0, "tol": 0.001, "label": "Q7 落水平步长 h7"}
+{"op": "verify", "kind": "online", "of": ["Q7", "d7"], "expect": 0, "tol": 0.001, "label": "Q7 落竖直增量 d7"}
+{"op": "verify", "kind": "online", "of": ["P7", "t7"], "expect": 0, "tol": 0.001, "label": "P7 落序列折线 t7"}
+{"op": "verify", "kind": "online", "of": ["P8", "t7"], "expect": 0, "tol": 0.001, "label": "P8 落序列折线 t7"}
+{"op": "verify", "kind": "online", "of": ["limA", "limLine"], "expect": 0, "tol": 0.001, "label": "limA 落极限线 limLine"}
+{"op": "verify", "kind": "online", "of": ["limB", "limLine"], "expect": 0, "tol": 0.001, "label": "limB 落极限线 limLine"}
+{"op": "verify", "kind": "online", "of": ["C", "limLine"], "expect": 0, "tol": 0.001, "label": "C 落极限线 limLine"}
+{"op": "verify", "kind": "collinear", "of": ["U0", "P0", "L0"], "expect": 0, "tol": 0.001, "label": "U0/P0/L0 共线（P0=U0）"}
+{"op": "verify", "kind": "collinear", "of": ["U1", "P1", "L1"], "expect": 0, "tol": 0.001, "label": "U1/P1/L1 共线（P1=L1）"}
+{"op": "verify", "kind": "collinear", "of": ["U2", "P2", "L2"], "expect": 0, "tol": 0.001, "label": "U2/P2/L2 共线（P2=U2）"}
+{"op": "verify", "kind": "collinear", "of": ["U3", "P3", "L3"], "expect": 0, "tol": 0.001, "label": "U3/P3/L3 共线（P3=L3）"}
+{"op": "verify", "kind": "collinear", "of": ["U4", "P4", "L4"], "expect": 0, "tol": 0.001, "label": "U4/P4/L4 共线（P4=U4）"}
+{"op": "verify", "kind": "collinear", "of": ["U5", "P5", "L5"], "expect": 0, "tol": 0.001, "label": "U5/P5/L5 共线（P5=L5）"}
+{"op": "verify", "kind": "collinear", "of": ["U6", "P6", "L6"], "expect": 0, "tol": 0.001, "label": "U6/P6/L6 共线（P6=U6）"}
+{"op": "verify", "kind": "collinear", "of": ["U7", "P7", "L7"], "expect": 0, "tol": 0.001, "label": "U7/P7/L7 共线（P7=L7）"}
+{"op": "verify", "kind": "collinear", "of": ["U8", "P8", "L8"], "expect": 0, "tol": 0.001, "label": "U8/P8/L8 共线（P8=U8）"}
+{"op": "verify", "kind": "collinear", "of": ["limA", "C", "limB"], "expect": 0, "tol": 0.001, "label": "limA/C/limB 共线（极限 y=1/3）"}
+{"op": "verify", "kind": "perpendicular", "of": ["P0", "Q0", "Q0", "P1"], "expect": 0, "tol": 0.5, "label": "h0 ⟂ d0（递推直角步长）"}
+{"op": "verify", "kind": "perpendicular", "of": ["U0", "L0", "P0", "Q0"], "expect": 0, "tol": 0.5, "label": "e0 ⟂ h0（包络竖段 ⟂ 水平步长）"}
+{"op": "verify", "kind": "perpendicular", "of": ["P1", "Q1", "Q1", "P2"], "expect": 0, "tol": 0.5, "label": "h1 ⟂ d1（递推直角步长）"}
+{"op": "verify", "kind": "perpendicular", "of": ["U1", "L1", "P1", "Q1"], "expect": 0, "tol": 0.5, "label": "e1 ⟂ h1（包络竖段 ⟂ 水平步长）"}
+{"op": "verify", "kind": "perpendicular", "of": ["P2", "Q2", "Q2", "P3"], "expect": 0, "tol": 0.5, "label": "h2 ⟂ d2（递推直角步长）"}
+{"op": "verify", "kind": "perpendicular", "of": ["U2", "L2", "P2", "Q2"], "expect": 0, "tol": 0.5, "label": "e2 ⟂ h2（包络竖段 ⟂ 水平步长）"}
+{"op": "verify", "kind": "perpendicular", "of": ["P3", "Q3", "Q3", "P4"], "expect": 0, "tol": 0.5, "label": "h3 ⟂ d3（递推直角步长）"}
+{"op": "verify", "kind": "perpendicular", "of": ["U3", "L3", "P3", "Q3"], "expect": 0, "tol": 0.5, "label": "e3 ⟂ h3（包络竖段 ⟂ 水平步长）"}
+{"op": "verify", "kind": "perpendicular", "of": ["P4", "Q4", "Q4", "P5"], "expect": 0, "tol": 0.5, "label": "h4 ⟂ d4（递推直角步长）"}
+{"op": "verify", "kind": "perpendicular", "of": ["U4", "L4", "P4", "Q4"], "expect": 0, "tol": 0.5, "label": "e4 ⟂ h4（包络竖段 ⟂ 水平步长）"}
+{"op": "verify", "kind": "perpendicular", "of": ["P5", "Q5", "Q5", "P6"], "expect": 0, "tol": 0.5, "label": "h5 ⟂ d5（递推直角步长）"}
+{"op": "verify", "kind": "perpendicular", "of": ["U5", "L5", "P5", "Q5"], "expect": 0, "tol": 0.5, "label": "e5 ⟂ h5（包络竖段 ⟂ 水平步长）"}
+{"op": "verify", "kind": "perpendicular", "of": ["P6", "Q6", "Q6", "P7"], "expect": 0, "tol": 0.5, "label": "h6 ⟂ d6（递推直角步长）"}
+{"op": "verify", "kind": "perpendicular", "of": ["U6", "L6", "P6", "Q6"], "expect": 0, "tol": 0.5, "label": "e6 ⟂ h6（包络竖段 ⟂ 水平步长）"}
+{"op": "verify", "kind": "perpendicular", "of": ["P7", "Q7", "Q7", "P8"], "expect": 0, "tol": 0.5, "label": "h7 ⟂ d7（递推直角步长）"}
+{"op": "verify", "kind": "perpendicular", "of": ["U7", "L7", "P7", "Q7"], "expect": 0, "tol": 0.5, "label": "e7 ⟂ h7（包络竖段 ⟂ 水平步长）"}
+{"op": "verify", "kind": "parallel", "of": ["U0", "L0", "U0", "L0"], "expect": 0, "tol": 0.5, "label": "e0 ∥ e0（全部包络竖段竖直）"}
+{"op": "verify", "kind": "parallel", "of": ["U1", "L1", "U0", "L0"], "expect": 0, "tol": 0.5, "label": "e1 ∥ e0（全部包络竖段竖直）"}
+{"op": "verify", "kind": "parallel", "of": ["U2", "L2", "U0", "L0"], "expect": 0, "tol": 0.5, "label": "e2 ∥ e0（全部包络竖段竖直）"}
+{"op": "verify", "kind": "parallel", "of": ["U3", "L3", "U0", "L0"], "expect": 0, "tol": 0.5, "label": "e3 ∥ e0（全部包络竖段竖直）"}
+{"op": "verify", "kind": "parallel", "of": ["U4", "L4", "U0", "L0"], "expect": 0, "tol": 0.5, "label": "e4 ∥ e0（全部包络竖段竖直）"}
+{"op": "verify", "kind": "parallel", "of": ["U5", "L5", "U0", "L0"], "expect": 0, "tol": 0.5, "label": "e5 ∥ e0（全部包络竖段竖直）"}
+{"op": "verify", "kind": "parallel", "of": ["U6", "L6", "U0", "L0"], "expect": 0, "tol": 0.5, "label": "e6 ∥ e0（全部包络竖段竖直）"}
+{"op": "verify", "kind": "parallel", "of": ["U7", "L7", "U0", "L0"], "expect": 0, "tol": 0.5, "label": "e7 ∥ e0（全部包络竖段竖直）"}
+{"op": "verify", "kind": "parallel", "of": ["U8", "L8", "U0", "L0"], "expect": 0, "tol": 0.5, "label": "e8 ∥ e0（全部包络竖段竖直）"}
+{"op": "verify", "kind": "parallel", "of": ["P0", "Q0", "P0", "Q0"], "expect": 0, "tol": 0.5, "label": "h0 ∥ h0（全部水平步长水平）"}
+{"op": "verify", "kind": "parallel", "of": ["P1", "Q1", "P0", "Q0"], "expect": 0, "tol": 0.5, "label": "h1 ∥ h0（全部水平步长水平）"}
+{"op": "verify", "kind": "parallel", "of": ["P2", "Q2", "P0", "Q0"], "expect": 0, "tol": 0.5, "label": "h2 ∥ h0（全部水平步长水平）"}
+{"op": "verify", "kind": "parallel", "of": ["P3", "Q3", "P0", "Q0"], "expect": 0, "tol": 0.5, "label": "h3 ∥ h0（全部水平步长水平）"}
+{"op": "verify", "kind": "parallel", "of": ["P4", "Q4", "P0", "Q0"], "expect": 0, "tol": 0.5, "label": "h4 ∥ h0（全部水平步长水平）"}
+{"op": "verify", "kind": "parallel", "of": ["P5", "Q5", "P0", "Q0"], "expect": 0, "tol": 0.5, "label": "h5 ∥ h0（全部水平步长水平）"}
+{"op": "verify", "kind": "parallel", "of": ["P6", "Q6", "P0", "Q0"], "expect": 0, "tol": 0.5, "label": "h6 ∥ h0（全部水平步长水平）"}
+{"op": "verify", "kind": "parallel", "of": ["P7", "Q7", "P0", "Q0"], "expect": 0, "tol": 0.5, "label": "h7 ∥ h0（全部水平步长水平）"}
+{"op": "verify", "kind": "angle", "of": ["P0", "Q0", "P1"], "expect": 90, "tol": 0.5, "label": "∠P0Q0P1=90°（交替振荡直角步长）"}
+{"op": "verify", "kind": "angle", "of": ["P1", "Q1", "P2"], "expect": 90, "tol": 0.5, "label": "∠P1Q1P2=90°（交替振荡直角步长）"}
+{"op": "verify", "kind": "angle", "of": ["P2", "Q2", "P3"], "expect": 90, "tol": 0.5, "label": "∠P2Q2P3=90°（交替振荡直角步长）"}
+{"op": "verify", "kind": "angle", "of": ["P3", "Q3", "P4"], "expect": 90, "tol": 0.5, "label": "∠P3Q3P4=90°（交替振荡直角步长）"}
+{"op": "verify", "kind": "angle", "of": ["P4", "Q4", "P5"], "expect": 90, "tol": 0.5, "label": "∠P4Q4P5=90°（交替振荡直角步长）"}
+{"op": "verify", "kind": "angle", "of": ["P5", "Q5", "P6"], "expect": 90, "tol": 0.5, "label": "∠P5Q5P6=90°（交替振荡直角步长）"}
+{"op": "verify", "kind": "angle", "of": ["P6", "Q6", "P7"], "expect": 90, "tol": 0.5, "label": "∠P6Q6P7=90°（交替振荡直角步长）"}
+{"op": "verify", "kind": "angle", "of": ["P7", "Q7", "P8"], "expect": 90, "tol": 0.5, "label": "∠P7Q7P8=90°（交替振荡直角步长）"}
+{"op": "inspect", "ids": ["envUp", "envLo", "limA", "limB", "C", "P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "U0", "L0", "U1", "L1", "U2", "L2", "U3", "L3", "U4", "L4", "U5", "L5", "U6", "L6", "U7", "L7", "U8", "L8", "Q0", "Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "limLine", "e0", "e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8", "h0", "d0", "t0", "h1", "d1", "t1", "h2", "d2", "t2", "h3", "d3", "t3", "h4", "d4", "t4", "h5", "d5", "t5", "h6", "d6", "t6", "h7", "d7", "t7"]}
+// message：特征方程 2r²−r−1=0 的两根为 r₁=1、r₂=−1/2，代入初值 a₀=1、a₁=0 得 c₁=1/3、c₂=2/3，通项 a_n=1/3+(2/3)(−1/2)ⁿ，前 9 项为 1/0/0.5/0.25/0.375/0.3125/0.34375/0.328125/0.3359375；相邻差分交替变号且绝对值按 (1/2)ⁿ 逐次减半，上下包络宽 (4/3)(1/2)ⁿ→0，故振荡收敛到 L=1/3≈0.3333333（|a₈−L|=1/384≈0.0026042）。50 项 evaluate、27 项距离、62 项在线、10 项共线、16 项垂直、17 项平行与 8 项 90° 角断言均已回读验证。
+变式 A（换特征根与初值）：如 a_{n+2}=1.5a_{n+1}−0.5a_n（r₁=1、r₂=0.5，初值 a₀=0、a₁=1 ⇒ a_n=2−2·0.5ⁿ 单调收敛到 2，包络宽 4·0.5ⁿ），同步改所有 point 坐标、function 包络与 evaluate 常量式；若特征方程有重根 r₁=r₂=1，通项须加 n·1ⁿ（a_n=c₁+c₂n），别照抄两不等实根通项。
+变式 B（只画递推锯齿或只画包络收敛）：只画 P/Q、h/d、t 与递推/差分 evaluate，或只画 U/L、e、envUp/envLo 与包络宽 evaluate，去掉无关图元与 verify，别保留悬空引用。
+变式 C（快照上改）：先 inspect 回读 P0..P8/U0..U8/L0..L8/C 与 envUp/envLo；改初值或递推系数时同步重算 a_n、c₁/c₂、包络与所有坐标，move 相关点或 remove 旧段后按同名 id 重建，只补偏差 verify，不 clear 整板。
+要点：① 协议无 recurrence/characteristic/binet op、verify 无 kind:recurrence/characteristic/limit，折算为已有 function/point/line/segment/style + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，别编 op/kind；
+     ② "先解特征方程定 r₁/r₂ → 待定系数定 c₁/c₂ → 算通项与差分/包络 → evaluate + 几何关系 verify"是二阶线性递推机器判定的核心闭环；
+     ③ evaluate 全用纯算术常量式（"0.5*0+0.5*1"、"1/3+1/24"、"0.5^5"、"1/3"），不写 n 变量/abs()/sqrt()/"pi"/"π"/滑动条名；坐标写数值不写表达式，先创建后引用；
+     ④ 两不等实根中 |r₂|<1 决定收敛，r₂<0 决定交替振荡；偶数项取上包络、奇数项取下包络，别把包络宽 (4/3)(1/2)ⁿ 与差分 |d_n|=(1/2)ⁿ 混为一谈（前者多 4/3 倍）；
+     ⑤ 命令顺序：function×2 → point×38 → line×1 → segment×33 → style×6 → verify evaluate×50 → distance×27 → online×62 → collinear×10 → perpendicular×16 → parallel×17 → angle×8 → inspect；
+     ⑥ 数值全经 Python fractions 核算 + executor 同款 evalExprAt（Node 22）复核：190 项 verify 全对，271 条命令白名单与依赖顺序校验通过；与例118/例140 方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为 r₂ 漏负号、c₁/c₂ 解反、|P₈C| 的 C 横坐标错位或 online 第二项误填 function id，按例6只重发偏差项、不 clear 整板。
 
 
 
