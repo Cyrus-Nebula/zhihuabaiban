@@ -1067,6 +1067,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画惠特尼伞 / Whitney umbrella（a=${m.a != null ? m.a : '?'}、轴=${m.axis || '?'}；隐式 a·y²=x²·z、唯一 pinch 点 O、自交半直线 P(0,v)=P(0,−v)、z=a 截口正交 ψ=π/2；隐式残差 ${m.maxImplicit != null ? m.maxImplicit : '?'}、曲率中心差分残差 ${m.maxCurvErr != null ? m.maxCurvErr : '?'}、面积≈${m.area != null ? m.area : '?'} a²）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // Delaunay 波节面 / 常平均曲率旋转面读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'unduloid3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画 Delaunay 波节面 / Unduloid（a=${m.a != null ? m.a : '?'}、e=${m.e != null ? m.e : '?'}、波数=${m.waves != null ? m.waves : '?'}、轴=${m.axis || '?'}；H≡1/(2a)=${m.meanCurvature != null ? m.meanCurvature : '?'}、ρ_min=${m.rhoMin != null ? m.rhoMin : '?'}、ρ_max=${m.rhoMax != null ? m.rhoMax : '?'}、单波周期 4aE(e)=${m.period != null ? m.period : '?'}；首积分残差 ${m.maxFirstInt != null ? m.maxFirstInt : '?'}、曲率差分残差 ${m.maxCurvErr != null ? m.maxCurvErr : '?'}、面积≈${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

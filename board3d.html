@@ -377,6 +377,7 @@
       { g:'曲线', n:'torusgeodesic3d', k:'环面测地线 torus geodesic Clairaut 守恒 克拉若 测地曲率 κ_g=0 穿越型 折返型 (p,q)闭合', d:'环面测地线（ρ=R+r cos v、Clairaut ρ²u′=c、ρ·sinψ=c、单位速度、κ_g≡0；穿越型 0<c<R−r 与折返型 R−r<c<R+r；(p,q) 闭合每周期 Δu=2πp/q、q 周期总 Δu=2πp；RK4 与 Simpson 积分交叉核对；默认 2366 图元）', ex:'画一条 (2,3) 环面测地线并标出 Clairaut 常数与闭合条件' },
       { g:'曲线', n:'torusgeodesiclink3d', k:'环面测地线链环 测地线链环 多分支环面测地线 torus geodesic link 非互质 (p,q) 穿越型 Clairaut 环绕数', d:'环面测地线链环（d=gcd(p,q)≥2 条穿越型闭合测地线，第 k 条绕 z 轴旋转 2πk/q；Clairaut ρ²u′=c、κ_g≡0、两两不相交、环绕数 |Lk|=p′q′、各支等长；默认 2368 图元）', ex:'画 (4,6) 环面测地线链环并标出 Clairaut 常数与两两环绕数' },
       { g:'曲面曲线', n:'whitneyumbrella3d', k:'惠特尼伞 Whitney umbrella 惠特尼伞奇点 自交半直线 局部规范形 pinch点 隐式三次', d:'惠特尼伞（RP² 浸入奇点局部规范形：P(u,v)=(au,auv,av²)、隐式 a·y²−x²·z=0；自交二重线 P(0,v)=P(0,−v)=(0,0,av²) 为 z 轴半直线、两叶法向 ∝(v,∓1,0) 夹角 2arctan(1/v)；唯一 pinch 点 O=(0,0,0)、λ=√(u²+4v²+4v⁴)；K=−4v²/(a²λ⁴)≤0、H=u(1+3v²)/(aλ³)；截面 z=c 为 y=±x√(c/a)，c=a 正交；默认 465 图元）', ex:'画一个惠特尼伞并标出唯一 pinch 点、自交半直线与 z=a 正交截口' },
+      { g:'曲面曲线', n:'unduloid3d', k:'Delaunay 波节面 波腹面 Unduloid 椭圆滚动焦点轨迹 常平均曲率旋转面 H=1/(2a) 首积分', d:'Delaunay 波节面（椭圆沿长轴滚动的焦点轨迹绕轴旋转：ρ=b(1−e cosψ)/L、z′=b²(1−e cosψ)/(aL³)、H≡1/(2a)、ρcosφ−ρ²/(2a)=b²/(2a)、ρ_min=a(1−e)、ρ_max=a(1+e)、周期 4aE(e)=椭圆周长、ρ=b 处 K=0；默认 574 图元）', ex:'画一个 Delaunay 波节面并标出颈部、腹部与拐点' },
       { g:'截面', n:'sphericalcap3d', k:'球冠 球缺 球台', d:'球被平面截下的冠体/球台', ex:'画一个球冠并标出高和底面半径' },
       { g:'截面', n:'spheresector3d', k:'球扇形', d:'球心为锥顶的球扇形', ex:'画一个球扇形并标出体积' },
       { g:'截面', n:'sphericalwedge3d', k:'球楔', d:'两过球心平面夹出的球楔', ex:'画一个二面角60度的球楔' },

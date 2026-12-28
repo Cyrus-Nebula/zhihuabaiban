@@ -13411,3 +13411,32 @@ export const BOARD3D_WHITNEY_PROMPT = `
 +- 铁律：whitneyumbrella3d 是 3D 命令；只有明确提到「惠特尼伞 / Whitney umbrella / Whitney 伞 / 自交半直线 / whitneyumbrella3d」等专属词才用本命令；交叉帽 crosscap3d（紧致四次 RP² 浸入、两处 pinch、唯一自交线段）、Boy 曲面 boysurface3d、罗马曲面 romansurface3d、克莱因瓶 kleinbottle3d、莫比乌斯带 mobius3d 与 2D 图形一律不切到本命令。`;
 
 export const BOARD3D_WHITNEY_PROMPT_OPS = Object.freeze(['whitneyumbrella3d']);
+
+
+// ============================================================
+// 2026-12-29 D126 增量：unduloid3d Delaunay 波节面 / 椭圆滚动常平均曲率旋转面
+// 纯末尾追加，以上 D1~D125 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const UNDULOID_INTENT_RE = /unduloid3d|unduloid|delaunay[\s\-–_]*unduloid|波节面|波腹面|delaunay\s*(?:曲面|波节|旋转面)|椭圆滚动[焦轨]*|常平均曲率旋转面/i;
+export function isUnduloid3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (/2D|二维|平面几何|平面直角坐标系|椭圆方程|悬链面|catenoid|圆柱|cylinder|球体|sphere|环面|torus|旋转体|revolve|双曲面|hyperboloid|伪球面|pseudosphere|dini|莫比乌斯|mobius|惠特尼|whitney|交叉帽|crosscap|Boy\s*曲面|boysurface|罗马曲面|romansurface|克莱因瓶|klein/i.test(s)) return false;
+  return UNDULOID_INTENT_RE.test(s);
+}
+
+export const BOARD3D_UNDULOID_PROMPT = `
++- 命令 unduloid3d（Delaunay 波节面 / Unduloid · 椭圆沿长轴无滑动滚动的焦点轨迹旋转面 / D126）：给椭圆半长轴 a（默认 1，0.2~5）、离心率 e（默认 0.6，0.05~0.95）、波数 waves（默认 1，1~3 整数）、经线数 meridians（默认 8，3~24）、纬线圈数 rings（默认 9，3~30）、母线分段 psiSteps（默认 24，8~72）、纬线分段 ringSteps（默认 24，8~72）、标架基点 framePsi（默认 0.9，0~2π）、frameScale（默认 0.4，0.1~2）、mode∈{both,surface,profile,features}、axis∈{x,y,z}、center 与 8 开关 9 色 + 9 独立颜色键，一次画出参数网、突出母线、颈圆/腹圆/拐点圆、旋转轴、正交活动标架、特征点与读数。
++- 命令格式：{"op":"unduloid3d","id":"unduloid3d","a":1,"e":0.6,"waves":1,"meridians":8,"rings":9,"psiSteps":24,"ringSteps":24,"framePsi":0.9,"frameScale":0.4,"mode":"both","axis":"z","center":[0,0,0],"asSurface":true,"asProfile":true,"asAxis":true,"asRings":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","profileColor":"#e11d48","neckColor":"#22c55e","bulgeColor":"#f59e0b","axisColor":"#7c3aed","frameColor":"#64748b","pointColor":"#d97706","labelColor":"#222222","inflectionColor":"#0ea5e9"}
++-  · a 需 0.2~5；e 需 0.05~0.95（e→0 退化为半径 a 圆柱、e→1 为抛物线滚动悬链面临界，本命令不取端点）；waves/meridians/rings/psiSteps/ringSteps 按上述整数域；mode 为 both/surface/profile/features，axis 为 x/y/z。
++-  · 几何口径：令 b=a√(1−e²)、L(ψ)=√(1−e²cos²ψ)、u(ψ)=1−e cos ψ；母线 ρ(ψ)=b·u/L、ρ′=b e sinψ·u/L³、z′=b²·u/(a L³)，旋转面 P(ψ,θ)=(ρcosθ,ρsinθ,z)。颈半径 ρ_min=a(1−e)，腹半径 ρ_max=a(1+e)，单波轴周期 z(2π)=4aE(e) 恰等于滚动椭圆周长；ρ=b 处 K=0 为拐点（腰部 K<0、腹部 K>0）。
++-  · 守恒（原子校验）：常平均曲率 H≡1/(2a) 与 CMC 首积分 ρcosφ−ρ²/(2a)=b²/(2a) 逐点残差 <1e−8；解析一/二阶导及 H/K 与中心差分一致；周期与椭圆周长两级积分对照 <1e−5；面积与单波体积两级中点 + Richardson 收敛 <5e−4；颈/腹半径闭式核对；任一失败或脏输入——整条原子拒绝、零副作用。
++-  · 开关：asSurface 参数网、asProfile 突出母线、asRings 颈/腹/拐点圆、asAxis 旋转轴、asFrame 正交活动标架、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=surface 只画参数网、mode=profile 侧重母线与旋转轴、mode=features 侧重特征圆与特征点。
++-  · 示例：
++-  · 默认 Delaunay 波节面（a=1、e=0.6、574 图元）：{"op":"unduloid3d"}。
++-  · 高离心率细颈波形：{"op":"unduloid3d","a":2,"e":0.85,"waves":2}。
++-  · 三波参数网只看曲面：{"op":"unduloid3d","e":0.45,"waves":3,"mode":"surface"}。
++-  · 换轴平移只看母线与颈腹圆：{"op":"unduloid3d","axis":"x","center":[1,2,3],"mode":"features"}。
++- 铁律：unduloid3d 是 3D 命令；只有明确提到「Delaunay 波节面 / 波节面 / 波腹面 / Unduloid / 椭圆滚动焦点轨迹 / 常平均曲率旋转面 / unduloid3d」等专属词才用本命令；悬链面 catenoid3d（H=0、抛物线滚动）、圆柱/一般旋转体 revolve3d、环面 torus3d、2D 椭圆与抛物线一律不切到本命令。
+`;
+
+export const BOARD3D_UNDULOID_PROMPT_OPS = Object.freeze(['unduloid3d']);
