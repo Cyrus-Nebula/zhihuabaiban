@@ -132,6 +132,7 @@ import { resolveTorusGeodesic3D } from './board3d-torusgeodesic.js';
 import { resolveTorusGeodesicLink3D } from './board3d-torusgeodesiclink.js';
 import { resolveWhitneyUmbrella3D } from './board3d-whitney.js';
 import { resolveUnduloid3D } from './board3d-unduloid.js';
+import { resolveNodoid3D } from './board3d-nodoid.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -750,6 +751,10 @@ export const BOARD3D_WHITNEY_OPS = Object.freeze(['whitneyumbrella3d']);
 // 2026-12-29 D126：unduloid3d Delaunay 波节面 / 椭圆滚动常平均曲率旋转面，
 // H≡1/(2a)、首积分 ρcosφ−ρ²/(2a)=b²/(2a)、周期=滚动椭圆周长、解析/差分曲率与面积体积收敛原子校验。
 export const BOARD3D_UNDULOID_OPS = Object.freeze(['unduloid3d']);
+
+// 2026-12-29 D127：nodoid3d Delaunay 悬节面 / 双曲滚动自交常平均曲率旋转面，
+// H≡1/(2a)、首积分 ρcosφ−ρ²/(2a)=−b²/(2a)、E≡a²、相邻周期自交环与解析/差分曲率原子校验。
+export const BOARD3D_NODOID_OPS = Object.freeze(['nodoid3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4354,6 +4359,34 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'nodoid3d': {
+          // Delaunay 悬节面（双曲滚动焦点轨迹旋转面）：参数网 + 突出母线 + 颈/腹/拐点圆与自交环 +
+          // 旋转轴 + 正交活动标架 + 特征点与读数；H≡1/(2a)、CMC 首积分、E≡a²、解析/差分曲率、
+          // 周期半周期对称、相邻周期自交环、面积与有向体积收敛均由纯函数层原子校验。
+          let ndState = {};
+          try { ndState = (a.getState ? a.getState() : {}) || {}; } catch (_) { ndState = {}; }
+          const nd = resolveNodoid3D(cmd, ndState);
+          if (!nd.ok) {
+            results.push({ op, ok: false, error: nd.error });
+            break;
+          }
+          const ndCreated = [];
+          const ndFailed = [];
+          for (const item of nd.items) {
+            if (known.has(item.id)) { ndFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { ndFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            ndCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: ndFailed.length === 0 && ndCreated.length > 0,
+            count: nd.items.length, created: ndCreated, meta: nd.meta,
+            ...(ndFailed.length ? { failed: ndFailed } : {}),
+          });
+          break;
+        }
         case 'toruslink3d': {
           // 环面链环 T(p,q)（非互质 d=gcd(p,q) 条分支）：d 条链环折线 + 参考环面线框 +
           // 管心圆 + 对称轴 + 分支起点/环心/管顶 + 分支标注与读数；
@@ -4451,7 +4484,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 126 ops), the single source of truth. */
+/** Canonical 3D command registry (all 127 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -4579,6 +4612,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'torusgeodesiclink3d',
   'whitneyumbrella3d',
   'unduloid3d',
+  'nodoid3d',
 ]);
 
 /**

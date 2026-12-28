@@ -1073,6 +1073,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画 Delaunay 波节面 / Unduloid（a=${m.a != null ? m.a : '?'}、e=${m.e != null ? m.e : '?'}、波数=${m.waves != null ? m.waves : '?'}、轴=${m.axis || '?'}；H≡1/(2a)=${m.meanCurvature != null ? m.meanCurvature : '?'}、ρ_min=${m.rhoMin != null ? m.rhoMin : '?'}、ρ_max=${m.rhoMax != null ? m.rhoMax : '?'}、单波周期 4aE(e)=${m.period != null ? m.period : '?'}；首积分残差 ${m.maxFirstInt != null ? m.maxFirstInt : '?'}、曲率差分残差 ${m.maxCurvErr != null ? m.maxCurvErr : '?'}、面积≈${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // Delaunay 悬节面 / 自交常平均曲率旋转面读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'nodoid3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画 Delaunay 悬节面 / Nodoid（a=${m.a != null ? m.a : '?'}、e=${m.e != null ? m.e : '?'}、波数=${m.waves != null ? m.waves : '?'}、轴=${m.axis || '?'}；H≡1/(2a)=${m.meanCurvature != null ? m.meanCurvature : '?'}、ρ_min=${m.rhoMin != null ? m.rhoMin : '?'}、ρ_max=${m.rhoMax != null ? m.rhoMax : '?'}、K=0 拐点 ρ=b=${m.b != null ? m.b : '?'}、自交环 ρ*=${m.rhoStar != null ? m.rhoStar : '?'}、单波 Δz=${m.period != null ? m.period : '?'}；首积分残差 ${m.maxFirstInt != null ? m.maxFirstInt : '?'}、E≡a² 残差 ${m.maxE != null ? m.maxE : '?'}、自交间隙 ${m.selfIntGap != null ? m.selfIntGap : '?'}、面积≈${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

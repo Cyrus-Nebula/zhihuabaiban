@@ -13440,3 +13440,33 @@ export const BOARD3D_UNDULOID_PROMPT = `
 `;
 
 export const BOARD3D_UNDULOID_PROMPT_OPS = Object.freeze(['unduloid3d']);
+
+
+// ============================================================
+// 2026-12-29 D127 增量：nodoid3d Delaunay 悬节面 / 双曲滚动自交常平均曲率旋转面
+// 纯末尾追加，以上 D1~D126 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const NODOID_INTENT_RE = /nodoid3d|nodoid|delaunay[\s\-–_]*nodoid|悬节面|悬珠面|双曲滚动[焦轨]*|双曲滚动自交曲面|自交常平均曲率旋转面/i;
+export function isNodoid3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (/2D|二维|平面几何|平面直角坐标系|双曲线方程|波节面|波腹面|unduloid|悬链面|catenoid|圆柱|cylinder|球体|sphere|环面|torus|旋转体|revolve|双曲面|hyperboloid|伪球面|pseudosphere|dini|莫比乌斯|mobius|惠特尼|whitney|交叉帽|crosscap|Boy\s*曲面|boysurface|罗马曲面|romansurface|克莱因瓶|klein/i.test(s)) return false;
+  return NODOID_INTENT_RE.test(s);
+}
+
+export const BOARD3D_NODOID_PROMPT = `
++- 命令 nodoid3d（Delaunay 悬节面 / Nodoid · 双曲滚动焦点轨迹绕轴旋转所得的自交常平均曲率旋转面 / D127）：给 CMC 尺度 a（默认 1，0.2~5）、风格离心率 e（默认 0.6，0.05~0.95）、波数 waves（默认 1，1~3 整数）、经线数 meridians（默认 8，3~24）、纬线圈数 rings（默认 9，3~30）、母线分段 psiSteps（默认 24，8~72）、纬线分段 ringSteps（默认 24，8~72）、标架基点 framePsi（默认 0.9，0~2π）、frameScale（默认 0.4，0.1~2）、mode∈{both,surface,profile,features}、axis∈{x,y,z}、center 与 8 开关 9 色 + 9 独立颜色键，一次画出参数网、突出母线、颈圆/腹圆/拐点圆/自交环、旋转轴、正交活动标架、特征点与读数。
++- 命令格式：{"op":"nodoid3d","id":"nodoid3d","a":1,"e":0.6,"waves":1,"meridians":8,"rings":9,"psiSteps":24,"ringSteps":24,"framePsi":0.9,"frameScale":0.4,"mode":"both","axis":"z","center":[0,0,0],"asSurface":true,"asProfile":true,"asAxis":true,"asRings":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","profileColor":"#e11d48","neckColor":"#22c55e","bulgeColor":"#f59e0b","axisColor":"#7c3aed","frameColor":"#64748b","pointColor":"#d97706","labelColor":"#222222","inflectionColor":"#0ea5e9"}
++-  · a 需 0.2~5；e 需 0.05~0.95（b=a√(1−e²)、d=a√(2−e²)、ρ_min=d−a>0、ρ_max=d+a、ρ_min·ρ_max=b²）；waves/meridians/rings/psiSteps/ringSteps 按上述整数域；mode 为 both/surface/profile/features，axis 为 x/y/z。
++-  · 几何口径：以弧长线性参数 ψ∈[0,2π]（s=aψ）给出无奇点闭式 ρ=√(a²+d²−2ad cos ψ)、ρ′=ad sinψ/ρ、z′=a(a−d cos ψ)/ρ=(ρ²−b²)/(2aρ)、E=ρ′²+z′²≡a²（单波母线弧长 2πa），旋转面 P(ψ,θ)=(ρcosθ,ρsinθ,z)。z′ 在 ρ=b 处变号（对比 unduloid3d 的 z′ 恒正），母线出现水平回折，K=0 拐点在 cosψ=a/d（ρ=b、腰部 K<0、腹部 K>0）。
++-  · 自交环（核心特征）：令 ψ*∈(arccos(a/d),π) 为 ∫₀^{ψ*} z′dψ=0 的唯一解，则 ρ(ψ*)=ρ(2π−ψ*)=ρ* 且 z(2π−ψ*)−z(ψ*)=Δz（单波轴周期），即 P(2π−ψ*)=P(ψ*)+Δz·ẑ，每波交界处出现半径 ρ* 的自交圆；单波 Δz=∫₀^{2π} z′dψ=2∫₀^π z′dψ。
++-  · 守恒（原子校验）：H≡1/(2a) 与 CMC 首积分 ρcosφ−ρ²/(2a)=−b²/(2a) 逐点残差 <1e−8；E≡a² 残差 <1e−10；解析一/二阶导与中心差分曲率一致；周期半周期对称、自交环间隙、两级 Simpson 面积与有向体积收敛逐项核对；颈/腹/拐点闭式核对；任一失败或脏输入——整条原子拒绝、零副作用。
++-  · 开关：asSurface 参数网、asProfile 突出母线、asRings 颈/腹/拐点圆与自交环、asAxis 旋转轴、asFrame 正交活动标架、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=surface 只画参数网、mode=profile 侧重母线与旋转轴、mode=features 侧重特征圆/自交环与特征点。
++-  · 示例：
++-  · 默认 Delaunay 悬节面（a=1、e=0.6、599 图元）：{"op":"nodoid3d"}。
++-  · 高离心率细颈自交悬节面：{"op":"nodoid3d","a":2,"e":0.85,"waves":2}。
++-  · 三波只看参数网：{"op":"nodoid3d","e":0.45,"waves":3,"mode":"surface"}。
++-  · 换轴平移只看特征圆与自交环：{"op":"nodoid3d","axis":"x","center":[1,2,3],"mode":"features"}。
++- 铁律：nodoid3d 是 3D 命令；只有明确提到「Delaunay 悬节面 / 悬节面 / 悬珠面 / Nodoid / 双曲滚动焦点轨迹 / 自交常平均曲率旋转面 / nodoid3d」等专属词才用本命令；波节面 unduloid3d（无自交、首积分 +b²/(2a)）、悬链面 catenoid3d（H=0、抛物线滚动）、圆柱/一般旋转体 revolve3d、环面 torus3d、2D 双曲线与圆锥曲线一律不切到本命令。
+`;
+
+export const BOARD3D_NODOID_PROMPT_OPS = Object.freeze(['nodoid3d']);
