@@ -14111,3 +14111,26 @@ export const BOARD3D_CAYLEY_PROMPT = `
 +- 铁律：cayleyruledcubic3d 是 3D 命令；只有明确提到「Cayley 三次直纹面 / 凯莱三次直纹面 / Cayley ruled cubic / ruled cubic surface / cayleyruledcubic3d」等专属词才用本命令；Plücker 锥面（直纹三次曲面 pluckerconoid3d，正交网 F≡0、扭母线）、Whitney 伞 whitneyumbrella3d（隐式 x²−y²z=0、pinch 点）、双曲抛物面 hyperbolicparaboloid3d、Cayley 节点三次曲面（4 个二重点，非直纹）与 2D 曲线一律不切到本命令。`;
 
 export const BOARD3D_CAYLEY_PROMPT_OPS = Object.freeze(['cayleyruledcubic3d']);
+
+export const WALLIS_INTENT_RE = /wallisconicaledge3d|wallis['’]?s?[\s\-–_]*conical[\s\-–_]*edge|wallis[\s\-–_]*锥刃|沃利斯[\s\-–_]*锥刃|锥刃曲面/i;
+export function isWallis3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (/2D|二维|平面几何|平面直角坐标系|圆锥曲线|pluckerconoid3d|普吕克锥面|plücker|直纹三次曲面|cayleyruledcubic3d|cayley|凯莱|dupincyclide3d|dupin|杜宾|环面|极小曲面|helicoid3d|螺旋面|双曲抛物面|whitneyumbrella3d|惠特尼伞/.test(s)) return false;
+  return WALLIS_INTENT_RE.test(s);
+}
+
+export const BOARD3D_WALLIS_PROMPT = `
+- 命令 wallisconicaledge3d（Wallis 锥刃 / Wallis's conical edge · 右直纹锥面 right conoid / D132）：给高度尺度 a（默认 1.4，0.5~4）、方位调制 b（默认 0.9，0.1~3，须 a−b≥0.05）、竖向尺度 c（默认 1，0.2~3）、直母线半长 vRange（默认 1.6，0.5~4）、准线圆柱半径 directrixRadius（默认 1.2，0.1~4）、直母线数 uLines（默认 14，3~48）、横截曲线数 vLines（默认 7，3~24）、横截分段 uSteps（默认 48，8~128）、标架基点 frameU/frameV（默认 0.7/0.8）/frameScale（默认 0.35，0.1~2）、模式 mode∈{both,surface,generators,features}（默认 both）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]），一次画出横截曲线网、水平直母线族（每条 1 条直线）、半径 R 圆柱上的准线与 4 条扭直母线、z 轴高度段、局部坐标轴、正交活动标架、特征点与读数。
+- 命令格式：{"op":"wallisconicaledge3d","id":"wallisconicaledge3d","a":1.4,"b":0.9,"c":1,"vRange":1.6,"directrixRadius":1.2,"uLines":14,"vLines":7,"uSteps":48,"frameU":0.7,"frameV":0.8,"frameScale":0.35,"mode":"both","axis":"z","center":[0,0,0],"asSurface":true,"asGenerators":true,"asDirectrix":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","lineColor":"#e11d48","axisColor":"#22c55e","frameColor":"#f59e0b","directrixColor":"#7c3aed","pointColor":"#222222","labelColor":"#64748b","symmetryColor":"#0ea5e9","accentColor":"#d97706","opacity":1,"vertexSize":0.09,"labelLift":0.15,"colors":["#38bdf8","#e11d48","#22c55e","#f59e0b","#7c3aed","#64748b","#222222","#0ea5e9","#d97706"]}。
+-  · a 需 0.5~4；b 需 0.1~3 且 a−b≥0.05；c 需 0.2~3；vRange 0.5~4；directrixRadius 0.1~4；uLines 3~48、vLines 3~24、uSteps 8~128 均整数；frameScale 0.1~2；mode 为 both/surface/generators/features，axis 为 x/y/z。
+-  · 几何口径：P(u,v)=(v·cos u, v·sin u, ρ(u))，ρ(u)=c·√(a²−b²cos²u)，u∈[0,2π)、v∈[−V,V]。直母线 u=const 水平且过 z 轴点 A(u)=(0,0,ρ(u))，与半径 R 圆柱交出准线 B(u)=(R·cos u, R·sin u, ρ(u))，故 P_vv≡0 且 P=A+v·δ=B+(v−R)·δ（δ=(cos u,sin u,0)）。四次隐式 (x²+y²)z²−c²[(a²−b²)x²+a²y²]=0，梯度 ∇F=−2·v·ρ(u)·(P_u×P_v)；ρ′=c·b²·sin u·cos u/D、ρ″=c·b²·(a²cos2u−b²cos⁴u)/D³（D=√(a²−b²cos²u)）；正交网 F≡0、E=v²+ρ′²、G=1；K=−ρ′²/E²≤0、H=−v·ρ″/(2E^{3/2})；4 条扭直母线 u=kπ/2 处 K=0，z 轴段 z∈[c√(a²−b²),ca] 处 H=0。面积 ∫∫√(v²+ρ′²) du dv 由两级中点积分(128²/256²)+Richardson 与「内层解析原函数+外层 Simpson」交叉核对。
+-  · 守恒（原子校验）：解析一/二阶导与中心差分、解析 H/K 与独立中心差分曲率、P_vv≡0 与直纹线性、四次隐式与梯度-法向恒等式、正交网 F≡0、K≤0、扭直母线 ρ′=0、镜像/半转对称性、两级面积与内层解析收敛；任一失败或脏输入——整条原子拒绝、零副作用。
+-  · 开关：asSurface 横截曲线网、asGenerators 水平直母线族与高亮母线、asDirectrix 准线/4 条扭直母线/z 轴高度段、asAxis 局部坐标轴、asFrame 正交活动标架、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=surface 只出横截曲线网、mode=generators 侧重水平直母线族与准线、mode=features 侧重轴与标架、mode=both 完整出图；显式布尔开关优先于 mode 默认。
+-  · 示例：
+-  · 默认 Wallis 锥刃（424 图元）：{"op":"wallisconicaledge3d"}。
+-  · 只画横截曲线网：{"op":"wallisconicaledge3d","mode":"surface","vLines":12,"uSteps":64}。
+-  · 强调水平直母线族与准线：{"op":"wallisconicaledge3d","mode":"generators","uLines":24,"directrixRadius":2}。
+-  · 换轴平移并只看轴与正交活动标架：{"op":"wallisconicaledge3d","axis":"x","center":[1,2,3],"mode":"features"}。
+- 铁律：wallisconicaledge3d 是 3D 命令；只有明确提到「Wallis 锥刃 / 沃利斯锥刃 / 锥刃曲面 / Wallis's conical edge / wallisconicaledge3d」等专属词才用本命令；Plücker 锥面（pluckerconoid3d，三角波 z=c·sin(f·u)、三次隐式、扭母线切触平面）、Cayley 三次直纹面（cayleyruledcubic3d，三次抛物准线）、Dupin 圆纹曲面（dupincyclide3d）、正螺旋面（helicoid3d）与 2D 圆锥曲线一律不切到本命令。`;
+
+export const BOARD3D_WALLIS_PROMPT_OPS = Object.freeze(['wallisconicaledge3d']);

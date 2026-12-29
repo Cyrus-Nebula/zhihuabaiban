@@ -137,6 +137,7 @@ import { resolveBour3D } from './board3d-bour.js';
 import { resolveDupinCyclide3D } from './board3d-dupincyclide.js';
 import { resolveConoid3D } from './board3d-pluckerconoid.js';
 import { resolveCayley3D } from './board3d-cayley.js';
+import { resolveWallis3D } from './board3d-wallis.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -775,6 +776,10 @@ export const BOARD3D_PLUCKERCONOID_OPS = Object.freeze(['pluckerconoid3d']);
 // 2026-12-30 D131：cayleyruledcubic3d Cayley 三次直纹面（射影模型 X₀X₁X₂−X₁³−X₀²X₃=0 的仿射片），
 // 直纹性 P_vv≡0、三次隐式 a²c·x·y−b·c·x³−a³b·z=0、∇F=−a²(P_u×P_v)、K≤0 与两级面积守恒原子校验。
 export const BOARD3D_CAYLEY_OPS = Object.freeze(['cayleyruledcubic3d']);
+
+// 2026-12-30 D132：wallisconicaledge3d Wallis 锥刃（右直纹锥面），
+// 直纹性 P_vv≡0、正交网 F≡0、四次隐式与梯度-法向恒等式、K≤0 与两级面积守恒原子校验。
+export const BOARD3D_WALLIS_OPS = Object.freeze(['wallisconicaledge3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4520,6 +4525,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'wallisconicaledge3d': {
+          // Wallis 锥刃（右直纹锥面）：
+          // 横截曲线网 + 水平直母线族（每条 1 条直线）+ 半径 R 圆柱准线 + 4 条扭直母线 +
+          // z 轴高度段 + 局部坐标轴 + 正交活动标架 + 特征点与读数；
+          // 直纹性、四次隐式、梯度-法向恒等式、K≤0 与两级面积由纯函数层原子校验。
+          let waState = {};
+          try { waState = (a.getState ? a.getState() : {}) || {}; } catch (_) { waState = {}; }
+          const wa = resolveWallis3D(cmd, waState);
+          if (!wa.ok) {
+            results.push({ op, ok: false, error: wa.error });
+            break;
+          }
+          const waCreated = [];
+          const waFailed = [];
+          for (const item of wa.items) {
+            if (known.has(item.id)) { waFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { waFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            waCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: waFailed.length === 0 && waCreated.length > 0,
+            count: wa.items.length, created: waCreated, meta: wa.meta,
+            ...(waFailed.length ? { failed: waFailed } : {}),
+          });
+          break;
+        }
         case 'toruslink3d': {
           // 环面链环 T(p,q)（非互质 d=gcd(p,q) 条分支）：d 条链环折线 + 参考环面线框 +
           // 管心圆 + 对称轴 + 分支起点/环心/管顶 + 分支标注与读数；
@@ -4617,7 +4651,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 131 ops), the single source of truth. */
+/** Canonical 3D command registry (all 132 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -4750,6 +4784,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'dupincyclide3d',
   'pluckerconoid3d',
   'cayleyruledcubic3d',
+  'wallisconicaledge3d',
 ]);
 
 /**
