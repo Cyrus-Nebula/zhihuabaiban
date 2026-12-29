@@ -56,7 +56,7 @@ const isSubseq = (subArr, arr) => {
 section('A. constants and history contract');
 assert(BOARD3D_OPS.length === 7 && BOARD3D_ALL_OPS.length === 8 && BOARD3D_FULL_OPS.length === 9, 'base contracts 7/8/9');
 assert(COMPLETE_PREFIXES.length === 46 && COMPLETE_PREFIXES[0].length === 10 && COMPLETE_PREFIXES[45].length === 54, 'prefix snapshots 10..54');
-assert(BOARD3D_ALL_CMDS.length === 130 && BOARD3D_ALL_CMDS[122] === 'torusgeodesic3d', 'registry 123, last = torusgeodesic3d');
+assert(BOARD3D_ALL_CMDS.length === 131 && BOARD3D_ALL_CMDS[122] === 'torusgeodesic3d', 'registry 123, last = torusgeodesic3d');
 assert(BOARD3D_ALL_CMDS[121] === 'crosscap3d' && BOARD3D_ALL_CMDS[120] === 'boysurface3d' && BOARD3D_ALL_CMDS[119] === 'conjugateenneper3d' && BOARD3D_ALL_CMDS[118] === 'toruslink3d', 'history tail intact, append only');
 assert(new Set(BOARD3D_ALL_CMDS).size === BOARD3D_ALL_CMDS.length, 'registry has no duplicates');
 assert(BOARD3D_TORUSGEODESIC_OPS.length === 1 && BOARD3D_TORUSGEODESIC_OPS[0] === 'torusgeodesic3d', 'ops standalone');
@@ -311,7 +311,7 @@ section('I. collaboration rules and hard constraints (static)');
   const n = read('js/board3d-executor.js').split('\n');
   const skip = (l) => l.includes('Canonical 3D command registry');
   assert(isSubseq(h.filter((l) => !skip(l)), n), 'executor history lines preserved, append-only edits');
-  assert(n.some((l) => l.includes('all 130 ops')), 'registry comment updated to 123 ops');
+  assert(n.some((l) => l.includes('all 131 ops')), 'registry comment updated to 123 ops');
 }
 {
   const h = readHead('js/board3d-ai.js').split('\n');

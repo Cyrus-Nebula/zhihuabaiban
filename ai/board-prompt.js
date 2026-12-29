@@ -14083,3 +14083,31 @@ export const BOARD3D_PLUCKERCONOID_PROMPT = `
 +- 铁律：pluckerconoid3d 是 3D 命令；只有明确提到「Plücker 锥面 / 普吕克锥面 / Plücker conoid / conoid / cylindroid / 直纹三次曲面 / pluckerconoid3d」等专属词才用本命令；正螺旋面 helicoid3d（直纹极小曲面 H≡0）、Whitney 伞 whitneyumbrella3d、Dupin 圆纹曲面 dupincyclide3d、圆锥/圆台 cone3d/conefrustum3d 与 2D 正弦/圆锥曲线一律不切到本命令。`;
 
 export const BOARD3D_PLUCKERCONOID_PROMPT_OPS = Object.freeze(['pluckerconoid3d']);
+
+
+// ============================================================
+// 2026-12-30 D131 增量：cayleyruledcubic3d Cayley 三次直纹面
+// 纯末尾追加，以上 D1~D130 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const CAYLEY_INTENT_RE = /cayleyruledcubic3d|cayley[\s\-–_]*ruled[\s\-–_]*cubic|cayley[\s\-–_]*三次[\s\-–_]*直纹面|凯莱[\s\-–_]*三次[\s\-–_]*直纹面|ruled[\s\-–_]*cubic[\s\-–_]*surface/i;
+export function isCayley3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (/2D|二维|平面几何|平面直角坐标系|圆锥曲线|节点三次曲面|cayley[\s\-–_]*nodal|nodal[\s\-–_]*cubic|pluckerconoid3d|普吕克锥面|直纹三次曲面|conoid|whitneyumbrella3d|惠特尼伞|双曲抛物面|hyperbolicparaboloid3d|helicoid3d|螺旋面|dupincyclide3d|环面|极小曲面/.test(s)) return false;
+  return CAYLEY_INTENT_RE.test(s);
+}
+
+export const BOARD3D_CAYLEY_PROMPT = `
++- 命令 cayleyruledcubic3d（Cayley 三次直纹面 / Cayley's ruled cubic surface · 射影三次曲面 X₀X₁X₂−X₁³−X₀²X₃=0 的仿射片 / D131）：给 x 向尺度 a（默认 1.2，0.3~4）、y 向尺度 b（默认 1.2，0.3~4）、三次项尺度 c（默认 0.9，0.2~3）、参数带 uRange（默认 1.5，0.5~3）、vRange（默认 1.5，0.5~3）、直母线数 uLines（默认 12，3~32）、横截曲线数 vLines（默认 9，3~28）、横截分段 uSteps（默认 24，8~64）、标架基点 frameU/frameV（默认 0.6/0.5）/frameScale（默认 0.35，0.1~2）、模式 mode∈{both,surface,generators,features}（默认 both）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]），一次画出横截曲线网、直母线族（每条 1 条直线）、三次抛物准线与边界直母线、局部坐标轴、正交活动标架、特征点与读数。
++- 命令格式：{"op":"cayleyruledcubic3d","id":"cayleyruledcubic3d","a":1.2,"b":1.2,"c":0.9,"uRange":1.5,"vRange":1.5,"uLines":12,"vLines":9,"uSteps":24,"frameU":0.6,"frameV":0.5,"frameScale":0.35,"mode":"both","axis":"z","center":[0,0,0],"asSurface":true,"asGenerators":true,"asDirectrix":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","lineColor":"#e11d48","axisColor":"#22c55e","frameColor":"#f59e0b","directrixColor":"#7c3aed","pointColor":"#222222","labelColor":"#64748b","symmetryColor":"#0ea5e9","accentColor":"#d97706","opacity":1,"vertexSize":0.09,"labelLift":0.15,"colors":["#38bdf8","#e11d48","#22c55e","#f59e0b","#7c3aed","#64748b","#222222","#0ea5e9","#d97706"]}。
++-  · a/b 需 0.3~4；c 需 0.2~3；uRange/vRange 需 0.5~3；uLines 3~32、vLines 3~28、uSteps 8~64 均整数；frameScale 0.1~2；mode 为 both/surface/generators/features，axis 为 x/y/z。
++-  · 几何口径：P(u,v)=(a·u, b·v, c·(u·v−u³))，u∈[−U,U]、v∈[−V,V]。等价三次隐式 a²c·x·y − b·c·x³ − a³b·z = 0；直母线 u=const 过三次抛物准线 B(u)=(a·u,0,−c·u³)、方向 δ(u)=(0,b,c·u)，故 P_vv≡0 且 P(u,v)=B(u)+v·δ(u)。隐式梯度 ∇F=(a²c·y−3bc·x², a²c·x, −a³b) 与参数法向 N₀=P_u×P_v 满足 ∇F(P(u,v))=−a²·N₀；因 ∂F/∂z=−a³b≠0，仿射片处处正则，射影奇线 X₀=X₁=0 位于无穷远。第一基本形式 E=a²+c²(v−3u²)²、F=c²u(v−3u²)、G=b²+c²u²，EG−F²=|N₀|²；K=−(abc)²/|N₀|⁴≤0、H=−abc·u(3b²+c²v)/|N₀|³。去掉 −u³ 项即退化为此前已有的双曲抛物面。面积 ∫∫|N₀| du dv 由两级中点积分(128²/256²) + Richardson 与「内层 asinh 闭式 + 外层 Simpson」交叉核对。
++-  · 守恒（原子校验）：解析一/二阶导与中心差分、解析 H/K 与独立中心差分曲率、P_vv≡0 与直母线线性、三次隐式相对残差、∇F=−a²(P_u×P_v)、K≤0、两级面积与内层解析闭式收敛；任一失败或脏输入——整条原子拒绝、零副作用。
++-  · 开关：asSurface 横截曲线网、asGenerators 直母线族与中央直母线、asDirectrix 三次抛物准线与边界直母线、asAxis 局部坐标轴、asFrame 正交活动标架、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=surface 只出横截曲线网、mode=generators 侧重直母线族与准线、mode=features 侧重轴与标架、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++-  · 示例：
++-  · 默认 Cayley 三次直纹面（275 图元）：{"op":"cayleyruledcubic3d"}。
++-  · 只画横截曲线网：{"op":"cayleyruledcubic3d","mode":"surface","vLines":14,"uSteps":48}。
++-  · 强调直母线族与三次抛物准线：{"op":"cayleyruledcubic3d","mode":"generators","uLines":20}。
++-  · 换轴平移并只看轴与正交活动标架：{"op":"cayleyruledcubic3d","axis":"x","center":[1,2,3],"mode":"features"}。
++- 铁律：cayleyruledcubic3d 是 3D 命令；只有明确提到「Cayley 三次直纹面 / 凯莱三次直纹面 / Cayley ruled cubic / ruled cubic surface / cayleyruledcubic3d」等专属词才用本命令；Plücker 锥面（直纹三次曲面 pluckerconoid3d，正交网 F≡0、扭母线）、Whitney 伞 whitneyumbrella3d（隐式 x²−y²z=0、pinch 点）、双曲抛物面 hyperbolicparaboloid3d、Cayley 节点三次曲面（4 个二重点，非直纹）与 2D 曲线一律不切到本命令。`;
+
+export const BOARD3D_CAYLEY_PROMPT_OPS = Object.freeze(['cayleyruledcubic3d']);

@@ -1097,6 +1097,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画 Plücker 锥面 / Plücker conoid（a=${m.a != null ? m.a : '?'}、c=${m.c != null ? m.c : '?'}、f=${m.folds != null ? m.folds : '?'}、轴=${m.axis || '?'}；P_vv≡0 直纹且 F≡0、分布参数 δ=c·f·cos(f·u)、K=−δ²/E²≤0、扭母线切触平面 z=±c、隐式残差 ${m.maxImplicit != null ? m.maxImplicit : '?'}、直纹残差 ${m.maxRuled != null ? m.maxRuled : '?'}、面积≈${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // Cayley 三次直纹面读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'cayleyruledcubic3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画 Cayley 三次直纹面 / Cayley ruled cubic（a=${m.a != null ? m.a : '?'}、b=${m.b != null ? m.b : '?'}、c=${m.c != null ? m.c : '?'}、轴=${m.axis || '?'}；P_vv≡0 直纹、三次隐式 a²c·x·y−b·c·x³−a³b·z=0、∇F=−a²(P_u×P_v)、K≤0、隐式残差 ${m.maxImplicit != null ? m.maxImplicit : '?'}、梯度法向残差 ${m.maxGrad != null ? m.maxGrad : '?'}、面积≈${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);
