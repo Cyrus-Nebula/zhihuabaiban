@@ -14055,3 +14055,31 @@ export const BOARD3D_DUPINCYCLIDE_PROMPT = `
 +- 铁律：dupincyclide3d 是 3D 命令；只有明确提到「Dupin 圆纹曲面 / 杜宾圆纹曲面 / 杜宾环面 / Dupin cyclide / cyclide / 圆纹曲面 / 反演环面 / dupincyclide3d」等专属词才用本命令；标准环面 torus3d（未反演）、环面 Villarceau 圆 villarceau3d、环面测地线 torusgeodesic3d、环面纽结/链环 torusknot3d/toruslink3d 与 2D 圆/圆锥曲线一律不切到本命令。`;
 
 export const BOARD3D_DUPINCYCLIDE_PROMPT_OPS = Object.freeze(['dupincyclide3d']);
+
+
+// ============================================================
+// 2026-12-30 D130 增量：pluckerconoid3d Plücker 锥面 / 直纹三次曲面
+// 纯末尾追加，以上 D1~D129 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const PLUCKERCONOID_INTENT_RE = /pluckerconoid3d|plucker[\s\-–_]*conoid|普吕克[\s\-–_]*锥面|普吕克[\s\-–_]*柱面|直纹三次曲面|锥面|conoid|cylindroid/i;
+export function isPluckerConoid3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (/2D|二维|平面几何|平面直角坐标系|圆锥曲线|圆锥|圆台|cone3d|conefrustum3d|sectioncone3d|dandelin|螺旋面|helicoid3d|dupincyclide3d|杜宾圆纹曲面|环面/.test(s)) return false;
+  return PLUCKERCONOID_INTENT_RE.test(s);
+}
+
+export const BOARD3D_PLUCKERCONOID_PROMPT = `
++- 命令 pluckerconoid3d（Plücker 锥面 / Plücker conoid · 直纹三次曲面 / D130）：给水平半展 a（默认 1.2，0.3~4，直母线长 2a）、振幅 c（默认 0.9，0.1~3，锥面宽度 2c）、折数 folds（默认 2，1~6 整数，f=2 为经典三次 Plücker 锥面）、直母线数 uLines（默认 14，3~48）、横截圈数 vLines（默认 5，3~24）、横截分段 uSteps（默认 48，8~128）、标架基点 frameU/frameV（默认 0.6/0.8，frameV∈[−1,1]）/frameScale（默认 0.35，0.1~2）、同轴柱面截线半径 sectionRadius（默认 1，0.05~4）、模式 mode∈{both,surface,generators,features}（默认 both）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]），一次画出横截参数网、直母线族、中央直母线与扭母线、切触平面方框、二重直线、柱面截线、局部坐标轴、正交活动标架、特征点与读数。
++- 命令格式：{"op":"pluckerconoid3d","id":"pluckerconoid3d","a":1.2,"c":0.9,"folds":2,"uLines":14,"vLines":5,"uSteps":48,"frameU":0.6,"frameV":0.8,"frameScale":0.35,"sectionRadius":1,"mode":"both","axis":"z","center":[0,0,0],"asSurface":true,"asGenerators":true,"asTorsal":true,"asAxis":true,"asFrame":true,"asSection":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","lineColor":"#e11d48","axisColor":"#22c55e","frameColor":"#f59e0b","torsalColor":"#7c3aed","pointColor":"#222222","labelColor":"#64748b","symmetryColor":"#0ea5e9","accentColor":"#d97706","opacity":1,"vertexSize":0.09,"labelLift":0.15,"colors":["#38bdf8","#e11d48","#22c55e","#f59e0b","#7c3aed","#64748b","#222222","#0ea5e9","#d97706"]}。
++-  · a 需 0.3~4；c 需 0.1~3；folds 为 1~6 整数；uLines 3~48、vLines 3~24、uSteps 8~128 均整数；frameScale 0.1~2；sectionRadius 0.05~4；mode 为 both/surface/generators/features，axis 为 x/y/z。
++-  · 几何口径：P(u,v)=(a·v·cos u, a·v·sin u, c·sin(f·u))，u∈[0,2π)、v∈[−1,1]（f=folds）；水平直母线绕 z 轴旋转并附倍频简谐升降。f=2 时圆柱坐标 z=c·sin2φ，经典三次隐式 (x²+y²)z−2cxy=0，z 轴为有限二重直线、无穷远处有一条准线，x/y 轴为中央直母线。通用隐式：(x²+y²)^f·z²=c²·[Im((x+iy)^f)]²。直纹性 P_vv≡0（u=const 是单条直线段）；正交网 F=P_u·P_v≡0；分布参数 δ(u)=c·f·cos(f·u)；E=a²v²+δ²、G=a²；K=−δ²/E²≤0、g≡0、H=e/(2E)。扭母线 cos(f·u)=0 即 u_k=(π/2+kπ)/f（k=0..2f−1），δ=0、K=0，切平面恒为水平面 z=±c。半径 R 的同轴柱面截线展开 (ξ=Ru,η=z) 为振幅 c、波长 2πR/f 的正弦曲线（f=2 时 πR）。对称性 P(−u,−v)=(−x,y,−z)、P(u+π,v)=(−x,−y,(−1)^f·z)。面积 ∫∫a√(δ²+a²v²) du dv 由两级中点积分 + Richardson 与「内层解析 + 外层 Simpson」交叉核对。
++-  · 守恒（原子校验）：7×7 抽样解析一阶导与中心差分、解析 H/K 与独立中心差分曲率、F≡0、P_vv≡0 与直母线线性、通用隐式与 f=2 三次隐式、双对称性、扭母线 δ=0/K=0/法向竖直、K≤0、面积两级收敛；任一失败或脏输入——整条原子拒绝、零副作用。
++-  · 开关：asSurface 横截参数圈、asGenerators 直母线族（每条 1 条直线图元）、asTorsal 中央直母线/扭母线/切触平面方框/二重直线、asAxis 局部坐标轴、asFrame 正交活动标架、asSection 同轴柱面截线、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=surface 只出参数网与柱面截线、mode=generators 侧重直母线族、mode=features 侧重轴与标架、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++-  · 示例：
++-  · 默认 Plücker 锥面（f=2、390 图元）：{"op":"pluckerconoid3d"}。
++-  · 只画参数网与柱面截线：{"op":"pluckerconoid3d","mode":"surface","vLines":8,"uSteps":64}。
++-  · 三折锥面并增多直母线：{"op":"pluckerconoid3d","folds":3,"uLines":24,"mode":"generators"}。
++-  · 换轴平移并只看轴与正交活动标架：{"op":"pluckerconoid3d","axis":"x","center":[1,2,3],"mode":"features"}。
++- 铁律：pluckerconoid3d 是 3D 命令；只有明确提到「Plücker 锥面 / 普吕克锥面 / Plücker conoid / conoid / cylindroid / 直纹三次曲面 / pluckerconoid3d」等专属词才用本命令；正螺旋面 helicoid3d（直纹极小曲面 H≡0）、Whitney 伞 whitneyumbrella3d、Dupin 圆纹曲面 dupincyclide3d、圆锥/圆台 cone3d/conefrustum3d 与 2D 正弦/圆锥曲线一律不切到本命令。`;
+
+export const BOARD3D_PLUCKERCONOID_PROMPT_OPS = Object.freeze(['pluckerconoid3d']);
