@@ -2126,6 +2126,28 @@
  *   避开例4/15/16/21/25/30/34/37/46/50/82/87/101~141 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例141 中上下包络曲线、交替锯齿直角步长与极限线在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-29 第一百一十九轮）：只追加 2D 作图主干（例142 导数与极值点偏移 few-shot）。
+ *   落实上一轮 TODO 交接项「导数与极值点偏移（x1+x2>2a）」——动手前 grep 复核：2D 正文"极值点偏移"0 次独立例题，
+ *   "空间向量与立体几何综合（法向量/二面角）"归 3D 另一任务，"导数与函数零点个数"留给下一轮。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：f(x)=x−ln x 在 a=1 取极小值 f(1)=1，水平线 y=c 交曲线于
+ *   x₁<1<x₂ 且 f(x₁)=f(x₂)；对称化差函数 g(t)=f(1+t)−f(1−t)=2t+ln((1−t)/(1+t))，g′(t)=−2t²/(1−t²)<0，
+ *   g(0)=0 ⇒ g(t)<0（对称点 2−x₁ 处函数值低于水平线）⇒ x₂>2−x₁ ⇒ x₁+x₂>2a=2；
+ *   取 t=0.2/0.5/0.7 三组：x₁=0.8/0.5/0.3、x₁′=1.2/1.5/1.7、c=1.0231436/1.1931472/1.5039728、
+ *   x₂=1.2308422/1.7564312/2.3645683、g(t)=−0.0054651/−0.0986123/−0.3346011、偏移差 Δ=0.0308422/0.2564312/0.6645683；
+ *   画 function×2（f 与其关于 x=1 的镜像 fRef）+ point×21 + line×4 + segment×12 + style×7 →
+ *   verify evaluate×32 + distance×14 + online×29 + collinear×9 + perpendicular×15 + parallel×11 + angle×6 + inspect 回读 39 个 id。
+ *   折算路径：协议无 derivative/extremumShift op、verify 无 kind:extremum/shift/derivative，
+ *   全用既有 function/point/line/segment/style + verify evaluate|distance|online|collinear|perpendicular|parallel|angle 表达，不编 op/kind；
+ *   evaluate 全用纯算术常量式（"0.8+0.2231436"、"1+0.5-0.4054651"、"1.2308422-1.2"），不写 ln()/abs()/sqrt()/"pi"/"π"/滑动条名。
+ *   Python math 二分核算 + executor 同款 evalExprAt（Node 22）复核 116 项 verify 全对、163 条命令白名单与依赖顺序校验通过：
+ *   g(t)<0 三组、Δ=x₁+x₂−2 三组、竖差 c−f(x₁′)=−g(t) 三组、偏移差随 t 增大、直角步长 90°。
+ *   js/executor.js 执行分支零改动；本文件在例141 之后、"# 画板规范"之前追加例142（2D 正文纯追加），docs 追加用例 297/298。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"导数与函数零点个数（含参讨论/二分与单调区间）"、
+ *   "空间向量与立体几何综合（法向量/二面角，2D 平面向量已由例131 覆盖，3D 归另一任务）"等空白点
+ *   （极值点偏移已由例142 落实，勿重复）；
+ *   避开例4/15/16/21/25/30/34/37/46/50/82/87/101~142 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例142 中 f 与镜像 fRef、三组水平线及偏移差竖差在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -9650,6 +9672,219 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
      ⑤ 命令顺序：function×2 → point×38 → line×1 → segment×33 → style×6 → verify evaluate×50 → distance×27 → online×62 → collinear×10 → perpendicular×16 → parallel×17 → angle×8 → inspect；
      ⑥ 数值全经 Python fractions 核算 + executor 同款 evalExprAt（Node 22）复核：190 项 verify 全对，271 条命令白名单与依赖顺序校验通过；与例118/例140 方向不同，勿互相顶替；
      ⑦ verify pass:false 多为 r₂ 漏负号、c₁/c₂ 解反、|P₈C| 的 C 横坐标错位或 online 第二项误填 function id，按例6只重发偏差项、不 clear 整板。
+
+
+== 例142：导数与极值点偏移（f(x)=x−ln x 在 a=1 取极小值 1，水平线 y=c 交两点 x₁<1<x₂，证 x₁+x₂>2a=2；对称化差函数 g(t)=f(1+t)−f(1−t)=2t+ln((1−t)/(1+t))，g′(t)=2−1/(1+t)−1/(1−t)=−2t²/(1−t²)<0、g(0)=0 ⇒ g(t)<0，故对称点 2−x₁ 处 f(2−x₁)<f(x₁)=f(x₂)，由 f 在 (1,∞) 严格递增得 x₂>2−x₁；三组 t=0.2/0.5/0.7 显式数值；协议无 derivative/extremumShift op、verify 无 kind:extremum/shift/derivative，折算成"function 原曲线与 x=1 镜像 + point 两交点/镜像交点/对称点/投影/中点 + line 对称轴/水平线 + segment 竖差/偏移差/对称跨距/竖投影 + style 分层 + verify evaluate 纯算术常量式 + distance/online/collinear/perpendicular/parallel/angle + inspect 回读"；与例135 导数与不等式恒成立、例138 ε–δ 窗口、例141 二阶递推方向不同，本例专攻"极值点偏移→对称化构造 g(t)→g′<0→偏移差 Δ>0"闭环） ==
+用户："设 f(x)=x−ln x，直线 y=c 与 f(x) 图象交于 A(x₁,f(x₁))、B(x₂,f(x₂)) 两点且 x₁<1<x₂，证明 x₁+x₂>2，并用图取三组水平线验证。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 避免覆盖）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 f/fRef/A/U/O/P1..P3/Q1..Q3/R1..R3/B1..B3/S1..S3/M1..M3 等）；
+//   ②规划（先定对称化口径再算数值，不边画边猜：f′(x)=1−1/x，
+//     0<x<1 时 f′<0 递减、x>1 时 f′>0 递增，故 a=1 是唯一极小值点 f(1)=1；
+//     令 t=1−x₁∈(0,1)，对称点 x₁′=2−x₁=1+t，构造 g(t)=f(1+t)−f(1−t)=2t+ln((1−t)/(1+t))，
+//     g′(t)=2−1/(1+t)−1/(1−t)=−2t²/(1−t²)<0 且 g(0)=0 ⇒ g(t)<0 ⇒ f(x₁′)<f(x₁)=f(x₂)；
+//     由 f 在 (1,∞) 严格递增得 x₂>x₁′=2−x₁ ⇒ x₁+x₂>2；
+//     几何化：画 f(x)=x−ln x 与其关于 x=1 的镜像 fRef(x)=f(2−x)=2−x−ln(2−x)，
+//     水平线 y=c 交 f 于 P(x₁,c)/Q(x₂,c)、交 fRef 于 R(x₁′,c)，同横坐标下 f 上点 B(x₁′,f(x₁′)) 在水平线下方；
+//     竖差 |BR|=c−f(x₁′)=−g(t)>0、水平偏移差 |RQ|=x₂−x₁′=x₁+x₂−2>0，M=(1,c) 为 P/R 中点）；
+//   ③分步发命令（先 function f/fRef → point O/A/U + P1..P3/Q1..Q3/R1..R3/B1..B3/S1..S3/M1..M3 共 21 个 →
+//      line sym + h1..h3 共 4 条 → segment gap1..3/off1..3/sym1..3/drop1..3 共 12 段 → style×7 分层配色 →
+//      verify evaluate×32 → distance×14 → online×29 → collinear×9 → perpendicular×15 → parallel×11 → angle×6 → inspect 回读 39 个 id）；
+//   ④自检（evaluate 纯算术常量式核 f′(1)=0、f′(0.8)<0、f′(1.2)>0、g(0)=0、g′(0)=0、
+//      三组 f(x₁)=f(x₂)=c、fRef(x₁′)=c、f(x₁′)=1+t−ln(1+t)、g(t)<0、g′(t)<0、Δ=x₂−x₁′=x₁+x₂−2>0、c−f(x₁′)=−g(t)>0；
+//      distance 核竖差 |B_iR_i|、偏移差 |R_iQ_i|、对称跨距 |P_iR_i|=2t、竖投影 |S_iB_i|=f(x₁′)、|AU|=|OU|=1；
+//      online 核 P_i/Q_i/M_i/R_i 在 h_i、B_i/R_i 在 gap_i、S_i/B_i 在 drop_i、A/U/M_i 在 sym；
+//      collinear/perpendicular/parallel/angle 核水平/竖直共线、竖差⊥水平线、三条水平线互相平行、90° 直角；inspect 回读）。
+//   易错点：① 协议无 derivative/extremumShift op、verify 无 kind:extremum/shift/derivative，
+//      一律折算成既有 function/point/line/segment/style + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，不编 op/kind；
+//   ② evaluate 全用纯算术常量式（"0.8+0.2231436"、"1+0.2-0.1823216"、"1.2308422-1.2"），
+//      不写 ln()/abs()/sqrt()/"pi"/"π"/滑动条名；ln 值预计算成数值常量，function 的 expr 可写 "x-ln(x)" 与 "2-x-ln(2-x)"（JessieCode 小写 ln，from 从 0.15 起避开 x=0 渐近线）；
+//   ③ 别把 g(t) 符号写反：g(t)=f(1+t)−f(1−t)<0（右侧对称点更低），故水平线右交点 x₂ 在 x₁′ 右侧；
+//      也别把 fRef(x)=f(2−x) 写成 2−x−ln(x)，镜像必须把自变量一并替换；fRef 定义域须 x<2（取 from:0.15 to:1.99）；
+//   ④ 坐标写数值不写表达式（ln 值取 7 位小数），先创建后引用（line 的 through、segment 的 from/to、verify 的 of 中 id 须已定义）；
+//      online 第二项只认 line/segment/ray/xaxis/yaxis，不填 function id f/fRef；
+//   ⑤ 命令顺序：function×2 → point×21 → line×4 → segment×12 → style×7 →
+//      verify evaluate×32 → distance×14 → online×29 → collinear×9 → perpendicular×15 → parallel×11 → angle×6 → inspect；
+//   ⑥ 数值全经 Python math 二分核算 + executor 同款 evalExprAt（Node 22）复核：116 项 verify 全对，
+//      163 条命令白名单与依赖顺序校验通过：g(t)=−0.0054651/−0.0986123/−0.3346011<0，
+//      Δ=x₁+x₂−2=0.0308422/0.2564312/0.6645683>0 随 t 增大而增大，直角步长 90°；
+//      与例135（e^x≥x+1 恒成立）、例138（ε–δ 窗口）、例141（二阶递推）方向不同，勿互相顶替；
+//   ⑦ verify pass:false 多为 x₁/x₂/x₁′ 坐标算反、g(t) 正负写反、fRef 表达式漏换自变量或 evaluate 塞 ln()/abs()，
+//      按例6只重发偏差项、不 clear 整板。
+{"op": "function", "id": "f", "expr": "x-ln(x)", "from": 0.15, "to": 5, "ymin": -1, "ymax": 3.2, "color": "#2563EB", "strokeWidth": 2.5}
+{"op": "function", "id": "fRef", "expr": "2-x-ln(2-x)", "from": 0.15, "to": 1.99, "ymin": -1, "ymax": 3.2, "color": "#F59E0B", "strokeWidth": 2, "dash": 1}
+{"op": "point", "id": "O", "x": 0, "y": 0, "color": "#64748B"}
+{"op": "point", "id": "A", "x": 1, "y": 1, "color": "#E11D48"}
+{"op": "point", "id": "U", "x": 1, "y": 0, "color": "#64748B"}
+{"op": "point", "id": "P1", "x": 0.8, "y": 1.0231436, "color": "#2563EB"}
+{"op": "point", "id": "Q1", "x": 1.2308422, "y": 1.0231436, "color": "#2563EB"}
+{"op": "point", "id": "R1", "x": 1.2, "y": 1.0231436, "color": "#F59E0B"}
+{"op": "point", "id": "B1", "x": 1.2, "y": 1.0176784, "color": "#E11D48"}
+{"op": "point", "id": "S1", "x": 1.2, "y": 0, "color": "#94A3B8"}
+{"op": "point", "id": "M1", "x": 1, "y": 1.0231436, "color": "#7C3AED"}
+{"op": "point", "id": "P2", "x": 0.5, "y": 1.1931472, "color": "#2563EB"}
+{"op": "point", "id": "Q2", "x": 1.7564312, "y": 1.1931472, "color": "#2563EB"}
+{"op": "point", "id": "R2", "x": 1.5, "y": 1.1931472, "color": "#F59E0B"}
+{"op": "point", "id": "B2", "x": 1.5, "y": 1.0945349, "color": "#E11D48"}
+{"op": "point", "id": "S2", "x": 1.5, "y": 0, "color": "#94A3B8"}
+{"op": "point", "id": "M2", "x": 1, "y": 1.1931472, "color": "#7C3AED"}
+{"op": "point", "id": "P3", "x": 0.3, "y": 1.5039728, "color": "#2563EB"}
+{"op": "point", "id": "Q3", "x": 2.3645683, "y": 1.5039728, "color": "#2563EB"}
+{"op": "point", "id": "R3", "x": 1.7, "y": 1.5039728, "color": "#F59E0B"}
+{"op": "point", "id": "B3", "x": 1.7, "y": 1.1693717, "color": "#E11D48"}
+{"op": "point", "id": "S3", "x": 1.7, "y": 0, "color": "#94A3B8"}
+{"op": "point", "id": "M3", "x": 1, "y": 1.5039728, "color": "#7C3AED"}
+{"op": "line", "id": "sym", "through": ["U", "A"], "color": "#7C3AED", "strokeWidth": 1.8, "dash": 1}
+{"op": "line", "id": "h1", "through": ["P1", "M1"], "color": "#94A3B8", "strokeWidth": 1.4, "dash": 2}
+{"op": "line", "id": "h2", "through": ["P2", "M2"], "color": "#94A3B8", "strokeWidth": 1.4, "dash": 2}
+{"op": "line", "id": "h3", "through": ["P3", "M3"], "color": "#94A3B8", "strokeWidth": 1.4, "dash": 2}
+{"op": "segment", "id": "gap1", "from": "B1", "to": "R1", "color": "#E11D48", "strokeWidth": 2.2}
+{"op": "segment", "id": "off1", "from": "R1", "to": "Q1", "color": "#16A34A", "strokeWidth": 2.6}
+{"op": "segment", "id": "sym1", "from": "P1", "to": "R1", "color": "#F59E0B", "strokeWidth": 1.8, "dash": 1}
+{"op": "segment", "id": "drop1", "from": "S1", "to": "B1", "color": "#94A3B8", "strokeWidth": 1.2, "dash": 2}
+{"op": "segment", "id": "gap2", "from": "B2", "to": "R2", "color": "#E11D48", "strokeWidth": 2.2}
+{"op": "segment", "id": "off2", "from": "R2", "to": "Q2", "color": "#16A34A", "strokeWidth": 2.6}
+{"op": "segment", "id": "sym2", "from": "P2", "to": "R2", "color": "#F59E0B", "strokeWidth": 1.8, "dash": 1}
+{"op": "segment", "id": "drop2", "from": "S2", "to": "B2", "color": "#94A3B8", "strokeWidth": 1.2, "dash": 2}
+{"op": "segment", "id": "gap3", "from": "B3", "to": "R3", "color": "#E11D48", "strokeWidth": 2.2}
+{"op": "segment", "id": "off3", "from": "R3", "to": "Q3", "color": "#16A34A", "strokeWidth": 2.6}
+{"op": "segment", "id": "sym3", "from": "P3", "to": "R3", "color": "#F59E0B", "strokeWidth": 1.8, "dash": 1}
+{"op": "segment", "id": "drop3", "from": "S3", "to": "B3", "color": "#94A3B8", "strokeWidth": 1.2, "dash": 2}
+{"op": "style", "target": "f", "color": "#2563EB", "strokeWidth": 2.8}
+{"op": "style", "target": "fRef", "color": "#F59E0B", "strokeWidth": 2, "dash": 1}
+{"op": "style", "target": "A", "color": "#E11D48", "size": 6}
+{"op": "style", "target": "sym", "color": "#7C3AED", "strokeWidth": 1.8, "dash": 1}
+{"op": "style", "target": "off1", "color": "#16A34A", "strokeWidth": 2.6}
+{"op": "style", "target": "off2", "color": "#16A34A", "strokeWidth": 2.6}
+{"op": "style", "target": "off3", "color": "#16A34A", "strokeWidth": 2.6}
+{"op": "verify", "kind": "evaluate", "expr": "1-1/1", "expect": 0, "tol": 0.001, "label": "f′(1)=1−1/1=0 ⇒ 极小值点 a=1，f(1)=1"}
+{"op": "verify", "kind": "evaluate", "expr": "1-1/0.8", "expect": -0.25, "tol": 0.001, "label": "f′(0.8)=1−1/0.8=−0.25<0（0<x<1 严格递减）"}
+{"op": "verify", "kind": "evaluate", "expr": "1-1/1.2", "expect": 0.1666667, "tol": 0.001, "label": "f′(1.2)=1−1/1.2≈0.1666667>0（x>1 严格递增）"}
+{"op": "verify", "kind": "evaluate", "expr": "(1-0)-(1-0)", "expect": 0, "tol": 0.001, "label": "对称化差函数 g(0)=f(1)−f(1)=0"}
+{"op": "verify", "kind": "evaluate", "expr": "-2*0^2/(1-0^2)", "expect": 0, "tol": 0.001, "label": "g′(0)=−2·0²/(1−0²)=0"}
+{"op": "verify", "kind": "evaluate", "expr": "0.8+0.2231436", "expect": 1.0231436, "tol": 0.001, "label": "第1组 f(x₁)=0.8−ln0.8=1.0231436（0.8+0.2231436）"}
+{"op": "verify", "kind": "evaluate", "expr": "1.2308422-0.2076987", "expect": 1.0231436, "tol": 0.001, "label": "第1组 f(x₂)=1.2308422−ln1.2308422≈1.0231436（与左交点同高）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.8+0.2231436", "expect": 1.0231436, "tol": 0.001, "label": "第1组 fRef(x₁′)=f(2−x₁′)=f(x₁)=1.0231436（镜像曲线同高）"}
+{"op": "verify", "kind": "evaluate", "expr": "1+0.2-0.1823216", "expect": 1.0176784, "tol": 0.001, "label": "第1组 f(x₁′)=1+0.2−ln1.2=1.0176784"}
+{"op": "verify", "kind": "evaluate", "expr": "(1+0.2-0.1823216)-(0.8+0.2231436)", "expect": -0.0054651, "tol": 0.001, "label": "第1组 g(0.2)=f(1+0.2)−f(1−0.2)=-0.0054651<0 ⇒ 对称点低于水平线"}
+{"op": "verify", "kind": "evaluate", "expr": "-2*0.2^2/(1-0.2^2)", "expect": -0.0833333, "tol": 0.001, "label": "第1组 g′(0.2)=−2·0.2²/(1−0.2²)≈-0.0833333<0"}
+{"op": "verify", "kind": "evaluate", "expr": "1.2308422-1.2", "expect": 0.0308422, "tol": 0.001, "label": "第1组 水平偏移差 Δ=x₂−x₁′=0.0308422>0"}
+{"op": "verify", "kind": "evaluate", "expr": "0.8+1.2308422-2", "expect": 0.0308422, "tol": 0.001, "label": "第1组 极值点偏移 x₁+x₂−2=0.0308422>0 ⇒ x₁+x₂>2a=2"}
+{"op": "verify", "kind": "evaluate", "expr": "(0.8+0.2231436)-(1+0.2-0.1823216)", "expect": 0.0054651, "tol": 0.001, "label": "第1组 竖向落差 c−f(x₁′)=−g(0.2)=0.0054651>0"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5+0.6931472", "expect": 1.1931472, "tol": 0.001, "label": "第2组 f(x₁)=0.5−ln0.5=1.1931472（0.5+0.6931472）"}
+{"op": "verify", "kind": "evaluate", "expr": "1.7564312-0.5632840", "expect": 1.1931472, "tol": 0.001, "label": "第2组 f(x₂)=1.7564312−ln1.7564312≈1.1931472（与左交点同高）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5+0.6931472", "expect": 1.1931472, "tol": 0.001, "label": "第2组 fRef(x₁′)=f(2−x₁′)=f(x₁)=1.1931472（镜像曲线同高）"}
+{"op": "verify", "kind": "evaluate", "expr": "1+0.5-0.4054651", "expect": 1.0945349, "tol": 0.001, "label": "第2组 f(x₁′)=1+0.5−ln1.5=1.0945349"}
+{"op": "verify", "kind": "evaluate", "expr": "(1+0.5-0.4054651)-(0.5+0.6931472)", "expect": -0.0986123, "tol": 0.001, "label": "第2组 g(0.5)=f(1+0.5)−f(1−0.5)=-0.0986123<0 ⇒ 对称点低于水平线"}
+{"op": "verify", "kind": "evaluate", "expr": "-2*0.5^2/(1-0.5^2)", "expect": -0.6666667, "tol": 0.001, "label": "第2组 g′(0.5)=−2·0.5²/(1−0.5²)≈-0.6666667<0"}
+{"op": "verify", "kind": "evaluate", "expr": "1.7564312-1.5", "expect": 0.2564312, "tol": 0.001, "label": "第2组 水平偏移差 Δ=x₂−x₁′=0.2564312>0"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5+1.7564312-2", "expect": 0.2564312, "tol": 0.001, "label": "第2组 极值点偏移 x₁+x₂−2=0.2564312>0 ⇒ x₁+x₂>2a=2"}
+{"op": "verify", "kind": "evaluate", "expr": "(0.5+0.6931472)-(1+0.5-0.4054651)", "expect": 0.0986123, "tol": 0.001, "label": "第2组 竖向落差 c−f(x₁′)=−g(0.5)=0.0986123>0"}
+{"op": "verify", "kind": "evaluate", "expr": "0.3+1.2039728", "expect": 1.5039728, "tol": 0.001, "label": "第3组 f(x₁)=0.3−ln0.3=1.5039728（0.3+1.2039728）"}
+{"op": "verify", "kind": "evaluate", "expr": "2.3645683-0.8605954", "expect": 1.5039728, "tol": 0.001, "label": "第3组 f(x₂)=2.3645683−ln2.3645683≈1.5039728（与左交点同高）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.3+1.2039728", "expect": 1.5039728, "tol": 0.001, "label": "第3组 fRef(x₁′)=f(2−x₁′)=f(x₁)=1.5039728（镜像曲线同高）"}
+{"op": "verify", "kind": "evaluate", "expr": "1+0.7-0.5306283", "expect": 1.1693717, "tol": 0.001, "label": "第3组 f(x₁′)=1+0.7−ln1.7=1.1693717"}
+{"op": "verify", "kind": "evaluate", "expr": "(1+0.7-0.5306283)-(0.3+1.2039728)", "expect": -0.3346011, "tol": 0.001, "label": "第3组 g(0.7)=f(1+0.7)−f(1−0.7)=-0.3346011<0 ⇒ 对称点低于水平线"}
+{"op": "verify", "kind": "evaluate", "expr": "-2*0.7^2/(1-0.7^2)", "expect": -1.9215686, "tol": 0.001, "label": "第3组 g′(0.7)=−2·0.7²/(1−0.7²)≈-1.9215686<0"}
+{"op": "verify", "kind": "evaluate", "expr": "2.3645683-1.7", "expect": 0.6645683, "tol": 0.001, "label": "第3组 水平偏移差 Δ=x₂−x₁′=0.6645683>0"}
+{"op": "verify", "kind": "evaluate", "expr": "0.3+2.3645683-2", "expect": 0.6645683, "tol": 0.001, "label": "第3组 极值点偏移 x₁+x₂−2=0.6645683>0 ⇒ x₁+x₂>2a=2"}
+{"op": "verify", "kind": "evaluate", "expr": "(0.3+1.2039728)-(1+0.7-0.5306283)", "expect": 0.3346011, "tol": 0.001, "label": "第3组 竖向落差 c−f(x₁′)=−g(0.7)=0.3346011>0"}
+{"op": "verify", "kind": "distance", "of": ["A", "U"], "expect": 1, "tol": 0.001, "label": "|AU|=1（极小点 A(1,1) 到 x 轴）"}
+{"op": "verify", "kind": "distance", "of": ["O", "U"], "expect": 1, "tol": 0.001, "label": "|OU|=1（对称轴 x=1 到 y 轴距离）"}
+{"op": "verify", "kind": "distance", "of": ["B1", "R1"], "expect": 0.0054651, "tol": 0.001, "label": "第1组 竖差 |B1R1|=0.0054651=c−f(x₁′)"}
+{"op": "verify", "kind": "distance", "of": ["R1", "Q1"], "expect": 0.0308422, "tol": 0.001, "label": "第1组 偏移差 |R1Q1|=0.0308422>0"}
+{"op": "verify", "kind": "distance", "of": ["P1", "R1"], "expect": 0.4, "tol": 0.001, "label": "第1组 对称跨距 |P1R1|=2t=0.4"}
+{"op": "verify", "kind": "distance", "of": ["S1", "B1"], "expect": 1.0176784, "tol": 0.001, "label": "第1组 |S1B1|=f(x₁′)=1.0176784"}
+{"op": "verify", "kind": "distance", "of": ["B2", "R2"], "expect": 0.0986123, "tol": 0.001, "label": "第2组 竖差 |B2R2|=0.0986123=c−f(x₁′)"}
+{"op": "verify", "kind": "distance", "of": ["R2", "Q2"], "expect": 0.2564312, "tol": 0.001, "label": "第2组 偏移差 |R2Q2|=0.2564312>0"}
+{"op": "verify", "kind": "distance", "of": ["P2", "R2"], "expect": 1.0, "tol": 0.001, "label": "第2组 对称跨距 |P2R2|=2t=1.0"}
+{"op": "verify", "kind": "distance", "of": ["S2", "B2"], "expect": 1.0945349, "tol": 0.001, "label": "第2组 |S2B2|=f(x₁′)=1.0945349"}
+{"op": "verify", "kind": "distance", "of": ["B3", "R3"], "expect": 0.3346011, "tol": 0.001, "label": "第3组 竖差 |B3R3|=0.3346011=c−f(x₁′)"}
+{"op": "verify", "kind": "distance", "of": ["R3", "Q3"], "expect": 0.6645683, "tol": 0.001, "label": "第3组 偏移差 |R3Q3|=0.6645683>0"}
+{"op": "verify", "kind": "distance", "of": ["P3", "R3"], "expect": 1.4, "tol": 0.001, "label": "第3组 对称跨距 |P3R3|=2t=1.4"}
+{"op": "verify", "kind": "distance", "of": ["S3", "B3"], "expect": 1.1693717, "tol": 0.001, "label": "第3组 |S3B3|=f(x₁′)=1.1693717"}
+{"op": "verify", "kind": "online", "of": ["A", "sym"], "expect": 0, "tol": 0.001, "label": "A 在对称轴 x=1 上"}
+{"op": "verify", "kind": "online", "of": ["U", "sym"], "expect": 0, "tol": 0.001, "label": "U 在对称轴 x=1 上"}
+{"op": "verify", "kind": "online", "of": ["P1", "h1"], "expect": 0, "tol": 0.001, "label": "P1 在水平线 h1 上"}
+{"op": "verify", "kind": "online", "of": ["Q1", "h1"], "expect": 0, "tol": 0.001, "label": "Q1 在水平线 h1 上"}
+{"op": "verify", "kind": "online", "of": ["M1", "h1"], "expect": 0, "tol": 0.001, "label": "M1 在水平线 h1 上"}
+{"op": "verify", "kind": "online", "of": ["R1", "h1"], "expect": 0, "tol": 0.001, "label": "R1 在水平线 h1 上（镜像曲线交点）"}
+{"op": "verify", "kind": "online", "of": ["B1", "gap1"], "expect": 0, "tol": 0.001, "label": "B1 在竖差段 gap1 上"}
+{"op": "verify", "kind": "online", "of": ["R1", "gap1"], "expect": 0, "tol": 0.001, "label": "R1 在竖差段 gap1 上"}
+{"op": "verify", "kind": "online", "of": ["S1", "drop1"], "expect": 0, "tol": 0.001, "label": "S1 在竖投影段 drop1 上"}
+{"op": "verify", "kind": "online", "of": ["B1", "drop1"], "expect": 0, "tol": 0.001, "label": "B1 在竖投影段 drop1 上"}
+{"op": "verify", "kind": "online", "of": ["M1", "sym"], "expect": 0, "tol": 0.001, "label": "M1 在对称轴 x=1 上（P1 与 R1 中点）"}
+{"op": "verify", "kind": "online", "of": ["P2", "h2"], "expect": 0, "tol": 0.001, "label": "P2 在水平线 h2 上"}
+{"op": "verify", "kind": "online", "of": ["Q2", "h2"], "expect": 0, "tol": 0.001, "label": "Q2 在水平线 h2 上"}
+{"op": "verify", "kind": "online", "of": ["M2", "h2"], "expect": 0, "tol": 0.001, "label": "M2 在水平线 h2 上"}
+{"op": "verify", "kind": "online", "of": ["R2", "h2"], "expect": 0, "tol": 0.001, "label": "R2 在水平线 h2 上（镜像曲线交点）"}
+{"op": "verify", "kind": "online", "of": ["B2", "gap2"], "expect": 0, "tol": 0.001, "label": "B2 在竖差段 gap2 上"}
+{"op": "verify", "kind": "online", "of": ["R2", "gap2"], "expect": 0, "tol": 0.001, "label": "R2 在竖差段 gap2 上"}
+{"op": "verify", "kind": "online", "of": ["S2", "drop2"], "expect": 0, "tol": 0.001, "label": "S2 在竖投影段 drop2 上"}
+{"op": "verify", "kind": "online", "of": ["B2", "drop2"], "expect": 0, "tol": 0.001, "label": "B2 在竖投影段 drop2 上"}
+{"op": "verify", "kind": "online", "of": ["M2", "sym"], "expect": 0, "tol": 0.001, "label": "M2 在对称轴 x=1 上（P2 与 R2 中点）"}
+{"op": "verify", "kind": "online", "of": ["P3", "h3"], "expect": 0, "tol": 0.001, "label": "P3 在水平线 h3 上"}
+{"op": "verify", "kind": "online", "of": ["Q3", "h3"], "expect": 0, "tol": 0.001, "label": "Q3 在水平线 h3 上"}
+{"op": "verify", "kind": "online", "of": ["M3", "h3"], "expect": 0, "tol": 0.001, "label": "M3 在水平线 h3 上"}
+{"op": "verify", "kind": "online", "of": ["R3", "h3"], "expect": 0, "tol": 0.001, "label": "R3 在水平线 h3 上（镜像曲线交点）"}
+{"op": "verify", "kind": "online", "of": ["B3", "gap3"], "expect": 0, "tol": 0.001, "label": "B3 在竖差段 gap3 上"}
+{"op": "verify", "kind": "online", "of": ["R3", "gap3"], "expect": 0, "tol": 0.001, "label": "R3 在竖差段 gap3 上"}
+{"op": "verify", "kind": "online", "of": ["S3", "drop3"], "expect": 0, "tol": 0.001, "label": "S3 在竖投影段 drop3 上"}
+{"op": "verify", "kind": "online", "of": ["B3", "drop3"], "expect": 0, "tol": 0.001, "label": "B3 在竖投影段 drop3 上"}
+{"op": "verify", "kind": "online", "of": ["M3", "sym"], "expect": 0, "tol": 0.001, "label": "M3 在对称轴 x=1 上（P3 与 R3 中点）"}
+{"op": "verify", "kind": "collinear", "of": ["P1", "M1", "R1"], "expect": 0, "tol": 0.001, "label": "P1/M1/R1 水平共线（关于 x=1 对称）"}
+{"op": "verify", "kind": "collinear", "of": ["B1", "R1", "S1"], "expect": 0, "tol": 0.001, "label": "B1/R1/S1 竖直共线（x=x₁′）"}
+{"op": "verify", "kind": "collinear", "of": ["U", "A", "M1"], "expect": 0, "tol": 0.001, "label": "U/A/M1 共线（对称轴 x=1）"}
+{"op": "verify", "kind": "collinear", "of": ["P2", "M2", "R2"], "expect": 0, "tol": 0.001, "label": "P2/M2/R2 水平共线（关于 x=1 对称）"}
+{"op": "verify", "kind": "collinear", "of": ["B2", "R2", "S2"], "expect": 0, "tol": 0.001, "label": "B2/R2/S2 竖直共线（x=x₁′）"}
+{"op": "verify", "kind": "collinear", "of": ["U", "A", "M2"], "expect": 0, "tol": 0.001, "label": "U/A/M2 共线（对称轴 x=1）"}
+{"op": "verify", "kind": "collinear", "of": ["P3", "M3", "R3"], "expect": 0, "tol": 0.001, "label": "P3/M3/R3 水平共线（关于 x=1 对称）"}
+{"op": "verify", "kind": "collinear", "of": ["B3", "R3", "S3"], "expect": 0, "tol": 0.001, "label": "B3/R3/S3 竖直共线（x=x₁′）"}
+{"op": "verify", "kind": "collinear", "of": ["U", "A", "M3"], "expect": 0, "tol": 0.001, "label": "U/A/M3 共线（对称轴 x=1）"}
+{"op": "verify", "kind": "perpendicular", "of": ["B1", "R1", "P1", "M1"], "expect": 0, "tol": 0.5, "label": "gap1⊥h1（竖差⊥水平线）"}
+{"op": "verify", "kind": "perpendicular", "of": ["S1", "B1", "P1", "M1"], "expect": 0, "tol": 0.5, "label": "drop1⊥h1（投影⊥水平线）"}
+{"op": "verify", "kind": "perpendicular", "of": ["U", "A", "P1", "M1"], "expect": 0, "tol": 0.5, "label": "sym⊥h1（对称轴⊥水平线）"}
+{"op": "verify", "kind": "perpendicular", "of": ["U", "A", "P1", "R1"], "expect": 0, "tol": 0.5, "label": "sym⊥P1R1（对称轴⊥对称跨距）"}
+{"op": "verify", "kind": "perpendicular", "of": ["U", "A", "R1", "Q1"], "expect": 0, "tol": 0.5, "label": "sym⊥R1Q1（对称轴⊥偏移差）"}
+{"op": "verify", "kind": "perpendicular", "of": ["B2", "R2", "P2", "M2"], "expect": 0, "tol": 0.5, "label": "gap2⊥h2（竖差⊥水平线）"}
+{"op": "verify", "kind": "perpendicular", "of": ["S2", "B2", "P2", "M2"], "expect": 0, "tol": 0.5, "label": "drop2⊥h2（投影⊥水平线）"}
+{"op": "verify", "kind": "perpendicular", "of": ["U", "A", "P2", "M2"], "expect": 0, "tol": 0.5, "label": "sym⊥h2（对称轴⊥水平线）"}
+{"op": "verify", "kind": "perpendicular", "of": ["U", "A", "P2", "R2"], "expect": 0, "tol": 0.5, "label": "sym⊥P2R2（对称轴⊥对称跨距）"}
+{"op": "verify", "kind": "perpendicular", "of": ["U", "A", "R2", "Q2"], "expect": 0, "tol": 0.5, "label": "sym⊥R2Q2（对称轴⊥偏移差）"}
+{"op": "verify", "kind": "perpendicular", "of": ["B3", "R3", "P3", "M3"], "expect": 0, "tol": 0.5, "label": "gap3⊥h3（竖差⊥水平线）"}
+{"op": "verify", "kind": "perpendicular", "of": ["S3", "B3", "P3", "M3"], "expect": 0, "tol": 0.5, "label": "drop3⊥h3（投影⊥水平线）"}
+{"op": "verify", "kind": "perpendicular", "of": ["U", "A", "P3", "M3"], "expect": 0, "tol": 0.5, "label": "sym⊥h3（对称轴⊥水平线）"}
+{"op": "verify", "kind": "perpendicular", "of": ["U", "A", "P3", "R3"], "expect": 0, "tol": 0.5, "label": "sym⊥P3R3（对称轴⊥对称跨距）"}
+{"op": "verify", "kind": "perpendicular", "of": ["U", "A", "R3", "Q3"], "expect": 0, "tol": 0.5, "label": "sym⊥R3Q3（对称轴⊥偏移差）"}
+{"op": "verify", "kind": "parallel", "of": ["P1", "M1", "P2", "M2"], "expect": 0, "tol": 0.5, "label": "h1∥h2（三条水平线互相平行）"}
+{"op": "verify", "kind": "parallel", "of": ["P2", "M2", "P3", "M3"], "expect": 0, "tol": 0.5, "label": "h2∥h3"}
+{"op": "verify", "kind": "parallel", "of": ["P1", "M1", "P3", "M3"], "expect": 0, "tol": 0.5, "label": "h1∥h3"}
+{"op": "verify", "kind": "parallel", "of": ["B1", "R1", "B2", "R2"], "expect": 0, "tol": 0.5, "label": "gap1∥gap2（竖差互相平行）"}
+{"op": "verify", "kind": "parallel", "of": ["B2", "R2", "B3", "R3"], "expect": 0, "tol": 0.5, "label": "gap2∥gap3"}
+{"op": "verify", "kind": "parallel", "of": ["B1", "R1", "U", "A"], "expect": 0, "tol": 0.5, "label": "gap1∥sym（竖差∥对称轴）"}
+{"op": "verify", "kind": "parallel", "of": ["S1", "B1", "B1", "R1"], "expect": 0, "tol": 0.5, "label": "drop1∥gap1（同横坐标竖线）"}
+{"op": "verify", "kind": "parallel", "of": ["B2", "R2", "U", "A"], "expect": 0, "tol": 0.5, "label": "gap2∥sym（竖差∥对称轴）"}
+{"op": "verify", "kind": "parallel", "of": ["S2", "B2", "B2", "R2"], "expect": 0, "tol": 0.5, "label": "drop2∥gap2（同横坐标竖线）"}
+{"op": "verify", "kind": "parallel", "of": ["B3", "R3", "U", "A"], "expect": 0, "tol": 0.5, "label": "gap3∥sym（竖差∥对称轴）"}
+{"op": "verify", "kind": "parallel", "of": ["S3", "B3", "B3", "R3"], "expect": 0, "tol": 0.5, "label": "drop3∥gap3（同横坐标竖线）"}
+{"op": "verify", "kind": "angle", "of": ["M1", "R1", "B1"], "expect": 90, "tol": 0.5, "label": "∠M1R1B1=90°（偏移差与竖差正交）"}
+{"op": "verify", "kind": "angle", "of": ["U", "M1", "P1"], "expect": 90, "tol": 0.5, "label": "∠UM1P1=90°（对称轴与水平线正交）"}
+{"op": "verify", "kind": "angle", "of": ["M2", "R2", "B2"], "expect": 90, "tol": 0.5, "label": "∠M2R2B2=90°（偏移差与竖差正交）"}
+{"op": "verify", "kind": "angle", "of": ["U", "M2", "P2"], "expect": 90, "tol": 0.5, "label": "∠UM2P2=90°（对称轴与水平线正交）"}
+{"op": "verify", "kind": "angle", "of": ["M3", "R3", "B3"], "expect": 90, "tol": 0.5, "label": "∠M3R3B3=90°（偏移差与竖差正交）"}
+{"op": "verify", "kind": "angle", "of": ["U", "M3", "P3"], "expect": 90, "tol": 0.5, "label": "∠UM3P3=90°（对称轴与水平线正交）"}
+{"op": "inspect", "ids": ["f", "fRef", "O", "A", "U", "P1", "Q1", "R1", "B1", "S1", "M1", "P2", "Q2", "R2", "B2", "S2", "M2", "P3", "Q3", "R3", "B3", "S3", "M3", "sym", "h1", "h2", "h3", "gap1", "off1", "sym1", "drop1", "gap2", "off2", "sym2", "drop2", "gap3", "off3", "sym3", "drop3"]}
+// message：f(x)=x−ln x 在 a=1 处取极小值 1；作对称化差函数 g(t)=f(1+t)−f(1−t)，由 g′(t)=−2t²/(1−t²)<0 与 g(0)=0 得 g(t)<0，故对称点 2−x₁ 处函数值低于水平线，右侧交点必有 x₂>2−x₁，即 x₁+x₂>2a=2；三组水平线（t=0.2/0.5/0.7）的偏移差 Δ=x₁+x₂−2 分别为 0.0308422/0.2564312/0.6645683，32 项算术、14 项距离与 70 项关系/角度断言均已回读验证。
+变式 A（换函数与极值点）：如 f(x)=x−2ln x（a=2，g(t)=f(2+t)−f(2−t)）、f(x)=x+e^(−x)（a=0，g(t)=f(t)−f(−t)），须重算 g(t)/g′(t) 与全部数值，别照抄 a=1 与 ln 常量式；f(x)=x² 为对称函数 g(t)≡0、无偏移，不可当极值点偏移例。
+变式 B（只画一条水平线或只画对称差函数）：只留第 2 组 h2/P2/Q2/R2/B2/S2/M2 与对应 evaluate/distance/关系断言，或只画 g(t) 差函数曲线 2t+ln((1−t)/(1+t)) 与 t 轴并用 evaluate 核 g(t)<0，去掉无关图元与 verify，别保留悬空引用。
+变式 C（快照上改）：先 inspect 回读 f/fRef/P1..P3/Q1..Q3/R1..R3/B1..B3/S1..S3/M1..M3 与 sym/h1..h3；改水平线高度或极值点时同步重算 x₁/x₂/x₁′/ln 值与所有坐标，move 相关点或 remove 旧段后按同名 id 重建，只补偏差 verify，不 clear 整板。
+要点：① 协议无 derivative/extremumShift op、verify 无 kind:extremum/shift/derivative，折算为已有 function/point/line/segment/style + verify evaluate|distance|online|collinear|perpendicular|parallel|angle，别编 op/kind；
+     ② "极小值点 a → 对称化差函数 g(t)=f(a+t)−f(a−t) → g′(t)<0 且 g(0)=0 ⇒ g(t)<0 → 单调性推出 x₂>2a−x₁"是极值点偏移机器判定的核心闭环；
+     ③ evaluate 全用纯算术常量式（"0.8+0.2231436"、"1+0.5-0.4054651"、"1.2308422-1.2"），不写 ln()/abs()/sqrt()/"pi"/"π"/滑动条名；坐标写数值不写表达式，先创建后引用；
+     ④ fRef(x)=f(2−x)=2−x−ln(2−x) 是 f 关于 x=1 的镜像，R_i 在 fRef 上而 B_i 在 f 上，两者同横坐标 x₁′，别把 B_i 放到 fRef 或把 R_i 放到 f；
+     ⑤ 命令顺序：function×2 → point×21 → line×4 → segment×12 → style×7 → verify evaluate×32 → distance×14 → online×29 → collinear×9 → perpendicular×15 → parallel×11 → angle×6 → inspect；
+     ⑥ 数值全经 Python math 二分核算 + executor 同款 evalExprAt（Node 22）复核：116 项 verify 全对，163 条命令白名单与依赖顺序校验通过；与例135/138/141 方向不同，勿互相顶替；
+     ⑦ verify pass:false 多为 g(t) 符号写反、fRef 漏换自变量、x₂ 未取 (1,∞) 分支或 evaluate 塞 ln()，按例6只重发偏差项、不 clear 整板。
+
 
 
 

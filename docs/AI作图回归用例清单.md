@@ -3539,3 +3539,32 @@
 - evaluate 全用纯算术常量式（"0.5*0+0.5*1"、"1/3+1/24"、"0.5^5"、"1/3"），不写 (-0.5)^n 的 n 变量、abs()/sqrt()/"pi"/"π"/滑动条名；executor evalExprAt 把 ^→**；包络点坐标写 7 位小数（1/3≈0.3333333），P_i 与 U_i/L_i 坐标字符串保持一致。
 - 数值全经 Python fractions 核算 + executor 同款 evalExprAt（Node 22）复核 50 项 evaluate、27 项 distance 与 113 项关系/角度断言（共 190 项 verify）全对：特征根残差 0、递推 7 条、通项 9 条、|d_n|=(1/2)ⁿ 8 条、包络宽 1.3333333→0.0052083、|P₈C|=1/384≈0.0026042、直角步长 90°；271 条命令白名单与依赖顺序校验通过。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 297（第一百一十九轮 · 例142 · 导数与极值点偏移：f(x)=x−ln x，x₁<1<x₂ 且 f(x₁)=f(x₂) ⇒ x₁+x₂>2）
+- 自然语言：设 f(x)=x−ln x，直线 y=c 与 f(x) 图象交于两点 x₁<1<x₂，证明 x₁+x₂>2，并用图取三组水平线验证。
+- 期望行为：
+  - 先读状态→规划：f′(x)=1−1/x，0<x<1 递减、x>1 递增，a=1 为唯一极小值点 f(1)=1；令 t=1−x₁∈(0,1)、对称点 x₁′=2−x₁=1+t，构造 g(t)=f(1+t)−f(1−t)=2t+ln((1−t)/(1+t))，g′(t)=2−1/(1+t)−1/(1−t)=−2t²/(1−t²)<0 且 g(0)=0 ⇒ g(t)<0 ⇒ f(2−x₁)<f(x₁)=f(x₂)，由 f 在 (1,∞) 严格递增得 x₂>2−x₁ ⇒ x₁+x₂>2a=2；三组数值 t=0.2/0.5/0.7：x₁=0.8/0.5/0.3、x₁′=1.2/1.5/1.7、c=1.0231436/1.1931472/1.5039728、x₂=1.2308422/1.7564312/2.3645683、g(t)=−0.0054651/−0.0986123/−0.3346011、偏移差 Δ=x₂−x₁′=x₁+x₂−2=0.0308422/0.2564312/0.6645683。
+  - 命令序列：`function f:"x-ln(x)" 与 fRef:"2-x-ln(2-x)"（关于 x=1 镜像）` → `point O/A(1,1)/U(1,0) + 每组 P_i(x₁,c)/Q_i(x₂,c)/R_i(x₁′,c)/B_i(x₁′,f(x₁′))/S_i(x₁′,0)/M_i(1,c) 共 21 个` → `line sym + h1..h3 共 4 条` → `segment gap_i(B_i→R_i)+off_i(R_i→Q_i)+sym_i(P_i→R_i)+drop_i(S_i→B_i) 共 12 段` → `style×7 分层配色` → verify evaluate×32（f′(1)=0、f′(0.8)<0、f′(1.2)>0、g(0)=0、g′(0)=0 + 每组 f(x₁)=f(x₂)=c、fRef(x₁′)=c、f(x₁′)、g(t)<0、g′(t)<0、Δ=x₂−x₁′=x₁+x₂−2>0、c−f(x₁′)=−g(t)>0）→ distance×14（竖差 |B_iR_i|、偏移差 |R_iQ_i|、对称跨距 |P_iR_i|=2t、竖投影 |S_iB_i|、|AU|=|OU|=1）→ online×29 → collinear×9 → perpendicular×15 → parallel×11 → angle×6 → inspect 回读 39 个 id。
+  - 注意：evaluate 全用纯算术常量式（"0.8+0.2231436"、"1+0.5-0.4054651"、"1.2308422-1.2"），不写 ln()/abs()/sqrt()/"pi"/"π"/滑动条名；function 的 expr 可写小写 ln(x) 且 from 从 0.15 起、fRef 的 to 取 1.99 避开自变量 ≤0；坐标写数值不写表达式、先创建后引用；online 第二项只认 line/segment/ray/xaxis/yaxis，不填 function id f/fRef；R_i 在镜像 fRef 上、B_i 在原曲线 f 上，两者同横坐标 x₁′。
+- 判定要点：协议无 derivative/extremumShift op、verify 无 kind:extremum/shift/derivative，靠 function/point/line/segment/style + verify evaluate/distance/online/collinear/perpendicular/parallel/angle 表达，不编 op/kind；"对称化差函数 g(t)=f(1+t)−f(1−t)、g′(t)<0、g(0)=0 ⇒ g(t)<0 ⇒ 偏移差 Δ>0"是核心闭环，别把 g(t) 符号或镜像自变量写反。
+
+## 用例 298（第一百一十九轮 · 例142 变式 · 换函数与极值点 / 只画一条水平线或差函数 / 快照上改）
+- 自然语言变式：①换函数与极值点 a；②只画一条水平线或只画对称差函数 g(t)；③已有图快照上改。
+- 期望行为：
+  - 变式 A（换函数与极值点）：如 f(x)=x−2ln x（a=2）或 f(x)=x+e^(−x)（a=0），须重算 g(t)/g′(t) 与全部坐标、evaluate 常量式；f(x)=x² 为对称函数 g(t)≡0、无偏移，不可当极值点偏移例。
+  - 变式 B（只画一条水平线 / 只画差函数）：只留第 2 组 h2/P2/Q2/R2/B2/S2/M2 及对应 verify，或只画 g(t)=2t+ln((1−t)/(1+t)) 与 t 轴并用 evaluate 核 g(t)<0，去掉无关图元，避免悬空引用。
+  - 变式 C（快照上改）：先 inspect 回读 f/fRef/P1..P3/Q1..Q3/R1..R3/B1..B3/S1..S3/M1..M3 与 sym/h1..h3；改水平线高度或极值点时同步重算 x₁/x₂/x₁′/ln 值与所有坐标，move 相关点或 remove 旧段后按同名 id 重建，只补偏差 verify，不 clear 整板。
+- 判定要点：与例135（e^x≥x+1 恒成立）、例138（ε–δ 窗口）、例141（二阶递推）方向不同；本例以"对称化构造→g′<0→单调性推出 x₁+x₂>2a"为主线，偏移差随 t 增大而增大（0.0308422→0.6645683）。
+
+## TODO 交接更新（2026-12-29 第一百一十九轮）
+1. [本轮已完成] 例142 导数与极值点偏移 few-shot + docs 用例 297/298（纯提示词两文件纯追加、0 删除行，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "极值点偏移"经 grep 在 2D 正文 0 次独立例题；承接第一百一十八轮 TODO 交接项 3。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"导数与函数零点个数（含参讨论/单调区间/二分）"、"空间向量与立体几何综合（法向量/二面角，2D 平面向量已由例131 覆盖，3D 归另一任务）"等空白点；避开例4/15/16/21/25/30/34/37/46/50/82/87/101~142 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例142 中 f 与镜像 fRef、三组水平线及偏移差竖差在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百一十九轮追加）
+- 例142（用例 297/298）：协议无 derivative/extremumShift op、verify 无 kind:extremum/shift/derivative；靠 function/point/line/segment/style + verify evaluate/distance/online/collinear/perpendicular/parallel/angle 表达，别编 op/kind。
+- evaluate 全用纯算术常量式（"0.8+0.2231436"、"1+0.5-0.4054651"、"1.2308422-1.2"），不写 ln()/abs()/sqrt()/"pi"/"π"/滑动条名；executor evalExprAt 把 ^→**；ln 值预计算成 7 位小数常量，fRef(x)=2−x−ln(2−x) 定义域须 x<2。
+- 数值全经 Python math 二分核算 + executor 同款 evalExprAt（Node 22）复核 32 项 evaluate、14 项 distance 与 70 项关系/角度断言（共 116 项 verify）全对：g(t)=−0.0054651/−0.0986123/−0.3346011<0、Δ=x₁+x₂−2=0.0308422/0.2564312/0.6645683>0、竖差 c−f(x₁′)=0.0054651/0.0986123/0.3346011、直角步长 90°；163 条命令白名单与依赖顺序校验通过。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
