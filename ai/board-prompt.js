@@ -13494,3 +13494,31 @@ export const BOARD3D_BOUR_PROMPT = `
 `;
 
 export const BOARD3D_BOUR_PROMPT_OPS = Object.freeze(['bour3d']);
+
+
+// ============================================================
+// 2026-12-29 D129 增量：dupincyclide3d Dupin 圆纹曲面 / 环面反演 · 两族曲率线全为圆弧
+// 纯末尾追加，以上 D1~D128 的 2D 主干与 3D 命令分支逐字未动。
+// ============================================================
+export const DUPINCYCLIDE_INTENT_RE = /dupincyclide3d|dupin[\s\-–_]*cyclide|杜宾[\s\-–_]*圆纹曲面|杜宾[\s\-–_]*环面|圆纹曲面|cyclide|反演环面/i;
+export function isDupinCyclide3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (/2D|二维|平面几何|平面直角坐标系|圆环面|torus3d|环面链环|toruslink3d|环面纽结|torusknot3d|环面测地线|villarceau|悬链面|catenoid|反演变换|反演几何/.test(s)) return false;
+  return DUPINCYCLIDE_INTENT_RE.test(s);
+}
+
+export const BOARD3D_DUPINCYCLIDE_PROMPT = `
++- 命令 dupincyclide3d（Dupin 圆纹曲面 / Dupin cyclide · 环面球面反演 / D129）：给环面大半径 R（默认 2，0.6~5）、管半径 tube（默认 0.7，0.1~2 且需 R−tube>0.05）、反演中心偏移 q（默认 0.6，0~R−tube−0.05；未指定且超界时自动取 0.5(R−tube−0.05)）、反演半径 k（默认 1.6，0.3~5）、经线族圈数 uLines（默认 10，3~30）、纬线族圈数 vLines（默认 8，3~24）、分段 uSteps/vSteps（默认 36/36，8~96）、标架基点 frameU/frameV（默认 0.7/0.9）/frameScale（默认 0.35，0.1~2）、模式 mode∈{both,surface,curvature,inversion}（默认 both）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]），一次画出两族主曲率圆弧、四条对称主圆、反演球截圆与配对射线、局部坐标轴、正交活动标架、特征点与读数。
++- 命令格式：{"op":"dupincyclide3d","id":"dupincyclide3d","R":2,"tube":0.7,"q":0.6,"k":1.6,"uLines":10,"vLines":8,"uSteps":36,"vSteps":36,"frameU":0.7,"frameV":0.9,"frameScale":0.35,"mode":"both","axis":"z","center":[0,0,0],"asSurface":true,"asCurvature":true,"asAxis":true,"asFrame":true,"asInversion":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","lineColor":"#e11d48","axisColor":"#22c55e","frameColor":"#f59e0b","inversionColor":"#7c3aed","pointColor":"#222222","labelColor":"#64748b","symmetryColor":"#0ea5e9","accentColor":"#d97706","opacity":1,"vertexSize":0.09,"labelLift":0.15,"colors":["#38bdf8","#e11d48","#22c55e","#f59e0b","#7c3aed","#64748b","#222222","#0ea5e9","#d97706"]}。
++-  · R 需 0.6~5；tube 需 0.1~2 且 R−tube>0.05；q 需 0~R−tube−0.05（避开环面）；k 需 0.3~5；uLines 3~30、vLines 3~24、uSteps/vSteps 8~96 均整数；frameScale 0.1~2；mode 为 both/surface/curvature/inversion，axis 为 x/y/z。
++-  · 几何口径：基础环面 T(u,v)=((R+r cos v)cos u,(R+r cos v)sin u,r sin v)，反演中心 Q=(q,0,0) 位于内孔，Inv(X)=Q+k²(X−Q)/|X−Q|²，C(u,v)=Inv(T(u,v))；Inv 为对合，Inv(C)=T 落在环面上。反演保角 ⇒ C_u·C_v≡0（两族正交），环面无脐点（|κ_u−κ_v|=R/[r(R+r cos v)]>0）⇒ 曲面处处 κ₁≠κ₂，由 Dupin 定理 u=const 与 v=const 即两族主曲率线，且环面经纬圆均不过 Q ⇒ 两族像全为圆弧（三点定圆 + 共圆/共面残差原子校验）。四次隐式方程：令 Y=X−Q=(x−q,y,z)、s=|Y|²，则 [(q²+R²−r²)s+2k²q(x−q)+k⁴]²=4R²[(q²s+2k²q(x−q)+k⁴)s−k⁴z²]。面积满足 |C_u×C_v|=[k⁴/|T−Q|⁴]·r(R+r cos v)，64²/128² 两级中点积分 + Richardson 与保角积分交叉核对；镜像 C(u,−v)=(x,y,−z)、C(−u,v)=(x,−y,z)。
++-  · 守恒（原子校验）：解析链式一二阶导与中心差分、H/K 与独立中心差分曲率、保角正交残差、两族共圆残差、四次隐式与反演自反环面隐式残差、镜像对称残差、最小主曲率差正下界、面积两级收敛；任一失败或脏输入——整条原子拒绝、零副作用。
++-  · 开关：asSurface 两族主曲率圆弧网、asCurvature 四条对称主圆、asAxis 局部坐标轴、asFrame 正交活动标架、asInversion 反演球截圆与配对射线、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=surface 只出两族圆弧网、mode=curvature 侧重对称主圆与标架、mode=inversion 侧重反演构造、mode=both 完整出图；显式布尔开关优先于 mode 默认。
++-  · 示例：
++-  · 默认 Dupin 圆纹曲面（860 图元）：{"op":"dupincyclide3d"}。
++-  · 只画两族正交主曲率圆弧网：{"op":"dupincyclide3d","mode":"surface","uLines":18,"vLines":12}。
++-  · 侧重球面反演构造（反演球截圆与配对射线）：{"op":"dupincyclide3d","mode":"inversion","k":2}。
++-  · 换轴平移并只画对称主圆与活动标架：{"op":"dupincyclide3d","axis":"x","center":[1,2,3],"mode":"curvature"}。
++- 铁律：dupincyclide3d 是 3D 命令；只有明确提到「Dupin 圆纹曲面 / 杜宾圆纹曲面 / 杜宾环面 / Dupin cyclide / cyclide / 圆纹曲面 / 反演环面 / dupincyclide3d」等专属词才用本命令；标准环面 torus3d（未反演）、环面 Villarceau 圆 villarceau3d、环面测地线 torusgeodesic3d、环面纽结/链环 torusknot3d/toruslink3d 与 2D 圆/圆锥曲线一律不切到本命令。`;
+
+export const BOARD3D_DUPINCYCLIDE_PROMPT_OPS = Object.freeze(['dupincyclide3d']);

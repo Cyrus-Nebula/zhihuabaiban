@@ -1085,6 +1085,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画 Bour 极小曲面 k=2 / Weierstrass f=1,g=w²（a=${m.a != null ? m.a : '?'}、R=${m.radius != null ? m.radius : '?'}、轴=${m.axis || '?'}；H≡0、K=−16|w|²/[a²(1+|w|⁴)⁴]、高斯映射次数 ${m.gaussDegree != null ? m.gaussDegree : '?'} ⇒ ∫∫K dA≈${m.totalCurvature != null ? m.totalCurvature : '?'}（精确 −8π）；面积≈${m.area != null ? m.area : '?'}、伸展≈${m.reach != null ? m.reach : '?'}、H 残差 ${m.maxH != null ? m.maxH : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // Dupin 圆纹曲面 / 环面球面反演读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'dupincyclide3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画 Dupin 圆纹曲面 / Dupin cyclide（R=${m.R != null ? m.R : '?'}、r=${m.tube != null ? m.tube : '?'}、q=${m.q != null ? m.q : '?'}、k=${m.k != null ? m.k : '?'}、轴=${m.axis || '?'}；两族曲率线全为圆弧且 C_u·C_v≡0、四次隐式残差 ${m.maxQuartic != null ? m.maxQuartic : '?'}、共圆残差 ${m.maxCircle != null ? m.maxCircle : '?'}、最小主曲率差 ${m.minUmbilicGap != null ? m.minUmbilicGap : '?'}、面积≈${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     }
     if (data.message) {
       appendLog('ai', data.message);

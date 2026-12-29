@@ -134,6 +134,7 @@ import { resolveWhitneyUmbrella3D } from './board3d-whitney.js';
 import { resolveUnduloid3D } from './board3d-unduloid.js';
 import { resolveNodoid3D } from './board3d-nodoid.js';
 import { resolveBour3D } from './board3d-bour.js';
+import { resolveDupinCyclide3D } from './board3d-dupincyclide.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -760,6 +761,10 @@ export const BOARD3D_NODOID_OPS = Object.freeze(['nodoid3d']);
 // 2026-12-29 D128：bour3d Bour 极小曲面（k=2 / Weierstrass f=1, g=w²），
 // H≡0、K=−16|w|²/[a²(1+|w|⁴)⁴]、∫∫K dA=−8π、三重对称与 3 条渐近直线原子校验。
 export const BOARD3D_BOUR_OPS = Object.freeze(['bour3d']);
+
+// 2026-12-29 D129：dupincyclide3d Dupin 圆纹曲面（环面球面反演），
+// 保角正交、两族主曲率线全为圆弧、四次隐式与两级面积积分原子校验。
+export const BOARD3D_DUPINCYCLIDE_OPS = Object.freeze(['dupincyclide3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4420,6 +4425,34 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'dupincyclide3d': {
+          // Dupin 圆纹曲面（环面球面反演）：两族主曲率圆弧 + 四条对称主圆 +
+          // 反演球截圆与配对射线 + 局部坐标轴 + 正交活动标架 + 特征点及读数；
+          // 保角正交、共圆、四次隐式、反演自反、镜像对称、无脐点与面积守恒由纯函数层原子校验。
+          let dcState = {};
+          try { dcState = (a.getState ? a.getState() : {}) || {}; } catch (_) { dcState = {}; }
+          const dc = resolveDupinCyclide3D(cmd, dcState);
+          if (!dc.ok) {
+            results.push({ op, ok: false, error: dc.error });
+            break;
+          }
+          const dcCreated = [];
+          const dcFailed = [];
+          for (const item of dc.items) {
+            if (known.has(item.id)) { dcFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { dcFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            dcCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: dcFailed.length === 0 && dcCreated.length > 0,
+            count: dc.items.length, created: dcCreated, meta: dc.meta,
+            ...(dcFailed.length ? { failed: dcFailed } : {}),
+          });
+          break;
+        }
         case 'toruslink3d': {
           // 环面链环 T(p,q)（非互质 d=gcd(p,q) 条分支）：d 条链环折线 + 参考环面线框 +
           // 管心圆 + 对称轴 + 分支起点/环心/管顶 + 分支标注与读数；
@@ -4517,7 +4550,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 128 ops), the single source of truth. */
+/** Canonical 3D command registry (all 129 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -4647,6 +4680,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'unduloid3d',
   'nodoid3d',
   'bour3d',
+  'dupincyclide3d',
 ]);
 
 /**
