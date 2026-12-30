@@ -1122,6 +1122,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画猴鞍面 / Monkey saddle（a=${m.a != null ? m.a : '?'}、R=${m.R != null ? m.R : '?'}、轴=${m.axis || '?'}；z=a(x³−3xy²)、∇F=N₀/r、三条直母线/渐近线 H≡0、H=−27a³r⁵cos3θ/W³、K=−36a²r²/W⁴≤0、隐式残差 ${m.maxImplicit != null ? m.maxImplicit : '?'}、梯度法向残差 ${m.maxGrad != null ? m.maxGrad : '?'}、面积≈${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 四维超立方体读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'tesseract3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画四维超立方体 / Tesseract（a=${m.a != null ? m.a : '?'}、eye=${m.eye != null ? m.eye : '?'}、α=${m.alpha != null ? m.alpha : '?'}、β=${m.beta != null ? m.beta : '?'}、轴=${m.axis || '?'}；V=16/E=32/F=24/C=8、欧拉示性数 ${m.euler != null ? m.euler : '?'}、内外边长比 s=${m.scale != null ? m.scale : '?'}、径向共点残差 ${m.maxRadial != null ? m.maxRadial : '?'}、对偶 16-cell 残差 ${m.maxDualErr != null ? m.maxDualErr : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     if (data.message) {
       appendLog('ai', data.message);
       history.push({ role: 'assistant', content: data.message });

@@ -14872,3 +14872,28 @@ export const BOARD3D_MONKEY_PROMPT = `
 - 铁律：monkeysaddle3d 是 3D 命令；只有明确提到「猴鞍面 / 猴鞍 / 猴马鞍 / Monkey saddle / monkeysaddle3d」等专属词才用本命令；双曲抛物面（saddle3d / hyperbolicparaboloid3d，二次 z=xy、普通鞍点）、Enneper 极小曲面（enneper3d，H≡0）、Whitney 伞（whitneyumbrella3d）、波希米亚穹顶（bohemiandome3d）及 2D 三次函数一律不切到本命令。`;
 
 export const BOARD3D_MONKEY_PROMPT_OPS = Object.freeze(['monkeysaddle3d']);
+
+export const TESSERACT_INTENT_RE = /tesseract3d|tesseract|超[\s\-–_]*立方体|四维[\s\-–_]*立方体|4D[\s\-–_]*立方体|八胞体|8[\s\-–_]*cell|hypercube|schlegel[\s\-–_]*投影|四维[\s\-–_]*旋转|双旋转/i;
+export function isTesseract3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (!TESSERACT_INTENT_RE.test(s)) return false;
+  if (/2D|二维|平面几何|平面直角坐标系|polyhedron3d|cubeballs3d|dualpolyhedron3d|正方体|正多面体/.test(s)) return false;
+  return true;
+}
+
+export const BOARD3D_TESSERACT_PROMPT = `
+- 命令 tesseract3d（四维超立方体 Tesseract / 8-cell · 3D Schlegel 投影与 4D 双旋转 / D135）：给定半边长 a（默认 1，0.2~5）、4D 视点倍数 eye（默认 3，1.5~10，视点 (eye·a,0,0,0)）、xy 平面旋转角 alpha（默认 0，0~2π）、zw 平面旋转角 beta（默认 0，0~2π）、模式 mode∈{both,schlegel,rotation,skeleton}（默认 both）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]），一次画出标准 Schlegel 线框（内/外立方体 + 8 条径向连接棱）、双旋转投影、对偶 16-cell、24 个二维面心、3D 坐标轴与 4D 旋转平面参考像、正交活动标架、16 个投影顶点与读数。
+- 命令格式：{"op":"tesseract3d","id":"tesseract3d","a":1,"eye":3,"alpha":0,"beta":0,"mode":"both","axis":"z","center":[0,0,0],"asSchlegel":true,"asRotation":false,"asDual":true,"asFaces":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"innerColor":"#38bdf8","outerColor":"#e11d48","connectorColor":"#f59e0b","rotationColor":"#7c3aed","dualColor":"#22c55e","axisColor":"#64748b","frameColor":"#0ea5e9","pointColor":"#d97706","labelColor":"#222222","opacity":1,"vertexSize":0.09,"labelLift":0.15,"frameScale":0.35}
+-  · a 需 0.2~5；eye 需 1.5~10（保证 d=eye·a>√2·a，旋转后分母恒正）；alpha/beta 需 0~2π；mode 为 both/schlegel/rotation/skeleton，axis 为 x/y/z。
+-  · 几何口径：Q₄={|x|,|y|,|z|,|w|≤a}，V=16 顶点 a(±1,±1,±1,±1)、E=32 棱（汉明距离 1，4D 长恒 2a）、F=24 正方形面、C=8 立方体胞，广义欧拉示性数 V−E+F−C=16−32+24−8=0。4D 双旋转 R(α,β)=R_{xy}(α)⊕R_{zw}(β) 为正交变换，保 4D 内积与 32 棱长 2a。Schlegel 投影从 (d,0,0,0) 投到超平面 x=−a：t=(d+a)/(d−x)，Π(p)=t(y,z,w)。α=β=0 时内立方体边长 2a、外立方体边长 2a·s（s=(eye+1)/(eye−1)），8 条连接棱沿原点径向，全部延长线共点于 O₃=(0,0,0)。
+-  · 对偶 16-cell：Q₄ 的 8 个胞中心 (±a,0,0,0),(0,±a,0,0),(0,0,±a,0),(0,0,0,±a) 即对偶正十六胞体 8 顶点，24 条棱（4D 长 √2·a）、32 三角面、16 四面体胞，与 Q₄ 的 8/24/32/16 逐项对偶互换。
+-  · 守恒（原子校验）：16 顶点 4D 范数 2a、两顶点距离 2a√hamming、32 棱 4D 长 2a 与双旋转保距、RᵀR=I₄ 与 det=1、24 面正方形、内外立方体边长比 s、连接棱径向共点残差、对偶 16-cell 计数与重合；任一失败或脏输入——整条原子拒绝、零副作用。
+-  · 开关：asSchlegel 标准投影线框、asRotation 双旋转投影（alpha/beta 非零或 mode=rotation 时按 mode 默认开）、asDual 对偶 16-cell、asFaces 24 面心、asAxis 3D 坐标轴与旋转平面参考像（xy 旋转平面投影压缩为 ±a√s 线段、zw 旋转平面投影为半径 a(1+1/eye) 的圆）、asFrame 正交活动标架、asPoints 16 顶点与 O₃、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=schlegel 只出标准 Schlegel 线框、mode=rotation 侧重双旋转与对偶、mode=skeleton 只出 32 棱与顶点、mode=both 完整出图；显式布尔开关优先于 mode 默认。
+-  · 示例：
+-  · 默认 tesseract 投影（216 图元）：{"op":"tesseract3d"}。
+-  · 只看标准 Schlegel 线框并放大透视：{"op":"tesseract3d","mode":"schlegel","eye":1.8}。
+-  · 双旋转动画单帧：{"op":"tesseract3d","mode":"rotation","alpha":0.7,"beta":1.2,"eye":2.5}。
+-  · 换轴平移并只看骨架：{"op":"tesseract3d","mode":"skeleton","axis":"x","center":[1,2,3],"a":1.5}。
+铁律：tesseract3d 是 3D 命令；只有明确提到「四维超立方体 / 超立方体 / tesseract / 八胞体 / 8-cell / hypercube / Schlegel 投影 / 四维旋转 / 双旋转 / tesseract3d」等专属词才用本命令；普通正方体/立方体（add3d/polyhedron3d）、3D 对偶多面体（dualpolyhedron3d）、立方体球堆（cubeballs3d）及 2D 图形一律不切到本命令。`;
+
+export const BOARD3D_TESSERACT_PROMPT_OPS = Object.freeze(['tesseract3d']);
