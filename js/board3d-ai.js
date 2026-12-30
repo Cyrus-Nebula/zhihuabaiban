@@ -1110,6 +1110,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画 Wallis 锥刃 / Wallis's conical edge（a=${m.a != null ? m.a : '?'}、b=${m.b != null ? m.b : '?'}、c=${m.c != null ? m.c : '?'}、轴=${m.axis || '?'}；四次隐式 (x²+y²)z²−c²[(a²−b²)x²+a²y²]=0、∇F=−2vρ·N₀、F≡0 正交网、K=−ρ′²/E²≤0、隐式残差 ${m.maxImplicit != null ? m.maxImplicit : '?'}、梯度法向残差 ${m.maxGrad != null ? m.maxGrad : '?'}、面积≈${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 波希米亚穹顶读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'bohemiandome3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画波希米亚穹顶 / Bohemian dome（a=${m.a != null ? m.a : '?'}、r=${m.r != null ? m.r : '?'}、轴=${m.axis || '?'}；P(u,v)=(a·cos u, a·sin u+r·cos v, r·sin v)、两族圆但非正交网 F=−a·r·cos u·sin v、四次隐式 ∇F=8y·N₀、H=−y/(2ar·D³)、K=sin u·cos v/(ar·D⁴)、隐式残差 ${m.maxImplicit != null ? m.maxImplicit : '?'}、梯度法向残差 ${m.maxGrad != null ? m.maxGrad : '?'}、面积≈${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     if (data.message) {
       appendLog('ai', data.message);
       history.push({ role: 'assistant', content: data.message });

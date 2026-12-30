@@ -14134,3 +14134,26 @@ export const BOARD3D_WALLIS_PROMPT = `
 - 铁律：wallisconicaledge3d 是 3D 命令；只有明确提到「Wallis 锥刃 / 沃利斯锥刃 / 锥刃曲面 / Wallis's conical edge / wallisconicaledge3d」等专属词才用本命令；Plücker 锥面（pluckerconoid3d，三角波 z=c·sin(f·u)、三次隐式、扭母线切触平面）、Cayley 三次直纹面（cayleyruledcubic3d，三次抛物准线）、Dupin 圆纹曲面（dupincyclide3d）、正螺旋面（helicoid3d）与 2D 圆锥曲线一律不切到本命令。`;
 
 export const BOARD3D_WALLIS_PROMPT_OPS = Object.freeze(['wallisconicaledge3d']);
+
+export const BOHEMIAN_INTENT_RE = /bohemiandome3d|bohemian[\s\-–_]*dome|波希米亚[\s\-–_]*穹顶|波希米亚[\s\-–_]*穹|bohemian\s*穹顶/i;
+export function isBohemian3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (/2D|二维|平面几何|平面直角坐标系|圆锥曲线|wallisconicaledge3d|wallis|沃利斯|锥刃|cayleyruledcubic3d|cayley|凯莱|pluckerconoid3d|plucker|plücker|普吕克|dupincyclide3d|dupin|杜宾|圆纹曲面|torus3d|环面|torusknot3d|环面结|极小曲面|helicoid3d|螺旋面|whitneyumbrella3d|惠特尼伞/.test(s)) return false;
+  return BOHEMIAN_INTENT_RE.test(s);
+}
+
+export const BOARD3D_BOHEMIAN_PROMPT = `
+- 命令 bohemiandome3d（波希米亚穹顶 / Bohemian dome · 四次两族圆曲面 / D133）：给定圆半径 a（默认 2，0.5~4）、动圆半径 r（默认 1.2，0.1~3，须 a−r≥0.05）、动圆族数 uLines（默认 12，3~36）、水平截圆族数 vLines（默认 10，3~32）、每圆分段 steps（默认 36，8~96）、标架基点 frameU/frameV（默认 0.7/0.8）/frameScale（默认 0.35，0.1~2）、模式 mode∈{both,surface,circles,features}（默认 both）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]），一次画出两族圆网、4 条主圆、y=0 自交双曲线、4 个奇点方框、局部坐标轴、Gram–Schmidt 正交活动标架、特征点与读数。
+- 命令格式：{"op":"bohemiandome3d","id":"bohemiandome3d","a":2,"r":1.2,"uLines":12,"vLines":10,"steps":36,"frameU":0.7,"frameV":0.8,"frameScale":0.35,"mode":"both","axis":"z","center":[0,0,0],"asSurface":true,"asCircles":true,"asSingular":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","circleColor":"#e11d48","axisColor":"#22c55e","frameColor":"#f59e0b","singularColor":"#7c3aed","pointColor":"#222222","labelColor":"#64748b","symmetryColor":"#0ea5e9","accentColor":"#d97706","opacity":1,"vertexSize":0.09,"labelLift":0.15,"colors":["#38bdf8","#e11d48","#22c55e","#f59e0b","#7c3aed","#64748b","#222222","#0ea5e9","#d97706"]}。
+-  · a 需 0.5~4；r 需 0.1~3 且 a−r≥0.05；uLines 3~36、vLines 3~32、steps 8~96 均整数；frameScale 0.1~2；mode 为 both/surface/circles/features，axis 为 x/y/z。
+-  · 几何口径：P(u,v)=(a·cos u, a·sin u+r·cos v, r·sin v)，u,v∈[0,2π)。固定 u 为圆心 C_u=(a·cos u,a·sin u,0) 在 xy 平面半径 a 定圆上、位于垂直平面 x=a·cos u 内法向 e_x 半径 r 的动圆；固定 v 为圆心 C_v=(0,r·cos v,r·sin v)、位于水平面 z=r·sin v 内法向 e_z 半径 a 的圆。两族坐标曲线均为圆，但非正交网：E=a²、F=−a·r·cos u·sin v、G=r²、D²=1−cos²u·sin²v=(EG−F²)/(a²r²)。四次隐式 (y²+z²−x²+a²−r²)²−4y²(a²−x²)=0，令 A=y²+z²−x²+a²−r² 则 ∇F=(−4Ax+8xy², 4Ay−8y(a²−x²), 4Az)=8y·(P_u×P_v)。e=−a·cos v/D、f≡0、g=−r·sin u/D ⇒ H=−y/(2ar·D³)、K=sin u·cos v/(ar·D⁴)。四个参数奇点 D=0 即 (u,v)∈{0,π}×{π/2,3π/2} ⇔ (±a,0,±r)；y=0 为隐式梯度奇线并对应自交双曲线 x²−z²=a²−r²（顶点 (±√(a²−r²),0,0)，其上 H=0、∇F=0）。三坐标面镜像：P(−u,π−v)=(x,−y,z)、P(π−u,v)=(−x,y,z)、P(u,−v)=(x,y,−z)。面积 a·r∫∫D du dv 由 128²/256² 两级中点积分 + Richardson 与「内层第二类完全椭圆积分 4E(cos²u)+外层 Simpson」交叉核对。
+-  · 守恒（原子校验）：两族圆三点定圆/共圆/共面、解析一/二阶导与中心差分、解析 H/K 与独立中心差分曲率、四次隐式与 ∇F=8yN₀、三坐标面镜像、4 奇点与自交双曲线、两级面积与椭圆积分恒等式；任一失败或脏输入——整条原子拒绝、零副作用。
+-  · 开关：asSurface 两族圆网、asCircles 4 条主圆与自交双曲线、asSingular 4 奇点方框与双曲线顶点连线、asAxis 局部坐标轴、asFrame Gram–Schmidt 正交活动标架、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=surface 只出两族圆网、mode=circles 侧重主圆与自交双曲线、mode=features 侧重轴与标架、mode=both 完整出图；显式布尔开关优先于 mode 默认。
+-  · 示例：
+-  · 默认波希米亚穹顶（1039 图元）：{"op":"bohemiandome3d"}。
+-  · 只画两族圆网：{"op":"bohemiandome3d","mode":"surface","uLines":16,"vLines":14,"steps":48}。
+-  · 强调 4 条主圆与自交双曲线：{"op":"bohemiandome3d","mode":"circles","a":2.5,"r":1}。
+-  · 换轴平移并只看轴与正交活动标架：{"op":"bohemiandome3d","axis":"x","center":[1,2,3],"mode":"features"}。
+- 铁律：bohemiandome3d 是 3D 命令；只有明确提到「波希米亚穹顶 / 波希米亚穹 / Bohemian dome / bohemiandome3d」等专属词才用本命令；Dupin 圆纹曲面（dupincyclide3d，球面反演、两族曲率线皆圆且正交网）、环面（torus3d，正交网 F≡0）、Wallis 锥刃（wallisconicaledge3d，水平直母线）、Plücker 锥面（pluckerconoid3d，扭母线）与 2D 圆锥曲线一律不切到本命令。`;
+
+export const BOARD3D_BOHEMIAN_PROMPT_OPS = Object.freeze(['bohemiandome3d']);
