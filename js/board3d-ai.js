@@ -1116,6 +1116,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画波希米亚穹顶 / Bohemian dome（a=${m.a != null ? m.a : '?'}、r=${m.r != null ? m.r : '?'}、轴=${m.axis || '?'}；P(u,v)=(a·cos u, a·sin u+r·cos v, r·sin v)、两族圆但非正交网 F=−a·r·cos u·sin v、四次隐式 ∇F=8y·N₀、H=−y/(2ar·D³)、K=sin u·cos v/(ar·D⁴)、隐式残差 ${m.maxImplicit != null ? m.maxImplicit : '?'}、梯度法向残差 ${m.maxGrad != null ? m.maxGrad : '?'}、面积≈${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 猴鞍面读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'monkeysaddle3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画猴鞍面 / Monkey saddle（a=${m.a != null ? m.a : '?'}、R=${m.R != null ? m.R : '?'}、轴=${m.axis || '?'}；z=a(x³−3xy²)、∇F=N₀/r、三条直母线/渐近线 H≡0、H=−27a³r⁵cos3θ/W³、K=−36a²r²/W⁴≤0、隐式残差 ${m.maxImplicit != null ? m.maxImplicit : '?'}、梯度法向残差 ${m.maxGrad != null ? m.maxGrad : '?'}、面积≈${m.area != null ? m.area : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     if (data.message) {
       appendLog('ai', data.message);
       history.push({ role: 'assistant', content: data.message });

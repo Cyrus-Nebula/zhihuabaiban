@@ -139,6 +139,7 @@ import { resolveConoid3D } from './board3d-pluckerconoid.js';
 import { resolveCayley3D } from './board3d-cayley.js';
 import { resolveWallis3D } from './board3d-wallis.js';
 import { resolveBohemian3D } from './board3d-bohemian.js';
+import { resolveMonkeySaddle3D } from './board3d-monkey.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -785,6 +786,10 @@ export const BOARD3D_WALLIS_OPS = Object.freeze(['wallisconicaledge3d']);
 // 2026-12-30 D133：bohemiandome3d 波希米亚穹顶（两族圆四次曲面），
 // 两族圆、四次隐式与 ∇F=8yN₀、解析 H/K、四奇点与 y=0 自交双曲线、两级面积守恒原子校验。
 export const BOARD3D_BOHEMIAN_OPS = Object.freeze(['bohemiandome3d']);
+
+// 2026-12-31 D134：monkeysaddle3d 猴鞍面（三次 Monge 图、指数 −2 退化鞍点），
+// 三条过原点直母线/渐近线、隐式梯度=N₀/r、解析 H/K 与 Monge/差分双重交叉核对、面积闭式原子校验。
+export const BOARD3D_MONKEY_OPS = Object.freeze(['monkeysaddle3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4588,6 +4593,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'monkeysaddle3d': {
+          // 猴鞍面（三次 Monge 图、指数 −2 退化鞍点）：
+          // 极坐标网 + 3 条过原点直母线/渐近线 + 两层水平截线三瓣 +
+          // 局部坐标轴与峰谷竖标尺 + Gram–Schmidt 正交活动标架 + 特征点与读数；
+          // 隐式梯度=N₀/r、解析 H/K 与 Monge/差分交叉核对、直母线、对称性与面积闭式由纯函数层原子校验。
+          let mkState = {};
+          try { mkState = (a.getState ? a.getState() : {}) || {}; } catch (_) { mkState = {}; }
+          const mk = resolveMonkeySaddle3D(cmd, mkState);
+          if (!mk.ok) {
+            results.push({ op, ok: false, error: mk.error });
+            break;
+          }
+          const mkCreated = [];
+          const mkFailed = [];
+          for (const item of mk.items) {
+            if (known.has(item.id)) { mkFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { mkFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            mkCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: mkFailed.length === 0 && mkCreated.length > 0,
+            count: mk.items.length, created: mkCreated, meta: mk.meta,
+            ...(mkFailed.length ? { failed: mkFailed } : {}),
+          });
+          break;
+        }
         case 'toruslink3d': {
           // 环面链环 T(p,q)（非互质 d=gcd(p,q) 条分支）：d 条链环折线 + 参考环面线框 +
           // 管心圆 + 对称轴 + 分支起点/环心/管顶 + 分支标注与读数；
@@ -4685,7 +4719,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 133 ops), the single source of truth. */
+/** Canonical 3D command registry (all 134 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -4820,6 +4854,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'cayleyruledcubic3d',
   'wallisconicaledge3d',
   'bohemiandome3d',
+  'monkeysaddle3d',
 ]);
 
 /**

@@ -14847,3 +14847,28 @@ export const BOARD3D_BOHEMIAN_PROMPT = `
 - 铁律：bohemiandome3d 是 3D 命令；只有明确提到「波希米亚穹顶 / 波希米亚穹 / Bohemian dome / bohemiandome3d」等专属词才用本命令；Dupin 圆纹曲面（dupincyclide3d，球面反演、两族曲率线皆圆且正交网）、环面（torus3d，正交网 F≡0）、Wallis 锥刃（wallisconicaledge3d，水平直母线）、Plücker 锥面（pluckerconoid3d，扭母线）与 2D 圆锥曲线一律不切到本命令。`;
 
 export const BOARD3D_BOHEMIAN_PROMPT_OPS = Object.freeze(['bohemiandome3d']);
+
+export const MONKEY_INTENT_RE = /monkeysaddle3d|monkey[\s\-–_]*saddle|猴[\s\-–_]*鞍|猴马鞍|monkey\s*鞍/i;
+export function isMonkeySaddle3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (!MONKEY_INTENT_RE.test(s)) return false;
+  if (/2D|二维|平面几何|平面直角坐标系|圆锥曲线|hyperbolicparaboloid3d|hyperbolic[\s\-]*paraboloid|双曲抛物面|马鞍面|马鞍曲面|enneper3d|enneper|恩内佩尔|bohemiandome3d|波希米亚|whitneyumbrella3d|惠特尼伞/.test(s)) return false;
+  return true;
+}
+
+export const BOARD3D_MONKEY_PROMPT = `
+- 命令 monkeysaddle3d（猴鞍面 / Monkey saddle · 三次 Monge 图与指数 −2 退化鞍点 / D134）：给定高度系数 a（默认 0.35，0.05~1.5）、圆盘半径 R（默认 2，0.5~4）、径向曲线数 radialLines（默认 12，3~36）、同心圆环数 ringLines（默认 8，3~24）、径向分段 radialSteps（默认 24，8~96）、环向分段 ringSteps（默认 48，8~128）、水平截线每瓣分段 sectionSteps（默认 16，4~64）、标架基点 frameR/frameTheta（默认 1.2/0.7）/frameScale（默认 0.35，0.1~2）、模式 mode∈{both,surface,features,analysis}（默认 both）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]），一次画出极坐标网、3 条过原点直母线/渐近线、两层水平截线三瓣、局部坐标轴与峰谷竖标尺、Gram–Schmidt 正交活动标架、特征点与读数。
+- 命令格式：{"op":"monkeysaddle3d","id":"monkeysaddle3d","a":0.35,"R":2,"radialLines":12,"ringLines":8,"radialSteps":24,"ringSteps":48,"sectionSteps":16,"frameR":1.2,"frameTheta":0.7,"frameScale":0.35,"mode":"both","axis":"z","center":[0,0,0],"asSurface":true,"asRidges":true,"asSections":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","radialColor":"#e11d48","ridgeColor":"#22c55e","sectionColor":"#f59e0b","axisColor":"#7c3aed","frameColor":"#64748b","pointColor":"#0ea5e9","labelColor":"#222222","accentColor":"#d97706","opacity":1,"vertexSize":0.09,"labelLift":0.15,"colors":["#38bdf8","#e11d48","#22c55e","#f59e0b","#7c3aed","#64748b","#222222","#0ea5e9","#d97706"]}。
+-  · a 需 0.05~1.5；R 需 0.5~4；radialLines 3~36、ringLines 3~24、radialSteps 8~96、ringSteps 8~128、sectionSteps 4~64 均整数；frameR 0~R、frameScale 0.1~2；mode 为 both/surface/features/analysis，axis 为 x/y/z。
+-  · 几何口径：z=f(x,y)=a(x³−3xy²)=a·Re((x+iy)³)，极坐标 P(r,θ)=(r·cosθ, r·sinθ, a·r³·cos3θ)，r∈[0,R]。原点 Hessian≡0 是指数 −2 的退化鞍点（三谷三峰），不同于二次双曲抛物面的普通鞍点。隐式 F=z−a(x³−3xy²)=0，梯度 ∇F=(−3a(x²−y²), 6axy, 1)=N₀/r，其中 N₀=P_r×P_θ。W²=1+9a²r⁴=1+f_x²+f_y²；E=1+9a²r⁴cos²3θ、F=−(9/2)a²r⁵sin6θ、G=r²+9a²r⁶sin²3θ，EG−F²=r²W² 与 θ 无关。e=6ar·cos3θ/W、f=−6ar²·sin3θ/W、g=−6ar³·cos3θ/W ⇒ H=−27a³r⁵cos3θ/W³、K=−36a²r²/W⁴≤0（仅原点 r=0 为平点）。
+-  · 三条过原点直母线 x(x²−3y²)=0（θ=π/6+kπ/3，k=0..5 六条射线）：z≡0、P_rr≡0、H≡0，同时为渐近线（K<0）。三重旋转 P(r,θ+2π/3)=Rot_{2π/3}P、镜像 P(r,−θ)=(x,−y,z)、中心反演 P(r,θ+π)=−P(r,θ)；边界 r=R 上 3 峰 +aR³ 与 3 谷 −aR³ 交错于 θ=kπ/3；水平截线 z=level·aR³（0<|level|<1）三瓣且端点落在 r=R。面积闭式 A=2π[(R²/4)√(1+9a²R⁴)+asinh(3aR²)/(12a)]，与 128²/256² 两级中点积分 + Richardson 交叉核对。
+-  · 守恒（原子校验）：隐式与 ∇F=N₀/r、解析一/二阶导与中心差分、解析 H/K 与 Monge 公式/中心差分曲率双重交叉核对、K≤0、三条直母线 z=0/P_rr=0/H=0、三重旋转/镜像/中心反演对称、面积闭式与两级积分；任一失败或脏输入——整条原子拒绝、零副作用。
+-  · 开关：asSurface 极坐标网、asRidges 三条直母线、asSections 两层水平截线三瓣、asAxis 局部坐标轴与峰谷竖标尺、asFrame Gram–Schmidt 正交活动标架、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=surface 只出极坐标网、mode=features 侧重轴与标架、mode=analysis 侧重直母线与水平截线、mode=both 完整出图；显式布尔开关优先于 mode 默认。
+-  · 示例：
+-  · 默认猴鞍面（942 图元）：{"op":"monkeysaddle3d"}。
+-  · 只画极坐标网：{"op":"monkeysaddle3d","mode":"surface","radialLines":18,"ringLines":12}。
+-  · 强调三条直母线与水平截线：{"op":"monkeysaddle3d","mode":"analysis","a":0.5,"R":2.5}。
+-  · 换轴平移并只看轴与正交活动标架：{"op":"monkeysaddle3d","axis":"x","center":[1,2,3],"mode":"features"}。
+- 铁律：monkeysaddle3d 是 3D 命令；只有明确提到「猴鞍面 / 猴鞍 / 猴马鞍 / Monkey saddle / monkeysaddle3d」等专属词才用本命令；双曲抛物面（saddle3d / hyperbolicparaboloid3d，二次 z=xy、普通鞍点）、Enneper 极小曲面（enneper3d，H≡0）、Whitney 伞（whitneyumbrella3d）、波希米亚穹顶（bohemiandome3d）及 2D 三次函数一律不切到本命令。`;
+
+export const BOARD3D_MONKEY_PROMPT_OPS = Object.freeze(['monkeysaddle3d']);
