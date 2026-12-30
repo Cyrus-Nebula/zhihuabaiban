@@ -3655,3 +3655,32 @@
 - evaluate 全用纯算术常量式（"1+2/2+3/4+4/8+5/16+6/32"、"4-(6+2)/2^5"、"1.96875-0.09375"），不写 Σ()/sum()/"pi"/"π"/滑动条名；executor evalExprAt 把 ^→**；online 第二项不认 function id fS。
 - 数值全经 Python fractions 核算 + executor 同款 evalExprAt（Node 22）复核 35 项 evaluate、23 项 distance 与 36 项关系/角度断言（共 94 项 verify）全对：S₆=3.75=4−8/32、Σq^(k−1)=1.96875、尾项 0.09375、(1−q)S₆=qS₆=1.875、缺口 4−S₆=0.25、fS(9)=1、fS(14)=3.75；183 条命令白名单与依赖顺序校验通过。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 305（第一百二十三轮 · 例146 · 克拉默法则求两直线交点与三点共线叉积判定：l1:2x+y=6 与 l2:x−y=0，D₁₂=−3、Dx=Dy=−6 ⇒ P(2,2)；l3:3x−2y=2 三阶行列式=0 三线共点；A/P/C 叉积 0、A/P/D 叉积 −6 垂距 2.1213203；l4:4x+2y=5 平行无交点）
+- 自然语言：把直线 2x+y=6 与 x−y=0 写成一般式用克拉默法则求交点，再验证 3x−2y=2 也过该点、A(0,0)/P(2,2)/C(5,5) 共线而 D(4,1) 不共线，并说明 4x+2y=5 为什么与第一条直线无交点。
+- 期望行为：
+  - 先读状态→规划：统一成 a·x+b·y=c，l1:(2,1,6)、l2:(1,−1,0) ⇒ D₁₂=2·(−1)−1·1=−3≠0、Dx=6·(−1)−0·1=−6、Dy=2·0−1·6=−6 ⇒ P(2,2)；l3:(3,−2,2) 的三阶共点行列式 det[[2,1,6],[1,−1,0],[3,−2,2]]=−4−2+6=0，两组克拉默 D₁₃=−7/Dx₁₃=Dy₁₃=−14、D₂₃=1/Dx₂₃=Dy₂₃=2 同得 (2,2)，A3(0,−1)/C3(4,5) 中点 M3 亦为 (2,2)；叉积 (P−A)×(C−A)=0 ⇒ 共线、|AP|+|PC|=|AC|=7.0710678、∠APC=180°；叉积 (P−A)×(D−A)=−6≠0，垂足 HD(2.5,2.5)、垂距 6/2.8284271≈2.1213203 即 collinear 残差；l4:(4,2,5) 的 D₁₄=2·2−4·1=0 且 2·6−5=7≠0 ⇒ 平行不重合。
+  - 命令序列：`point A/A1/B1/B2/A3/C3/A4/B4/P/PX/PY/C/D/HD` → `line l1/l2/l3/l4` → `intersect X(l1,l2)/X13(l1,l3)/X23(l2,l3)` → `midpoint M3(A3,C3)` → `segment sPX/sPY/sAP/sPC/sDHD` → `style×5` → verify evaluate×26（二/三阶行列式/三组克拉默解/四线残差/两叉积/平行判别/中点与线段和）→ distance×12（P 与 X/X13/X23/M3 重合=0、垂距、各段长）→ collinear×5 → online×15 → perpendicular×3 → parallel×2 → angle×2 → inspect 回读 27 个 id。
+  - 注意：一般式统一 a·x+b·y=c，D=a₁b₂−a₂b₁、Dx=c₁b₂−c₂b₁、Dy=a₁c₂−a₂c₁ 下标别串位；三阶共点行列式对 [[a1,b1,c1],[a2,b2,c2],[a3,b3,c3]] 展开，勿与三点共线行列式混用；叉积 −6 与 collinear expect 2.1213203 不相等（后者 =|−6|/|AP|），别把 −6 填进 collinear expect；evaluate 全用纯算术常量式（"2*(-1)-1*1"、"2*((-1)*2-0*(-2))-1*(1*2-0*3)+6*(1*(-2)-(-1)*3)"），不写 det()/abs()/sqrt()/"pi"/"π"/滑动条名；先创建后引用、坐标数值化；online 第二项只认 line/segment/ray/xaxis/yaxis。
+- 判定要点：协议无 cramer/determinant/crossProduct op、verify 无 kind:determinant/collinearity/concurrency，靠 point/line/intersect/midpoint/segment/style + verify evaluate/distance/collinear/online/perpendicular/parallel/angle 表达，不编 op/kind；D=0 时先判常数比例——重合则如实说明、平行则只画虚线不 intersect。
+
+## 用例 306（第一百二十三轮 · 例146 变式 · 换三条直线与交点 / 只求交或只验共线 / 平行与重合退化、快照上改）
+- 自然语言变式：①换一般式系数与交点；②只画两直线求交或只验三点共线；③D=0 的平行/重合退化与已有图快照上改。
+- 期望行为：
+  - 变式 A（换直线）：如 l1:x+2y=7、l2:2x−y=4、l3:x−3y=−2 ⇒ D₁₂=−5、Dx=−15、Dy=−10、P(3,2)，须重算三阶共点行列式、各线两点坐标、叉积、垂距与全部 evaluate/distance 常量式，别照抄 −3 与 (2,2)。
+  - 变式 B（只求交 / 只验共线）：只留 A/A1/B1/B2/P/PX/PY/X/sPX/sPY 与 D₁₂/Dx/Dy/残差/距离 verify，或只留 A/P/C/D/HD/B2/sAP/sPC/sDHD/l2 与叉积/垂距/collinear/angle verify，去掉无关图元与 verify，避免悬空引用。
+  - 变式 C（退化与快照上改）：D=0 且常数成比例 ⇒ 两线重合、无数交点，如实 message、不发 intersect；D=0 且常数不成比例 ⇒ 平行（本例 l4），只画虚线并以 evaluate/parallel 核验；已有图快照先 inspect 回读，改系数须同步 move 线端点或按例31 remove 旧线后同名重建，只补偏差 verify，不 clear 整板。
+- 判定要点：与例96（鞋带面积行列式）、例65（梅涅劳斯/塞瓦比例法）、例108（三点定圆解方程组）方向不同；本例主线为"一般式系数→二/三阶行列式求交与共点→叉积判共线→平行退化排除"。
+
+## TODO 交接更新（2026-12-30 第一百二十三轮）
+1. [本轮已完成] 例146 克拉默法则求两直线交点与三点共线叉积判定 few-shot + docs 用例 305/306（纯提示词两文件纯追加、0 删改，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "克拉默/Cramer""两直线交点""三点共线判定""共线条件"经 grep 在 2D 正文 0 次独立例题；"鞋带行列式面积"已由例96、"三点定圆线性方程组"已由例108、"梅涅劳斯/塞瓦共点共线"已由例65 覆盖，避免重复劳动。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"向量数量积/夹角与投影的解析判定"、"两点关于直线对称的坐标公式与垂足中点交叉"、"圆的一般式配方与判别式 D²+E²−4F"等空白点；避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/96/101~146 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例146 中三线共点 P/X/X13/X23 与平行虚线 l4、垂距段 DHD 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百二十三轮追加）
+- 例146（用例 305/306）：协议无 cramer/determinant/crossProduct op、verify 无 kind:determinant/collinearity/concurrency；靠 point/line/intersect/midpoint/segment/style + verify evaluate/distance/collinear/online/perpendicular/parallel/angle 表达，不编 op/kind。
+- evaluate 全用纯算术常量式（"2*(-1)-1*1"、"2*((-1)*2-0*(-2))-1*(1*2-0*3)+6*(1*(-2)-(-1)*3)"、"6/2.8284271"），不写 det()/abs()/sqrt()/"pi"/"π"/滑动条名；executor evalExprAt 把 ^→**；online 第二项不认 function id。
+- 数值全经 Python 精确几何核算 + executor 同款 evalExprAt（Node 22）复核 26 项 evaluate、12 项 distance 与 27 项关系/角度断言（共 65 项 verify）全对：D₁₂=−3、P(2,2) 与 X/X13/X23/M3 重合=0、三阶行列式 0、叉积 0/−6、|DHD|≈2.1213203、D₁₄=0 且 12−5=7；89 条命令白名单与依赖顺序校验通过。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。

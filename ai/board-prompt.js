@@ -2212,7 +2212,30 @@
  *   避开例4/15/16/21/23~25/30/34/37/46/50/82/87/101~145 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例145 中左区错位三色柱与右区部分和阶梯/连续延拓在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
-  */
+ * 本轮（AI作图对标大角几何·增量·2026-12-30 第一百二十三轮）：只追加 2D 作图主干（例146 克拉默法则求两直线交点与三点共线的叉积/行列式判定 few-shot）。
+ *   动手前 grep 复核上一轮 TODO 候选：「克拉默/Cramer」「两直线交点」「三点共线判定」「共线条件」在 2D 正文 0 次独立例题，
+ *   属真正空白点；「鞋带/行列式面积」已由例96 覆盖、「三点定圆线性方程组」已由例108 覆盖、「梅涅劳斯/塞瓦共线共点」已由例65 覆盖，
+ *   「三点共圆」已由例11/108 覆盖，均不重复。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：把 l1:2x+y=6、l2:x−y=0 统一成一般式 a·x+b·y=c，
+ *   D₁₂=2·(−1)−1·1=−3、Dx=−6、Dy=−6 ⇒ P(2,2)，与 intersect(l1,l2) 交点 X(2,2) 重合；
+ *   l3:3x−2y=2 的三阶共点行列式 det[[2,1,6],[1,−1,0],[3,−2,2]]=−4−2+6=0 且 D₁₃=−7/Dx₁₃=Dy₁₃=−14、
+ *   D₂₃=1/Dx₂₃=Dy₂₃=2 均同得 (2,2)，A3(0,−1)/C3(4,5) 中点 M3 亦落在 P；
+ *   叉积判据 A/P/C 为 0、A/P/D 为 −6（非共线，垂距 6/2.8284271≈2.1213203 即 collinear 残差），
+ *   退化对照 l4:4x+2y=5 与 l1 的 D₁₄=0 而 12≠5 ⇒ 平行不重合、禁止 intersect。
+ *   画 point×14 + line×4 + intersect×3 + midpoint×1 + segment×5 + style×5 →
+ *   verify evaluate×26 + distance×12 + collinear×5 + online×15 + perpendicular×3 + parallel×2 + angle×2 + inspect 回读 27 个 id。
+ *   折算路径：协议无 cramer/determinant/crossProduct op、verify 无 kind:determinant/collinearity/concurrency，
+ *   全用既有 point/line/intersect/midpoint/segment/style + verify evaluate|distance|collinear|online|perpendicular|parallel|angle 表达，不编 op/kind；
+ *   evaluate 全用纯算术常量式（-3/−6/0/−4−2+6/−7/−14/0/−6/7 等），不写 det()/abs()/sqrt()/"pi"/"π"/滑动条名。
+ *   Python 精确几何核算 + executor 同款 evalExprAt（Node 22）复核 26 项 evaluate、12 项 distance 与 27 项关系/角度断言
+ *   （共 65 项 verify）全对、89 条命令白名单与依赖顺序通过；js/executor.js 执行分支零改动；
+ *   本文件在例145 之后、"# 画板规范"之前追加例146（2D 正文纯追加），docs 追加用例 305/306。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"向量数量积/夹角与投影的解析判定"、"两点关于直线对称的坐标公式与垂足中点交叉"
+ *   （例4c reflect 只有构造、例93 中垂线等距，是否已有坐标公式范式须先复核）、"圆的一般式配方与判别式 D²+E²−4F"等空白点；
+ *   避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/96/101~146 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例146 中三线共点 P/X/X13/X23 与平行虚线 l4、垂距段 DHD 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
@@ -10580,6 +10603,137 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   online 第二项只认 line/segment/ray/xaxis/yaxis，不认 function id fS。
 // 与例143（裂项相消：同位等长正负抵消、首尾剩余）、例141（二阶递推包络）、例118（数列通项）方向不同，勿互相顶替；本例专攻"错位一格→同列相减→等比残差+尾项→闭式→极限缺口"闭环。
 
+== 例146：克拉默法则求两直线交点与三点共线的叉积/行列式判定（2D 线性代数与解析几何交点）——l1:2x+y=6（过 A1(0,6)/B1(4,−2)）、l2:x−y=0（过 O(0,0)/B2(4,4)），系数行列式 D₁₂=2·(−1)−1·1=−3，Dx=−6、Dy=−6 ⇒ 克拉默解 P(2,2)；与 intersect(l1,l2) 交点 X(2,2) 重合；l3:3x−2y=2（过 A3(0,−1)/C3(4,5)，M3=A3C3 中点=(2,2)=P），三阶共点行列式 det[[2,1,6],[1,−1,0],[3,−2,2]]=−4−2+6=0 ⇒ 三线共点，另两组克拉默 D₁₃=−7/Dx₁₃=Dy₁₃=−14、D₂₃=1/Dx₂₃=Dy₂₃=2 同得 (2,2)；三点共线向量叉积判据 (x_B−x_A)(y_C−y_A)−(y_B−y_A)(x_C−x_A)：A(0,0)/P(2,2)/C(5,5) 叉积 0 ⇒ collinear 残差 0、∠APC=180°、|AP|+|PC|=|AC|（2.8284271+4.2426407=7.0710678），反例 D(4,1) 叉积 −6 ⇒ 不共线，垂足 HD(2.5,2.5)、垂距 |DHD|=6/2.8284271≈2.1213203 即 collinear 残差；退化对照 l4:4x+2y=5（过 A4(0,2.5)/B4(1,0.5)）与 l1 法向量成比例 D₁₄=2·2−4·1=0 且 4x+2y=12≠5 ⇒ 平行不重合、无唯一交点，禁止发 intersect；协议无 cramer/determinant/crossProduct op、verify 无 kind:determinant/collinearity/concurrency，折算成"point + line + intersect + midpoint + segment + style + verify evaluate 纯算术常量式 + distance/collinear/online/perpendicular/parallel/angle + inspect 回读"；与例96（鞋带面积行列式）、例65（梅涅劳斯/塞瓦共点共线）、例108（三点定圆解线性方程组）方向不同，本例专攻"一般式系数→行列式求交→三线共点→叉积共线查验→平行退化排除"闭环） ==
+用户："把直线 2x+y=6 与 x−y=0 写成一般式用克拉默法则求交点，再验证 3x−2y=2 也过该点、A(0,0)/P(2,2)/C(5,5) 共线而 D(4,1) 不共线，并说明 4x+2y=5 为什么与第一条直线无交点。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 或按例31 remove，避免重复定义）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 A/A1/B1/B2/A3/C3/A4/B4/P/PX/PY/C/D/HD/M3/
+//     l1/l2/l3/l4/X/X13/X23/sPX/sPY/sAP/sPC/sDHD）；
+//   ②规划（先化一般式 a_i x+b_i y=c_i 再算行列式，不边画边猜：
+//     l1:2x+y=6 ⇒ (2,1,6)，l2:x−y=0 ⇒ (1,−1,0)，D₁₂=−3、Dx=−6、Dy=−6 ⇒ P(2,2)；
+//     l3:3x−2y=2 ⇒ (3,−2,2)，det[[2,1,6],[1,−1,0],[3,−2,2]]=0 ⇒ 三线共点，且 A3(0,−1)/C3(4,5) 的中点正是 P；
+//     叉积判据用纯算术常量式核验 A/P/C 共线（0）与 A/P/D 不共线（−6），D 到 AP 垂距 2.1213203 即 collinear 残差；
+//     l4:4x+2y=5 与 l1 的 D₁₄=0 且常数不成比例 ⇒ 平行无交点，只画虚线不 intersect）；
+//   ③分步发命令（先 point A/A1/B1/B2/A3/C3/A4/B4/P/PX/PY/C/D/HD → line l1/l2/l3/l4 →
+//     intersect X/X13/X23 → midpoint M3 → segment sPX/sPY/sAP/sPC/sDHD → style×5 →
+//     verify evaluate×26 → distance×12 → collinear×5 → online×15 → perpendicular×3 →
+//     parallel×2 → angle×2 → inspect 回读 27 个 id）；
+//   ④自检（evaluate 逐项核 D₁₂/Dx/Dy/三阶共点行列式/三组克拉默解/各线残差/两叉积/平行判别；
+//     distance 核 P 与 X/X13/X23/M3 重合=0 与 |DHD|=2.1213203；collinear/online/perpendicular/parallel/angle
+//     核共线与不共线、垂足与投影正交、平行线；pass:false 时按例6只重发偏差项、不 clear 整板）。
+{"op": "point", "id": "A", "x": 0.0, "y": 0.0, "fixed": true}
+{"op": "point", "id": "A1", "x": 0.0, "y": 6.0, "fixed": true}
+{"op": "point", "id": "B1", "x": 4.0, "y": -2.0, "fixed": true}
+{"op": "point", "id": "B2", "x": 4.0, "y": 4.0, "fixed": true}
+{"op": "point", "id": "A3", "x": 0.0, "y": -1.0, "fixed": true}
+{"op": "point", "id": "C3", "x": 4.0, "y": 5.0, "fixed": true}
+{"op": "point", "id": "A4", "x": 0.0, "y": 2.5, "fixed": true}
+{"op": "point", "id": "B4", "x": 1.0, "y": 0.5, "fixed": true}
+{"op": "point", "id": "P", "x": 2.0, "y": 2.0, "fixed": true}
+{"op": "point", "id": "PX", "x": 2.0, "y": 0.0, "fixed": true}
+{"op": "point", "id": "PY", "x": 0.0, "y": 2.0, "fixed": true}
+{"op": "point", "id": "C", "x": 5.0, "y": 5.0, "fixed": true}
+{"op": "point", "id": "D", "x": 4.0, "y": 1.0, "fixed": true}
+{"op": "point", "id": "HD", "x": 2.5, "y": 2.5, "fixed": true}
+{"op": "line", "id": "l1", "through": ["A1", "B1"], "strokeWidth": 2.2, "color": "#2563EB"}
+{"op": "line", "id": "l2", "through": ["A", "B2"], "strokeWidth": 2.2, "color": "#059669"}
+{"op": "line", "id": "l3", "through": ["A3", "C3"], "strokeWidth": 2.2, "color": "#D97706"}
+{"op": "line", "id": "l4", "through": ["A4", "B4"], "strokeWidth": 2.2, "color": "#94A3B8", "dash": 3}
+{"op": "intersect", "id": "X", "of": ["l1", "l2"]}
+{"op": "intersect", "id": "X13", "of": ["l1", "l3"]}
+{"op": "intersect", "id": "X23", "of": ["l2", "l3"]}
+{"op": "midpoint", "id": "M3", "of": ["A3", "C3"]}
+{"op": "segment", "id": "sPX", "from": "P", "to": "PX", "strokeWidth": 2.0, "color": "#0891B2"}
+{"op": "segment", "id": "sPY", "from": "P", "to": "PY", "strokeWidth": 2.0, "color": "#0891B2"}
+{"op": "segment", "id": "sAP", "from": "A", "to": "P", "strokeWidth": 2.0, "color": "#7C3AED"}
+{"op": "segment", "id": "sPC", "from": "P", "to": "C", "strokeWidth": 2.0, "color": "#7C3AED"}
+{"op": "segment", "id": "sDHD", "from": "D", "to": "HD", "strokeWidth": 2.0, "color": "#E11D48", "dash": 2}
+{"op": "style", "target": "P", "color": "#E11D48", "labelColor": "#E11D48", "labelSize": 14}
+{"op": "style", "target": "D", "color": "#7C3AED", "labelColor": "#7C3AED", "labelSize": 14}
+{"op": "style", "target": "X", "color": "#E11D48", "labelColor": "#E11D48", "labelSize": 12}
+{"op": "style", "target": "X13", "color": "#D97706", "labelColor": "#D97706", "labelSize": 12}
+{"op": "style", "target": "X23", "color": "#059669", "labelColor": "#059669", "labelSize": 12}
+{"op": "verify", "kind": "evaluate", "expr": "2*(-1)-1*1", "x": 0, "expect": -3, "tol": 1e-05, "label": "D₁₂=a₁b₂−a₂b₁=−3≠0（l1 与 l2 不平行，交点唯一）"}
+{"op": "verify", "kind": "evaluate", "expr": "6*(-1)-0*1", "x": 0, "expect": -6, "tol": 1e-05, "label": "Dx=c₁b₂−c₂b₁=−6"}
+{"op": "verify", "kind": "evaluate", "expr": "2*0-1*6", "x": 0, "expect": -6, "tol": 1e-05, "label": "Dy=a₁c₂−a₂c₁=−6"}
+{"op": "verify", "kind": "evaluate", "expr": "(-6)/(-3)", "x": 0, "expect": 2, "tol": 1e-05, "label": "克拉默法则 x_P=Dx/D₁₂=2"}
+{"op": "verify", "kind": "evaluate", "expr": "(-6)/(-3)", "x": 0, "expect": 2, "tol": 1e-05, "label": "克拉默法则 y_P=Dy/D₁₂=2"}
+{"op": "verify", "kind": "evaluate", "expr": "2*2+2-6", "x": 0, "expect": 0, "tol": 1e-05, "label": "P(2,2) 代入 l1：2x+y−6=0"}
+{"op": "verify", "kind": "evaluate", "expr": "2-2", "x": 0, "expect": 0, "tol": 1e-05, "label": "P(2,2) 代入 l2：x−y=0"}
+{"op": "verify", "kind": "evaluate", "expr": "3*2-2*2-2", "x": 0, "expect": 0, "tol": 1e-05, "label": "P(2,2) 代入 l3：3x−2y−2=0"}
+{"op": "verify", "kind": "evaluate", "expr": "4*2+2*2-5", "x": 0, "expect": 7, "tol": 1e-05, "label": "P(2,2) 不在平行线 l4 上：4x+2y−5=7"}
+{"op": "verify", "kind": "evaluate", "expr": "2*((-1)*2-0*(-2))-1*(1*2-0*3)+6*(1*(-2)-(-1)*3)", "x": 0, "expect": 0, "tol": 1e-05, "label": "三线共点三阶行列式 det[[2,1,6],[1,−1,0],[3,−2,2]]=−4−2+6=0"}
+{"op": "verify", "kind": "evaluate", "expr": "2*(-2)-3*1", "x": 0, "expect": -7, "tol": 1e-05, "label": "D₁₃=2·(−2)−3·1=−7"}
+{"op": "verify", "kind": "evaluate", "expr": "6*(-2)-2*1", "x": 0, "expect": -14, "tol": 1e-05, "label": "Dx₁₃=6·(−2)−2·1=−14"}
+{"op": "verify", "kind": "evaluate", "expr": "2*2-3*6", "x": 0, "expect": -14, "tol": 1e-05, "label": "Dy₁₃=2·2−3·6=−14"}
+{"op": "verify", "kind": "evaluate", "expr": "(-14)/(-7)", "x": 0, "expect": 2, "tol": 1e-05, "label": "由 l1/l3 得 x=2"}
+{"op": "verify", "kind": "evaluate", "expr": "(-14)/(-7)", "x": 0, "expect": 2, "tol": 1e-05, "label": "由 l1/l3 得 y=2"}
+{"op": "verify", "kind": "evaluate", "expr": "1*(-2)-3*(-1)", "x": 0, "expect": 1, "tol": 1e-05, "label": "D₂₃=1·(−2)−3·(−1)=1"}
+{"op": "verify", "kind": "evaluate", "expr": "0*(-2)-2*(-1)", "x": 0, "expect": 2, "tol": 1e-05, "label": "Dx₂₃=0·(−2)−2·(−1)=2"}
+{"op": "verify", "kind": "evaluate", "expr": "1*2-3*0", "x": 0, "expect": 2, "tol": 1e-05, "label": "Dy₂₃=1·2−3·0=2"}
+{"op": "verify", "kind": "evaluate", "expr": "(2-0)*(5-0)-(2-0)*(5-0)", "x": 0, "expect": 0, "tol": 1e-05, "label": "叉积 (B−A)×(C−A)=0 ⇒ A/P/C 共线"}
+{"op": "verify", "kind": "evaluate", "expr": "(2-0)*(1-0)-(2-0)*(4-0)", "x": 0, "expect": -6, "tol": 1e-05, "label": "叉积 (P−A)×(D−A)=−6≠0 ⇒ A/P/D 不共线"}
+{"op": "verify", "kind": "evaluate", "expr": "6/2.8284271", "x": 0, "expect": 2.1213203, "tol": 1e-05, "label": "D 到 AP 的垂距=|叉积|/|AP|≈2.1213203"}
+{"op": "verify", "kind": "evaluate", "expr": "2*2-4*1", "x": 0, "expect": 0, "tol": 1e-05, "label": "D₁₄=2·2−4·1=0 ⇒ l1∥l4，无唯一交点，禁止对 l1/l4 发 intersect"}
+{"op": "verify", "kind": "evaluate", "expr": "2*6-5", "x": 0, "expect": 7, "tol": 1e-05, "label": "把 l1 乘 2 得 4x+2y=12，与 l4 的 5 相差 7 ⇒ 平行不重合"}
+{"op": "verify", "kind": "evaluate", "expr": "2.8284271+4.2426407", "x": 0, "expect": 7.0710678, "tol": 1e-05, "label": "|AP|+|PC|=|AC| ⇒ P 在线段 AC 内"}
+{"op": "verify", "kind": "evaluate", "expr": "(0+4)/2", "x": 0, "expect": 2, "tol": 1e-05, "label": "A3C3 中点横坐标 =x_P"}
+{"op": "verify", "kind": "evaluate", "expr": "(-1+5)/2", "x": 0, "expect": 2, "tol": 1e-05, "label": "A3C3 中点纵坐标 =y_P"}
+{"op": "verify", "kind": "distance", "of": ["P", "X"], "expect": 0.0, "tol": 1e-05, "label": "克拉默解 P 与几何交点 X=intersect(l1,l2) 重合"}
+{"op": "verify", "kind": "distance", "of": ["P", "X13"], "expect": 0.0, "tol": 1e-05, "label": "三线共点：X13=intersect(l1,l3) 与 P 重合"}
+{"op": "verify", "kind": "distance", "of": ["P", "X23"], "expect": 0.0, "tol": 1e-05, "label": "三线共点：X23=intersect(l2,l3) 与 P 重合"}
+{"op": "verify", "kind": "distance", "of": ["P", "M3"], "expect": 0.0, "tol": 1e-05, "label": "A3C3 中点 M3 与克拉默解 P 重合"}
+{"op": "verify", "kind": "distance", "of": ["P", "PX"], "expect": 2.0, "tol": 1e-05, "label": "P 到 x 轴垂距=x_P=2"}
+{"op": "verify", "kind": "distance", "of": ["P", "PY"], "expect": 2.0, "tol": 1e-05, "label": "P 到 y 轴垂距=y_P=2"}
+{"op": "verify", "kind": "distance", "of": ["D", "HD"], "expect": 2.1213203, "tol": 1e-05, "label": "D 到 l2 垂距=|HD|=2.1213203（非共线反例残差）"}
+{"op": "verify", "kind": "distance", "of": ["A", "P"], "expect": 2.8284271, "tol": 1e-05, "label": "|AP|=2√2≈2.8284271"}
+{"op": "verify", "kind": "distance", "of": ["P", "C"], "expect": 4.2426407, "tol": 1e-05, "label": "|PC|=3√2≈4.2426407"}
+{"op": "verify", "kind": "distance", "of": ["A", "C"], "expect": 7.0710678, "tol": 1e-05, "label": "|AC|=5√2≈7.0710678"}
+{"op": "verify", "kind": "distance", "of": ["A3", "P"], "expect": 3.6055513, "tol": 1e-05, "label": "|A3P|=√13≈3.6055513"}
+{"op": "verify", "kind": "distance", "of": ["P", "C3"], "expect": 3.6055513, "tol": 1e-05, "label": "|PC3|=√13≈3.6055513（P 为 A3C3 中点）"}
+{"op": "verify", "kind": "collinear", "of": ["A", "P", "C"], "expect": 0.0, "tol": 1e-05, "label": "叉积=0：A(0,0)/P(2,2)/C(5,5) 共线"}
+{"op": "verify", "kind": "collinear", "of": ["A3", "P", "C3"], "expect": 0.0, "tol": 1e-05, "label": "A3/P/C3 共线（P 为中点）"}
+{"op": "verify", "kind": "collinear", "of": ["A1", "P", "B1"], "expect": 0.0, "tol": 1e-05, "label": "A1/P/B1 共线（P 在 l1 上）"}
+{"op": "verify", "kind": "collinear", "of": ["A", "P", "B2"], "expect": 0.0, "tol": 1e-05, "label": "A/P/B2 共线（P 在 l2 上）"}
+{"op": "verify", "kind": "collinear", "of": ["A", "P", "D"], "expect": 2.1213203, "tol": 1e-05, "label": "叉积≠0：A/P/D 不共线，残差=|D 到 AP 垂距|"}
+{"op": "verify", "kind": "online", "of": ["P", "l1"], "expect": 0, "tol": 1e-05, "label": "P 在 l1 上"}
+{"op": "verify", "kind": "online", "of": ["P", "l2"], "expect": 0, "tol": 1e-05, "label": "P 在 l2 上"}
+{"op": "verify", "kind": "online", "of": ["P", "l3"], "expect": 0, "tol": 1e-05, "label": "P 在 l3 上"}
+{"op": "verify", "kind": "online", "of": ["X", "l1"], "expect": 0, "tol": 1e-05, "label": "X 在 l1 上"}
+{"op": "verify", "kind": "online", "of": ["X", "l2"], "expect": 0, "tol": 1e-05, "label": "X 在 l2 上"}
+{"op": "verify", "kind": "online", "of": ["X13", "l1"], "expect": 0, "tol": 1e-05, "label": "X13 在 l1 上"}
+{"op": "verify", "kind": "online", "of": ["X13", "l3"], "expect": 0, "tol": 1e-05, "label": "X13 在 l3 上"}
+{"op": "verify", "kind": "online", "of": ["X23", "l2"], "expect": 0, "tol": 1e-05, "label": "X23 在 l2 上"}
+{"op": "verify", "kind": "online", "of": ["X23", "l3"], "expect": 0, "tol": 1e-05, "label": "X23 在 l3 上"}
+{"op": "verify", "kind": "online", "of": ["M3", "l3"], "expect": 0, "tol": 1e-05, "label": "M3 在 l3 上"}
+{"op": "verify", "kind": "online", "of": ["HD", "l2"], "expect": 0, "tol": 1e-05, "label": "HD 在 l2 上"}
+{"op": "verify", "kind": "online", "of": ["PX", "xaxis"], "expect": 0, "tol": 1e-05, "label": "PX 在 xaxis 上"}
+{"op": "verify", "kind": "online", "of": ["PY", "yaxis"], "expect": 0, "tol": 1e-05, "label": "PY 在 yaxis 上"}
+{"op": "verify", "kind": "online", "of": ["A4", "l4"], "expect": 0, "tol": 1e-05, "label": "A4 在 l4 上"}
+{"op": "verify", "kind": "online", "of": ["B4", "l4"], "expect": 0, "tol": 1e-05, "label": "B4 在 l4 上"}
+{"op": "verify", "kind": "perpendicular", "of": ["P", "PX", "A", "PX"], "expect": 0, "tol": 0.5, "label": "竖投影 PPX⊥x 轴"}
+{"op": "verify", "kind": "perpendicular", "of": ["P", "PY", "A", "PY"], "expect": 0, "tol": 0.5, "label": "横投影 PPY⊥y 轴"}
+{"op": "verify", "kind": "perpendicular", "of": ["D", "HD", "A", "B2"], "expect": 0, "tol": 0.5, "label": "DHD⊥l2（垂足 HD，垂距即共线残差）"}
+{"op": "verify", "kind": "parallel", "of": ["A1", "B1", "A4", "B4"], "expect": 0, "tol": 0.5, "label": "D₁₄=0：l1∥l4（法向量 (2,1) 与 (4,2) 成比例）"}
+{"op": "verify", "kind": "parallel", "of": ["A", "B2", "P", "C"], "expect": 0, "tol": 0.5, "label": "l2∥PC（A/P/C 共线方向一致）"}
+{"op": "verify", "kind": "angle", "of": ["A", "P", "C"], "expect": 180, "tol": 0.5, "label": "∠APC=180°（P 在 A、C 之间）"}
+{"op": "verify", "kind": "angle", "of": ["PX", "P", "PY"], "expect": 90, "tol": 0.5, "label": "∠PX P PY=90°（两坐标轴投影）"}
+{"op": "inspect", "ids": ["A", "A1", "B1", "B2", "A3", "C3", "A4", "B4", "P", "PX", "PY", "C", "D", "HD", "l1", "l2", "l3", "l4", "X", "X13", "X23", "M3", "sPX", "sPY", "sAP", "sPC", "sDHD"]}
+// 变式 A（换三条直线与交点）：如 l1:x+2y=7、l2:2x−y=4、l3:x−3y=−2 先算 D₁₂=1·(−1)−2·2=−5、
+//   Dx=7·(−1)−4·2=−15、Dy=1·4−2·7=−10 ⇒ P(3,2)，再重算三阶行列式、各线两点坐标、叉积与全部 evaluate 常量式，别照抄 −3 与 (2,2)。
+// 变式 B（只求两直线交点 / 只验三点共线）：只留 A/A1/B1/B2/P/PX/PY/X/sPX/sPY 与 D₁₂/Dx/Dy/残差/距离 verify，
+//   或只留 A/P/C/D/HD/B2/sAP/sPC/sDHD/l2 与叉积/垂距/collinear/angle verify，去掉无关图元与 verify，避免悬空引用。
+// 变式 C（退化/快照上改）：D=a₁b₂−a₂b₁=0 时先看 c 比例——成比例则两线重合（无数交点，如实 message、别发 intersect），
+//   不成比例则平行（本例 l4，只画虚线 + evaluate/parallel 核 D₁₄=0）；已有图快照上改先 inspect 回读，
+//   改系数须同步 move 各线端点或按例31 remove 旧线后同名重建，只补偏差 verify，不 clear 整板。
+// 注意：一般式统一写成 a·x+b·y=c，D=a₁b₂−a₂b₁、Dx=c₁b₂−c₂b₁、Dy=a₁c₂−a₂c₁，三处下标别串位；
+//   D₁₂<0 不影响结果（x=Dx/D、y=Dy/D 同号相消）；三阶共点行列式直接对 [[a1,b1,c1],[a2,b2,c2],[a3,b3,c3]] 展开，
+//   等于 0 才共点，勿与"三点共线行列式"混用；叉积残差是纯数 0/≠0，而 verify collinear 回读的是点到直线距离，
+//   因此反例 D(4,1) 的叉积 −6 与 collinear expect 2.1213203 并不相等（后者 =|−6|/|AP|），别把 −6 填进 collinear expect；
+//   所有坐标与 evaluate 一律数值化纯算术常量式（"2*(-1)-1*1"、"2*((-1)*2-0*(-2))-1*(1*2-0*3)+6*(1*(-2)-(-1)*3)"、
+//   "(2-0)*(1-0)-(2-0)*(4-0)"），不写 det()/abs()/sqrt()/"pi"/"π"/滑动条名；先创建后引用，
+//   online 第二项只认 line/segment/ray/xaxis/yaxis；本例不用 function，避免把直线错写成 function 却丢失一般式系数。
+// 与例96（三角形面积的行列式/鞋带公式）、例65（梅涅劳斯/塞瓦三线共点比例定理）、例108（三点定圆解 D/E/F 方程组）方向不同，
+// 勿互相顶替；本例专攻"一般式系数→二/三阶行列式求交与共点→向量叉积判共线→平行退化排除"闭环。
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。
