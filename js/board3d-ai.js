@@ -1128,6 +1128,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画四维超立方体 / Tesseract（a=${m.a != null ? m.a : '?'}、eye=${m.eye != null ? m.eye : '?'}、α=${m.alpha != null ? m.alpha : '?'}、β=${m.beta != null ? m.beta : '?'}、轴=${m.axis || '?'}；V=16/E=32/F=24/C=8、欧拉示性数 ${m.euler != null ? m.euler : '?'}、内外边长比 s=${m.scale != null ? m.scale : '?'}、径向共点残差 ${m.maxRadial != null ? m.maxRadial : '?'}、对偶 16-cell 残差 ${m.maxDualErr != null ? m.maxDualErr : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+      // 正十六胞体读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'sixteencell3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画正十六胞体 / 16-cell（a=${m.a != null ? m.a : '?'}、eye=${m.eye != null ? m.eye : '?'}、α=${m.alpha != null ? m.alpha : '?'}、β=${m.beta != null ? m.beta : '?'}、轴=${m.axis || '?'}；V=8/E=24/F=32/C=16、欧拉示性数 ${m.euler != null ? m.euler : '?'}、内外四面体边长比 s=${m.scale != null ? m.scale : '?'}、Schlegel 反演残差 ${m.maxSchlegelInvErr != null ? m.maxSchlegelInvErr : '?'}、对偶 8-cell 残差 ${m.maxDualErr != null ? m.maxDualErr : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
+      }
     if (data.message) {
       appendLog('ai', data.message);
       history.push({ role: 'assistant', content: data.message });
