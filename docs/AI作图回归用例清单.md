@@ -3626,3 +3626,32 @@
 - evaluate 全用纯算术常量式（"32/7+32/13"、"5+0.6*(-0.7142857)"、"(32/7)/(160/21)"），不写 sqrt()/abs()/"pi"/"π"/滑动条名；executor evalExprAt 把 ^→**；online 第二项不认 conic id e1。
 - 数值全经 Python fractions 核算 + executor 同款 conicSpec / evalExprAt（Node 22）复核 24 项 evaluate、17 项 distance 与 23 项关系/角度断言（共 64 项 verify）全对：通径 6.4 < 斜弦 640/91≈7.0329670、焦半径和 10、焦点三角形周长 16、第二定义比值 0.6、∠U1F1A1=∠PH_PDL0=90°、∠PF1O=60°；111 条命令白名单与依赖顺序校验通过。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 303（第一百二十二轮 · 例145 · 错位相减求和：aₙ=n·(1/2)^(n−1)，q=1/2，Sₙ=4−(n+2)/2^(n−1)，S₆=3.75，Σq^(k−1)=1.96875，尾项 6/64=0.09375，(1−q)S₆=qS₆=1.875，极限 4，缺口 4−S₆=0.25）
+- 自然语言：用错位相减法画 aₙ=n·(1/2)^(n−1) 前 6 项与部分和 Sₙ，验证错位消去的残差、S₆ 闭式和极限 4。
+- 期望行为：
+  - 先读状态→规划：q=1/2，aₖ=k/2^(k−1)=1/1/0.75/0.5/0.3125/0.1875；错位一格 q·aₖ₋₁=(k−1)/2^(k−1)=0.5/0.5/0.375/0.25/0.15625，同列相减 aₖ−q·aₖ₋₁=q^(k−1)=1/2^(k−1)=1/0.5/0.25/0.125/0.0625/0.03125（等比和 2(1−1/64)=1.96875），x=7 补尾段 −q·a₆=−6/64=−0.09375 ⇒ (1−q)S₆=1.96875−0.09375=1.875=q·S₆；通用闭式 Sₙ=[1−(n+1)qⁿ+nqⁿ⁺¹]/(1−q)²=4−(n+2)/2^(n−1)，S₁..S₆=1/2/2.75/3.25/3.5625/3.75，极限 4，缺口 4−Sₙ=(n+2)/2^(n−1)=3/2/1.25/0.75/0.4375/0.25；连续延拓 fS(x)=4−(x−6)/2^(x−9) 在 x=9/14 与 S₁/S₆ 一致。
+  - 命令序列：`point O/B1..B7/T1..T6/M1..M6/T7` → `line base` → `segment up1..up6(BₖTₖ=aₖ)/dn2..dn6(TₖMₖ=q·aₖ₋₁)/rem2..rem6(BₖMₖ=q^(k−1))/tail(B7T7=−q·a₆)` → `point Q0..Q6/C1..C6/G1..G6/L0/L1` → `line lim(y=4)` → `function fS(expr="4-(x-6)/2^(x-9)",from=8.8,to=14.2)` → `segment h1..h6/v1..v6/gap1..gap6` → `style×8` → verify evaluate×35（aₖ/Sₙ 逐项与闭式/残差等比和/尾项/(1−q)S₆=qS₆/各列错位差/极限缺口/延拓取值）→ distance×23 → perpendicular×11 → parallel×9 → collinear×8 → online×6 → angle×2 → inspect 回读 80 个 id。
+  - 注意：错位一格是「Sₙ 与 qSₙ 横向错 1 列」，第 k 列下折段必须是 q·aₖ₋₁=(k−1)q^(k−1) 而非 q·aₖ；x=n+1 必须补 −n·qⁿ 尾段，否则 (1−q)S₆ 少减 0.09375；evaluate 全用纯算术常量式（"1+2/2+3/4+4/8+5/16+6/32"、"4-(6+2)/2^5"、"1.96875-0.09375"），不写 Σ()/sum()/"pi"/"π"/滑动条名；先创建后引用、坐标数值化；online 第二项不认 function id fS。
+- 判定要点：协议无 misalignedSubtraction/arithmeticoGeometric op、verify 无 kind:sum/series/limit，靠 point/line/segment/function/style + verify evaluate/distance/online/collinear/perpendicular/parallel/angle 表达，不编 op/kind；与例143 裂项相消（同位等长正负抵消、首尾剩余）方向不同，本例闭环是"错位一格→同列相减→等比残差+尾项→闭式→极限缺口"。
+
+## 用例 304（第一百二十二轮 · 例145 变式 · 换公比与项数 / 只画错位消去或只画部分和 / 快照上改）
+- 自然语言变式：①换公比 q 与项数 n；②只画错位消去或只画部分和阶梯；③已有图快照上改。
+- 期望行为：
+  - 变式 A（换公比与项数）：如 q=1/3、aₙ=n/3^(n−1)（Sₙ=[1−(n+1)/3ⁿ+n/3ⁿ⁺¹]/(2/3)²，极限 9/4=2.25）或 q=2/3 发散情形，须重算 aₖ、错位差 q^(k−1)、尾项 n·qⁿ、闭式、极限线 y=1/(1−q)²、fS 与全部 evaluate/distance 常量式，别照抄 1/2 与极限 4。
+  - 变式 B（只画错位消去 / 只画部分和）：只留左区 O/B1..B7/T1..T6/M1..M6/base/up*/dn*/rem*/tail 与错位差/残差和/(1−q)S₆ verify，或只留右区 Q0..Q6/C1..C6/G1..G6/L0/L1/lim/fS/h*/v*/gap* 与闭式/缺口/延拓 verify，去掉无关图元与 verify，避免悬空引用。
+  - 变式 C（快照上改）：先 inspect 回读 O/B*/T*/M*/Q*/C*/G*/lim/fS 与 up*/dn*/rem*/gap*；改 n 或 q 时同步 move 对应点或按例31 remove 旧段后按同名 id 重建，只补偏差 verify，不 clear 整板。
+- 判定要点：与例143（裂项相消）、例141（二阶递推包络）、例118（数列通项）方向不同；本例以"错位一格→同列相减→等比残差+尾项→闭式→极限缺口"为主线。
+
+## TODO 交接更新（2026-12-30 第一百二十二轮）
+1. [本轮已完成] 例145 错位相减求和 few-shot + docs 用例 303/304（纯提示词两文件纯追加、0 删改，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "错位相减求和"经 grep 在 2D 正文 0 次独立例题（仅 TODO 点名），属真正空白点；"三点共圆"已由例11/108 覆盖；承接上一轮 TODO 交接项。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"三点共线/共圆的充分必要条件与向量共线证法"、"行列式与面积/克拉默法则（2D 线性代数与几何交点）"等空白点；避开例4/15/16/21/23~25/30/34/37/46/50/82/87/101~145 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例145 中左区错位三色柱与右区部分和阶梯/连续延拓在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百二十二轮追加）
+- 例145（用例 303/304）：协议无 misalignedSubtraction/arithmeticoGeometric op、verify 无 kind:sum/series/limit；靠 point/line/segment/function/style + verify evaluate/distance/online/collinear/perpendicular/parallel/angle 表达，别编 op/kind。
+- evaluate 全用纯算术常量式（"1+2/2+3/4+4/8+5/16+6/32"、"4-(6+2)/2^5"、"1.96875-0.09375"），不写 Σ()/sum()/"pi"/"π"/滑动条名；executor evalExprAt 把 ^→**；online 第二项不认 function id fS。
+- 数值全经 Python fractions 核算 + executor 同款 evalExprAt（Node 22）复核 35 项 evaluate、23 项 distance 与 36 项关系/角度断言（共 94 项 verify）全对：S₆=3.75=4−8/32、Σq^(k−1)=1.96875、尾项 0.09375、(1−q)S₆=qS₆=1.875、缺口 4−S₆=0.25、fS(9)=1、fS(14)=3.75；183 条命令白名单与依赖顺序校验通过。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。

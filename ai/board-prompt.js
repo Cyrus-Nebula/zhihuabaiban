@@ -2190,7 +2190,29 @@
  *   避开例4/15/16/21/23~25/30/34/37/46/50/82/87/101~144 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例144 中 conic 椭圆、通径/60° 焦点弦、准线垂距与三个角标记在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
- */
+ * 本轮（AI作图对标大角几何·增量·2026-12-30 第一百二十二轮）：只追加 2D 作图主干（例145 错位相减求和 few-shot）。
+ *   动手前 grep 复核上一轮 TODO 候选：「错位相减求和」在 2D 正文 0 次独立例题（仅 TODO 点名），属真正空白点；
+ *   「三点共圆」已由例108 待定系数法 + 例11 外心构造覆盖，「空间向量与立体几何综合」归 3D 另一任务，不重复。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：aₙ=n·(1/2)^(n−1)，q=1/2，Sₙ 通用闭式
+ *   [1−(n+1)qⁿ+nqⁿ⁺¹]/(1−q)²=4−(n+2)/2^(n−1)；左区把 Sₙ 与 qSₙ 横向错一格，第 k 列上伸 aₖ=k/2^(k−1)、
+ *   下折 q·aₖ₋₁=(k−1)/2^(k−1)、同列相减留绿色等比残差 q^(k−1)=1/2^(k−1)（和 1.96875），
+ *   x=7 补尾段 −q·a₆=−6/64=−0.09375 ⇒ (1−q)S₆=1.875=q·S₆；右区画部分和阶梯 S₁..S₆=1/2/2.75/3.25/3.5625/3.75、
+ *   极限线 y=4、缺口 (n+2)/2^(n−1)=3/2/1.25/0.75/0.4375/0.25 与连续延拓 fS(x)=4−(x−6)/2^(x−9)；
+ *   画 point×42 + line×2 + segment×35 + function×1 + style×8 →
+ *   verify evaluate×35 + distance×23 + perpendicular×11 + parallel×9 + collinear×8 + online×6 + angle×2 + inspect 回读 80 个 id。
+ *   折算路径：协议无 misalignedSubtraction/arithmeticoGeometric op、verify 无 kind:sum/series/limit，
+ *   全用既有 point/line/segment/function/style + verify evaluate|distance|online|collinear|perpendicular|parallel|angle 表达，不编 op/kind；
+ *   evaluate 全用纯算术常量式（"1+2/2+3/4+4/8+5/16+6/32"、"4-(6+2)/2^5"、"1.96875-0.09375"），不写 Σ()/sum()/"pi"/"π"/滑动条名。
+ *   Python fractions 核算 + executor 同款 evalExprAt（Node 22）复核 94 项 verify 全对、183 条命令白名单与依赖顺序通过：
+ *   S₆=3.75=4−8/32、Σq^(k−1)=1.96875、尾项 0.09375、(1−q)S₆=qS₆=1.875、缺口 4−S₆=0.25、fS(9)=1、fS(14)=3.75。
+ *   js/executor.js 执行分支零改动；本文件在例144 之后、"# 画板规范"之前追加例145（2D 正文纯追加），docs 追加用例 303/304。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"三点共线/共圆的充分必要条件与向量共线证法
+ *   （三点共圆已由例11/108 覆盖，可聚焦共线/共圆判定定理与行列式残差）"、
+ *   "行列式与面积/克拉默法则（2D 线性代数与几何交点）"等空白点（错位相减求和已由例145 落实，勿重复）；
+ *   避开例4/15/16/21/23~25/30/34/37/46/50/82/87/101~145 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例145 中左区错位三色柱与右区部分和阶梯/连续延拓在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
@@ -10343,6 +10365,220 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 // 变式 C（快照上改）：先 inspect 回读 e1/F1/F2/P/Q/U1/U2/d1/HP/chord/dropP；改倾角或 a/b 时同步 move 对应点或按例31 remove 旧段后以同名 id 重建，只补偏差 verify，不 clear 整板。
 // 注意：conic 用 foci+sum 时 F1/F2 必须先创建（先创建后引用），sum=2a 必须严格大于 |F1F2|=2c；online 第二项只认 line/segment/ray/xaxis/yaxis，不认 conic id e1——椭圆上的点用 evaluate 核 x²/a²+y²/b²−1=0 或 distance 核焦半径和=2a；evaluate 全用纯算术常量式（"32/7+32/13"、"(32/7)/(160/21)"），不写 sqrt()/abs()/"pi"/"π"/滑动条名；坐标一律数值、7 位小数写齐（P 与 chord/dropP/HP 同 y=3.9589733，保证垂距正交、垂足共线）。
 // 与例23（椭圆第一定义）、例25（圆锥曲线第二定义统一换算）、例24（双曲线）方向不同，勿互相顶替；本例专攻"焦点弦→通径最短→焦半径 a±ex→焦点三角形→准线比 e"闭环。
+
+== 例145：错位相减求和（等差×等比 aₙ=n·q^(n−1)，q=1/2）——Sₙ=Σk·q^(k−1)=[1−(n+1)qⁿ+nq^(n+1)]/(1−q)²=4−(n+2)/2^(n−1)；左区 x=1..6 把 aₙ 画成蓝色上伸柱、把错位一格的 q·aₙ₋₁ 画成红色下折段，同列相减留下绿色残差 q^(n−1)=1/2^(n−1)（1/0.5/0.25/0.125/0.0625/0.03125，和 1.96875），x=7 补 −q·a₆=−6/64=−0.09375 尾段 ⇒ (1−q)S₆=1.96875−0.09375=1.875=q·S₆；右区 x=9..14 画部分和阶梯 S₁..S₆=1/2/2.75/3.25/3.5625/3.75、极限线 y=4、缺口 4−Sₙ=(n+2)/2^(n−1)=3/2/1.25/0.75/0.4375/0.25 与连续延拓 fS(x)=4−(x−6)/2^(x−9)；协议无 misalignedSubtraction/arithmeticoGeometric op、verify 无 kind:sum/series/limit，折算成"point + line + segment + function + style + verify evaluate 纯算术常量式 + distance/online/collinear/perpendicular/parallel/angle + inspect 回读"；与例143 裂项相消（同位等长正负抵消）、例141 二阶递推、例118 数列通项方向不同，本例专攻"错位一格→同列相减→等比残差+尾项→闭式→极限缺口"闭环） ==
+用户："用错位相减法画 aₙ=n·(1/2)^(n−1) 前 6 项与部分和 Sₙ，验证错位消去的残差、S₆ 闭式和极限 4。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 或按例31 remove，避免重复定义）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 O/B1..B7/T1..T7/M1..M6/base/
+//     Q0..Q6/C1..C6/G1..G6/L0/L1/lim/fS/up*/dn*/rem*/tail/h*/v*/gap*）；
+//   ②规划（先算精确分数再落数值坐标，不边画边猜：q=1/2，aₖ=k/2^(k−1)=1/1/0.75/0.5/0.3125/0.1875；
+//     错位一格 q·aₖ₋₁=(k−1)/2^(k−1)（0.5/0.5/0.375/0.25/0.15625），同列相减 aₖ−q·aₖ₋₁=1/2^(k−1)=q^(k−1)，
+//     故第 k 列蓝色上伸 BₖTₖ=aₖ、红色下折 TₖMₖ=q·aₖ₋₁、绿色残差 BₖMₖ=q^(k−1)；k=1 无下折段（残差即 a₁=1），
+//     x=7 补尾段 −q·a₆=−6/64=−0.09375 ⇒ (1−q)S₆=Σₖ₌₁⁶q^(k−1)−n·qⁿ=1.96875−0.09375=1.875=q·S₆；
+//     Sₙ=4−(n+2)/2^(n−1)=1/2/2.75/3.25/3.5625/3.75，极限 4，缺口 4−Sₙ=(n+2)/2^(n−1)=3/2/1.25/0.75/0.4375/0.25）；
+//   ③分步发命令（先 point O/B1..B7/T1..T6/M1..M6/T7 → line base → segment up1..up6/dn2..dn6/
+//     rem2..rem6/tail → point Q0..Q6/C1..C6/G1..G6/L0/L1 → line lim → function fS →
+//     segment h1..h6/v1..v6/gap1..gap6 → style×8 → verify evaluate×35 → distance×23 →
+//     perpendicular×11 → parallel×9 → collinear×8 → online×6 → angle×2 → inspect 回读 80 个 id）；
+//   ④自检（evaluate 核 aₖ 逐项/S₆ 逐项与闭式/错位残差列等比和 1.96875/尾项 0.09375/
+//     (1−q)S₆=qS₆=1.875/S₆−qS₆/各列错位差 q^(k−1)/全部极限缺口与连续延拓 fS(9)=1、fS(14)=3.75；
+//     distance 核各列上伸/下折/残差与六条缺口；perpendicular/parallel/collinear/online/angle
+//     核竖直错位列⊥基线、阶梯顶边∥基线、缺口⊥极限线、G1..G6 在 lim 上；
+//     pass:false 时按例6只重发偏差项、不 clear 整板）。
+{"op": "point", "id": "O", "x": 0.0, "y": 0.0, "fixed": true}
+{"op": "point", "id": "B1", "x": 1.0, "y": 0.0, "fixed": true}
+{"op": "point", "id": "B2", "x": 2.0, "y": 0.0, "fixed": true}
+{"op": "point", "id": "B3", "x": 3.0, "y": 0.0, "fixed": true}
+{"op": "point", "id": "B4", "x": 4.0, "y": 0.0, "fixed": true}
+{"op": "point", "id": "B5", "x": 5.0, "y": 0.0, "fixed": true}
+{"op": "point", "id": "B6", "x": 6.0, "y": 0.0, "fixed": true}
+{"op": "point", "id": "B7", "x": 7.0, "y": 0.0, "fixed": true}
+{"op": "point", "id": "T1", "x": 1.0, "y": 1.0, "fixed": true}
+{"op": "point", "id": "T2", "x": 2.0, "y": 1.0, "fixed": true}
+{"op": "point", "id": "T3", "x": 3.0, "y": 0.75, "fixed": true}
+{"op": "point", "id": "T4", "x": 4.0, "y": 0.5, "fixed": true}
+{"op": "point", "id": "T5", "x": 5.0, "y": 0.3125, "fixed": true}
+{"op": "point", "id": "T6", "x": 6.0, "y": 0.1875, "fixed": true}
+{"op": "point", "id": "M1", "x": 1.0, "y": 1.0, "fixed": true}
+{"op": "point", "id": "M2", "x": 2.0, "y": 0.5, "fixed": true}
+{"op": "point", "id": "M3", "x": 3.0, "y": 0.25, "fixed": true}
+{"op": "point", "id": "M4", "x": 4.0, "y": 0.125, "fixed": true}
+{"op": "point", "id": "M5", "x": 5.0, "y": 0.0625, "fixed": true}
+{"op": "point", "id": "M6", "x": 6.0, "y": 0.03125, "fixed": true}
+{"op": "point", "id": "T7", "x": 7.0, "y": -0.09375, "fixed": true}
+{"op": "line", "id": "base", "through": ["O", "B7"], "color": "#94A3B8", "strokeWidth": 1.4}
+{"op": "segment", "id": "up1", "from": "B1", "to": "T1", "color": "#2563EB", "strokeWidth": 2.6}
+{"op": "segment", "id": "up2", "from": "B2", "to": "T2", "color": "#2563EB", "strokeWidth": 2.6}
+{"op": "segment", "id": "up3", "from": "B3", "to": "T3", "color": "#2563EB", "strokeWidth": 2.6}
+{"op": "segment", "id": "up4", "from": "B4", "to": "T4", "color": "#2563EB", "strokeWidth": 2.6}
+{"op": "segment", "id": "up5", "from": "B5", "to": "T5", "color": "#2563EB", "strokeWidth": 2.6}
+{"op": "segment", "id": "up6", "from": "B6", "to": "T6", "color": "#2563EB", "strokeWidth": 2.6}
+{"op": "segment", "id": "dn2", "from": "T2", "to": "M2", "color": "#E11D48", "strokeWidth": 2.2}
+{"op": "segment", "id": "dn3", "from": "T3", "to": "M3", "color": "#E11D48", "strokeWidth": 2.2}
+{"op": "segment", "id": "dn4", "from": "T4", "to": "M4", "color": "#E11D48", "strokeWidth": 2.2}
+{"op": "segment", "id": "dn5", "from": "T5", "to": "M5", "color": "#E11D48", "strokeWidth": 2.2}
+{"op": "segment", "id": "dn6", "from": "T6", "to": "M6", "color": "#E11D48", "strokeWidth": 2.2}
+{"op": "segment", "id": "rem2", "from": "B2", "to": "M2", "color": "#059669", "strokeWidth": 3.0}
+{"op": "segment", "id": "rem3", "from": "B3", "to": "M3", "color": "#059669", "strokeWidth": 3.0}
+{"op": "segment", "id": "rem4", "from": "B4", "to": "M4", "color": "#059669", "strokeWidth": 3.0}
+{"op": "segment", "id": "rem5", "from": "B5", "to": "M5", "color": "#059669", "strokeWidth": 3.0}
+{"op": "segment", "id": "rem6", "from": "B6", "to": "M6", "color": "#059669", "strokeWidth": 3.0}
+{"op": "segment", "id": "tail", "from": "B7", "to": "T7", "color": "#E11D48", "strokeWidth": 2.2, "dash": 1}
+{"op": "point", "id": "Q0", "x": 8.0, "y": 0.0, "fixed": true}
+{"op": "point", "id": "Q1", "x": 9.0, "y": 1.0, "fixed": true}
+{"op": "point", "id": "Q2", "x": 10.0, "y": 2.0, "fixed": true}
+{"op": "point", "id": "Q3", "x": 11.0, "y": 2.75, "fixed": true}
+{"op": "point", "id": "Q4", "x": 12.0, "y": 3.25, "fixed": true}
+{"op": "point", "id": "Q5", "x": 13.0, "y": 3.5625, "fixed": true}
+{"op": "point", "id": "Q6", "x": 14.0, "y": 3.75, "fixed": true}
+{"op": "point", "id": "C1", "x": 8.0, "y": 1.0, "fixed": true}
+{"op": "point", "id": "C2", "x": 9.0, "y": 2.0, "fixed": true}
+{"op": "point", "id": "C3", "x": 10.0, "y": 2.75, "fixed": true}
+{"op": "point", "id": "C4", "x": 11.0, "y": 3.25, "fixed": true}
+{"op": "point", "id": "C5", "x": 12.0, "y": 3.5625, "fixed": true}
+{"op": "point", "id": "C6", "x": 13.0, "y": 3.75, "fixed": true}
+{"op": "point", "id": "G1", "x": 9.0, "y": 4.0, "fixed": true}
+{"op": "point", "id": "G2", "x": 10.0, "y": 4.0, "fixed": true}
+{"op": "point", "id": "G3", "x": 11.0, "y": 4.0, "fixed": true}
+{"op": "point", "id": "G4", "x": 12.0, "y": 4.0, "fixed": true}
+{"op": "point", "id": "G5", "x": 13.0, "y": 4.0, "fixed": true}
+{"op": "point", "id": "G6", "x": 14.0, "y": 4.0, "fixed": true}
+{"op": "point", "id": "L0", "x": 8.0, "y": 4.0, "fixed": true}
+{"op": "point", "id": "L1", "x": 14.5, "y": 4.0, "fixed": true}
+{"op": "line", "id": "lim", "through": ["L0", "L1"], "color": "#7C3AED", "strokeWidth": 1.8, "dash": 2}
+{"op": "function", "id": "fS", "expr": "4-(x-6)/2^(x-9)", "from": 8.8, "to": 14.2, "color": "#0D9488", "strokeWidth": 2.2}
+{"op": "segment", "id": "h1", "from": "C1", "to": "Q1", "color": "#2563EB", "strokeWidth": 2.2}
+{"op": "segment", "id": "h2", "from": "C2", "to": "Q2", "color": "#2563EB", "strokeWidth": 2.2}
+{"op": "segment", "id": "h3", "from": "C3", "to": "Q3", "color": "#2563EB", "strokeWidth": 2.2}
+{"op": "segment", "id": "h4", "from": "C4", "to": "Q4", "color": "#2563EB", "strokeWidth": 2.2}
+{"op": "segment", "id": "h5", "from": "C5", "to": "Q5", "color": "#2563EB", "strokeWidth": 2.2}
+{"op": "segment", "id": "h6", "from": "C6", "to": "Q6", "color": "#2563EB", "strokeWidth": 2.2}
+{"op": "segment", "id": "v1", "from": "Q0", "to": "Q1", "color": "#2563EB", "strokeWidth": 2.2}
+{"op": "segment", "id": "v2", "from": "Q1", "to": "Q2", "color": "#2563EB", "strokeWidth": 2.2}
+{"op": "segment", "id": "v3", "from": "Q2", "to": "Q3", "color": "#2563EB", "strokeWidth": 2.2}
+{"op": "segment", "id": "v4", "from": "Q3", "to": "Q4", "color": "#2563EB", "strokeWidth": 2.2}
+{"op": "segment", "id": "v5", "from": "Q4", "to": "Q5", "color": "#2563EB", "strokeWidth": 2.2}
+{"op": "segment", "id": "v6", "from": "Q5", "to": "Q6", "color": "#2563EB", "strokeWidth": 2.2}
+{"op": "segment", "id": "gap1", "from": "Q1", "to": "G1", "color": "#F59E0B", "strokeWidth": 2.0, "dash": 1}
+{"op": "segment", "id": "gap2", "from": "Q2", "to": "G2", "color": "#F59E0B", "strokeWidth": 2.0, "dash": 1}
+{"op": "segment", "id": "gap3", "from": "Q3", "to": "G3", "color": "#F59E0B", "strokeWidth": 2.0, "dash": 1}
+{"op": "segment", "id": "gap4", "from": "Q4", "to": "G4", "color": "#F59E0B", "strokeWidth": 2.0, "dash": 1}
+{"op": "segment", "id": "gap5", "from": "Q5", "to": "G5", "color": "#F59E0B", "strokeWidth": 2.0, "dash": 1}
+{"op": "segment", "id": "gap6", "from": "Q6", "to": "G6", "color": "#F59E0B", "strokeWidth": 2.0, "dash": 1}
+{"op": "style", "target": "up1", "color": "#2563EB", "strokeWidth": 3.0}
+{"op": "style", "target": "dn2", "color": "#E11D48", "strokeWidth": 2.8}
+{"op": "style", "target": "rem2", "color": "#059669", "strokeWidth": 3.4}
+{"op": "style", "target": "tail", "color": "#E11D48", "strokeWidth": 2.6}
+{"op": "style", "target": "fS", "color": "#0D9488", "strokeWidth": 2.6}
+{"op": "style", "target": "lim", "color": "#7C3AED", "strokeWidth": 2.0}
+{"op": "style", "target": "Q6", "color": "#F59E0B", "strokeWidth": 5}
+{"op": "style", "target": "G6", "color": "#F59E0B", "strokeWidth": 4}
+{"op": "verify", "kind": "evaluate", "expr": "1/2", "expect": 0.5, "tol": 1e-05, "label": "公比 q=1/2"}
+{"op": "verify", "kind": "evaluate", "expr": "1", "expect": 1, "tol": 1e-05, "label": "a₁=1·q⁰=1"}
+{"op": "verify", "kind": "evaluate", "expr": "2/2", "expect": 1, "tol": 1e-05, "label": "a₂=2·q¹=1"}
+{"op": "verify", "kind": "evaluate", "expr": "3/4", "expect": 0.75, "tol": 1e-05, "label": "a₃=3·q²=3/4=0.75"}
+{"op": "verify", "kind": "evaluate", "expr": "4/8", "expect": 0.5, "tol": 1e-05, "label": "a₄=4·q³=0.5"}
+{"op": "verify", "kind": "evaluate", "expr": "5/16", "expect": 0.3125, "tol": 1e-05, "label": "a₅=5·q⁴=0.3125"}
+{"op": "verify", "kind": "evaluate", "expr": "6/32", "expect": 0.1875, "tol": 1e-05, "label": "a₆=6·q⁵=0.1875"}
+{"op": "verify", "kind": "evaluate", "expr": "1+2/2+3/4+4/8+5/16+6/32", "expect": 3.75, "tol": 1e-05, "label": "S₆ 逐项求和=3.75"}
+{"op": "verify", "kind": "evaluate", "expr": "4*(1-7/64+6/128)", "expect": 3.75, "tol": 1e-05, "label": "通用闭式 [1−(n+1)qⁿ+nqⁿ⁺¹]/(1−q)²=4*(1−7/64+6/128)=3.75"}
+{"op": "verify", "kind": "evaluate", "expr": "4-(6+2)/2^5", "expect": 3.75, "tol": 1e-05, "label": "q=1/2 化简闭式 S₆=4−(n+2)/2^(n−1)=3.75"}
+{"op": "verify", "kind": "evaluate", "expr": "1+2/2", "expect": 2, "tol": 1e-05, "label": "S₂=2"}
+{"op": "verify", "kind": "evaluate", "expr": "4-(3+2)/2^2", "expect": 2.75, "tol": 1e-05, "label": "S₃=2.75"}
+{"op": "verify", "kind": "evaluate", "expr": "4-(4+2)/2^3", "expect": 3.25, "tol": 1e-05, "label": "S₄=3.25"}
+{"op": "verify", "kind": "evaluate", "expr": "4-(5+2)/2^4", "expect": 3.5625, "tol": 1e-05, "label": "S₅=3.5625"}
+{"op": "verify", "kind": "evaluate", "expr": "1+0.5+0.25+0.125+0.0625+0.03125", "expect": 1.96875, "tol": 1e-05, "label": "错位残差列 Σq^(k−1)=1.96875"}
+{"op": "verify", "kind": "evaluate", "expr": "2*(1-1/64)", "expect": 1.96875, "tol": 1e-05, "label": "等比数列和 (1−q⁶)/(1−q)=2*(1−1/64)=1.96875"}
+{"op": "verify", "kind": "evaluate", "expr": "6/64", "expect": 0.09375, "tol": 1e-05, "label": "错位相减尾项 n·qⁿ=q·a₆=6/64=0.09375"}
+{"op": "verify", "kind": "evaluate", "expr": "1.96875-0.09375", "expect": 1.875, "tol": 1e-05, "label": "(1−q)S₆=Σq^(k−1)−n·qⁿ=1.875"}
+{"op": "verify", "kind": "evaluate", "expr": "2*(1-1/64)-6/64", "expect": 1.875, "tol": 1e-05, "label": "(1−q)S₆ 闭式合并=1.875"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5*3.75", "expect": 1.875, "tol": 1e-05, "label": "q·S₆=0.5*3.75=1.875"}
+{"op": "verify", "kind": "evaluate", "expr": "3.75-1.875", "expect": 1.875, "tol": 1e-05, "label": "S₆−qS₆=(1−q)S₆=1.875"}
+{"op": "verify", "kind": "evaluate", "expr": "1-0.5", "expect": 0.5, "tol": 1e-05, "label": "第2列错位差 a₂−q·a₁=1−0.5=q¹=0.5"}
+{"op": "verify", "kind": "evaluate", "expr": "0.75-0.5", "expect": 0.25, "tol": 1e-05, "label": "第3列错位差 a₃−q·a₂=0.75−0.5=q²=0.25"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5-0.375", "expect": 0.125, "tol": 1e-05, "label": "第4列错位差 a₄−q·a₃=0.5−0.375=q³=0.125"}
+{"op": "verify", "kind": "evaluate", "expr": "0.3125-0.25", "expect": 0.0625, "tol": 1e-05, "label": "第5列错位差 a₅−q·a₄=0.3125−0.25=q⁴=0.0625"}
+{"op": "verify", "kind": "evaluate", "expr": "0.1875-0.15625", "expect": 0.03125, "tol": 1e-05, "label": "第6列错位差 a₆−q·a₅=0.1875−0.15625=q⁵=0.03125"}
+{"op": "verify", "kind": "evaluate", "expr": "4-1", "expect": 3, "tol": 1e-05, "label": "极限缺口 4−S₁=3"}
+{"op": "verify", "kind": "evaluate", "expr": "4-2", "expect": 2, "tol": 1e-05, "label": "极限缺口 4−S₂=2"}
+{"op": "verify", "kind": "evaluate", "expr": "4-2.75", "expect": 1.25, "tol": 1e-05, "label": "极限缺口 4−S₃=1.25"}
+{"op": "verify", "kind": "evaluate", "expr": "4-3.25", "expect": 0.75, "tol": 1e-05, "label": "极限缺口 4−S₄=0.75"}
+{"op": "verify", "kind": "evaluate", "expr": "4-3.5625", "expect": 0.4375, "tol": 1e-05, "label": "极限缺口 4−S₅=0.4375"}
+{"op": "verify", "kind": "evaluate", "expr": "4-3.75", "expect": 0.25, "tol": 1e-05, "label": "极限缺口 4−S₆=(n+2)/2^(n−1)=0.25"}
+{"op": "verify", "kind": "evaluate", "expr": "4-(6+2)/2^5+8/32", "expect": 4, "tol": 1e-05, "label": "闭式 S₆+缺口 4−S₆=极限 4"}
+{"op": "verify", "kind": "evaluate", "expr": "4-(9-6)/2^0", "expect": 1, "tol": 1e-05, "label": "连续延拓 fS(9)=S₁=1"}
+{"op": "verify", "kind": "evaluate", "expr": "4-(14-6)/2^5", "expect": 3.75, "tol": 1e-05, "label": "连续延拓 fS(14)=S₆=3.75"}
+{"op": "verify", "kind": "distance", "of": ["B1", "T1"], "expect": 1, "tol": 1e-05, "label": "|B1T1|=a₁=1"}
+{"op": "verify", "kind": "distance", "of": ["B2", "T2"], "expect": 1, "tol": 1e-05, "label": "|B2T2|=a₂=1"}
+{"op": "verify", "kind": "distance", "of": ["B3", "T3"], "expect": 0.75, "tol": 1e-05, "label": "|B3T3|=a₃=0.75"}
+{"op": "verify", "kind": "distance", "of": ["B4", "T4"], "expect": 0.5, "tol": 1e-05, "label": "|B4T4|=a₄=0.5"}
+{"op": "verify", "kind": "distance", "of": ["B5", "T5"], "expect": 0.3125, "tol": 1e-05, "label": "|B5T5|=a₅=0.3125"}
+{"op": "verify", "kind": "distance", "of": ["B6", "T6"], "expect": 0.1875, "tol": 1e-05, "label": "|B6T6|=a₆=0.1875"}
+{"op": "verify", "kind": "distance", "of": ["T2", "M2"], "expect": 0.5, "tol": 1e-05, "label": "错位下移段 |T2M2|=q·a₁=0.5"}
+{"op": "verify", "kind": "distance", "of": ["T3", "M3"], "expect": 0.5, "tol": 1e-05, "label": "错位下移段 |T3M3|=q·a₂=0.5"}
+{"op": "verify", "kind": "distance", "of": ["T4", "M4"], "expect": 0.375, "tol": 1e-05, "label": "错位下移段 |T4M4|=q·a₃=0.375"}
+{"op": "verify", "kind": "distance", "of": ["T5", "M5"], "expect": 0.25, "tol": 1e-05, "label": "错位下移段 |T5M5|=q·a₄=0.25"}
+{"op": "verify", "kind": "distance", "of": ["T6", "M6"], "expect": 0.15625, "tol": 1e-05, "label": "错位下移段 |T6M6|=q·a₅=0.15625"}
+{"op": "verify", "kind": "distance", "of": ["B2", "M2"], "expect": 0.5, "tol": 1e-05, "label": "残差 |B2M2|=q¹=0.5"}
+{"op": "verify", "kind": "distance", "of": ["B3", "M3"], "expect": 0.25, "tol": 1e-05, "label": "残差 |B3M3|=q²=0.25"}
+{"op": "verify", "kind": "distance", "of": ["B4", "M4"], "expect": 0.125, "tol": 1e-05, "label": "残差 |B4M4|=q³=0.125"}
+{"op": "verify", "kind": "distance", "of": ["B5", "M5"], "expect": 0.0625, "tol": 1e-05, "label": "残差 |B5M5|=q⁴=0.0625"}
+{"op": "verify", "kind": "distance", "of": ["B6", "M6"], "expect": 0.03125, "tol": 1e-05, "label": "残差 |B6M6|=q⁵=0.03125"}
+{"op": "verify", "kind": "distance", "of": ["B7", "T7"], "expect": 0.09375, "tol": 1e-05, "label": "错位尾段 |B7T7|=q·a₆=6/64=0.09375"}
+{"op": "verify", "kind": "distance", "of": ["Q1", "G1"], "expect": 3, "tol": 1e-05, "label": "极限缺口 |Q1G1|=4−S₁=3"}
+{"op": "verify", "kind": "distance", "of": ["Q2", "G2"], "expect": 2, "tol": 1e-05, "label": "极限缺口 |Q2G2|=4−S₂=2"}
+{"op": "verify", "kind": "distance", "of": ["Q3", "G3"], "expect": 1.25, "tol": 1e-05, "label": "极限缺口 |Q3G3|=4−S₃=1.25"}
+{"op": "verify", "kind": "distance", "of": ["Q4", "G4"], "expect": 0.75, "tol": 1e-05, "label": "极限缺口 |Q4G4|=4−S₄=0.75"}
+{"op": "verify", "kind": "distance", "of": ["Q5", "G5"], "expect": 0.4375, "tol": 1e-05, "label": "极限缺口 |Q5G5|=4−S₅=0.4375"}
+{"op": "verify", "kind": "distance", "of": ["Q6", "G6"], "expect": 0.25, "tol": 1e-05, "label": "极限缺口 |Q6G6|=4−S₆=0.25"}
+{"op": "verify", "kind": "collinear", "of": ["B1", "T1", "M1"], "expect": 0, "tol": 1e-05, "label": "第1列 B1/T1/M1 三点共线（竖直错位列）"}
+{"op": "verify", "kind": "collinear", "of": ["B2", "T2", "M2"], "expect": 0, "tol": 1e-05, "label": "第2列 B2/T2/M2 三点共线（竖直错位列）"}
+{"op": "verify", "kind": "collinear", "of": ["B3", "T3", "M3"], "expect": 0, "tol": 1e-05, "label": "第3列 B3/T3/M3 三点共线（竖直错位列）"}
+{"op": "verify", "kind": "collinear", "of": ["B4", "T4", "M4"], "expect": 0, "tol": 1e-05, "label": "第4列 B4/T4/M4 三点共线（竖直错位列）"}
+{"op": "verify", "kind": "collinear", "of": ["B5", "T5", "M5"], "expect": 0, "tol": 1e-05, "label": "第5列 B5/T5/M5 三点共线（竖直错位列）"}
+{"op": "verify", "kind": "collinear", "of": ["B6", "T6", "M6"], "expect": 0, "tol": 1e-05, "label": "第6列 B6/T6/M6 三点共线（竖直错位列）"}
+{"op": "verify", "kind": "collinear", "of": ["O", "B1", "B2", "B3", "B4", "B5", "B6", "B7"], "expect": 0, "tol": 1e-05, "label": "左区基线八点共线"}
+{"op": "verify", "kind": "collinear", "of": ["G1", "G2", "G3", "G4", "G5", "G6", "L0", "L1"], "expect": 0, "tol": 1e-05, "label": "极限线 y=4 上八点共线"}
+{"op": "verify", "kind": "online", "of": ["G1", "lim"], "expect": 0, "tol": 1e-05, "label": "G1 在极限线 lim 上"}
+{"op": "verify", "kind": "online", "of": ["G2", "lim"], "expect": 0, "tol": 1e-05, "label": "G2 在极限线 lim 上"}
+{"op": "verify", "kind": "online", "of": ["G3", "lim"], "expect": 0, "tol": 1e-05, "label": "G3 在极限线 lim 上"}
+{"op": "verify", "kind": "online", "of": ["G4", "lim"], "expect": 0, "tol": 1e-05, "label": "G4 在极限线 lim 上"}
+{"op": "verify", "kind": "online", "of": ["G5", "lim"], "expect": 0, "tol": 1e-05, "label": "G5 在极限线 lim 上"}
+{"op": "verify", "kind": "online", "of": ["G6", "lim"], "expect": 0, "tol": 1e-05, "label": "G6 在极限线 lim 上"}
+{"op": "verify", "kind": "perpendicular", "of": ["B2", "T2", "O", "B7"], "expect": 0, "tol": 0.5, "label": "第2列错位竖段 B2T2⊥基线 base"}
+{"op": "verify", "kind": "perpendicular", "of": ["B3", "T3", "O", "B7"], "expect": 0, "tol": 0.5, "label": "第3列错位竖段 B3T3⊥基线 base"}
+{"op": "verify", "kind": "perpendicular", "of": ["B4", "T4", "O", "B7"], "expect": 0, "tol": 0.5, "label": "第4列错位竖段 B4T4⊥基线 base"}
+{"op": "verify", "kind": "perpendicular", "of": ["B5", "T5", "O", "B7"], "expect": 0, "tol": 0.5, "label": "第5列错位竖段 B5T5⊥基线 base"}
+{"op": "verify", "kind": "perpendicular", "of": ["B6", "T6", "O", "B7"], "expect": 0, "tol": 0.5, "label": "第6列错位竖段 B6T6⊥基线 base"}
+{"op": "verify", "kind": "perpendicular", "of": ["Q1", "G1", "L0", "L1"], "expect": 0, "tol": 0.5, "label": "缺口 Q1G1⊥极限线 lim"}
+{"op": "verify", "kind": "perpendicular", "of": ["Q2", "G2", "L0", "L1"], "expect": 0, "tol": 0.5, "label": "缺口 Q2G2⊥极限线 lim"}
+{"op": "verify", "kind": "perpendicular", "of": ["Q3", "G3", "L0", "L1"], "expect": 0, "tol": 0.5, "label": "缺口 Q3G3⊥极限线 lim"}
+{"op": "verify", "kind": "perpendicular", "of": ["Q4", "G4", "L0", "L1"], "expect": 0, "tol": 0.5, "label": "缺口 Q4G4⊥极限线 lim"}
+{"op": "verify", "kind": "perpendicular", "of": ["Q5", "G5", "L0", "L1"], "expect": 0, "tol": 0.5, "label": "缺口 Q5G5⊥极限线 lim"}
+{"op": "verify", "kind": "perpendicular", "of": ["Q6", "G6", "L0", "L1"], "expect": 0, "tol": 0.5, "label": "缺口 Q6G6⊥极限线 lim"}
+{"op": "verify", "kind": "parallel", "of": ["B2", "T2", "B6", "T6"], "expect": 0, "tol": 0.5, "label": "各错位列互相平行"}
+{"op": "verify", "kind": "parallel", "of": ["Q1", "G1", "Q6", "G6"], "expect": 0, "tol": 0.5, "label": "六条极限缺口互相平行"}
+{"op": "verify", "kind": "parallel", "of": ["L0", "L1", "O", "B7"], "expect": 0, "tol": 0.5, "label": "极限线 lim∥左区基线 base"}
+{"op": "verify", "kind": "parallel", "of": ["C1", "Q1", "O", "B7"], "expect": 0, "tol": 0.5, "label": "第1级阶梯顶边 C1Q1∥基线 base"}
+{"op": "verify", "kind": "parallel", "of": ["C2", "Q2", "O", "B7"], "expect": 0, "tol": 0.5, "label": "第2级阶梯顶边 C2Q2∥基线 base"}
+{"op": "verify", "kind": "parallel", "of": ["C3", "Q3", "O", "B7"], "expect": 0, "tol": 0.5, "label": "第3级阶梯顶边 C3Q3∥基线 base"}
+{"op": "verify", "kind": "parallel", "of": ["C4", "Q4", "O", "B7"], "expect": 0, "tol": 0.5, "label": "第4级阶梯顶边 C4Q4∥基线 base"}
+{"op": "verify", "kind": "parallel", "of": ["C5", "Q5", "O", "B7"], "expect": 0, "tol": 0.5, "label": "第5级阶梯顶边 C5Q5∥基线 base"}
+{"op": "verify", "kind": "parallel", "of": ["C6", "Q6", "O", "B7"], "expect": 0, "tol": 0.5, "label": "第6级阶梯顶边 C6Q6∥基线 base"}
+{"op": "verify", "kind": "angle", "of": ["T2", "B2", "O"], "expect": 90, "tol": 0.5, "label": "∠T2B2O=90°（竖直错位列与基线）"}
+{"op": "verify", "kind": "angle", "of": ["Q6", "G6", "L1"], "expect": 90, "tol": 0.5, "label": "∠Q6G6L1=90°（缺口垂直极限线）"}
+{"op": "inspect", "ids": ["O", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "T1", "T2", "T3", "T4", "T5", "T6", "M1", "M2", "M3", "M4", "M5", "M6", "T7", "base", "up1", "up2", "up3", "up4", "up5", "up6", "dn2", "dn3", "dn4", "dn5", "dn6", "rem2", "rem3", "rem4", "rem5", "rem6", "tail", "Q0", "Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "C1", "C2", "C3", "C4", "C5", "C6", "G1", "G2", "G3", "G4", "G5", "G6", "L0", "L1", "lim", "fS", "h1", "h2", "h3", "h4", "h5", "h6", "v1", "v2", "v3", "v4", "v5", "v6", "gap1", "gap2", "gap3", "gap4", "gap5", "gap6"]}
+// 变式 A（换公比与项数）：如 q=1/3、aₙ=n/3^(n−1)（Sₙ=[1−(n+1)/3ⁿ+n/3ⁿ⁺¹]/(2/3)²，极限 9/4=2.25）
+//   或 q=2/3 发散情形，须重算 aₖ、错位差 q^(k−1)、尾项 n·qⁿ、闭式、极限线 y=1/(1−q)² 与全部 evaluate/distance 常量式，别照抄 1/2 与极限 4。
+// 变式 B（只画错位消去或只画部分和）：只留左区 O/B1..B7/T1..T6/M1..M6/base/up*/dn*/rem*/tail 与错位差/残差和/(1−q)S₆ verify，
+//   或只留右区 Q0..Q6/C1..C6/G1..G6/L0/L1/lim/fS/h*/v*/gap* 与闭式/缺口/延拓 verify，去掉无关图元与 verify，避免悬空引用。
+// 变式 C（快照上改）：先 inspect 回读 O/B*/T*/M*/Q*/C*/G*/lim/fS 与 up*/dn*/rem*/gap*；改 n 或 q 时同步 move 对应点或按例31 remove 旧段后按同名 id 重建，只补偏差 verify，不 clear 整板。
+// 注意：错位一格是「Sₙ 与 qSₙ 横向错 1 列」——第 k 列上伸 aₖ=k·q^(k−1)、下折 q·aₖ₋₁=(k−1)·q^(k−1)，
+//   切勿把下折段误写成 q·aₖ（那会得到零残差）；x=n+1 必须补尾段 −n·qⁿ，否则 (1−q)Sₙ 少减 0.09375；
+//   所有坐标与 evaluate 一律数值化纯算术常量式（"1+2/2+3/4+4/8+5/16+6/32"、"4-(6+2)/2^5"、"1.96875-0.09375"），
+//   不写 Σ()/sum()/"pi"/"π"/滑动条名；fS 的 2^(x−9) 是指数函数（不是 2x−9），用 verify evaluate 在 x=9/14 两处回读确认与 S₁/S₆ 一致；
+//   online 第二项只认 line/segment/ray/xaxis/yaxis，不认 function id fS。
+// 与例143（裂项相消：同位等长正负抵消、首尾剩余）、例141（二阶递推包络）、例118（数列通项）方向不同，勿互相顶替；本例专攻"错位一格→同列相减→等比残差+尾项→闭式→极限缺口"闭环。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
