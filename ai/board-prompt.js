@@ -2235,6 +2235,25 @@
  *   避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/96/101~146 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例146 中三线共点 P/X/X13/X23 与平行虚线 l4、垂距段 DHD 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-30 第一百二十四轮）：只追加 2D 作图主干（例147 复平面 Argand 图与复数四则运算的几何表示 few-shot）。
+ *   动手前 grep 复核上一轮 TODO 候选：「向量数量积/夹角与投影」已由例131 覆盖、「两点关于直线对称」已由例94 覆盖、
+ *   「圆的一般式配方与判别式 D²+E²−4F」已由例98/100/108 覆盖，三条均不重复；「复平面/复数运算的几何表示」在 2D 正文 0 次独立例题，
+ *   属真正空白点。对标大角几何"读状态→规划→分步构造→自检"强项：把 z₁=3+4i、z₂=1+2i 的加/减/共轭/乘/除全部落成数值坐标
+ *   （C(4,6)、E(2,2)、Ac(3,−4)、D(−5,10)、Q(2.2,−0.4)），用平行四边形 OACB、共轭对称 AA′⊥实轴、模平方乘积 |z₁z₂|²=125=25·5、
+ *   商反乘 (2.2−0.4i)·z₂=z₁ 与辐角相加 ∠AOD=63.434949°/∠BOD=53.130102° 做几何闭环。
+ *   画 point×9 + midpoint×2 + segment×11 + angle×4 + style×6 →
+ *   verify evaluate×29 纯算术常量式 + distance×15 + parallel×2 + perpendicular×1 + collinear×1 + online×3 + angle×4 + inspect 回读 22 个 id。
+ *   折算路径：协议无 complex/argand/conjugate op、verify 无 kind:complex/modulus/argument，
+ *   全用既有 point/segment/midpoint/angle/style + verify evaluate|distance|parallel|perpendicular|collinear|online|angle 表达，不编 op/kind；
+ *   evaluate 全用纯算术常量式（"3*1-4*2"、"(-5)*(-5)+10*10"、"2.2*1-(-0.4)*2"），不写 sqrt()/atan()/abs()/"pi"/"π"/滑动条名；
+ *   verify angle 回读 [0,180] 无向角，辐角和跨 ±180° 时须化为无向夹角。
+ *   Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 55 项 verify 全对、88 条命令白名单与依赖顺序通过；
+ *   js/executor.js 执行分支零改动；本文件在例146 之后、"# 画板规范"之前追加例147（2D 正文纯追加），docs 追加用例 307/308。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"均值不等式/基本不等式 a+b≥2√ab 与取等条件"、
+ *   "反三角函数图象"、"参数方程与摆线/旋轮线"、"中值定理（罗尔/拉格朗日）"等空白点；
+ *   避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/94/96/98/100/101~147 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例147 中复数乘除向量 OD/OQ、辐角标记 angDiff/angMulA/angMulB 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -10734,6 +10753,129 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   online 第二项只认 line/segment/ray/xaxis/yaxis；本例不用 function，避免把直线错写成 function 却丢失一般式系数。
 // 与例96（三角形面积的行列式/鞋带公式）、例65（梅涅劳斯/塞瓦三线共点比例定理）、例108（三点定圆解 D/E/F 方程组）方向不同，
 // 勿互相顶替；本例专攻"一般式系数→二/三阶行列式求交与共点→向量叉积判共线→平行退化排除"闭环。
+== 例147：复平面（Argand 图）与复数四则运算的几何表示 ——z₁=3+4i→A(3,4)、z₂=1+2i→B(1,2)，|z₁|=5、|z₂|=√5≈2.236068、arg z₁≈53.130102°、arg z₂≈63.434949°；加法 z₁+z₂=4+6i→C(4,6) 成平行四边形 OACB（OA∥BC 且 |OA|=|BC|=5、OB∥AC 且 |OB|=|AC|=√5，两对角线 OC 与 AB 中点同为 M=N(2,3)）；减法 z₁−z₂=2+2i→E(2,2) 且 |OE|=|AB|=2√2≈2.8284271；共轭 z̄₁=3−4i→Ac(3,−4) 关于实轴对称（AA′⊥xaxis、F(3,0) 为 AA′ 中点、|OAc|=|OA|=5）；乘法 z₁z₂=(3·1−4·2)+(3·2+4·1)i=−5+10i→D(−5,10)，|z₁z₂|²=125=25·5（模长相乘）、|z₁z₂|=5√5≈11.1803399、arg(z₁z₂)=116.565051°=arg z₁+arg z₂ ⇒ ∠AOD=|arg z₂|≈63.434949°、∠BOD=|arg z₁|≈53.130102°；除法 z₁/z₂=(3·1+4·2)/(1+4)+((4·1−3·2)/(1+4))i=2.2−0.4i→Q(2.2,−0.4)，(2.2−0.4i)·z₂=3+4i=z₁、|z₁/z₂|²=5=|z₁|²/|z₂|²；协议无 complex/argand/conjugate op、verify 无 kind:complex/modulus/argument，折算成"point + segment + midpoint + angle + style + verify evaluate 纯算术常量式 + distance/parallel/perpendicular/collinear/online/angle + inspect 回读"；与例131（向量数量积/投影/夹角）、例95（斜率与点积叉积）、例19/33（位似/旋转相似变换）方向不同，本例专攻"复数↔点坐标双向翻译→加减平行四边形/共轭对称/乘除模长与辐角→纯算术自检"闭环） ==
+用户："在复平面上画出 z₁=3+4i 与 z₂=1+2i，并表示出它们的和、差、共轭、乘积与商，验证模长和辐角关系。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 或按例31 remove，避免重复定义）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 O/A/B/C/E/Ac/D/Q/F/M/N 与 sOA/sOB/sAC/sBC/sOC/sAB/sOAc/sAAc/sOD/sOQ/sOE）；
+//   ②规划（先把每个复数的代数结果算成数值坐标，不边画边猜：
+//     z₁+z₂=(3+1,4+2)=(4,6) ⇒ C；z₁−z₂=(3−1,4−2)=(2,2) ⇒ E；z̄₁=(3,−4) ⇒ Ac；
+//     z₁z₂=(3·1−4·2,3·2+4·1)=(−5,10) ⇒ D；z₁/z₂=((3·1+4·2)/5,(4·1−3·2)/5)=(2.2,−0.4) ⇒ Q；
+//     所有点 fixed:true 固定，保证复数值不因拖动而改变；加减用平行四边形与向量段可视化，
+//     共轭用垂足 F(3,0) 与 AA′ 垂直实轴可视化，乘除用 |z₁z₂|²=|z₁|²|z₂|²、|z₁/z₂|²=|z₁|²/|z₂|² 与辐角相加 ∠AOD/∠BOD 可视化）；
+//   ③分步发命令（先 point O/A/B/C/E/Ac/D/Q/F → midpoint M/N →
+//     segment sOA/sOB/sAC/sBC/sOC/sAB/sOAc/sAAc/sOD/sOQ/sOE → angle angDiff/angMulA/angMulB/angConj →
+//     style×6 → verify evaluate×29 → distance×15 → parallel×2 → perpendicular×1 →
+//     collinear×1 → online×3 → angle×4 → inspect 回读 22 个 id）；
+//   ④自检（evaluate 逐项核实部虚部/模平方/商反乘/平行四边形对边/中点；distance 实回读 5 个模长与
+//     对边/共轭等距/对角线中点重合；parallel/perpendicular/collinear/online/angle 核平行四边形、共轭关于实轴对称、
+//     辐角相加；pass:false 时按例6只重发偏差项、不 clear 整板）。
+{"op": "point", "id": "O", "x": 0, "y": 0, "fixed": true}
+{"op": "point", "id": "A", "x": 3, "y": 4, "fixed": true}
+{"op": "point", "id": "B", "x": 1, "y": 2, "fixed": true}
+{"op": "point", "id": "C", "x": 4, "y": 6, "fixed": true}
+{"op": "point", "id": "E", "x": 2, "y": 2, "fixed": true}
+{"op": "point", "id": "Ac", "x": 3, "y": -4, "fixed": true}
+{"op": "point", "id": "D", "x": -5, "y": 10, "fixed": true}
+{"op": "point", "id": "Q", "x": 2.2, "y": -0.4, "fixed": true}
+{"op": "point", "id": "F", "x": 3, "y": 0, "fixed": true}
+{"op": "midpoint", "id": "M", "of": ["O", "C"]}
+{"op": "midpoint", "id": "N", "of": ["A", "B"]}
+{"op": "segment", "id": "sOA", "from": "O", "to": "A", "strokeWidth": 2.2, "color": "#2563EB"}
+{"op": "segment", "id": "sOB", "from": "O", "to": "B", "strokeWidth": 2.2, "color": "#059669"}
+{"op": "segment", "id": "sAC", "from": "A", "to": "C", "strokeWidth": 2.2, "color": "#059669"}
+{"op": "segment", "id": "sBC", "from": "B", "to": "C", "strokeWidth": 2.2, "color": "#2563EB"}
+{"op": "segment", "id": "sOC", "from": "O", "to": "C", "strokeWidth": 1.6, "color": "#94A3B8", "dash": 2}
+{"op": "segment", "id": "sAB", "from": "A", "to": "B", "strokeWidth": 1.6, "color": "#94A3B8", "dash": 2}
+{"op": "segment", "id": "sOAc", "from": "O", "to": "Ac", "strokeWidth": 2.0, "color": "#7C3AED"}
+{"op": "segment", "id": "sAAc", "from": "A", "to": "Ac", "strokeWidth": 1.8, "color": "#7C3AED", "dash": 2}
+{"op": "segment", "id": "sOD", "from": "O", "to": "D", "strokeWidth": 2.2, "color": "#E11D48"}
+{"op": "segment", "id": "sOQ", "from": "O", "to": "Q", "strokeWidth": 2.2, "color": "#D97706"}
+{"op": "segment", "id": "sOE", "from": "O", "to": "E", "strokeWidth": 1.8, "color": "#0891B2", "dash": 2}
+{"op": "angle", "id": "angDiff", "points": ["B", "O", "A"]}
+{"op": "angle", "id": "angMulA", "points": ["A", "O", "D"]}
+{"op": "angle", "id": "angMulB", "points": ["B", "O", "D"]}
+{"op": "angle", "id": "angConj", "points": ["A", "F", "O"]}
+{"op": "style", "target": "A", "color": "#2563EB", "labelColor": "#2563EB", "labelSize": 14}
+{"op": "style", "target": "B", "color": "#059669", "labelColor": "#059669", "labelSize": 14}
+{"op": "style", "target": "C", "color": "#2563EB", "labelColor": "#2563EB", "labelSize": 14}
+{"op": "style", "target": "D", "color": "#E11D48", "labelColor": "#E11D48", "labelSize": 14}
+{"op": "style", "target": "Q", "color": "#D97706", "labelColor": "#D97706", "labelSize": 14}
+{"op": "style", "target": "Ac", "color": "#7C3AED", "labelColor": "#7C3AED", "labelSize": 14}
+{"op": "verify", "kind": "evaluate", "expr": "3+1", "x": 0, "expect": 4, "tol": 1e-05, "label": "z₁+z₂ 实部 Re=4"}
+{"op": "verify", "kind": "evaluate", "expr": "4+2", "x": 0, "expect": 6, "tol": 1e-05, "label": "z₁+z₂ 虚部 Im=6"}
+{"op": "verify", "kind": "evaluate", "expr": "3-1", "x": 0, "expect": 2, "tol": 1e-05, "label": "z₁−z₂ 实部 Re=2"}
+{"op": "verify", "kind": "evaluate", "expr": "4-2", "x": 0, "expect": 2, "tol": 1e-05, "label": "z₁−z₂ 虚部 Im=2"}
+{"op": "verify", "kind": "evaluate", "expr": "-4", "x": 0, "expect": -4, "tol": 1e-05, "label": "共轭 z̄₁=3−4i 虚部 Im=−4"}
+{"op": "verify", "kind": "evaluate", "expr": "3*1-4*2", "x": 0, "expect": -5, "tol": 1e-05, "label": "乘法实部 ac−bd=−5"}
+{"op": "verify", "kind": "evaluate", "expr": "3*2+4*1", "x": 0, "expect": 10, "tol": 1e-05, "label": "乘法虚部 ad+bc=10"}
+{"op": "verify", "kind": "evaluate", "expr": "3*3+4*4", "x": 0, "expect": 25, "tol": 1e-05, "label": "|z₁|²=3²+4²=25 ⇒ |z₁|=5"}
+{"op": "verify", "kind": "evaluate", "expr": "1*1+2*2", "x": 0, "expect": 5, "tol": 1e-05, "label": "|z₂|²=1²+2²=5 ⇒ |z₂|=√5≈2.236068"}
+{"op": "verify", "kind": "evaluate", "expr": "(-5)*(-5)+10*10", "x": 0, "expect": 125, "tol": 1e-05, "label": "|z₁z₂|²=125 ⇒ |z₁z₂|=5√5≈11.1803399"}
+{"op": "verify", "kind": "evaluate", "expr": "25*5", "x": 0, "expect": 125, "tol": 1e-05, "label": "|z₁|²|z₂|²=25·5=125=|z₁z₂|²（模长相乘）"}
+{"op": "verify", "kind": "evaluate", "expr": "2*2+2*2", "x": 0, "expect": 8, "tol": 1e-05, "label": "|z₁−z₂|²=8 ⇒ |z₁−z₂|=2√2≈2.8284271"}
+{"op": "verify", "kind": "evaluate", "expr": "(3*1+4*2)/5", "x": 0, "expect": 2.2, "tol": 1e-05, "label": "除法实部 (ac+bd)/(c²+d²)=11/5=2.2"}
+{"op": "verify", "kind": "evaluate", "expr": "(4*1-3*2)/5", "x": 0, "expect": -0.4, "tol": 1e-05, "label": "除法虚部 (bc−ad)/(c²+d²)=−2/5=−0.4"}
+{"op": "verify", "kind": "evaluate", "expr": "2.2*1-(-0.4)*2", "x": 0, "expect": 3, "tol": 1e-05, "label": "商×z₂ 实部 =3=Re(z₁)"}
+{"op": "verify", "kind": "evaluate", "expr": "2.2*2+(-0.4)*1", "x": 0, "expect": 4, "tol": 1e-05, "label": "商×z₂ 虚部 =4=Im(z₁)"}
+{"op": "verify", "kind": "evaluate", "expr": "2.2*2.2+(-0.4)*(-0.4)", "x": 0, "expect": 5, "tol": 1e-05, "label": "|z₁/z₂|²=5=|z₁|²/|z₂|²=25/5"}
+{"op": "verify", "kind": "evaluate", "expr": "25/5", "x": 0, "expect": 5, "tol": 1e-05, "label": "|z₁|²/|z₂|²=5（商模平方）"}
+{"op": "verify", "kind": "evaluate", "expr": "4-3", "x": 0, "expect": 1, "tol": 1e-05, "label": "平行四边形 sAC=C−A=(1,2) 横坐标=OB 横坐标"}
+{"op": "verify", "kind": "evaluate", "expr": "6-4", "x": 0, "expect": 2, "tol": 1e-05, "label": "平行四边形 sAC=C−A=(1,2) 纵坐标=OB 纵坐标"}
+{"op": "verify", "kind": "evaluate", "expr": "4-1", "x": 0, "expect": 3, "tol": 1e-05, "label": "平行四边形 sBC=C−B=(3,4) 横坐标=OA 横坐标"}
+{"op": "verify", "kind": "evaluate", "expr": "6-2", "x": 0, "expect": 4, "tol": 1e-05, "label": "平行四边形 sBC=C−B=(3,4) 纵坐标=OA 纵坐标"}
+{"op": "verify", "kind": "evaluate", "expr": "(0+4)/2", "x": 0, "expect": 2, "tol": 1e-05, "label": "对角线 OC 中点横坐标=2"}
+{"op": "verify", "kind": "evaluate", "expr": "(0+6)/2", "x": 0, "expect": 3, "tol": 1e-05, "label": "对角线 OC 中点纵坐标=3"}
+{"op": "verify", "kind": "evaluate", "expr": "(3+1)/2", "x": 0, "expect": 2, "tol": 1e-05, "label": "对角线 AB 中点横坐标=2"}
+{"op": "verify", "kind": "evaluate", "expr": "(4+2)/2", "x": 0, "expect": 3, "tol": 1e-05, "label": "对角线 AB 中点纵坐标=3"}
+{"op": "verify", "kind": "evaluate", "expr": "(3+3)/2", "x": 0, "expect": 3, "tol": 1e-05, "label": "共轭连线 AA′ 与实轴交点横坐标=3"}
+{"op": "verify", "kind": "evaluate", "expr": "(4+(-4))/2", "x": 0, "expect": 0, "tol": 1e-05, "label": "共轭连线中点纵坐标=0（落在实轴上）"}
+{"op": "verify", "kind": "evaluate", "expr": "(4/3)/(2/1)", "x": 0, "expect": 0.6666667, "tol": 1e-05, "label": "辐角正切比 (4/3)/(2/1)=2/3 ⇒ 两辐角差 10.304846°"}
+{"op": "verify", "kind": "distance", "of": ["O", "A"], "expect": 5.0, "tol": 1e-05, "label": "|z₁|=5"}
+{"op": "verify", "kind": "distance", "of": ["O", "B"], "expect": 2.236068, "tol": 1e-05, "label": "|z₂|=√5≈2.236068"}
+{"op": "verify", "kind": "distance", "of": ["O", "C"], "expect": 7.2111026, "tol": 1e-05, "label": "|z₁+z₂|=√52≈7.2111026"}
+{"op": "verify", "kind": "distance", "of": ["A", "B"], "expect": 2.8284271, "tol": 1e-05, "label": "|z₁−z₂|=|AB|=2√2≈2.8284271"}
+{"op": "verify", "kind": "distance", "of": ["O", "E"], "expect": 2.8284271, "tol": 1e-05, "label": "|OE|=|z₁−z₂|=2√2≈2.8284271（减法向量端点）"}
+{"op": "verify", "kind": "distance", "of": ["O", "Ac"], "expect": 5.0, "tol": 1e-05, "label": "|z̄₁|=|z₁|=5"}
+{"op": "verify", "kind": "distance", "of": ["O", "D"], "expect": 11.1803399, "tol": 1e-05, "label": "|z₁z₂|=5√5≈11.1803399=|z₁|·|z₂|"}
+{"op": "verify", "kind": "distance", "of": ["O", "Q"], "expect": 2.236068, "tol": 1e-05, "label": "|z₁/z₂|=√5≈2.236068=|z₁|/|z₂|"}
+{"op": "verify", "kind": "distance", "of": ["A", "C"], "expect": 2.236068, "tol": 1e-05, "label": "|AC|=|OB|=|z₂|（平行四边形对边）"}
+{"op": "verify", "kind": "distance", "of": ["B", "C"], "expect": 5.0, "tol": 1e-05, "label": "|BC|=|OA|=|z₁|（平行四边形对边）"}
+{"op": "verify", "kind": "distance", "of": ["M", "N"], "expect": 0.0, "tol": 1e-05, "label": "两条对角线中点 M/N 重合=0（互相平分）"}
+{"op": "verify", "kind": "distance", "of": ["A", "F"], "expect": 4.0, "tol": 1e-05, "label": "A 到实轴垂距=Im(z₁)=4"}
+{"op": "verify", "kind": "distance", "of": ["Ac", "F"], "expect": 4.0, "tol": 1e-05, "label": "Ac 到实轴垂距=|Im(z̄₁)|=4（共轭等距）"}
+{"op": "verify", "kind": "distance", "of": ["A", "Ac"], "expect": 8.0, "tol": 1e-05, "label": "|AA′|=2|Im(z₁)|=8"}
+{"op": "verify", "kind": "distance", "of": ["O", "F"], "expect": 3.0, "tol": 1e-05, "label": "F 为 A 在实轴上的投影，|OF|=Re(z₁)=3"}
+{"op": "verify", "kind": "parallel", "of": ["O", "A", "B", "C"], "expect": 0, "tol": 0.0001, "label": "OA∥BC：加法平行四边形第一组对边"}
+{"op": "verify", "kind": "parallel", "of": ["O", "B", "A", "C"], "expect": 0, "tol": 0.0001, "label": "OB∥AC：加法平行四边形第二组对边"}
+{"op": "verify", "kind": "perpendicular", "of": ["A", "Ac", "O", "F"], "expect": 0, "tol": 0.0001, "label": "AA′⊥实轴 OF（共轭关于实轴对称）"}
+{"op": "verify", "kind": "collinear", "of": ["A", "F", "Ac"], "expect": 0, "tol": 1e-05, "label": "A/F/Ac 共线且 F 为中点"}
+{"op": "verify", "kind": "online", "of": ["F", "xaxis"], "expect": 0, "tol": 1e-05, "label": "F(3,0) 在实轴 xaxis 上"}
+{"op": "verify", "kind": "online", "of": ["M", "sOC"], "expect": 0, "tol": 1e-05, "label": "M 在 sOC 上"}
+{"op": "verify", "kind": "online", "of": ["N", "sAB"], "expect": 0, "tol": 1e-05, "label": "N 在 sAB 上"}
+{"op": "verify", "kind": "angle", "of": ["B", "O", "A"], "expect": 10.304846, "tol": 0.0001, "label": "∠BOA=|arg z₁−arg z₂|≈10.304846°（辐角相减）"}
+{"op": "verify", "kind": "angle", "of": ["A", "O", "D"], "expect": 63.434949, "tol": 0.0001, "label": "∠AOD=arg(z₁z₂)−arg z₁=arg z₂≈63.434949°（乘法辐角相加）"}
+{"op": "verify", "kind": "angle", "of": ["B", "O", "D"], "expect": 53.130102, "tol": 0.0001, "label": "∠BOD=arg(z₁z₂)−arg z₂=arg z₁≈53.130102°（乘法辐角相加）"}
+{"op": "verify", "kind": "angle", "of": ["A", "F", "O"], "expect": 90.0, "tol": 0.0001, "label": "∠AFO=90°（共轭连线垂直实轴）"}
+{"op": "inspect", "ids": ["O", "A", "B", "C", "E", "Ac", "D", "Q", "F", "M", "N", "M", "N", "sOA", "sOB", "sAC", "sBC", "sOC", "sAB", "sOAc", "sAAc", "sOD", "sOQ", "sOE"]}
+// 变式 A（换复数）：如 z₁=4+3i、z₂=1−2i ⇒ |z₁|=5、|z₂|=√5≈2.236068，和 5+1i、差 3+5i、共轭 4−3i、
+//   积 (4·1−3·(−2),4·(−2)+3·1)=(10,−5)、商 ((4·1+3·(−2))/5,(3·1−4·(−2))/5)=(−0.4,2.2)，
+//   arg z₁≈36.869898°、arg z₂≈−63.434949°、arg(z₁z₂)≈−26.565051° ⇒ ∠BOA≈100.304847°、∠AOD≈63.434949°、∠BOD≈36.869898°；
+//   须重算全部坐标、evaluate 常量式、distance 与 angle expect，别照抄 3+4i、1+2i 与 10.304846°。
+// 变式 B（只做单一运算 / 只画模与辐角）：只留 O/A/B/C/M/N/sOA/sOB/sAC/sBC/sOC/sAB 与加法/平行四边形 verify，
+//   或只留 O/A/Ac/F/sOAc/sAAc/angConj 与共轭等距/垂直/中点 verify，或只留 O/A/B/D/Q/sOA/sOB/sOD/sOQ/angMulA/angMulB
+//   与模长相乘相除/辐角相加 verify，去掉无关图元与 verify，避免悬空引用。
+// 变式 C（快照上改）：先 inspect 回读 O/A/B/C/E/Ac/D/Q/F/M/N 与各段；改 z₁/z₂ 时同步 move 全部派生点
+//   C/E/Ac/D/Q/F/M/N（别只改 A/B 而留下旧和与旧积），或按例31 remove 旧段后同名重建，只补偏差 verify，不 clear 整板。
+// 注意：协议无 complex/argand/conjugate op、verify 无 kind:complex/modulus/argument，全用既有 point/segment/midpoint/angle/style
+//   + verify evaluate|distance|parallel|perpendicular|collinear|online|angle 表达，不编 op/kind；
+//   乘法 (a+bi)(c+di)=(ac−bd)+(ad+bc)i，除法 (a+bi)/(c+di)=[(ac+bd)+(bc−ad)i]/(c²+d²)，别把 ad+bc 与 ac+bd 混写或漏除 c²+d²；
+//   evaluate 全用纯算术常量式（"3*1-4*2"、"(-5)*(-5)+10*10"、"2.2*1-(-0.4)*2"），负数加括号，不写 sqrt()/atan()/abs()/"pi"/"π"/id/滑动条名；
+//   模长用 distance 实回读（5、2.236068、11.1803399），模平方用 evaluate 断言规避 sqrt；
+//   verify angle 回读 [0,180] 无向角，arg(z₁z₂) 跨 ±180° 时别把带符号和（如 120°+90°=210°）直接填进 expect，须化为对正实轴的无向夹角；
+//   先创建后引用、坐标数值化；online 第二项只认 line/segment/ray/xaxis/yaxis；复平面直接复用画板自带的 xaxis（实轴）/yaxis（虚轴），不要另画坐标轴。
+// 与例131（平面向量数量积/投影/夹角）、例95（斜率与点积叉积判定）、例19/33（位似/旋转相似变换）方向不同，
+// 勿互相顶替；本例专攻"复数↔点坐标双向翻译→加减平行四边形/共轭对称/乘除模长与辐角→纯算术自检"闭环。
+
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。

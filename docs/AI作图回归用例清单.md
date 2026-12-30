@@ -3684,3 +3684,32 @@
 - evaluate 全用纯算术常量式（"2*(-1)-1*1"、"2*((-1)*2-0*(-2))-1*(1*2-0*3)+6*(1*(-2)-(-1)*3)"、"6/2.8284271"），不写 det()/abs()/sqrt()/"pi"/"π"/滑动条名；executor evalExprAt 把 ^→**；online 第二项不认 function id。
 - 数值全经 Python 精确几何核算 + executor 同款 evalExprAt（Node 22）复核 26 项 evaluate、12 项 distance 与 27 项关系/角度断言（共 65 项 verify）全对：D₁₂=−3、P(2,2) 与 X/X13/X23/M3 重合=0、三阶行列式 0、叉积 0/−6、|DHD|≈2.1213203、D₁₄=0 且 12−5=7；89 条命令白名单与依赖顺序校验通过。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 307（第一百二十四轮 · 例147 · 复平面 Argand 图与复数四则运算的几何表示：z₁=3+4i / z₂=1+2i，和 4+6i、差 2+2i、共轭 3−4i、积 −5+10i、商 2.2−0.4i，|z₁|=5、|z₂|≈2.236068、|z₁z₂|≈11.1803399、|z₁/z₂|≈2.236068，辐角相加 ∠AOD≈63.434949°、∠BOD≈53.130102°）
+- 自然语言：在复平面上画出 z₁=3+4i 与 z₂=1+2i，并表示出它们的和、差、共轭、乘积与商，验证模长和辐角关系。
+- 期望行为：
+  - 先读状态→规划：z₁→A(3,4)、z₂→B(1,2)，|z₁|²=25、|z₂|²=5、arg z₁≈53.130102°、arg z₂≈63.434949°；和 z₁+z₂=4+6i→C(4,6)，差 z₁−z₂=2+2i→E(2,2)，共轭 z̄₁=3−4i→Ac(3,−4)，积 (3·1−4·2)+(3·2+4·1)i=−5+10i→D(−5,10)，商 ((3·1+4·2)/5)+((4·1−3·2)/5)i=2.2−0.4i→Q(2.2,−0.4)；所有点 fixed:true 防拖动破坏复数值；复平面直接复用画板自带 xaxis（实轴）/yaxis（虚轴），不另画坐标轴。
+  - 命令序列：`point O/A/B/C/E/Ac/D/Q/F` → `midpoint M(O,C)/N(A,B)` → `segment sOA/sOB/sAC/sBC/sOC/sAB/sOAc/sAAc/sOD/sOQ/sOE` → `angle angDiff(B,O,A)/angMulA(A,O,D)/angMulB(B,O,D)/angConj(A,F,O)` → `style×6` → verify evaluate×29（实部虚部/模平方/商反乘/平行四边形对边/中点/共轭中点）→ distance×15（五个模长/对边等长/共轭等距/对角线中点重合）→ parallel×2 → perpendicular×1 → collinear×1 → online×3 → angle×4 → inspect 回读 22 个 id。
+  - 注意：乘法 (a+bi)(c+di)=(ac−bd)+(ad+bc)i，除法 (a+bi)/(c+di)=[(ac+bd)+(bc−ad)i]/(c²+d²)，别把 ad+bc 与 ac+bd 混写或漏除 c²+d²；evaluate 全用纯算术常量式（"3*1-4*2"、"(-5)*(-5)+10*10"、"2.2*1-(-0.4)*2"），负数加括号，不写 sqrt()/atan()/abs()/"pi"/"π"/id/滑动条名；模长用 distance 实回读、模平方用 evaluate 规避 sqrt；verify angle 回读 [0,180] 无向角，arg(z₁z₂) 跨 ±180° 时别把带符号和直接填进 expect；online 第二项只认 line/segment/ray/xaxis/yaxis；先创建后引用、坐标数值化。
+- 判定要点：协议无 complex/argand/conjugate op、verify 无 kind:complex/modulus/argument，靠 point/segment/midpoint/angle/style + verify evaluate/distance/parallel/perpendicular/collinear/online/angle 表达，不编 op/kind；与例131（向量数量积/投影/夹角）、例95（斜率与点积叉积）、例19/33（位似/旋转变换）方向不同，本例闭环是"代数复数→坐标点→加减平行四边形/共轭对称/乘除模长与辐角→纯算术自检"。
+
+## 用例 308（第一百二十四轮 · 例147 变式 · 换复数 / 只做单一运算 / 快照上改）
+- 自然语言变式：①换 z₁、z₂；②只画加法平行四边形、只画共轭或只画乘除；③已有图快照上改。
+- 期望行为：
+  - 变式 A（换复数）：如 z₁=4+3i、z₂=1−2i ⇒ |z₁|=5、|z₂|≈2.236068，和 5+1i、差 3+5i、共轭 4−3i、积 10−5i、商 −0.4+2.2i，arg z₁≈36.869898°、arg z₂≈−63.434949°、∠BOA≈100.304847°、∠AOD≈63.434949°、∠BOD≈36.869898°，须重算全部坐标、evaluate 常量式、distance 与 angle expect，别照抄 3+4i、1+2i 与 10.304846°。
+  - 变式 B（只做单一运算）：只留 O/A/B/C/M/N/sOA/sOB/sAC/sBC/sOC/sAB 与加法/平行四边形 verify，或只留 O/A/Ac/F/sOAc/sAAc/angConj 与共轭等距/垂直/中点 verify，或只留 O/A/B/D/Q/sOA/sOB/sOD/sOQ/angMulA/angMulB 与模长相乘相除/辐角相加 verify，去掉无关图元与 verify，避免悬空引用。
+  - 变式 C（快照上改）：先 inspect 回读 O/A/B/C/E/Ac/D/Q/F/M/N 与各段；改 z₁/z₂ 时同步 move 全部派生点 C/E/Ac/D/Q/F/M/N（别只改 A/B 而留下旧和与旧积），或按例31 remove 旧段后同名重建，只补偏差 verify，不 clear 整板。
+- 判定要点：复数运算几何化必须与代数结果双向一致；模长相乘相除用平方恒等式 evaluate + distance 实回读双路交叉，辐角相加用三点夹角（无向 [0,180]）核验，避免带符号辐角直接相加越过 ±180°。
+
+## TODO 交接更新（2026-12-30 第一百二十四轮）
+1. [本轮已完成] 例147 复平面 Argand 图与复数四则运算几何表示 few-shot + docs 用例 307/308（纯提示词两文件纯追加、0 删改，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] 上一轮 TODO 三候选「向量数量积/夹角与投影」已由例131、「两点关于直线对称」已由例94、「圆的一般式配方与判别式 D²+E²−4F」已由例98/100/108 覆盖，均不重复；「复平面/复数运算的几何表示」经 grep 在 2D 正文 0 次独立例题，属真正空白点。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"均值不等式/基本不等式 a+b≥2√ab 与取等条件"、"反三角函数图象"、"参数方程与摆线/旋轮线"、"中值定理（罗尔/拉格朗日）"等空白点；避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/94/96/98/100/101~147 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例147 中复数乘除向量 OD/OQ、辐角标记 angDiff/angMulA/angMulB 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百二十四轮追加）
+- 例147（用例 307/308）：协议无 complex/argand/conjugate op、verify 无 kind:complex/modulus/argument；靠 point/segment/midpoint/angle/style + verify evaluate/distance/parallel/perpendicular/collinear/online/angle 表达，不编 op/kind。
+- evaluate 全用纯算术常量式（"3*1-4*2"、"(-5)*(-5)+10*10"、"2.2*1-(-0.4)*2"），不写 sqrt()/atan()/abs()/"pi"/"π"/滑动条名；executor evalExprAt 把 ^→**；online 第二项不认 function id；verify angle 回读 [0,180] 无向角。
+- 数值全经 Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 29 项 evaluate、15 项 distance 与 11 项关系/角度断言（共 55 项 verify）全对：和 4+6i、差 2+2i、共轭 3−4i、积 −5+10i、商 2.2−0.4i、|z₁z₂|²=125=25·5、|z₁/z₂|²=5、∠AOD≈63.434949°、∠BOD≈53.130102°、∠BOA≈10.304846°；88 条命令白名单与依赖顺序校验通过。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
