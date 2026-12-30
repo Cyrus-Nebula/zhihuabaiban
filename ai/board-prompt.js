@@ -2170,6 +2170,26 @@
  *   避开例4/15/16/21/25/30/34/37/46/50/82/87/101~143 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例143 中左区同位抵消竖段与右区部分和直角步长在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-30 第一百二十一轮）：只追加 2D 作图主干（例144 椭圆焦点弦与焦半径 few-shot）。
+ *   动手前 grep 复核上一轮 TODO 候选："错位相减求和"与"椭圆焦点弦与焦半径（含通径/焦点三角形）"在 2D 正文
+ *   均 0 次独立例题（仅 TODO 点名），属真正空白点；"空间向量与立体几何综合"归 3D 另一任务。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：x²/25+y²/16=1（a=5,b=4,c=3,e=3/5=0.6,p=b²/a=3.2，
+ *   焦点 F1(−3,0)/F2(3,0)，准线 x=±25/3≈±8.3333333），用 conic foci+sum=10 让执行器换算（不拼两条 function）；
+ *   过 F1 通径长 2b²/a=6.4（最短焦点弦）、过 F1 倾角 60° 斜焦点弦 |PQ|=640/91≈7.0329670；
+ *   焦半径 |F1P|=a+e·x_P=32/7≈4.5714286、|F2P|=a−e·x_P=38/7≈5.4285714、和为 2a=10，
+ *   焦点三角形周长恒 2a+2c=16、面积 c|y|；第二定义 |F1P|/|PH_P|=(32/7)/(160/21)=0.6=e；
+ *   画 conic×1 + point×17 + line×3 + segment×14 + angle×3 + style×8 →
+ *   verify evaluate×24 + distance×17 + online×9 + collinear×4 + perpendicular×4 + parallel×3 + angle×3 + inspect 回读 38 个 id。
+ *   折算路径：协议无 focusChord/focalRadius/latusRectum op、verify 无 kind:focus/latus/directrix，
+ *   全用既有 conic/point/line/segment/angle/style + verify evaluate|distance|online|collinear|perpendicular|parallel|angle 表达，不编 op/kind；
+ *   evaluate 全用纯算术常量式（"32/7+32/13"、"5+0.6*(-0.7142857)"），不写 sqrt()/abs()/"pi"/"π"/滑动条名。
+ *   Python fractions 核算 + executor 同款 conicSpec / evalExprAt（Node 22）复核 64 项 verify 全对、111 条命令白名单与依赖顺序校验通过。
+ *   js/executor.js 执行分支零改动；本文件在例143 之后、"# 画板规范"之前追加例144（2D 正文纯追加），docs 追加用例 301/302。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"错位相减求和（aₙ=n·q^(n−1)，q=1/2 部分和闭式，与例143 望远镜法区分）"、
+ *   "三点共线/共圆的充分必要条件与向量共线证法"等空白点（椭圆焦点弦与焦半径已由例144 落实，勿重复）；
+ *   避开例4/15/16/21/23~25/30/34/37/46/50/82/87/101~144 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例144 中 conic 椭圆、通径/60° 焦点弦、准线垂距与三个角标记在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -10185,6 +10205,144 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 
 
 
+
+== 例144：椭圆焦点弦与焦半径（通径 / 准线 / 焦点三角形）——x²/25+y²/16=1（a=5,b=4,c=3,e=3/5=0.6,p=b²/a=3.2，焦点 F1(−3,0)/F2(3,0)，准线 x=±a²/c=±25/3≈±8.3333333）；过 F1 的通径 U1(−3,3.2)/U2(−3,−3.2) 长 2b²/a=6.4 是最短焦点弦，过 F1 倾角 60° 的斜焦点弦 P(−0.7142857,3.9589733)/Q(−4.2307692,−2.1317548) 长 640/91≈7.0329670；焦半径公式 |F1P|=a+e·x_P=32/7≈4.5714286、|F2P|=a−e·x_P=38/7≈5.4285714、|F1Q|=32/13≈2.4615385、|F2Q|=98/13≈7.5384615，恒有 |F1P|+|F2P|=2a=10 且焦点三角形周长恒 2a+2c=16、面积 c·|y|；第二定义 |PF1|/dist(P,d1)=e=0.6（|PH_P|=160/21≈7.6190476，|B1H_B|=25/3≈8.3333333）；协议无 focusChord/focalRadius/latusRectum op、verify 无 kind:focus/latus/directrix，折算成"conic(foci+sum) + point + line + segment + angle + style + verify evaluate 纯算术常量式 + distance/online/collinear/perpendicular/parallel/angle + inspect 回读"；与例23 椭圆第一定义、例25 第二定义统一换算、例24 双曲线方向不同，本例专攻"焦点弦/通径最短/焦半径 a±ex/焦点三角形周长面积/准线比 e"闭环） ==
+用户："画椭圆 x²/25+y²/16=1 的两焦点与准线，过左焦点画通径和一条 60° 焦点弦，并验证焦半径、焦点三角形与离心率。"
+// 读状态→规划：本例新建不引用旧 id（若已有同名图元先 inspect 回读后换 id 或按例31 remove，避免重复定义）。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 F1/F2/e1/O/A1/A2/B1/B2/U1/U2/P/Q/
+//     DL0/DL1/DR0/DR1/HP/HB/maj/d1/d2/axis/minor/latus/chord/tri*/drop*/ang*）；
+//   ②规划（先算精确分数再落 7 位小数坐标，不边画边猜：a=5,b=4,c=3 ⇒ e=c/a=0.6、p=b²/a=3.2、
+//     焦点 F1(−3,0)/F2(3,0)、准线 x=±a²/c=±25/3≈±8.3333333；用 conic foci+sum=10 让执行器换算出 b=4，
+//     别用两条 function 拼半椭圆；过 F1 的通径 U1(−3,3.2)/U2(−3,−3.2) 长 2b²/a=6.4；
+//     以 F1 为极点 r=p/(1−e·cosφ)，取 φ=60° 与 240° 得 r=32/7≈4.5714286、32/13≈2.4615385，
+//     P=F1+(r·cos60°,r·sin60°)=(−0.7142857,3.9589733)、Q=F1+(r'·cos240°,r'·sin240°)=(−4.2307692,−2.1317548)，
+//     斜焦点弦 |PQ|=640/91≈7.0329670>6.4 印证通径最短；|F1P|=a+e·x_P、|F2P|=a−e·x_P，
+//     两者和 2a=10，焦点三角形周长 2a+2c=16、面积 c·|y|；P 到左准线垂足 HP(−8.3333333,3.9589733)，
+//     |F1P|/|PH_P|=(32/7)/(160/21)=0.6=e；B1 到左准线垂足 HB(−8.3333333,4)，5/(25/3)=0.6=e）；
+//   ③分步发命令（先 point F1/F2 → conic e1 → point 其余 15 个 → line maj/d1/d2 →
+//     segment 14 段 → angle×3 → style×8 → verify evaluate×24 → distance×17 → online×9 →
+//     collinear×4 → perpendicular×4 → parallel×3 → angle×3 → inspect 回读 38 个 id）；
+//   ④自检（evaluate 核离心率/半通径/准线/通径与斜弦长/四点椭圆方程残差/焦半径公式 a±ex/
+//      焦半径和 2a/焦点三角形周长 16 与面积 c|y|/第二定义比值 e=0.6/倾角 tan60°；
+//      distance 核焦距 2c/半轴/通径 6.4/斜弦 640/91/各焦半径/准线垂距；online/collinear/
+//      perpendicular/parallel/angle 核过焦点共线、通径⊥长轴、垂距⊥准线、60° 倾角；
+//      pass:false 时按例6只重发偏差项、不 clear 整板）。
+{"op": "point", "id": "F1", "x": -3, "y": 0, "fixed": true, "color": "#E11D48", "size": 5}
+{"op": "point", "id": "F2", "x": 3, "y": 0, "fixed": true, "color": "#E11D48", "size": 5}
+{"op": "conic", "id": "e1", "type": "ellipse", "foci": ["F1", "F2"], "sum": 10, "color": "#1D4ED8", "strokeWidth": 2.6}
+{"op": "point", "id": "O", "x": 0, "y": 0, "fixed": true}
+{"op": "point", "id": "A1", "x": -5, "y": 0, "fixed": true}
+{"op": "point", "id": "A2", "x": 5, "y": 0, "fixed": true}
+{"op": "point", "id": "B1", "x": 0, "y": 4, "fixed": true}
+{"op": "point", "id": "B2", "x": 0, "y": -4, "fixed": true}
+{"op": "point", "id": "U1", "x": -3, "y": 3.2, "fixed": true}
+{"op": "point", "id": "U2", "x": -3, "y": -3.2, "fixed": true}
+{"op": "point", "id": "P", "x": -0.7142857, "y": 3.9589733, "fixed": true}
+{"op": "point", "id": "Q", "x": -4.2307692, "y": -2.1317548, "fixed": true}
+{"op": "point", "id": "DL0", "x": -8.3333333, "y": 0, "fixed": true}
+{"op": "point", "id": "DL1", "x": -8.3333333, "y": 5, "fixed": true}
+{"op": "point", "id": "DR0", "x": 8.3333333, "y": 0, "fixed": true}
+{"op": "point", "id": "DR1", "x": 8.3333333, "y": 5, "fixed": true}
+{"op": "point", "id": "HP", "x": -8.3333333, "y": 3.9589733, "fixed": true}
+{"op": "point", "id": "HB", "x": -8.3333333, "y": 4, "fixed": true}
+{"op": "line", "id": "maj", "through": ["A1", "A2"], "color": "#94A3B8", "strokeWidth": 1.4, "dash": 1}
+{"op": "line", "id": "d1", "through": ["DL0", "DL1"], "color": "#7C3AED", "strokeWidth": 1.8, "dash": 2}
+{"op": "line", "id": "d2", "through": ["DR0", "DR1"], "color": "#7C3AED", "strokeWidth": 1.8, "dash": 2}
+{"op": "segment", "id": "axis", "from": "A1", "to": "A2", "color": "#94A3B8", "strokeWidth": 1.6, "dash": 1}
+{"op": "segment", "id": "minor", "from": "B1", "to": "B2", "color": "#94A3B8", "strokeWidth": 1.4, "dash": 1}
+{"op": "segment", "id": "latus", "from": "U1", "to": "U2", "color": "#059669", "strokeWidth": 3.2}
+{"op": "segment", "id": "chord", "from": "P", "to": "Q", "color": "#F59E0B", "strokeWidth": 3.0}
+{"op": "segment", "id": "triU1", "from": "F1", "to": "U1", "color": "#059669", "strokeWidth": 2.0}
+{"op": "segment", "id": "triU2", "from": "F2", "to": "U1", "color": "#059669", "strokeWidth": 2.0}
+{"op": "segment", "id": "triP1", "from": "F1", "to": "P", "color": "#E11D48", "strokeWidth": 2.0}
+{"op": "segment", "id": "triP2", "from": "F2", "to": "P", "color": "#E11D48", "strokeWidth": 2.0}
+{"op": "segment", "id": "triQ1", "from": "F1", "to": "Q", "color": "#E11D48", "strokeWidth": 2.0}
+{"op": "segment", "id": "triQ2", "from": "F2", "to": "Q", "color": "#E11D48", "strokeWidth": 2.0}
+{"op": "segment", "id": "triB1", "from": "F1", "to": "B1", "color": "#2563EB", "strokeWidth": 1.8, "dash": 1}
+{"op": "segment", "id": "triB2", "from": "F2", "to": "B1", "color": "#2563EB", "strokeWidth": 1.8, "dash": 1}
+{"op": "segment", "id": "dropP", "from": "P", "to": "HP", "color": "#7C3AED", "strokeWidth": 2.0, "dash": 1}
+{"op": "segment", "id": "dropB", "from": "B1", "to": "HB", "color": "#7C3AED", "strokeWidth": 2.0, "dash": 1}
+{"op": "angle", "id": "angLatus", "points": ["U1", "F1", "A1"], "color": "#059669"}
+{"op": "angle", "id": "angChord", "points": ["P", "F1", "O"], "color": "#F59E0B"}
+{"op": "angle", "id": "angDrop", "points": ["P", "HP", "DL0"], "color": "#7C3AED"}
+{"op": "style", "target": "e1", "strokeColor": "#1D4ED8", "strokeWidth": 2.6}
+{"op": "style", "target": "F1", "color": "#E11D48", "size": 5}
+{"op": "style", "target": "F2", "color": "#E11D48", "size": 5}
+{"op": "style", "target": "U1", "color": "#059669", "size": 5}
+{"op": "style", "target": "P", "color": "#F59E0B", "size": 5}
+{"op": "style", "target": "Q", "color": "#F59E0B", "size": 5}
+{"op": "style", "target": "latus", "color": "#059669", "strokeWidth": 3.2}
+{"op": "style", "target": "chord", "color": "#F59E0B", "strokeWidth": 3}
+{"op": "verify", "kind": "evaluate", "expr": "3/5", "expect": 0.6, "tol": 1e-05, "label": "离心率 e=c/a=3/5=0.6"}
+{"op": "verify", "kind": "evaluate", "expr": "16/5", "expect": 3.2, "tol": 1e-05, "label": "半通径 p=b²/a=16/5=3.2（焦点极坐标 r=p/(1−e·cosφ)）"}
+{"op": "verify", "kind": "evaluate", "expr": "-25/3", "expect": -8.3333333, "tol": 1e-05, "label": "左准线 x=−a²/c=−25/3≈−8.3333333"}
+{"op": "verify", "kind": "evaluate", "expr": "25/3", "expect": 8.3333333, "tol": 1e-05, "label": "右准线 x=a²/c=25/3≈8.3333333"}
+{"op": "verify", "kind": "evaluate", "expr": "2*16/5", "expect": 6.4, "tol": 1e-05, "label": "通径长 2b²/a=6.4（过焦点且垂直长轴的最短焦点弦）"}
+{"op": "verify", "kind": "evaluate", "expr": "32/7+32/13", "expect": 7.032967, "tol": 1e-05, "label": "60° 斜焦点弦长 |PQ|=|F1P|+|F1Q|=640/91≈7.0329670"}
+{"op": "verify", "kind": "evaluate", "expr": "32/7+32/13-6.4", "expect": 0.632967, "tol": 1e-05, "label": "斜焦点弦比通径长 0.6329670>0 ⇒ 通径为最短焦点弦"}
+{"op": "verify", "kind": "evaluate", "expr": "(-0.7142857)^2/25+3.9589733^2/16-1", "expect": 0, "tol": 1e-05, "label": "P 在椭圆上：x²/25+y²/16−1=0（残差）"}
+{"op": "verify", "kind": "evaluate", "expr": "(-4.2307692)^2/25+(-2.1317548)^2/16-1", "expect": 0, "tol": 1e-05, "label": "Q 在椭圆上：x²/25+y²/16−1=0（残差）"}
+{"op": "verify", "kind": "evaluate", "expr": "(-3)^2/25+3.2^2/16-1", "expect": 0, "tol": 1e-05, "label": "通径端点 U1 在椭圆上（残差 0）"}
+{"op": "verify", "kind": "evaluate", "expr": "0^2/25+4^2/16-1", "expect": 0, "tol": 1e-05, "label": "短轴端点 B1 在椭圆上（残差 0）"}
+{"op": "verify", "kind": "evaluate", "expr": "5+0.6*(-0.7142857)", "expect": 4.5714286, "tol": 1e-05, "label": "焦半径公式 |F1P|=a+e·x_P=32/7≈4.5714286"}
+{"op": "verify", "kind": "evaluate", "expr": "5+0.6*(-4.2307692)", "expect": 2.4615385, "tol": 1e-05, "label": "焦半径公式 |F1Q|=a+e·x_Q=32/13≈2.4615385"}
+{"op": "verify", "kind": "evaluate", "expr": "5+0.6*(-3)", "expect": 3.2, "tol": 1e-05, "label": "焦半径公式 |F1U1|=a+e·x_U1=3.2"}
+{"op": "verify", "kind": "evaluate", "expr": "32/7+38/7", "expect": 10, "tol": 1e-05, "label": "焦半径和 |F1P|+|F2P|=2a=10"}
+{"op": "verify", "kind": "evaluate", "expr": "32/13+98/13", "expect": 10, "tol": 1e-05, "label": "焦半径和 |F1Q|+|F2Q|=2a=10"}
+{"op": "verify", "kind": "evaluate", "expr": "32/7+38/7+6", "expect": 16, "tol": 1e-05, "label": "焦点三角形 F1PF2 周长 2a+2c=16"}
+{"op": "verify", "kind": "evaluate", "expr": "32/13+98/13+6", "expect": 16, "tol": 1e-05, "label": "焦点三角形 F1QF2 周长 2a+2c=16"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5*6*3.9589733", "expect": 11.8769198, "tol": 1e-05, "label": "焦点三角形 F1PF2 面积 c·|y_P|≈11.8769198"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5*6*2.1317548", "expect": 6.3952645, "tol": 1e-05, "label": "焦点三角形 F1QF2 面积 c·|y_Q|≈6.3952645"}
+{"op": "verify", "kind": "evaluate", "expr": "(32/7)/(160/21)", "expect": 0.6, "tol": 1e-05, "label": "第二定义 |F1P|/|PH_P|=96/160=e=0.6"}
+{"op": "verify", "kind": "evaluate", "expr": "(32/13)/(160/39)", "expect": 0.6, "tol": 1e-05, "label": "第二定义 |F1Q|/dist(Q,d1)=96/160=e=0.6"}
+{"op": "verify", "kind": "evaluate", "expr": "5/(25/3)", "expect": 0.6, "tol": 1e-05, "label": "第二定义 |B1F1|/|B1H_B|=5/(25/3)=e=0.6"}
+{"op": "verify", "kind": "evaluate", "expr": "3.9589733/(-0.7142857+3)", "expect": 1.7320508, "tol": 1e-05, "label": "斜焦点弦倾角 tan60°=√3≈1.7320508"}
+{"op": "verify", "kind": "distance", "of": ["F1", "F2"], "expect": 6, "tol": 1e-05, "label": "焦距 |F1F2|=2c=6"}
+{"op": "verify", "kind": "distance", "of": ["O", "A1"], "expect": 5, "tol": 1e-05, "label": "半长轴 |OA1|=a=5"}
+{"op": "verify", "kind": "distance", "of": ["O", "A2"], "expect": 5, "tol": 1e-05, "label": "半长轴 |OA2|=a=5"}
+{"op": "verify", "kind": "distance", "of": ["O", "B1"], "expect": 4, "tol": 1e-05, "label": "半短轴 |OB1|=b=4"}
+{"op": "verify", "kind": "distance", "of": ["F1", "U1"], "expect": 3.2, "tol": 1e-05, "label": "焦半径 |F1U1|=3.2=a+e·(−3)"}
+{"op": "verify", "kind": "distance", "of": ["F2", "U1"], "expect": 6.8, "tol": 1e-05, "label": "焦半径 |F2U1|=6.8=a−e·(−3)，和为 10"}
+{"op": "verify", "kind": "distance", "of": ["U1", "U2"], "expect": 6.4, "tol": 1e-05, "label": "通径 |U1U2|=2b²/a=6.4"}
+{"op": "verify", "kind": "distance", "of": ["F1", "P"], "expect": 4.5714286, "tol": 1e-05, "label": "焦半径 |F1P|=32/7≈4.5714286"}
+{"op": "verify", "kind": "distance", "of": ["F2", "P"], "expect": 5.4285714, "tol": 1e-05, "label": "焦半径 |F2P|=38/7≈5.4285714"}
+{"op": "verify", "kind": "distance", "of": ["F1", "Q"], "expect": 2.4615385, "tol": 1e-05, "label": "焦半径 |F1Q|=32/13≈2.4615385"}
+{"op": "verify", "kind": "distance", "of": ["F2", "Q"], "expect": 7.5384615, "tol": 1e-05, "label": "焦半径 |F2Q|=98/13≈7.5384615"}
+{"op": "verify", "kind": "distance", "of": ["P", "Q"], "expect": 7.032967, "tol": 1e-05, "label": "斜焦点弦 |PQ|=640/91≈7.0329670"}
+{"op": "verify", "kind": "distance", "of": ["F1", "B1"], "expect": 5, "tol": 1e-05, "label": "焦半径 |F1B1|=a=5"}
+{"op": "verify", "kind": "distance", "of": ["F2", "B1"], "expect": 5, "tol": 1e-05, "label": "焦半径 |F2B1|=a=5"}
+{"op": "verify", "kind": "distance", "of": ["P", "HP"], "expect": 7.6190476, "tol": 1e-05, "label": "P 到左准线距离 |PH_P|=160/21≈7.6190476"}
+{"op": "verify", "kind": "distance", "of": ["B1", "HB"], "expect": 8.3333333, "tol": 1e-05, "label": "B1 到左准线距离 |B1H_B|=a²/c≈8.3333333"}
+{"op": "verify", "kind": "distance", "of": ["DL0", "DR0"], "expect": 16.6666667, "tol": 1e-05, "label": "两准线间距 2a²/c=50/3≈16.6666667"}
+{"op": "verify", "kind": "online", "of": ["F1", "maj"], "expect": 0, "tol": 1e-05, "label": "F1 在长轴 maj 上"}
+{"op": "verify", "kind": "online", "of": ["O", "maj"], "expect": 0, "tol": 1e-05, "label": "O 在长轴 maj 上"}
+{"op": "verify", "kind": "online", "of": ["F2", "maj"], "expect": 0, "tol": 1e-05, "label": "F2 在长轴 maj 上"}
+{"op": "verify", "kind": "online", "of": ["A1", "maj"], "expect": 0, "tol": 1e-05, "label": "A1 在长轴 maj 上"}
+{"op": "verify", "kind": "online", "of": ["A2", "maj"], "expect": 0, "tol": 1e-05, "label": "A2 在长轴 maj 上"}
+{"op": "verify", "kind": "online", "of": ["DL0", "d1"], "expect": 0, "tol": 1e-05, "label": "DL0 在左准线 d1 上"}
+{"op": "verify", "kind": "online", "of": ["HP", "d1"], "expect": 0, "tol": 1e-05, "label": "垂足 HP 在左准线 d1 上"}
+{"op": "verify", "kind": "online", "of": ["HB", "d1"], "expect": 0, "tol": 1e-05, "label": "垂足 HB 在左准线 d1 上"}
+{"op": "verify", "kind": "online", "of": ["DR0", "d2"], "expect": 0, "tol": 1e-05, "label": "DR0 在右准线 d2 上"}
+{"op": "verify", "kind": "collinear", "of": ["A1", "F1", "O", "F2", "A2"], "expect": 0, "tol": 1e-05, "label": "长轴上五点共线"}
+{"op": "verify", "kind": "collinear", "of": ["U1", "F1", "U2"], "expect": 0, "tol": 1e-05, "label": "通径 U1/F1/U2 三点共线（过焦点）"}
+{"op": "verify", "kind": "collinear", "of": ["P", "F1", "Q"], "expect": 0, "tol": 1e-05, "label": "斜焦点弦 P/F1/Q 三点共线（过焦点）"}
+{"op": "verify", "kind": "collinear", "of": ["DL0", "DL1", "HP", "HB"], "expect": 0, "tol": 1e-05, "label": "左准线 d1 上四点共线"}
+{"op": "verify", "kind": "perpendicular", "of": ["U1", "F1", "A1", "A2"], "expect": 0, "tol": 0.5, "label": "通径 U1F1⊥长轴 A1A2"}
+{"op": "verify", "kind": "perpendicular", "of": ["P", "HP", "DL0", "DL1"], "expect": 0, "tol": 0.5, "label": "焦半径垂距 PH_P⊥左准线 d1"}
+{"op": "verify", "kind": "perpendicular", "of": ["B1", "HB", "DL0", "DL1"], "expect": 0, "tol": 0.5, "label": "B1H_B⊥左准线 d1"}
+{"op": "verify", "kind": "perpendicular", "of": ["DL0", "DL1", "DL0", "DR0"], "expect": 0, "tol": 0.5, "label": "左准线 d1⊥两准线连线（水平）"}
+{"op": "verify", "kind": "parallel", "of": ["DL0", "DL1", "DR0", "DR1"], "expect": 0, "tol": 0.5, "label": "两准线 d1∥d2"}
+{"op": "verify", "kind": "parallel", "of": ["U1", "U2", "DL0", "DL1"], "expect": 0, "tol": 0.5, "label": "通径 latus∥准线 d1（均垂直长轴）"}
+{"op": "verify", "kind": "parallel", "of": ["P", "HP", "B1", "HB"], "expect": 0, "tol": 0.5, "label": "两条准线垂距 PH_P∥B1H_B"}
+{"op": "verify", "kind": "angle", "of": ["U1", "F1", "A1"], "expect": 90, "tol": 0.5, "label": "∠U1F1A1=90°（通径垂直长轴）"}
+{"op": "verify", "kind": "angle", "of": ["P", "F1", "O"], "expect": 60, "tol": 0.5, "label": "∠PF1O=60°（斜焦点弦倾角）"}
+{"op": "verify", "kind": "angle", "of": ["P", "HP", "DL0"], "expect": 90, "tol": 0.5, "label": "∠PH_PDL0=90°（垂距垂直左准线 d1）"}
+{"op": "inspect", "ids": ["F1", "F2", "e1", "O", "A1", "A2", "B1", "B2", "U1", "U2", "P", "Q", "DL0", "DL1", "DR0", "DR1", "HP", "HB", "maj", "d1", "d2", "axis", "minor", "latus", "chord", "triU1", "triU2", "triP1", "triP2", "triQ1", "triQ2", "triB1", "triB2", "dropP", "dropB", "angLatus", "angChord", "angDrop"]}
+// 变式 A（换椭圆与焦点弦倾角）：如 x²/25+y²/9=1（a=5,b=3,c=4,e=0.8,p=9/5=1.8，通径 18/5=3.6）或倾角 45°，须重算 conic sum=2a、焦点 ±c、准线 ±a²/c 与 P/Q 坐标、evaluate/distance 常量式，别照抄 3/5 与 6.4。
+// 变式 B（只画通径或只画一条焦点三角形）：只留 F1/F2/e1/U1/U2/latus/triU1/triU2 与通径/焦半径/周长 verify，或只留 F1/F2/e1/P/Q/chord/triP1/triP2 与斜弦长/焦半径和/面积 verify，去掉无关图元与 verify，避免悬空引用。
+// 变式 C（快照上改）：先 inspect 回读 e1/F1/F2/P/Q/U1/U2/d1/HP/chord/dropP；改倾角或 a/b 时同步 move 对应点或按例31 remove 旧段后以同名 id 重建，只补偏差 verify，不 clear 整板。
+// 注意：conic 用 foci+sum 时 F1/F2 必须先创建（先创建后引用），sum=2a 必须严格大于 |F1F2|=2c；online 第二项只认 line/segment/ray/xaxis/yaxis，不认 conic id e1——椭圆上的点用 evaluate 核 x²/a²+y²/b²−1=0 或 distance 核焦半径和=2a；evaluate 全用纯算术常量式（"32/7+32/13"、"(32/7)/(160/21)"），不写 sqrt()/abs()/"pi"/"π"/滑动条名；坐标一律数值、7 位小数写齐（P 与 chord/dropP/HP 同 y=3.9589733，保证垂距正交、垂足共线）。
+// 与例23（椭圆第一定义）、例25（圆锥曲线第二定义统一换算）、例24（双曲线）方向不同，勿互相顶替；本例专攻"焦点弦→通径最短→焦半径 a±ex→焦点三角形→准线比 e"闭环。
 
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。

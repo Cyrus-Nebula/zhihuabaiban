@@ -3597,3 +3597,32 @@
 - evaluate 全用纯算术常量式（"1/6-(1/2-1/3)"、"1-1/7"、"0.8333333+1/42"），不写 Σ()/sum()/"pi"/"π"/滑动条名；executor evalExprAt 把 ^→**；online 第二项不认 function id S。
 - 数值全经 Python fractions 核算 + executor 同款 evalExprAt（Node 22）复核 41 项 evaluate、30 项 distance 与 82 项关系/角度断言（共 153 项 verify）全对：S₆=1−1/7=6/7≈0.8571429、|OT₀|=1、|Z₆Dn₆|=|Q₆G₆|=1/7≈0.1428571、直角步长 90°；237 条命令白名单与依赖顺序校验通过。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 301（第一百二十一轮 · 例144 · 椭圆焦点弦与焦半径：x²/25+y²/16=1，a=5,b=4,c=3,e=0.6，通径 6.4 最短，60° 焦点弦 640/91≈7.0329670，焦半径和 2a=10，焦点三角形周长 2a+2c=16，第二定义比值 e=0.6）
+- 自然语言：画椭圆 x²/25+y²/16=1 的两焦点与准线，过左焦点画通径和一条 60° 焦点弦，并验证焦半径、焦点三角形与离心率。
+- 期望行为：
+  - 先读状态→规划：a=5,b=4,c=3 ⇒ e=c/a=3/5=0.6、p=b²/a=3.2、焦点 F1(−3,0)/F2(3,0)、准线 x=±a²/c=±25/3≈±8.3333333；用 `conic foci+sum=10` 让执行器换算出 b=4（先建 F1/F2 再建 conic）；过 F1 的通径 U1(−3,3.2)/U2(−3,−3.2) 长 2b²/a=6.4；以 F1 为极点 r=p/(1−e·cosφ)，取 φ=60°/240° 得 r=32/7≈4.5714286、r′=32/13≈2.4615385，P=(−0.7142857,3.9589733)、Q=(−4.2307692,−2.1317548)，斜焦点弦 |PQ|=640/91≈7.0329670>6.4 印证通径最短；|F1P|=a+e·x_P=32/7、|F2P|=a−e·x_P=38/7、和为 2a=10，焦点三角形周长恒 2a+2c=16、面积 c|y|；P 到左准线垂足 HP(−8.3333333,3.9589733)，|PH_P|=160/21≈7.6190476，|F1P|/|PH_P|=0.6=e；B1 到左准线垂足 HB(−8.3333333,4)，5/(25/3)=0.6=e。
+  - 命令序列：`point F1/F2` → `conic e1(type=ellipse,foci=[F1,F2],sum=10)` → `point 其余 15 个（O/A1/A2/B1/B2/U1/U2/P/Q/DL0/DL1/DR0/DR1/HP/HB）` → `line maj/d1/d2` → `segment 14 段（axis/minor/latus/chord/triU1/triU2/triP1/triP2/triQ1/triQ2/triB1/triB2/dropP/dropB）` → `angle×3（angLatus/angChord/angDrop）` → `style×8` → verify evaluate×24（离心率/半通径/准线/通径与斜弦长/四点椭圆方程残差/焦半径公式 a±ex/焦半径和 2a/焦点三角形周长 16 与面积 c|y|/第二定义比值 e=0.6/倾角 tan60°）→ distance×17 → online×9 → collinear×4 → perpendicular×4 → parallel×3 → angle×3 → inspect 回读 38 个 id。
+  - 注意：evaluate 全用纯算术常量式（"32/7+32/13"、"5+0.6*(-0.7142857)"、"(32/7)/(160/21)"），不写 sqrt()/abs()/"pi"/"π"/滑动条名；坐标数值化并 7 位小数写齐（P 与 chord/dropP/HP 同 y=3.9589733），先创建后引用；online 第二项只认 line/segment/ray/xaxis/yaxis，不填 conic id e1；sum=2a 必须严格大于 |F1F2|=2c。
+- 判定要点：协议无 focusChord/focalRadius/latusRectum op、verify 无 kind:focus/latus/directrix，靠 conic/point/line/segment/angle/style + verify evaluate/distance/online/collinear/perpendicular/parallel/angle 表达，不编 op/kind；"通径 2b²/a 最短 + 焦半径 a±ex 和为 2a + 焦点三角形周长 2a+2c 与面积 c|y| + 准线比 e"是核心闭环，别把准线 x=±a²/c 写成 ±a/c，别把 P/Q 焦点弦端点放到过 F2 的直线上。
+
+## 用例 302（第一百二十一轮 · 例144 变式 · 换椭圆与倾角 / 只画通径或单一焦点三角形 / 快照上改）
+- 自然语言变式：①换椭圆参数与焦点弦倾角；②只画通径或只画一条 60° 焦点三角形；③已有图快照上改。
+- 期望行为：
+  - 变式 A（换椭圆与倾角）：如 x²/25+y²/9=1（a=5,b=3,c=4,e=0.8,p=9/5=1.8，通径 18/5=3.6，准线 ±25/4=±6.25）或倾角 45°，须重算 conic sum=2a、焦点 ±c、准线 ±a²/c、极点 r=p/(1−e·cosφ) 与 P/Q 坐标、evaluate/distance 常量式，别照抄 3/5 与 6.4。
+  - 变式 B（只画通径 / 只画一条焦点三角形）：只留 F1/F2/e1/U1/U2/latus/triU1/triU2/angLatus 与通径/焦半径/周长 verify，或只留 F1/F2/e1/P/Q/chord/triP1/triP2/dropP/HP/d1/angChord/angDrop 与斜弦长/焦半径和/面积/第二定义 verify，去掉无关图元与 verify，避免悬空引用。
+  - 变式 C（快照上改）：先 inspect 回读 e1/F1/F2/P/Q/U1/U2/d1/HP/chord/dropP；改倾角或 a/b 时同步 move 对应点或按例31 remove 旧段后按同名 id 重建，只补偏差 verify，不 clear 整板。
+- 判定要点：与例23（椭圆第一定义）、例25（圆锥曲线第二定义统一换算）、例24（双曲线）方向不同；本例以"焦点弦→通径最短→焦半径 a±ex→焦点三角形→准线比 e"为主线。
+
+## TODO 交接更新（2026-12-30 第一百二十一轮）
+1. [本轮已完成] 例144 椭圆焦点弦与焦半径 few-shot + docs 用例 301/302（纯提示词两文件纯追加、0 删除行，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] "焦点弦/焦半径/通径/焦点三角形"经 grep 在 2D 正文 0 次独立例题；承接第一百二十轮 TODO 交接项。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"错位相减求和（aₙ=n·q^(n−1)，q=1/2 部分和闭式，与例143 望远镜法区分）"、"三点共线/共圆的充分必要条件与向量共线证法"等空白点；避开例4/15/16/21/23~25/30/34/37/46/50/82/87/101~144 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例144 中 conic 椭圆、通径/60° 焦点弦、准线垂距与三个角标记在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百二十一轮追加）
+- 例144（用例 301/302）：协议无 focusChord/focalRadius/latusRectum op、verify 无 kind:focus/latus/directrix；靠 conic/point/line/segment/angle/style + verify evaluate/distance/online/collinear/perpendicular/parallel/angle 表达，别编 op/kind。
+- evaluate 全用纯算术常量式（"32/7+32/13"、"5+0.6*(-0.7142857)"、"(32/7)/(160/21)"），不写 sqrt()/abs()/"pi"/"π"/滑动条名；executor evalExprAt 把 ^→**；online 第二项不认 conic id e1。
+- 数值全经 Python fractions 核算 + executor 同款 conicSpec / evalExprAt（Node 22）复核 24 项 evaluate、17 项 distance 与 23 项关系/角度断言（共 64 项 verify）全对：通径 6.4 < 斜弦 640/91≈7.0329670、焦半径和 10、焦点三角形周长 16、第二定义比值 0.6、∠U1F1A1=∠PH_PDL0=90°、∠PF1O=60°；111 条命令白名单与依赖顺序校验通过。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
