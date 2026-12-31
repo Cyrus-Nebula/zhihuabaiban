@@ -2274,6 +2274,24 @@
  *   避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/94/96/98/100/101~148 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例148 中半圆 arc1、四均值段 sCE/sCD/sOC/sOP 与取等虚线 sEqC 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-31 第一百二十六轮）：只追加 2D 作图主干（例149 反三角函数图象 asin/acos/atan 与反函数 y=x 对称性、渐近线、定义域端点 few-shot）。
+ *   动手前 grep 复核上一轮 TODO 三候选：「反三角函数图象」「参数方程与摆线/旋轮线」「中值定理（罗尔/拉格朗日）」在 2D 正文 0 次独立例题（仅 TODO 点名），
+ *   本轮落实「反三角函数图象」，另两项留待后续，避免与例4/15/16/21/23~25/30/34/37/46/50/65/82/87/94/96/98/100/101~148 重复。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：先算准 π/2=1.5707963、π/3=1.0471976、π/4=0.7853982、π/6=0.5235988 再下单，
+ *   画 sin/cos/tan 主值支（虚线）与 asin/acos/atan（实线）：asin/acos 定义域 [-1,1] 实心端点、atan 水平渐近线 y=±π/2（空心标记），
+ *   对称轴 y=x 与两对镜像点 P(π/6,1/2)↔Q(1/2,π/6)、R(π/4,1)↔S(1,π/4) 及中点 M1/M2 表达反函数对称与垂直平分；
+ *   JessieCode 只认 asin(x)/acos(x)/atan(x)，写 arcsin/arccos/arctan 整条曲线消失，已在「函数表达式语法」小节纯追加登记。
+ *   画 point×16 + midpoint×2 + function×6 + line×5 + style×17 →
+ *   verify evaluate×26 纯算术常量式 + distance×20 + angle×2 + perpendicular×4 + parallel×3 + collinear×3 + online×10 + inspect 回读 29 个 id。
+ *   折算路径：协议无 inverseTrig/asymptote op、verify 无 kind:inverse/asymptote，
+ *   全用既有 point/midpoint/function/line/style + verify evaluate|distance|angle|perpendicular|parallel|collinear|online 表达，不编 op/kind；
+ *   evaluate 全用纯算术常量式（"3.1415927/6"、"0.5235988+1.0471976"、"1.5707963-1.4464413"），不写 sqrt()/abs()/"pi"/"π"/滑动条名。
+ *   Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 68 项 verify 全对、115 条命令白名单与依赖顺序通过；
+ *   js/executor.js 执行分支零改动；本文件在例148 之后、"# 画板规范"之前追加例149（2D 正文纯追加），docs 追加用例 311/312。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"参数方程与摆线/旋轮线"、"中值定理（罗尔/拉格朗日）"等空白点；
+ *   「反三角函数图象」已由本轮落实；避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/94/96/98/100/101~149 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例149 中 asin/acos/atan 曲线、渐近线与实心/空心端点标记在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -2654,6 +2672,7 @@ export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图�
 - 例："x^2"、"sin(x)"、"2*x+1"、"sqrt(abs(x))"、"a*x^2"（a 是滑动条）
 - 注意优先级：一元负号低于幂，写 "-(x-2)^2" 会被解读为 "-( (x-2)^2 )"，通常没问题；但若想表达 "(-(x-2))^2" 要显式加括号。为避免歧义，涉及负号与幂时优先写成 "3-(x-2)^2" 或 "-1*(x-2)^2+3"。
 
+- 反三角函数（本轮新增，见例149）：JessieCode 认 asin(x)/acos(x)/atan(x)（对应数学记号 arcsin/arccos/arctan），**不认 arcsin/arccos/arctan 拼写**（写错整条曲线消失）；asin/acos 定义域 [-1,1]，from/to 必须写 -1~1（别沿用默认 -10~10），atan 值域 (-π/2,π/2) 用 ymin/ymax 与水平渐近线虚线表达，tan 主值支用 ymin/ymax 裁掉 ±π/2 附近发散两端。
 # 函数取值范围（from/to/ymin/ymax）
 - 用户说"x 从 0 到 5""只看第一象限""定义域 [-2,3]""画 x≥0 的部分"→ 用 from/to 限定定义域。
 - 用户说"只要 x 轴上方""y 不超过 5 的那段""截断到 y∈[0,4]"→ 用 ymin/ymax 做值域裁剪（只给其中一个也行，另一个方向不限）。
@@ -11043,6 +11062,156 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   先创建后引用、坐标数值化；online 第二项只认 line/segment/ray/xaxis/yaxis；所有点 fixed:true 防拖动破坏 a=2、b=8 的精确性。
 // 与例135（导数证 e^x≥x+1 / ln x≤x−1）、例98/100（圆一般式配方）、例23（椭圆焦点弦）方向不同，
 // 勿互相顶替；本例专攻"半圆射影定理→四均值 H≤G≤A≤Q 几何实现→平方差链→a=b 取等退化"闭环。
+== 例149：反三角函数图象 asin/acos/atan（反函数关于 y=x 对称、渐近线 y=±π/2、定义域 [-1,1] 与实心/空心端点）——π≈3.1415927，π/2≈1.5707963、π/3≈1.0471976、π/4≈0.7853982、π/6≈0.5235988；sin(x) 在 [−π/2,π/2] 严格递增，其反函数 asin(x) 定义域 [-1,1]、值域 [−π/2,π/2]、端点 A1(−1,−1.5707963)/A2(1,1.5707963) 实心；cos(x) 在 [0,π] 递减，其反函数 acos(x) 定义域 [-1,1]、值域 [0,π]、端点 C1(−1,3.1415927)/C2(1,0) 实心，且恒有 asin(x)+acos(x)=π/2（x=0.5 时 0.5235988+1.0471976=1.5707963）；tan(x) 在 (−π/2,π/2) 递增，其反函数 atan(x) 定义域 ℝ、值域 (−π/2,π/2)、水平渐近线 y=±1.5707963（H1/H2 空心标记，atan(8)=1.4464413 距上渐近线 0.1243550）；镜像对 P(π/6,1/2)↔Q(1/2,π/6) 与 R(π/4,1)↔S(1,π/4) 的中点 M1/M2 落在 y=x 上且 PQ⊥y=x、RS⊥y=x、|OP|=|OQ|=0.7239860、|OR|=|OS|=1.2715543；协议无 inverseTrig/asymptote op、verify 无 kind:inverse/asymptote，折算成"point + midpoint + function + line + style + verify evaluate 纯算术常量式 + distance/angle/perpendicular/parallel/collinear/online + inspect 回读"；与例34（1/x 分段裁剪）、例35（端点开闭）、例142（导数与极值点偏移）方向不同，本例专攻"反三角函数定义域/值域裁剪→y=x 反函数对称→渐近线与端点开闭→纯算术自检"闭环） ==
+用户："画出 arcsin、arccos、arctan 的图象，说明它们的定义域、值域、与反函数的对称性以及渐近线。"
+// 读状态→规划：本例为新建图，若画板已有同名 id 先 inspect 回读后换 id 或按例31 remove，避免重复定义；已有曲线快照上改见变式 C。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 fSin/fAsin/fCos/fAcos/fTan/fAtan 的 expr/from/to/ymin/ymax、渐近线与端点标记）；
+//   ②规划（先把全部数值算准再下单，不边画边猜：
+//     π≈3.1415927 ⇒ π/2=1.5707963、π/3=1.0471976、π/4=0.7853982、π/6=0.5235988；
+//     用户口中的 arcsin/arccos/arctan 在 JessieCode 里必须写成 asin(x)/acos(x)/atan(x)，写 arcsin 拼写整条曲线消失；
+//     asin/acos 定义域 [-1,1]，from:-1、to:1（若沿用默认 -10~10，|x|>1 全为 NaN 曲线只剩中间一小段还可能报错）；
+//     fSin/fCos/fTan 是原函数主值支（虚线参照），与 fAsin/fAcos/fAtan 同屏对照反函数关系；
+//     对称点 P(0.5235988,0.5) 在 sin 上（sin(π/6)=1/2）、Q(0.5,0.5235988) 在 asin 上（asin(1/2)=π/6）；
+//     R(0.7853982,1) 在 tan 上（tan(π/4)=1）、S(1,0.7853982) 在 atan 上（atan(1)=π/4）；
+//     所有点 fixed:true 固定，保证端点与渐近线数值不因拖动漂移）；
+//   ③分步发命令（先 point O/U/D1/D2/A1/A2/C1/C2/H1/H2/H1b/H2b/P/Q/R/S → midpoint M1/M2 →
+//     function fSin/fAsin/fCos/fAcos/fTan/fAtan → line lDiag/lAsymUp/lAsymDn/lDomL/lDomR →
+//     style×17（曲线配色 + A1/A2/C1/C2 实心端点 + H1/H2 空心渐近线标记）→
+//     verify evaluate×26 → distance×20 → angle×2 → perpendicular×4 → parallel×3 →
+//     collinear×3 → online×10 → inspect 回读全部 29 个 id）；
+//   ④自检（evaluate 逐项核 π 倍数、asin+acos=π/2、奇函数与渐近线残差；distance/angle/关系断言核端点跨距、
+//     镜像对 |OP|=|OQ|、中点落在 y=x 且 PQ/RS⊥y=x；pass:false 时按例6只重发偏差项、不 clear 整板）。
+{"op": "point", "id": "O", "x": 0, "y": 0, "fixed": true}
+{"op": "point", "id": "U", "x": 1, "y": 1, "fixed": true}
+{"op": "point", "id": "D1", "x": -1, "y": 0, "fixed": true}
+{"op": "point", "id": "D2", "x": 1, "y": 0, "fixed": true}
+{"op": "point", "id": "A1", "x": -1, "y": -1.5707963, "fixed": true}
+{"op": "point", "id": "A2", "x": 1, "y": 1.5707963, "fixed": true}
+{"op": "point", "id": "C1", "x": -1, "y": 3.1415927, "fixed": true}
+{"op": "point", "id": "C2", "x": 1, "y": 0, "fixed": true}
+{"op": "point", "id": "H1", "x": 0, "y": 1.5707963, "fixed": true}
+{"op": "point", "id": "H2", "x": 0, "y": -1.5707963, "fixed": true}
+{"op": "point", "id": "H1b", "x": 8, "y": 1.5707963, "fixed": true}
+{"op": "point", "id": "H2b", "x": 8, "y": -1.5707963, "fixed": true}
+{"op": "point", "id": "P", "x": 0.5235988, "y": 0.5, "fixed": true}
+{"op": "point", "id": "Q", "x": 0.5, "y": 0.5235988, "fixed": true}
+{"op": "point", "id": "R", "x": 0.7853982, "y": 1, "fixed": true}
+{"op": "point", "id": "S", "x": 1, "y": 0.7853982, "fixed": true}
+{"op": "midpoint", "id": "M1", "of": ["P", "Q"]}
+{"op": "midpoint", "id": "M2", "of": ["R", "S"]}
+{"op": "function", "id": "fSin", "expr": "sin(x)", "from": -1.5707963, "to": 1.5707963, "ymin": -1.05, "ymax": 1.05}
+{"op": "function", "id": "fAsin", "expr": "asin(x)", "from": -1, "to": 1, "ymin": -1.6, "ymax": 1.6}
+{"op": "function", "id": "fCos", "expr": "cos(x)", "from": 0, "to": 3.1415927, "ymin": -1.05, "ymax": 1.05}
+{"op": "function", "id": "fAcos", "expr": "acos(x)", "from": -1, "to": 1, "ymin": -0.1, "ymax": 3.2}
+{"op": "function", "id": "fTan", "expr": "tan(x)", "from": -1.5707963, "to": 1.5707963, "ymin": -6, "ymax": 6}
+{"op": "function", "id": "fAtan", "expr": "atan(x)", "from": -8, "to": 8, "ymin": -1.65, "ymax": 1.65}
+{"op": "line", "id": "lDiag", "through": ["O", "U"]}
+{"op": "line", "id": "lAsymUp", "through": ["H1", "H1b"]}
+{"op": "line", "id": "lAsymDn", "through": ["H2", "H2b"]}
+{"op": "line", "id": "lDomL", "through": ["D1", "A1"]}
+{"op": "line", "id": "lDomR", "through": ["D2", "A2"]}
+{"op": "style", "target": "fSin", "color": "#2563EB", "strokeWidth": 2, "dash": 1}
+{"op": "style", "target": "fAsin", "color": "#DC2626", "strokeWidth": 2.6, "dash": 0}
+{"op": "style", "target": "fCos", "color": "#0891B2", "strokeWidth": 1.8, "dash": 1}
+{"op": "style", "target": "fAcos", "color": "#EA580C", "strokeWidth": 2.2, "dash": 0}
+{"op": "style", "target": "fTan", "color": "#7C3AED", "strokeWidth": 1.8, "dash": 1}
+{"op": "style", "target": "fAtan", "color": "#16A34A", "strokeWidth": 2.6, "dash": 0}
+{"op": "style", "target": "lDiag", "color": "#64748B", "strokeWidth": 1.5, "dash": 2}
+{"op": "style", "target": "lAsymUp", "color": "#94A3B8", "strokeWidth": 1.2, "dash": 2}
+{"op": "style", "target": "lAsymDn", "color": "#94A3B8", "strokeWidth": 1.2, "dash": 2}
+{"op": "style", "target": "lDomL", "color": "#CBD5E1", "strokeWidth": 1, "dash": 1}
+{"op": "style", "target": "lDomR", "color": "#CBD5E1", "strokeWidth": 1, "dash": 1}
+{"op": "style", "target": "A1", "face": "o", "size": 6, "solid": true}
+{"op": "style", "target": "A2", "face": "o", "size": 6, "solid": true}
+{"op": "style", "target": "C1", "face": "o", "size": 6, "solid": true}
+{"op": "style", "target": "C2", "face": "o", "size": 6, "solid": true}
+{"op": "style", "target": "H1", "face": "o", "size": 6, "hollow": true}
+{"op": "style", "target": "H2", "face": "o", "size": 6, "hollow": true}
+{"op": "verify", "kind": "evaluate", "expr": "3.1415927/2", "x": 0.5, "expect": 1.5707963, "tol": 0.0001, "label": "π/2=1.5707963（渐近线 y=±π/2）"}
+{"op": "verify", "kind": "evaluate", "expr": "3.1415927/3", "x": 0.5, "expect": 1.0471976, "tol": 0.0001, "label": "π/3=1.0471976（acos(0.5)）"}
+{"op": "verify", "kind": "evaluate", "expr": "3.1415927/4", "x": 0.5, "expect": 0.7853982, "tol": 0.0001, "label": "π/4=0.7853982（atan(1)）"}
+{"op": "verify", "kind": "evaluate", "expr": "3.1415927/6", "x": 0.5, "expect": 0.5235988, "tol": 0.0001, "label": "π/6=0.5235988（asin(0.5)=sin^{-1}(1/2)）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5235988+1.0471976", "x": 0.5, "expect": 1.5707963, "tol": 0.0001, "label": "asin(0.5)+acos(0.5)=π/2"}
+{"op": "verify", "kind": "evaluate", "expr": "1.5707963-0.5235988", "x": 0.5, "expect": 1.0471976, "tol": 0.0001, "label": "acos(0.5)=π/2−π/6"}
+{"op": "verify", "kind": "evaluate", "expr": "1.5707963-1.0471976", "x": 0.5, "expect": 0.5235988, "tol": 0.0001, "label": "asin(0.5)=π/2−π/3"}
+{"op": "verify", "kind": "evaluate", "expr": "3.1415927-1.0471976", "x": 0.5, "expect": 2.0943951, "tol": 0.0001, "label": "acos(−0.5)=2π/3"}
+{"op": "verify", "kind": "evaluate", "expr": "0-0.5235988", "x": 0.5, "expect": -0.5235988, "tol": 0.0001, "label": "asin(−0.5)=−π/6（奇函数）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5235988+0.5235988", "x": 0.5, "expect": 1.0471976, "tol": 0.0001, "label": "2·asin(0.5)=π/3"}
+{"op": "verify", "kind": "evaluate", "expr": "1.5707963-0.7853982", "x": 0.5, "expect": 0.7853982, "tol": 0.0001, "label": "atan(1)=π/4"}
+{"op": "verify", "kind": "evaluate", "expr": "0.7853982+(-0.7853982)", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "atan(1)+atan(−1)=0（奇函数）"}
+{"op": "verify", "kind": "evaluate", "expr": "1.5707963-1.4464413", "x": 0.5, "expect": 0.124355, "tol": 0.0001, "label": "π/2−atan(8)=0.124355（渐近线残差）"}
+{"op": "verify", "kind": "evaluate", "expr": "1.5707963-(-1.5707963)", "x": 0.5, "expect": 3.1415927, "tol": 0.0001, "label": "arcsin 值域跨度 π"}
+{"op": "verify", "kind": "evaluate", "expr": "3.1415927-0", "x": 0.5, "expect": 3.1415927, "tol": 0.0001, "label": "arccos 值域跨度 π"}
+{"op": "verify", "kind": "evaluate", "expr": "1.5707963+1.5707963", "x": 0.5, "expect": 3.1415927, "tol": 0.0001, "label": "两条渐近线间距 π"}
+{"op": "verify", "kind": "evaluate", "expr": "(-1+1)/2", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "arcsin/arccos 定义域 [−1,1] 中点 0"}
+{"op": "verify", "kind": "evaluate", "expr": "(1.5707963+(-1.5707963))/2", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "arctan 渐近线中位 0"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5235988-0.5", "x": 0.5, "expect": 0.0235988, "tol": 0.0001, "label": "P/Q 关于 y=x 对称的横差"}
+{"op": "verify", "kind": "evaluate", "expr": "0.7853982-1", "x": 0.5, "expect": -0.2146018, "tol": 0.0001, "label": "R/S 关于 y=x 对称的横差"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5*0.5", "x": 0.5, "expect": 0.25, "tol": 0.0001, "label": "sin(π/6)²=1/4"}
+{"op": "verify", "kind": "evaluate", "expr": "1-1", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "tan(π/4)−1=0"}
+{"op": "verify", "kind": "evaluate", "expr": "3.1415927-2*1.5707963", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "π−2·(π/2)=0"}
+{"op": "verify", "kind": "evaluate", "expr": "1.5707963-0.5235988-1.0471976", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "asin+acos−π/2 残差 0"}
+{"op": "verify", "kind": "evaluate", "expr": "1.5707963-0.7853982-0.7853982", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "2·atan(1)−π/2 残差 0"}
+{"op": "verify", "kind": "evaluate", "expr": "3.1415927-1.0471976-2.0943951", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "acos(0.5)+acos(−0.5)−π 残差 0"}
+{"op": "verify", "kind": "distance", "of": ["A1", "A2"], "expect": 3.7241918, "tol": 0.0001, "label": "|A1A2|=√(4+π²)（arcsin 端点跨距）"}
+{"op": "verify", "kind": "distance", "of": ["A1", "C1"], "expect": 4.712389, "tol": 0.0001, "label": "|A1C1|=3π/2（x=−1 处 acos(−1)−asin(−1)）"}
+{"op": "verify", "kind": "distance", "of": ["C1", "C2"], "expect": 3.7241918, "tol": 0.0001, "label": "|C1C2|=√(4+π²)（arccos 端点跨距）"}
+{"op": "verify", "kind": "distance", "of": ["H1", "H2"], "expect": 3.1415927, "tol": 0.0001, "label": "|H1H2|=π（渐近线间距）"}
+{"op": "verify", "kind": "distance", "of": ["D1", "D2"], "expect": 2, "tol": 0.0001, "label": "|D1D2|=2（定义域 [−1,1] 宽）"}
+{"op": "verify", "kind": "distance", "of": ["A1", "D1"], "expect": 1.5707963, "tol": 0.0001, "label": "|A1D1|=π/2（asin(−1)）"}
+{"op": "verify", "kind": "distance", "of": ["A2", "D2"], "expect": 1.5707963, "tol": 0.0001, "label": "|A2D2|=π/2（asin(1)）"}
+{"op": "verify", "kind": "distance", "of": ["C1", "D1"], "expect": 3.1415927, "tol": 0.0001, "label": "|C1D1|=π（acos(−1)）"}
+{"op": "verify", "kind": "distance", "of": ["C2", "D2"], "expect": 0, "tol": 0.0001, "label": "|C2D2|=0（acos(1)=0 端点重合）"}
+{"op": "verify", "kind": "distance", "of": ["O", "H1"], "expect": 1.5707963, "tol": 0.0001, "label": "|OH1|=π/2"}
+{"op": "verify", "kind": "distance", "of": ["O", "H2"], "expect": 1.5707963, "tol": 0.0001, "label": "|OH2|=π/2"}
+{"op": "verify", "kind": "distance", "of": ["O", "P"], "expect": 0.723986, "tol": 0.0001, "label": "|OP|=0.7239860"}
+{"op": "verify", "kind": "distance", "of": ["O", "Q"], "expect": 0.723986, "tol": 0.0001, "label": "|OQ|=|OP|（关于 y=x 等距）"}
+{"op": "verify", "kind": "distance", "of": ["O", "R"], "expect": 1.2715543, "tol": 0.0001, "label": "|OR|=1.2715543"}
+{"op": "verify", "kind": "distance", "of": ["O", "S"], "expect": 1.2715543, "tol": 0.0001, "label": "|OS|=|OR|（关于 y=x 等距）"}
+{"op": "verify", "kind": "distance", "of": ["P", "Q"], "expect": 0.0333737, "tol": 0.0001, "label": "|PQ|=√2·(π/6−1/2)"}
+{"op": "verify", "kind": "distance", "of": ["R", "S"], "expect": 0.3034928, "tol": 0.0001, "label": "|RS|=√2·(1−π/4)"}
+{"op": "verify", "kind": "distance", "of": ["P", "M1"], "expect": 0.0166869, "tol": 0.0001, "label": "|PM1|=|PQ|/2（中点）"}
+{"op": "verify", "kind": "distance", "of": ["R", "M2"], "expect": 0.1517464, "tol": 0.0001, "label": "|RM2|=|RS|/2（中点）"}
+{"op": "verify", "kind": "distance", "of": ["O", "U"], "expect": 1.4142136, "tol": 0.0001, "label": "|OU|=√2（对称轴方向点）"}
+{"op": "verify", "kind": "angle", "of": ["P", "M1", "Q"], "expect": 180, "tol": 0.5, "label": "∠PM1Q=180°（P/M1/Q 共线）"}
+{"op": "verify", "kind": "angle", "of": ["R", "M2", "S"], "expect": 180, "tol": 0.5, "label": "∠RM2S=180°（R/M2/S 共线）"}
+{"op": "verify", "kind": "perpendicular", "of": ["P", "Q", "O", "U"], "expect": 0, "tol": 0.0001, "label": "PQ⊥y=x（对称轴垂直平分 P/Q）"}
+{"op": "verify", "kind": "perpendicular", "of": ["R", "S", "O", "U"], "expect": 0, "tol": 0.0001, "label": "RS⊥y=x（对称轴垂直平分 R/S）"}
+{"op": "verify", "kind": "perpendicular", "of": ["D1", "A1", "O", "D2"], "expect": 0, "tol": 0.0001, "label": "x=−1 定义域边界⊥xaxis"}
+{"op": "verify", "kind": "perpendicular", "of": ["H1", "H1b", "O", "H1"], "expect": 0, "tol": 0.0001, "label": "渐近线 y=π/2⊥yaxis"}
+{"op": "verify", "kind": "parallel", "of": ["H1", "H1b", "O", "D2"], "expect": 0, "tol": 0.0001, "label": "渐近线 y=π/2∥xaxis"}
+{"op": "verify", "kind": "parallel", "of": ["H2", "H2b", "H1", "H1b"], "expect": 0, "tol": 0.0001, "label": "两条渐近线互相平行"}
+{"op": "verify", "kind": "parallel", "of": ["D1", "A1", "D2", "A2"], "expect": 0, "tol": 0.0001, "label": "x=−1∥x=1 定义域边界"}
+{"op": "verify", "kind": "collinear", "of": ["O", "U", "M1"], "expect": 0, "tol": 0.0001, "label": "O/U/M1 共线（M1 在 y=x 上）"}
+{"op": "verify", "kind": "collinear", "of": ["O", "U", "M2"], "expect": 0, "tol": 0.0001, "label": "O/U/M2 共线（M2 在 y=x 上）"}
+{"op": "verify", "kind": "collinear", "of": ["D1", "O", "D2"], "expect": 0, "tol": 0.0001, "label": "D1/O/D2 共线（xaxis）"}
+{"op": "verify", "kind": "online", "of": ["M1", "lDiag"], "expect": 0, "tol": 0.0001, "label": "M1 在对称轴 lDiag 上"}
+{"op": "verify", "kind": "online", "of": ["M2", "lDiag"], "expect": 0, "tol": 0.0001, "label": "M2 在对称轴 lDiag 上"}
+{"op": "verify", "kind": "online", "of": ["A1", "lDomL"], "expect": 0, "tol": 0.0001, "label": "A1 在 x=−1 上"}
+{"op": "verify", "kind": "online", "of": ["A2", "lDomR"], "expect": 0, "tol": 0.0001, "label": "A2 在 x=1 上"}
+{"op": "verify", "kind": "online", "of": ["C1", "lDomL"], "expect": 0, "tol": 0.0001, "label": "C1 在 x=−1 上"}
+{"op": "verify", "kind": "online", "of": ["C2", "lDomR"], "expect": 0, "tol": 0.0001, "label": "C2 在 x=1 上"}
+{"op": "verify", "kind": "online", "of": ["H1", "lAsymUp"], "expect": 0, "tol": 0.0001, "label": "H1 在上渐近线"}
+{"op": "verify", "kind": "online", "of": ["H2", "lAsymDn"], "expect": 0, "tol": 0.0001, "label": "H2 在下渐近线"}
+{"op": "verify", "kind": "online", "of": ["D1", "xaxis"], "expect": 0, "tol": 0.0001, "label": "D1 在 xaxis 上"}
+{"op": "verify", "kind": "online", "of": ["D2", "xaxis"], "expect": 0, "tol": 0.0001, "label": "D2 在 xaxis 上"}
+{"op": "inspect", "ids": ["O", "U", "D1", "D2", "A1", "A2", "C1", "C2", "H1", "H2", "H1b", "H2b", "P", "Q", "R", "S", "M1", "M2", "fSin", "fAsin", "fCos", "fAcos", "fTan", "fAtan", "lDiag", "lAsymUp", "lAsymDn", "lDomL", "lDomR"]}
+// 变式 A（只画单个反三角函数）：只留 O/D1/D2/A1/A2/lDomL/lDomR/fSin/fAsin 与对应 evaluate/distance/online verify；
+//   或只画 atan：留 O/H1/H2/H1b/H2b/lAsymUp/lAsymDn/fTan/fAtan/R/S/M2 与渐近线/对称断言，去掉无关图元，避免悬空引用。
+// 变式 B（换尺度/加滑动条动态演示）：如把 fSin/fAsin 改为 "2*asin(x)" 需同步把端点纵坐标、A1/A2、|A1A2| 与全部 evaluate expect 乘 2；
+//   用 slider a + function "a*asin(x)" 可实现纵向伸缩，拖动时端点标注需按例31 remove 后重建或用固定参考虚线。
+// 变式 C（快照上改）：先 inspect 回读 fAsin/fAcos/fAtan 的 expr/from/to/ymin/ymax 与 A1/A2/C1/C2/H1/H2；
+//   改定义域或缩放时同步 move 端点/渐近线标记，或按例31 remove 旧 function 后同名重建，只补偏差 verify，不 clear 整板。
+// 注意：协议无 inverseTrig/asymptote op、verify 无 kind:inverse/asymptote，全用既有 point/midpoint/function/line/style
+//   + verify evaluate|distance|angle|perpendicular|parallel|collinear|online 表达，不编 op/kind；
+//   JessieCode 认 asin(x)/acos(x)/atan(x)，**不认 arcsin/arccos/arctan**（用户说法要在命令里转写）；
+//   asin/acos 的 from/to 必须落在 [-1,1]；tan 在 ±π/2 发散要用 ymin/ymax 裁剪（或 segments 挖去端点），
+//   否则未裁剪的巨值会把纵轴比例拉爆、曲线在渐近线处被竖线误连；
+//   evaluate 全用纯算术常量式（"3.1415927/6"、"0.5235988+1.0471976"、"1.5707963-1.4464413"），
+//   负数加括号，不写 sqrt()/abs()/"pi"/"π"/滑动条名；端点实心用 solid:true、渐近线空心用 hollow:true，
+//   二者都别同时加 fill:true（会把空心糊成实心）；先创建后引用、坐标数值化；online 第二项只认 line/segment/ray/xaxis/yaxis。
+// 与例34（1/x 的 segments/exclude 分段裁剪）、例35（半开区间空心/实心端点）、例142（导数与极值点偏移）方向不同，
+// 勿互相顶替；本例专攻"反三角函数定义域/值域裁剪→y=x 反函数对称→渐近线与端点开闭→纯算术自检"闭环。
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。

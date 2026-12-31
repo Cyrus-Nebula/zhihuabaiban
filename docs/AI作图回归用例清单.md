@@ -3742,3 +3742,32 @@
 - evaluate 全用纯算术常量式（"(2+8)/2"、"2*2*8/(2+8)"、"1.92*(-3)+1.44*4"），不写 sqrt()/abs()/"pi"/"π"/滑动条名；executor evalExprAt 把 ^→**；online 第二项不认 function/arc id；oncircle 只认完整 circle id，半圆 arc 用 distance 核圆心距。
 - 数值全经 Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 30 项 evaluate、18 项 distance、8 项 angle 与 18 项关系断言（共 72 项 verify）全对；命令白名单与依赖顺序校验通过。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+## 用例 311（第一百二十六轮 · 例149 · 反三角函数图象 asin/acos/atan：反函数 y=x 对称性、水平渐近线、定义域 [-1,1] 与端点开闭）
+- 自然语言：画出 arcsin、arccos、arctan 的图象，说明它们的定义域、值域、与反函数的对称性以及渐近线。
+- 期望行为：
+  - 先读状态→规划：π≈3.1415927，π/2=1.5707963、π/3=1.0471976、π/4=0.7853982、π/6=0.5235988；把用户说的 arcsin/arccos/arctan 转写成 JessieCode 的 asin(x)/acos(x)/atan(x)；asin/acos 的 from/to 严格 [-1,1]；先算准 A1(−1,−1.5707963)/A2(1,1.5707963)、C1(−1,3.1415927)/C2(1,0)、渐近线 y=±1.5707963、镜像对 P(0.5235988,0.5)↔Q(0.5,0.5235988) 与 R(0.7853982,1)↔S(1,0.7853982) 再下单；所有点 fixed:true。
+  - 命令序列：`point×16` → `midpoint M1/M2` → `function fSin/fAsin/fCos/fAcos/fTan/fAtan`（原函数主值支虚线 + 反函数实线，fSin/fTan 用 ymin/ymax 裁剪发散端）→ `line lDiag/lAsymUp/lAsymDn/lDomL/lDomR` → `style×17`（A1/A2/C1/C2 `solid:true` 实心端点、H1/H2 `hollow:true` 空心渐近线标记）→ `verify evaluate×26`（纯算术常量式核 π 倍数、asin(0.5)+acos(0.5)=π/2、奇函数、atan(8) 距渐近线 0.1243550）→ `distance×20`（|A1A2|=|C1C2|=√(4+π²)≈3.7241918、|A1C1|=3π/2≈4.7123890、|H1H2|=π、|OP|=|OQ|=0.7239860、|OR|=|OS|=1.2715543、|PQ|=0.0333737、|RS|=0.3034928）→ `angle×2` → `perpendicular×4` → `parallel×3` → `collinear×3` → `online×10` → `inspect` 回读 29 个 id。
+  - 注意：JessieCode 不认 arcsin/arccos/arctan 拼写（整条曲线消失）；asin/acos 别沿用默认 from:-10,to:10；tan 主值支须 ymin/ymax 裁剪否则渐近线处被竖线误连；evaluate 全用纯算术常量式（"3.1415927/6"、"0.5235988+1.0471976"、"1.5707963-1.4464413"），不写 sqrt()/abs()/"pi"/"π"/滑动条名；先创建后引用、坐标数值化。
+- 判定要点：协议无 inverseTrig/asymptote op、verify 无 kind:inverse/asymptote，靠 point/midpoint/function/line/style + verify evaluate/distance/angle/perpendicular/parallel/collinear/online 表达，不编 op/kind；与例34/35/142 方向不同，本例闭环是"反三角定义域/值域裁剪→y=x 对称→渐近线与端点开闭→纯算术自检"。
+
+## 用例 312（第一百二十六轮 · 例149 变式 · 只画单个反三角函数 / 纵向伸缩 / 快照上改）
+- 自然语言变式：①只画 asin 或只画 atan；②加纵向伸缩或滑动条联动；③已有图快照上改。
+- 期望行为：
+  - 变式 A（单个函数）：只留 O/D1/D2/A1/A2/lDomL/lDomR/fSin/fAsin 与对应 evaluate/distance/online verify；或只画 atan 留 O/H1/H2/H1b/H2b/lAsymUp/lAsymDn/fTan/fAtan/R/S/M2 与渐近线/对称断言，去掉无关图元，避免悬空引用。
+  - 变式 B（换尺度/滑动条）：如 "2*asin(x)" 须同步把端点纵坐标、A1/A2、|A1A2| 与全部 evaluate expect 乘 2；用 slider a + expr:"a*asin(x)" 动态伸缩时端点标注需按例31 remove 后重建，别留旧坐标。
+  - 变式 C（快照上改）：先 inspect 回读 fAsin/fAcos/fAtan 的 expr/from/to/ymin/ymax 与 A1/A2/C1/C2/H1/H2；改定义域或缩放时同步 move 端点/渐近线标记，或按例31 remove 旧 function 后同名重建，只补偏差 verify，不 clear 整板。
+- 判定要点：反三角函数的定义域边界与值域渐近线必须同时有几何标记（实心端点 / 空心渐近线）与数值 verify；改表达式时端点与渐近线同步更新，不可只改 function 而留旧点。
+
+## TODO 交接更新（2026-12-31 第一百二十六轮）
+1. [本轮已完成] 例149 反三角函数图象（asin/acos/atan 与反函数 y=x 对称性、渐近线、定义域端点）few-shot + docs 用例 311/312（纯提示词两文件纯追加、0 删改，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] 上一轮 TODO 三候选经 grep 在 2D 正文均 0 次独立例题（仅头部 TODO 点名）："反三角函数图象"、"参数方程与摆线/旋轮线"、"中值定理（罗尔/拉格朗日）"；本轮落实第一项，另两项仍为空白点。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"参数方程与摆线/旋轮线"、"中值定理（罗尔/拉格朗日）"、"隐函数求导与切线斜率"等空白点；避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/94/96/98/100/101~149 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例149 中 asin/acos/atan 曲线、渐近线与实心/空心端点标记在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百二十六轮追加）
+- 例149（用例 311/312）：协议无 inverseTrig/asymptote op、verify 无 kind:inverse/asymptote；靠 point/midpoint/function/line/style + verify evaluate/distance/angle/perpendicular/parallel/collinear/online 表达，不编 op/kind。
+- JessieCode（vendor/jsxgraphcore.js 内置函数表已核）认 asin(x)/acos(x)/atan(x)，不认 arcsin/arccos/arctan；evaluate 全用纯算术常量式，不写 sqrt()/abs()/"pi"/"π"/滑动条名；executor evalExprAt 把 ^→**；online 第二项不认 function id；verify angle 回读 [0,180] 无向角。
+- 数值全经 Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 26 项 evaluate、20 项 distance、2 项 angle 与 20 项关系断言（共 68 项 verify）全对；115 条命令白名单与依赖顺序校验通过。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
