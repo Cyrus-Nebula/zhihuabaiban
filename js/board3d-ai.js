@@ -1140,6 +1140,13 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画正二十四胞体 / 24-cell（a=${m.a != null ? m.a : '?'}、eye=${m.eye != null ? m.eye : '?'}、α=${m.alpha != null ? m.alpha : '?'}、β=${m.beta != null ? m.beta : '?'}、轴=${m.axis || '?'}；V=24/E=96/F=96/C=24、自对偶、欧拉示性数 ${m.euler != null ? m.euler : '?'}、内外八面体反演比 −s（s=${m.scale != null ? m.scale : '?'}）、超体积 ${m.hyperVolume != null ? m.hyperVolume : '?'}（理论 2a⁴）、自对偶残差 ${m.maxDualErr != null ? m.maxDualErr : '?'}）：共 ${m.itemCount != null ? m.itemCount : '?'} 个图元。`);
       }
+
+      // 正六百胞体读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'sixhundredcell3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画正六百胞体 / 600-cell（a=${m.a != null ? m.a : '?'}、eye=${m.eye != null ? m.eye : '?'}、ℓ=${m.edge != null ? m.edge : '?'}、α=${m.alpha != null ? m.alpha : '?'}、β=${m.beta != null ? m.beta : '?'}、轴=${m.axis || '?'}；V=120/E=720/F=1200/C=600、对偶 120-cell 600/1200/720/120、双欧拉示性数 ${m.euler != null ? m.euler : '?'}/${m.dualEuler != null ? m.dualEuler : '?'}、外胞最小反演比 s=${m.scale != null ? m.scale : '?'}、超体积 ${m.hyperVolume != null ? m.hyperVolume : '?'}（理论 25(√5−1)a⁴/8）、对偶残差 ${m.maxDualErr != null ? m.maxDualErr.toExponential(2) : '?'}、共 ${m.itemCount != null ? m.itemCount : '?'} 个图元）。`);
+      }
     if (data.message) {
       appendLog('ai', data.message);
       history.push({ role: 'assistant', content: data.message });
