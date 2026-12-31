@@ -1154,6 +1154,13 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画正一百二十胞体 / 120-cell（a=${m.a != null ? m.a : '?'}、eye=${m.eye != null ? m.eye : '?'}、ℓ=${m.edge != null ? m.edge : '?'}、α=${m.alpha != null ? m.alpha : '?'}、β=${m.beta != null ? m.beta : '?'}、轴=${m.axis || '?'}；V=600/E=1200/F=720/C=120、对偶 600-cell 120/720/1200/600、双欧拉示性数 ${m.euler != null ? m.euler : '?'}/${m.dualEuler != null ? m.dualEuler : '?'}、外胞最小反演比 s=${m.scale != null ? m.scale : '?'}、超体积 ${m.hyperVolume != null ? m.hyperVolume : '?'}（理论 30(15+7√5)ℓ³h/4）、对偶残差 ${m.maxDualErr != null ? m.maxDualErr.toExponential(2) : '?'}、共 ${m.itemCount != null ? m.itemCount : '?'} 个图元）。`);
       }
+
+      // Clebsch 对角三次曲面读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'clebschcubic3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画 Clebsch 对角三次曲面（R=${m.R != null ? m.R : '?'}、轴=${m.axis || '?'}；27 条直线=15 实+12 复、3 条在无穷远 W=0、12 条仿射实直线含 3 条过 O 与 9 条过 A/B/C、光滑性最小 |F|=${m.minSingResidual != null ? m.minSingResidual : '?'}（=3/4）、直线恒等残差 ${m.maxLineCoeff != null ? m.maxLineCoeff.toExponential(2) : '?'}、隐式网格残差 ${m.maxImplicit != null ? m.maxImplicit.toExponential(2) : '?'}、共 ${m.itemCount != null ? m.itemCount : '?'} 个图元）。`);
+      }
     if (data.message) {
       appendLog('ai', data.message);
       history.push({ role: 'assistant', content: data.message });

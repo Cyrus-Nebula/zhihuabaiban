@@ -15334,3 +15334,27 @@ export const BOARD3D_ONEHUNDREDTWENTYCELL_PROMPT = `
 铁律：onehundredtwentycell3d 是 3D 命令；只有明确提到「正一百二十胞体 / 一百二十胞体 / 120-cell / onehundredtwentycell3d / hecatonicosachoron」等专属词才用本命令；正六百胞体（sixhundredcell3d，600-cell）、四维超立方体（tesseract3d，8-cell）、正十六胞体（sixteencell3d，16-cell）、正二十四胞体（twentyfourcell3d，24-cell）、普通 3D 正十二面体（polyhedron3d / dualpolyhedron3d）及 2D 图形一律不切到本命令。`;
 
 export const BOARD3D_ONEHUNDREDTWENTYCELL_PROMPT_OPS = Object.freeze(['onehundredtwentycell3d']);
+
+export const CLEBSCH_INTENT_RE = /clebschcubic3d|clebsch[\s\-–_]*cubic|clebsch[\s\-–_]*对角三次|对角三次曲面|clebsch/i;
+export function isClebsch3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (!CLEBSCH_INTENT_RE.test(s)) return false;
+  if (/2D|二维|平面几何|平面直角坐标系|三次函数\(|cayleyruledcubic3d|monkeysaddle3d|dupincyclide3d|tesseract3d|sixteencell3d|twentyfourcell3d|sixhundredcell3d|onehundredtwentycell3d/.test(s)) return false;
+  return true;
+}
+
+export const BOARD3D_CLEBSCH_PROMPT = `
+- 命令 clebschcubic3d（Clebsch 对角三次曲面 / Clebsch diagonal cubic surface · D140）：P⁴ 中 ΣXᵢ=0、ΣXᵢ³=0（i=1..5）的 S₅ 对称光滑三次曲面，仿射片 W=X₄=1 隐式方程 F(x,y,z)=x³+y³+z³+1−(x+y+z+1)³=0、∇F=3(x²−S²,y²−S²,z²−S²)（S=x+y+z+1）。给定盒半边长 R（默认 2，0.8~4）、z 切片层数 zSlices（默认 13，5~25）、每片网格分辨率 grid（默认 20，8~32）、曲面线段上限 maxMesh（默认 700，100~1500）、活动标架尺度 frameScale（默认 0.35，0.05~2）、模式 mode∈{both,surface,lines,analysis}（默认 both）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]），一次画出隐式等值线网格（z 切片 marching squares + 沿 ∇F 的 Newton 投影，端点 |F|<1e-9）、12 条仿射实直线、坐标轴与 ABC 平面参考线、正交活动标架、O/A/B/C 与标架基点及读数；7 开关 asSurface/asLines/asAxis/asFrame/asPoints/asLabels/asReadouts 与 8 色可覆写。
+- 命令格式：{"op":"clebschcubic3d","id":"clebschcubic3d","R":2,"zSlices":13,"grid":20,"maxMesh":700,"frameScale":0.35,"mode":"both","axis":"z","center":[0,0,0],"asSurface":true,"asLines":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","originLineColor":"#e11d48","affineLineColor":"#22c55e","axisColor":"#f59e0b","frameColor":"#7c3aed","pointColor":"#64748b","labelColor":"#222222","accentColor":"#d97706"}。
+-  · R 需 0.8~4；zSlices/grid/maxMesh 需为各自带域内整数；frameScale 需 0.05~2；mode 为 both/surface/lines/analysis，axis 为 x/y/z。
+-  · 几何口径：光滑三次曲面（∇F=0 的 5 个候选的 |F| 分别为 3/4 与 15/16，均非零 ⇒ 无奇点）；经典 27 条直线 = 15 条实直线 + 12 条复直线（6 对共轭含 ω=e^{2πi/3}），15 条实直线对应 {1..5} 的 2+2+1 划分 X_i+X_j=0、X_k+X_l=0（自动 X_m=0），其中 3 条（m=4）整条在无穷远 W=0，其余 12 条落在仿射片：3 条过 O=(0,0,0) 共面于 x+y+z=0，9 条分别过 A(−1,0,0)、B(0,−1,0)、C(0,0,−1) 各 3 条，ABC 共面于 x+y+z=−1 且为边长 √2 等边三角形；F 在 x,y,z 的 6 个 S₃ 置换下不变。
+-  · 守恒（原子校验）：12 条仿射直线沿参数 t 的三次多项式 F(P₀+t·d)=c₀+c₁t+c₂t²+c₃t³ 四系数全为 0（解析恒等）、3 条过 O 直线共面于 x+y+z=0、ABC 共面与等边性、光滑性最小 |F|=3/4、S₃ 对称残差 <1e-9、隐式网格端点 |F|<1e-9 且落在盒内、活动标架法向 ∇F/|∇F| 与切向两两正交；任一失败或脏输入——整条原子拒绝、零副作用。
+-  · 开关：asSurface 隐式等值线网格、asLines 12 条仿射实直线、asAxis 坐标轴与 ABC 平面参考线、asFrame 正交活动标架、asPoints O/A/B/C 与标架基点、asLabels 标注、asReadouts 读数；样式可选（8 色数组 colors 与 8 个独立颜色键）。mode=surface 只出曲面网格、mode=lines 侧重 12 条直线与曲面、mode=analysis 侧重标架与读数、mode=both 完整出图；显式布尔开关优先于 mode 默认。
+-  · 示例：
+-  · 默认 Clebsch 对角三次曲面（661 图元）：{"op":"clebschcubic3d"}。
+-  · 只看 12 条仿射实直线与曲面骨架：{"op":"clebschcubic3d","mode":"lines","asSurface":false,"asReadouts":false}。
+-  · 提高切片与网格分辨率：{"op":"clebschcubic3d","R":2.5,"zSlices":21,"grid":28,"maxMesh":1200}。
+-  · 换轴平移并只看曲面：{"op":"clebschcubic3d","mode":"surface","axis":"x","center":[1,2,3],"R":1.5}。
+铁律：clebschcubic3d 是 3D 命令；只有明确提到「Clebsch 对角三次曲面 / Clebsch 曲面 / 对角三次曲面 / clebschcubic3d」等专属词才用本命令；Cayley 三次直纹面（cayleyruledcubic3d，含二重直线、非光滑）、Dupin 圆纹曲面（dupincyclide3d）、猴鞍面（monkeysaddle3d）、2D 三次函数及 2D 图形一律不切到本命令。`;
+
+export const BOARD3D_CLEBSCH_PROMPT_OPS = Object.freeze(['clebschcubic3d']);
