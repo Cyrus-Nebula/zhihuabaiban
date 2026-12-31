@@ -144,6 +144,7 @@ import { resolveTesseract3D } from './board3d-tesseract.js';
 import { resolveSixteencell3D } from './board3d-sixteencell.js';
 import { resolveTwentyfourcell3D } from './board3d-twentyfourcell.js';
 import { resolveSixhundredcell3D } from './board3d-sixhundredcell.js';
+import { resolveOnehundredtwentycell3D } from './board3d-onehundredtwentycell.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -814,6 +815,11 @@ export const BOARD3D_TWENTYFOURCELL_OPS = Object.freeze(['twentyfourcell3d']);
 // 120 顶点/720 棱长 a/φ/1200 正三角面/600 正四面体胞、对偶 120-cell、双欧拉示性数 0、
 // 超体积 25(√5−1)a⁴/8、外胞 t=1 与对径反演 Π(−p)=−s(p)·Π(p) 及双旋转保距原子校验。
 export const BOARD3D_SIXHUNDREDCELL_OPS = Object.freeze(['sixhundredcell3d']);
+
+// 2027-01-01 D139：onehundredtwentycell3d 正一百二十胞体（120-cell / hecatonicosachoron）3D Schlegel 投影与 4D 双旋转，
+// 600 顶点/1200 棱长 a/(φ²√2)/720 正五边形面/120 正十二面体胞、对偶 600-cell 120/720/1200/600、
+// 双欧拉示性数 0、超体积 30(15+7√5)ℓ³h/4、外胞 t=1 与对径反演 Π(−p)=−s(p)·Π(p) 及双旋转保距原子校验。
+export const BOARD3D_ONEHUNDREDTWENTYCELL_OPS = Object.freeze(['onehundredtwentycell3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4762,6 +4768,36 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'onehundredtwentycell3d': {
+          // 正一百二十胞体（120-cell / hecatonicosachoron）的 3D Schlegel 投影与 4D 双旋转：
+          // 标准 Schlegel 外/内正十二面体各 30 棱 + 1140 条连接棱 + 双旋转投影 +
+          // 对偶 600-cell / 720 五边形轮廓 / 五边形面心（按需）+ 3D 坐标轴/旋转平面参考像 +
+          // 正交活动标架 + 600 顶点与读数；组合计数、双欧拉示性数、720 五边形与 120 十二面体胞、
+          // 超体积、Schlegel 对径反演与对偶计数由纯函数层原子校验。
+          let otcState = {};
+          try { otcState = (a.getState ? a.getState() : {}) || {}; } catch (_) { otcState = {}; }
+          const otc = resolveOnehundredtwentycell3D(cmd, otcState);
+          if (!otc.ok) {
+            results.push({ op, ok: false, error: otc.error });
+            break;
+          }
+          const otcCreated = [];
+          const otcFailed = [];
+          for (const item of otc.items) {
+            if (known.has(item.id)) { otcFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { otcFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            otcCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: otcFailed.length === 0 && otcCreated.length > 0,
+            count: otc.items.length, created: otcCreated, meta: otc.meta,
+            ...(otcFailed.length ? { failed: otcFailed } : {}),
+          });
+          break;
+        }
         case 'toruslink3d': {
           // 环面链环 T(p,q)（非互质 d=gcd(p,q) 条分支）：d 条链环折线 + 参考环面线框 +
           // 管心圆 + 对称轴 + 分支起点/环心/管顶 + 分支标注与读数；
@@ -4859,7 +4895,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 138 ops), the single source of truth. */
+/** Canonical 3D command registry (all 139 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -4999,6 +5035,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'sixteencell3d',
   'twentyfourcell3d',
   'sixhundredcell3d',
+  'onehundredtwentycell3d',
 ]);
 
 /**

@@ -15308,3 +15308,29 @@ export const BOARD3D_SIXHUNDREDCELL_PROMPT = `
 铁律：sixhundredcell3d 是 3D 命令；只有明确提到「正六百胞体 / 六百胞体 / 600-cell / sixhundredcell3d / hecatonicosachoron」等专属词才用本命令；四维超立方体（tesseract3d，8-cell）、正十六胞体（sixteencell3d，16-cell）、正二十四胞体（twentyfourcell3d，24-cell）、普通 3D 正多面体（polyhedron3d / dualpolyhedron3d）及 2D 图形一律不切到本命令。`;
 
 export const BOARD3D_SIXHUNDREDCELL_PROMPT_OPS = Object.freeze(['sixhundredcell3d']);
+
+export const ONEHUNDREDTWENTYCELL_INTENT_RE = /onehundredtwentycell3d|120[\s\-–_]*cell|一百二十[\s\-–_]*胞体|120[\s\-–_]*胞体|hecatonicosachoron/i;
+export function isOnehundredtwentycell3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (!ONEHUNDREDTWENTYCELL_INTENT_RE.test(s)) return false;
+  if (/2D|二维|平面几何|平面直角坐标系|polyhedron3d|dualpolyhedron3d|正多面体|正方体|正十二面体(?!胞)|dodecahedron(?!\s*cell)|tesseract|超立方体|八胞体|8[\s\-–_]*cell|hypercube|sixteencell|16[\s\-–_]*cell|十六胞体|cross[\s\-–_]*polytope|twentyfourcell|24[\s\-–_]*cell|二十四[\s\-–_]*胞体|24[\s\-–_]*胞体|icositetrachoron|sixhundredcell|600[\s\-–_]*cell|六百[\s\-–_]*胞体|600[\s\-–_]*胞体|hecatonicosahedron/.test(s)) return false;
+  return true;
+}
+
+export const BOARD3D_ONEHUNDREDTWENTYCELL_PROMPT = `
+- 命令 onehundredtwentycell3d（正一百二十胞体 120-cell / hecatonicosachoron · 3D Schlegel 投影与 4D 双旋转 / D139）：给定外接半径 a（默认 1，0.2~5）、4D 视点倍数 eye（默认 4，1.5~10，视点 eye·a·n，n=(1,0,0,0)，胞内切超半径 h/a=√((2+3φ)/8)≈0.9256148）、xy 平面旋转角 alpha（默认 0，0~2π）、zw 平面旋转角 beta（默认 0，0~2π）、模式 mode∈{both,schlegel,rotation,skeleton}（默认 both）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]），一次画出标准 Schlegel 线框（外/内正十二面体各 20 顶点 30 棱 + 1140 连接棱）、双旋转投影、对偶 600-cell 线框（按需）、720 正五边形轮廓（按需）、720 五边形面心（按需）、3D 坐标轴与 4D 旋转平面参考像、正交活动标架、600 投影顶点与读数；10 开关 asSchlegel/asRotation/asDual/asPentagons/asFaces/asAxis/asFrame/asPoints/asLabels/asReadouts 与 9 色可覆写。
+- 命令格式：{"op":"onehundredtwentycell3d","id":"onehundredtwentycell3d","a":1,"eye":4,"alpha":0,"beta":0,"mode":"both","axis":"z","center":[0,0,0],"asSchlegel":true,"asRotation":false,"asDual":false,"asPentagons":false,"asFaces":false,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"innerColor":"#38bdf8","outerColor":"#e11d48","connectorColor":"#f59e0b","rotationColor":"#7c3aed","dualColor":"#22c55e","axisColor":"#64748b","frameColor":"#0ea5e9","pointColor":"#d97706","labelColor":"#222222"}。
+-  · a 需 0.2~5；eye 需 1.5~10（eye·a > h≈0.9256a ≥ |p·n|，任意 4D 旋转后投影分母恒正）；alpha/beta 需 0~2π；mode 为 both/schlegel/rotation/skeleton，axis 为 x/y/z。
+-  · 几何口径：120-cell 是 600-cell 的对偶，取 4D 外接半径 a、φ=(1+√5)/2；V=600 顶点（600-cell 的 600 个正四面体胞心归一化）、E=1200 棱（每点 4 度，棱长 ℓ=a/(φ²√2)≈0.2700908a，对角线 φℓ）、F=720 正五边形面（面积 √(25+10√5)·ℓ²/4，各由 600-cell 一条棱的 5 个胞心张成）、C=120 正十二面体胞（20 顶点/30 棱/12 五边形面，3-体积 (15+7√5)ℓ³/4，内切超半径 h=a·√((2+3φ)/8)）；4D 超体积 = 30·(15+7√5)·ℓ³·h/4 ≈ 4.1926275a⁴；广义欧拉示性数 600−1200+720−120=0；对偶 600-cell 120/720/1200/600 逐项互换。4D 双旋转 R_{xy}(α)⊕R_{zw}(β) 正交保距。
+-  · Schlegel 投影：外胞超平面 p·n=h·a（n=(1,0,0,0)），n^⊥ 正交基 b₁=e₂、b₂=e₃、b₃=e₄，Π(p)=t·(p·b₁,p·b₂,p·b₃)，t=(eye·a−h·a)/(eye·a−p·n)。外胞 20 顶点 t=1 投为棱长 ℓ 的正十二面体（30 外棱），对径内胞 20 顶点投为反向缩放 s=(eye−h/a)/(eye+h/a) 的正十二面体（30 内棱），其余 1140 条为连接棱；对径点满足 Π(−p)=−s(p)·Π(p)，s(p)=(eye·a−p·n)/(eye·a+p·n)。
+-  · 守恒（原子校验）：600 顶点 4D 范数 a 与中心对称、1200 棱长 ℓ 与每点 4 度、720 正五边形面（边长 ℓ/对角线 φℓ/共 2D 平面/面积闭式）、120 正十二面体胞（20/30/12 与超平面残差）、双欧拉示性数 0、超体积 30(15+7√5)ℓ³h/4、RᵀR=I₄ 与 det=1、Schlegel 投影像落在 p·n=h·a 与外胞 t=1 及对径反演 Π(−p)=−s(p)·Π(p)、对偶 600-cell 120/720/1200/600 与棱长 a/φ；任一失败或脏输入——整条原子拒绝、零副作用。
+-  · 开关：asSchlegel 标准投影线框、asRotation 双旋转投影（alpha/beta 非零或 mode=rotation 时按 mode 默认开）、asDual 对偶 600-cell 120 顶点/720 棱（mode=rotation 默认开）、asPentagons 720 个正五边形轮廓（默认关，3600 线）、asFaces 720 五边形面心（mode=rotation 默认开）、asAxis 3D 坐标轴与旋转平面参考像、asFrame 正交活动标架、asPoints 600 投影顶点与 O₃、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=schlegel 只出标准 Schlegel 线框、mode=rotation 侧重双旋转与对偶 600-cell、mode=skeleton 只出 1200 棱与顶点、mode=both 完整出图；显式布尔开关优先于 mode 默认。
+-  · 示例：
+-  · 默认正一百二十胞体投影（1912 图元）：{"op":"onehundredtwentycell3d"}。
+-  · 只看标准 Schlegel 线框并放大透视：{"op":"onehundredtwentycell3d","mode":"schlegel","eye":2}。
+-  · 双旋转动画单帧与对偶 600-cell：{"op":"onehundredtwentycell3d","mode":"rotation","alpha":0.7,"beta":1.2,"eye":3}。
+-  · 显示 720 正五边形轮廓：{"op":"onehundredtwentycell3d","asPentagons":true,"asPoints":false}。
+-  · 换轴平移并只看骨架：{"op":"onehundredtwentycell3d","mode":"skeleton","axis":"x","center":[1,2,3],"a":1.5}。
+铁律：onehundredtwentycell3d 是 3D 命令；只有明确提到「正一百二十胞体 / 一百二十胞体 / 120-cell / onehundredtwentycell3d / hecatonicosachoron」等专属词才用本命令；正六百胞体（sixhundredcell3d，600-cell）、四维超立方体（tesseract3d，8-cell）、正十六胞体（sixteencell3d，16-cell）、正二十四胞体（twentyfourcell3d，24-cell）、普通 3D 正十二面体（polyhedron3d / dualpolyhedron3d）及 2D 图形一律不切到本命令。`;
+
+export const BOARD3D_ONEHUNDREDTWENTYCELL_PROMPT_OPS = Object.freeze(['onehundredtwentycell3d']);
