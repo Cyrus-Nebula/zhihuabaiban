@@ -14922,3 +14922,28 @@ export const BOARD3D_SIXTEENCELL_PROMPT = `
 铁律：sixteencell3d 是 3D 命令；只有明确提到「正十六胞体 / 十六胞体 / 16-cell / sixteencell3d / 4D 正八面体 / cross-polytope / 正轴体」等专属词才用本命令；四维超立方体（tesseract3d，8-cell）、普通 3D 正多面体（polyhedron3d / dualpolyhedron3d）及 2D 图形一律不切到本命令。`;
 
 export const BOARD3D_SIXTEENCELL_PROMPT_OPS = Object.freeze(['sixteencell3d']);
+
+export const TWENTYFOURCELL_INTENT_RE = /twentyfourcell3d|24[\s\-–_]*cell|二十四[\s\-–_]*胞体|24[\s\-–_]*胞体|icositetrachoron/i;
+export function isTwentyfourcell3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (!TWENTYFOURCELL_INTENT_RE.test(s)) return false;
+  if (/2D|二维|平面几何|平面直角坐标系|polyhedron3d|dualpolyhedron3d|正多面体|正方体|tesseract|超立方体|八胞体|8[\s\-–_]*cell|hypercube|sixteencell|16[\s\-–_]*cell|十六胞体|cross[\s\-–_]*polytope/.test(s)) return false;
+  return true;
+}
+
+export const BOARD3D_TWENTYFOURCELL_PROMPT = `
+- 命令 twentyfourcell3d（正二十四胞体 24-cell / icositetrachoron · 3D Schlegel 投影与 4D 双旋转 / D137）：给定外接半径 a（默认 1，0.2~5）、4D 视点倍数 eye（默认 4，1.5~10，视点 eye·a·n，n=(1,1,0,0)/√2）、xy 平面旋转角 alpha（默认 0，0~2π）、zw 平面旋转角 beta（默认 0，0~2π）、模式 mode∈{both,schlegel,rotation,skeleton}（默认 both）、轴 axis∈{x,y,z}（默认 z）、中心 center（默认 [0,0,0]），一次画出标准 Schlegel 线框（外/内正八面体 + 72 连接棱）、双旋转投影、自对偶 24-cell 线框、96 个三角面心、3D 坐标轴与 4D 旋转平面参考像、正交活动标架、24 个投影顶点与读数。
+- 命令格式：{"op":"twentyfourcell3d","id":"twentyfourcell3d","a":1,"eye":4,"alpha":0,"beta":0,"mode":"both","axis":"z","center":[0,0,0],"asSchlegel":true,"asRotation":false,"asDual":true,"asFaces":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"innerColor":"#38bdf8","outerColor":"#e11d48","connectorColor":"#f59e0b","rotationColor":"#7c3aed","dualColor":"#22c55e","axisColor":"#64748b","frameColor":"#0ea5e9","pointColor":"#d97706","labelColor":"#222222","opacity":1,"vertexSize":0.085,"labelLift":0.15,"frameScale":0.35}
+-  · a 需 0.2~5；eye 需 1.5~10（eye·a > a ≥ |p·n|，任意 4D 旋转后投影分母恒正）；alpha/beta 需 0~2π；mode 为 both/schlegel/rotation/skeleton，axis 为 x/y/z。
+-  · 几何口径：24-cell 为 8 个轴顶点 ±a·eᵢ 与 16 个半顶点 (a/2)(±1,±1,±1,±1) 的凸包，全部 4D 范数 a；棱长 a ⇔ 4D 内积 a²/2，V=24/E=96/F=96 正三角形面（面积 √3·a²/4）/C=24 正八面体胞（3 体积 √2·a³/3、到原点距 a/√2），4D 超体积 2a⁴，广义欧拉示性数 24−96+96−24=0。自对偶：24 个胞心 c 的范数 a/√2，√2·c 仍为外接半径 a、棱长 a 的 24-cell，24/96/96/24 逐项自对偶互换。4D 双旋转 R_{xy}(α)⊕R_{zw}(β) 正交保距。
+-  · Schlegel 投影：外胞（顶点 a·e₁, a·e₂, (a/2)(1,1,±1,±1)）单位法向 n=(1,1,0,0)/√2、外胞超平面 p·n=a/√2；正交基 b₁=(1,−1,0,0)/√2、b₂=(0,0,1,0)、b₃=(0,0,0,1)，Π(p)=t·(p·b₁,p·b₂,p·b₃)，t=(eye·a−a/√2)/(eye·a−p·n)。α=β=0 时外胞 6 顶点 t=1 投为棱长 a 的正八面体，对胞顶点投为反向内八面体 Π(−p)=−s·Π(p)，s=(√2·eye−1)/(√2·eye+1)；96 棱分为外八面体 12、内八面体 12、连接棱 72。
+-  · 守恒（原子校验）：24 顶点 4D 范数 a、96 棱长 a 与双旋转保距、每顶点 8 度、96 正三角面与 24 正八面体胞、超体积 2a⁴、RᵀR=I₄ 与 det=1、Schlegel 投影像落在 p·n=a/√2 与内外八面体反演比 −s、自对偶 24/96/96/24 与 √2·胞心重合；任一失败或脏输入——整条原子拒绝、零副作用。
+-  · 开关：asSchlegel 标准投影线框、asRotation 双旋转投影（alpha/beta 非零或 mode=rotation 时按 mode 默认开）、asDual 自对偶 24-cell、asFaces 96 三角面心、asAxis 3D 坐标轴与旋转平面参考像、asFrame 正交活动标架、asPoints 24 投影顶点与 O₃、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 9 个独立颜色键）。mode=schlegel 只出标准 Schlegel 线框、mode=rotation 侧重双旋转与自对偶、mode=skeleton 只出 96 棱与顶点、mode=both 完整出图；显式布尔开关优先于 mode 默认。
+-  · 示例：
+-  · 默认正二十四胞体投影（448 图元）：{"op":"twentyfourcell3d"}。
+-  · 只看标准 Schlegel 线框并放大透视：{"op":"twentyfourcell3d","mode":"schlegel","eye":2}。
+-  · 双旋转动画单帧：{"op":"twentyfourcell3d","mode":"rotation","alpha":0.7,"beta":1.2,"eye":3}。
+-  · 换轴平移并只看骨架：{"op":"twentyfourcell3d","mode":"skeleton","axis":"x","center":[1,2,3],"a":1.5}。
+铁律：twentyfourcell3d 是 3D 命令；只有明确提到「正二十四胞体 / 二十四胞体 / 24-cell / twentyfourcell3d / icositetrachoron」等专属词才用本命令；四维超立方体（tesseract3d，8-cell）、正十六胞体（sixteencell3d，16-cell）、普通 3D 正多面体（polyhedron3d / dualpolyhedron3d）及 2D 图形一律不切到本命令。`;
+
+export const BOARD3D_TWENTYFOURCELL_PROMPT_OPS = Object.freeze(['twentyfourcell3d']);

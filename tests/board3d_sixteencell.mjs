@@ -70,7 +70,7 @@ const CASES = [
 section('A. constants and history contract');
 assert(BOARD3D_OPS.length === 7 && BOARD3D_ALL_OPS.length === 8 && BOARD3D_FULL_OPS.length === 9, 'base contracts 7/8/9');
 assert(COMPLETE_PREFIXES.length === 46 && COMPLETE_PREFIXES[0].length === 10 && COMPLETE_PREFIXES[45].length === 54, 'prefix snapshots 10..54');
-assert(BOARD3D_ALL_CMDS.length === 136 && BOARD3D_ALL_CMDS[135] === 'sixteencell3d' && BOARD3D_ALL_CMDS[134] === 'tesseract3d', 'registry 136, last = sixteencell3d');
+assert(BOARD3D_ALL_CMDS.length === 137 && BOARD3D_ALL_CMDS[135] === 'sixteencell3d' && BOARD3D_ALL_CMDS[134] === 'tesseract3d', 'registry 136, last = sixteencell3d');
 assert(BOARD3D_ALL_CMDS[133] === 'monkeysaddle3d' && BOARD3D_ALL_CMDS[132] === 'bohemiandome3d', 'history tail intact, append only');
 assert(new Set(BOARD3D_ALL_CMDS).size === BOARD3D_ALL_CMDS.length, 'registry has no duplicates');
 assert(BOARD3D_SIXTEENCELL_OPS.length === 1 && BOARD3D_SIXTEENCELL_OPS[0] === 'sixteencell3d', 'ops standalone');
@@ -373,7 +373,7 @@ section('H. protocol intent isolation and collaboration rules (static)');
   const n = read('js/board3d-executor.js').split('\n');
   const skip = (l) => l.includes('Canonical 3D command registry');
   assert(isSubseq(h.filter((l) => !skip(l)), n), 'executor history lines preserved, append-only edits');
-  assert(n.some((l) => l.includes('all 136 ops')), 'registry comment updated to 136 ops');
+  assert(n.some((l) => l.includes('all 137 ops')), 'registry comment updated to 136 ops');
 }
 {
   const h = readHead('js/board3d-ai.js').split('\n');
