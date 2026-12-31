@@ -2254,6 +2254,26 @@
  *   避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/94/96/98/100/101~147 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例147 中复数乘除向量 OD/OQ、辐角标记 angDiff/angMulA/angMulB 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2026-12-31 第一百二十五轮）：只追加 2D 作图主干（例148 基本不等式与均值不等式链 H≤G≤A≤Q 的半圆射影定理几何证法 + 取等条件 few-shot）。
+ *   动手前 grep 复核上一轮 TODO 三候选：「反三角函数图象」「参数方程与摆线/旋轮线」「中值定理（罗尔/拉格朗日）」在 2D 正文均 0 次独立例题（仅在 TODO 点名），
+ *   「均值不等式/基本不等式 a+b≥2√ab 与取等条件」亦为空白点（例135 导数证 e^x≥x+1/ln x≤x−1 与此不同），属真正空白点。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：取 a=2、b=8，直径 AB=10，D(2,0) 分 AD=2/DB=8，arc1(O,B,A) 逆时针上半圆，
+ *   C(2,4) 由射影定理得 G=CD=√ab=4，半径 A=OA=OC=5，Rt△ODC 中 OD=3/CD=4/OC=5 证 G≤A（等号 iff D=O ⇔ a=b）；
+ *   D 到 OC 垂足 E(3.92,1.44) 由 CE=CD²/OC=G²/A 得 H=3.2，P(0,3) 使 OP²=OA²+OD² 得 Q=√34≈5.8309519；
+ *   四均值链 H=3.2<G=4<A=5<Q≈5.8309519，A²−G²=Q²−A²=((a−b)/2)²=9，取等 a=b=5 时 D=O/C=T/E=O/P=A 四值同为 5。
+ *   画 point×7 + midpoint×1 + arc×1 + segment×13 + angle×7 + style×8 →
+ *   verify evaluate×30 纯算术常量式 + distance×18 + angle×8 + perpendicular×6 + parallel×2 + collinear×2 + online×6 + inspect 回读 24 个 id。
+ *   折算路径：协议无 amgm/mean/harmonic op、verify 无 kind:inequality/mean，
+ *   全用既有 point/midpoint/arc/segment/angle/style + verify evaluate|distance|angle|perpendicular|parallel|collinear|online 表达，不编 op/kind；
+ *   arc 的 from/to 顺序决定上下半圆（from:B to:A 逆时针才是上半圆）；oncircle 只认完整 circle id，半圆弧用 distance 核圆心距；
+ *   evaluate 全用纯算术常量式（"(2+8)/2"、"2*2*8/(2+8)"、"1.92*(-3)+1.44*4"），不写 sqrt()/abs()/"pi"/"π"/滑动条名。
+ *   Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 72 项 verify 全对、110 条命令白名单与依赖顺序通过；
+ *   js/executor.js 执行分支零改动；本文件在例147 之后、"# 画板规范"之前追加例148（2D 正文纯追加），docs 追加用例 309/310。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"反三角函数图象（arcsin/arccos/arctan）"、
+ *   "参数方程与摆线/旋轮线"、"中值定理（罗尔/拉格朗日）"等空白点；
+ *   避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/94/96/98/100/101~148 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例148 中半圆 arc1、四均值段 sCE/sCD/sOC/sOP 与取等虚线 sEqC 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
  */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -10876,6 +10896,153 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 // 与例131（平面向量数量积/投影/夹角）、例95（斜率与点积叉积判定）、例19/33（位似/旋转相似变换）方向不同，
 // 勿互相顶替；本例专攻"复数↔点坐标双向翻译→加减平行四边形/共轭对称/乘除模长与辐角→纯算术自检"闭环。
 
+== 例148：基本不等式与均值不等式链 H≤G≤A≤Q（半圆射影定理几何证法 + 取等条件）——a=2、b=8，直径 AB=a+b=10，O 为 AB 中点、D 分 AB 使 AD=a=2、DB=b=8，过 D 作垂线交上半圆于 C(2,4)：∠ACB=90°（泰勒斯）且 CD⊥AB ⇒ 射影定理 CD²=AD·DB=ab=16 ⇒ 几何平均 G=CD=4；半径 OA=OC=(a+b)/2=5 ⇒ 算术平均 A=5；Rt△ODC 中 OD=|a−b|/2=3、CD=4、OC=5 ⇒ 3²+4²=5² ⇒ G≤A，等号当且仅当 D=O 即 a=b；从 D 向 OC 作垂线得垂足 E(3.92,1.44)，由 Rt△ODC 射影定理 CE=CD²/OC=G²/A=2ab/(a+b)=3.2 ⇒ 调和平均 H=CE=3.2（且 OE=A−H=1.8）；在 A 正上方取 P(0,3) 使 AP=OD=3 且 AP⊥OA ⇒ OP²=OA²+OD²=((a+b)/2)²+((a−b)/2)²=(a²+b²)/2=34 ⇒ 平方平均 Q=OP=√34≈5.8309519；四均值链 H=3.2 < G=4 < A=5 < Q≈5.8309519，且 A²−G²=Q²−A²=((a−b)/2)²=9，取等 a=b=5 时 D=O=(5,0)、C=T=(5,5)、E=O=(5,0)、P=A=(0,0)，四均值同时为 5；协议无 amgm/mean/harmonic op、verify 无 kind:inequality/mean，折算成"point + midpoint + arc + segment + angle + style + verify evaluate 纯算术常量式 + distance/angle/perpendicular/parallel/collinear/online + inspect 回读"；与例135（导数证 e^x≥x+1 与 ln x≤x−1）、例98/100（圆一般式配方）、例23（椭圆焦点弦）方向不同，本例专攻"半圆射影定理→四均值几何实现→平方差链→取等退化"闭环） ==
+用户："用几何图解释基本不等式 a+b≥2√ab，并画出调和、几何、算术、平方四个平均值与取等条件。"
+// 读状态→规划：本例为新建图，若画板已有同名 id 先 inspect 回读后换 id 或按例31 remove，避免重复定义；已有图形快照上改见变式 C。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 A/B/D/O/T/C/E/P 与 arc1、各段）；
+//   ②规划（先把全部数值算准再下单，不边画边猜：
+//     A(0,0)、B(10,0)、D(2,0)、O=midpoint(A,B)=(5,0)、T(5,5) 为上半圆顶点兼取等点 C_eq；
+//     半圆用 arc center:O from:B to:A（逆时针 0°→180°；若写 from:A to:B 会扫成下半圆，这是最常见错误）；
+//     C(2,4) 满足 OC=5 且 CD⊥AB，CD=√(AD·DB)=4=G；
+//     E 为 D 到 OC 的垂足：OC 方向 (−3,4)/5，OE=G²/A=16/5=1.8 ⇒ E=O+1.8·(−3/5,4/5)=(3.92,1.44)，
+//       CE=5−1.8=3.2=H、DE=2.4；P(0,3) 使 AP=OD=3、OA=5 ⇒ OP=√34≈5.8309519=Q；
+//     所有点 fixed:true 固定，保证 a=2、b=8 的数值不因拖动而漂移；
+//     取等条件用 O→T 虚线 sEqC（a=b=5 时 G=A=H=Q=5）与 evaluate 退化残差表达，不另画一排重复点）；
+//   ③分步发命令（先 point A/B/D/T/C/E/P → midpoint O → arc arc1 →
+//     segment sAB/sAD/sDB/sCD/sOC/sOD/sDE/sCE/sAP/sOP/sAC/sBC/sEqC →
+//     angle angACB/angADC/angBDC/angODC/angDEC/angOAP/angATB → style×8 →
+//     verify evaluate×30 → distance×18 → angle×8 → perpendicular×6 → parallel×2 →
+//     collinear×2 → online×6 → inspect 回读全部 24 个 id）；
+//   ④自检（evaluate 逐项核实义、射影定理、A²−G²=Q²−A²=((a−b)/2)²、E 坐标、取等退化；
+//     distance 实回读 G=4、A=5、H=3.2、Q=5.8309519 与 OA=OC；angle/perpendicular/parallel/collinear/online
+//     核泰勒斯直角、垂足与共线；pass:false 时按例6只重发偏差项、不 clear 整板）。
+{"op": "point", "id": "A", "x": 0, "y": 0, "fixed": true}
+{"op": "point", "id": "B", "x": 10, "y": 0, "fixed": true}
+{"op": "point", "id": "D", "x": 2, "y": 0, "fixed": true}
+{"op": "point", "id": "T", "x": 5, "y": 5, "fixed": true}
+{"op": "point", "id": "C", "x": 2, "y": 4, "fixed": true}
+{"op": "point", "id": "E", "x": 3.92, "y": 1.44, "fixed": true}
+{"op": "point", "id": "P", "x": 0, "y": 3, "fixed": true}
+{"op": "midpoint", "id": "O", "of": ["A", "B"]}
+{"op": "arc", "id": "arc1", "center": "O", "from": "B", "to": "A", "color": "#2563EB", "strokeWidth": 2.4}
+{"op": "segment", "id": "sAB", "from": "A", "to": "B", "strokeWidth": 2, "color": "#64748B"}
+{"op": "segment", "id": "sAD", "from": "A", "to": "D", "strokeWidth": 2.4, "color": "#2563EB"}
+{"op": "segment", "id": "sDB", "from": "D", "to": "B", "strokeWidth": 2.4, "color": "#059669"}
+{"op": "segment", "id": "sCD", "from": "C", "to": "D", "strokeWidth": 2.6, "color": "#DC2626"}
+{"op": "segment", "id": "sOC", "from": "O", "to": "C", "strokeWidth": 2.4, "color": "#059669"}
+{"op": "segment", "id": "sOD", "from": "O", "to": "D", "strokeWidth": 1.8, "color": "#94A3B8", "dash": 2}
+{"op": "segment", "id": "sDE", "from": "D", "to": "E", "strokeWidth": 1.8, "color": "#94A3B8", "dash": 2}
+{"op": "segment", "id": "sCE", "from": "C", "to": "E", "strokeWidth": 2.6, "color": "#7C3AED"}
+{"op": "segment", "id": "sAP", "from": "A", "to": "P", "strokeWidth": 1.8, "color": "#94A3B8", "dash": 2}
+{"op": "segment", "id": "sOP", "from": "O", "to": "P", "strokeWidth": 2.6, "color": "#D97706"}
+{"op": "segment", "id": "sAC", "from": "A", "to": "C", "strokeWidth": 1.4, "color": "#93C5FD", "dash": 1}
+{"op": "segment", "id": "sBC", "from": "B", "to": "C", "strokeWidth": 1.4, "color": "#93C5FD", "dash": 1}
+{"op": "segment", "id": "sEqC", "from": "O", "to": "T", "strokeWidth": 1.8, "color": "#64748B", "dash": 3}
+{"op": "angle", "id": "angACB", "points": ["A", "C", "B"]}
+{"op": "angle", "id": "angADC", "points": ["A", "D", "C"]}
+{"op": "angle", "id": "angBDC", "points": ["B", "D", "C"]}
+{"op": "angle", "id": "angODC", "points": ["O", "D", "C"]}
+{"op": "angle", "id": "angDEC", "points": ["D", "E", "C"]}
+{"op": "angle", "id": "angOAP", "points": ["O", "A", "P"]}
+{"op": "angle", "id": "angATB", "points": ["A", "T", "B"]}
+{"op": "style", "target": "C", "color": "#DC2626", "labelColor": "#DC2626", "labelSize": 14}
+{"op": "style", "target": "E", "color": "#7C3AED", "labelColor": "#7C3AED", "labelSize": 14}
+{"op": "style", "target": "P", "color": "#D97706", "labelColor": "#D97706", "labelSize": 14}
+{"op": "style", "target": "T", "color": "#64748B", "labelColor": "#64748B", "labelSize": 13}
+{"op": "style", "target": "O", "color": "#059669", "labelColor": "#059669", "labelSize": 14}
+{"op": "style", "target": "D", "color": "#2563EB", "labelColor": "#2563EB", "labelSize": 14}
+{"op": "style", "target": "sCD", "labelColor": "#DC2626", "labelSize": 13}
+{"op": "style", "target": "sCE", "labelColor": "#7C3AED", "labelSize": 13}
+{"op": "verify", "kind": "evaluate", "expr": "(2+8)/2", "x": 0, "expect": 5, "tol": 1e-05, "label": "算术平均 A=(a+b)/2=5=半径 OA"}
+{"op": "verify", "kind": "evaluate", "expr": "2*8", "x": 0, "expect": 16, "tol": 1e-05, "label": "ab=16=G²（射影定理目标）"}
+{"op": "verify", "kind": "evaluate", "expr": "4*4", "x": 0, "expect": 16, "tol": 1e-05, "label": "CD²=4²=16=AD·DB=ab"}
+{"op": "verify", "kind": "evaluate", "expr": "2*2*8/(2+8)", "x": 0, "expect": 3.2, "tol": 1e-05, "label": "调和平均 H=2ab/(a+b)=3.2=CE"}
+{"op": "verify", "kind": "evaluate", "expr": "(2*2+8*8)/2", "x": 0, "expect": 34, "tol": 1e-05, "label": "平方平均平方 Q²=(a²+b²)/2=34"}
+{"op": "verify", "kind": "evaluate", "expr": "3*3+4*4", "x": 0, "expect": 25, "tol": 1e-05, "label": "OC²=OD²+CD²=3²+4²=25=A²"}
+{"op": "verify", "kind": "evaluate", "expr": "5*5+3*3", "x": 0, "expect": 34, "tol": 1e-05, "label": "OP²=OA²+AP²=A²+OD²=25+9=34=Q²"}
+{"op": "verify", "kind": "evaluate", "expr": "25-16", "x": 0, "expect": 9, "tol": 1e-05, "label": "A²−G²=25−16=9"}
+{"op": "verify", "kind": "evaluate", "expr": "3*3", "x": 0, "expect": 9, "tol": 1e-05, "label": "((a−b)/2)²=3²=9=A²−G²（G≤A 的差平方）"}
+{"op": "verify", "kind": "evaluate", "expr": "34-25", "x": 0, "expect": 9, "tol": 1e-05, "label": "Q²−A²=34−25=9=((a−b)/2)²（A≤Q 的差平方）"}
+{"op": "verify", "kind": "evaluate", "expr": "5-4", "x": 0, "expect": 1, "tol": 1e-05, "label": "A−G=1>0（严格不等，a≠b）"}
+{"op": "verify", "kind": "evaluate", "expr": "1*9", "x": 0, "expect": 9, "tol": 1e-05, "label": "(A−G)(A+G)=1·9=9=A²−G²"}
+{"op": "verify", "kind": "evaluate", "expr": "4-3.2", "x": 0, "expect": 0.8, "tol": 1e-05, "label": "G−H=4−3.2=0.8>0"}
+{"op": "verify", "kind": "evaluate", "expr": "3.2*3.2", "x": 0, "expect": 10.24, "tol": 1e-05, "label": "H²=CE²=3.2²=10.24"}
+{"op": "verify", "kind": "evaluate", "expr": "16-10.24", "x": 0, "expect": 5.76, "tol": 1e-05, "label": "G²−H²=16−10.24=5.76"}
+{"op": "verify", "kind": "evaluate", "expr": "0.8*7.2", "x": 0, "expect": 5.76, "tol": 1e-05, "label": "(G−H)(G+H)=0.8·7.2=5.76=G²−H²"}
+{"op": "verify", "kind": "evaluate", "expr": "5-3.2", "x": 0, "expect": 1.8, "tol": 1e-05, "label": "OE=A−H=5−3.2=1.8（OC 上剩余段）"}
+{"op": "verify", "kind": "evaluate", "expr": "5-1.8", "x": 0, "expect": 3.2, "tol": 1e-05, "label": "CE=OC−OE=5−1.8=3.2=H"}
+{"op": "verify", "kind": "evaluate", "expr": "3*1.8/5", "x": 0, "expect": 1.08, "tol": 1e-05, "label": "E 相对 O 的横坐标偏移=OE·3/5=1.08"}
+{"op": "verify", "kind": "evaluate", "expr": "5-1.08", "x": 0, "expect": 3.92, "tol": 1e-05, "label": "E_x=5−1.08=3.92"}
+{"op": "verify", "kind": "evaluate", "expr": "4*1.8/5", "x": 0, "expect": 1.44, "tol": 1e-05, "label": "E_y=OE·4/5=1.44"}
+{"op": "verify", "kind": "evaluate", "expr": "1.92*1.92+1.44*1.44", "x": 0, "expect": 5.76, "tol": 1e-05, "label": "DE²=1.92²+1.44²=5.76"}
+{"op": "verify", "kind": "evaluate", "expr": "2.4*2.4", "x": 0, "expect": 5.76, "tol": 1e-05, "label": "DE²=2.4²=5.76"}
+{"op": "verify", "kind": "evaluate", "expr": "1.92*(-3)+1.44*4", "x": 0, "expect": 0, "tol": 1e-05, "label": "DE·OC=1.92·(−3)+1.44·4=0 ⇒ DE⊥OC"}
+{"op": "verify", "kind": "evaluate", "expr": "2*10", "x": 0, "expect": 20, "tol": 1e-05, "label": "AC²=AD·AB=2·10=20"}
+{"op": "verify", "kind": "evaluate", "expr": "8*10", "x": 0, "expect": 80, "tol": 1e-05, "label": "BC²=DB·AB=8·10=80"}
+{"op": "verify", "kind": "evaluate", "expr": "5.8309519-5", "x": 0, "expect": 0.8309519, "tol": 1e-05, "label": "Q−A≈0.8309519>0（严格不等）"}
+{"op": "verify", "kind": "evaluate", "expr": "((5-5)/2)^2", "x": 0, "expect": 0, "tol": 1e-05, "label": "取等退化 a=b=5 ⇒ ((a−b)/2)²=0"}
+{"op": "verify", "kind": "evaluate", "expr": "5*5", "x": 0, "expect": 25, "tol": 1e-05, "label": "取等时 A=G=H=Q=5 ⇒ 平方=25"}
+{"op": "verify", "kind": "evaluate", "expr": "5-5", "x": 0, "expect": 0, "tol": 1e-05, "label": "取等时 A−G=0"}
+{"op": "verify", "kind": "distance", "of": ["A", "D"], "expect": 2.0, "tol": 1e-05, "label": "|AD|=a=2"}
+{"op": "verify", "kind": "distance", "of": ["D", "B"], "expect": 8.0, "tol": 1e-05, "label": "|DB|=b=8"}
+{"op": "verify", "kind": "distance", "of": ["A", "B"], "expect": 10.0, "tol": 1e-05, "label": "|AB|=a+b=10"}
+{"op": "verify", "kind": "distance", "of": ["O", "A"], "expect": 5.0, "tol": 1e-05, "label": "|OA|=A=5（算术平均）"}
+{"op": "verify", "kind": "distance", "of": ["O", "B"], "expect": 5.0, "tol": 1e-05, "label": "|OB|=5（半径）"}
+{"op": "verify", "kind": "distance", "of": ["O", "D"], "expect": 3.0, "tol": 1e-05, "label": "|OD|=(b−a)/2=3"}
+{"op": "verify", "kind": "distance", "of": ["C", "D"], "expect": 4.0, "tol": 1e-05, "label": "|CD|=G=√ab=4（几何平均）"}
+{"op": "verify", "kind": "distance", "of": ["O", "C"], "expect": 5.0, "tol": 1e-05, "label": "|OC|=5=A ⇒ C 落在半径 5 的半圆上"}
+{"op": "verify", "kind": "distance", "of": ["A", "C"], "expect": 4.472136, "tol": 1e-05, "label": "|AC|=√20≈4.472136"}
+{"op": "verify", "kind": "distance", "of": ["B", "C"], "expect": 8.9442719, "tol": 1e-05, "label": "|BC|=√80≈8.9442719"}
+{"op": "verify", "kind": "distance", "of": ["C", "E"], "expect": 3.2, "tol": 1e-05, "label": "|CE|=H=2ab/(a+b)=3.2（调和平均）"}
+{"op": "verify", "kind": "distance", "of": ["D", "E"], "expect": 2.4, "tol": 1e-05, "label": "|DE|=2.4（D 到 OC 垂距）"}
+{"op": "verify", "kind": "distance", "of": ["O", "E"], "expect": 1.8, "tol": 1e-05, "label": "|OE|=A−H=1.8"}
+{"op": "verify", "kind": "distance", "of": ["A", "P"], "expect": 3.0, "tol": 1e-05, "label": "|AP|=|OD|=3"}
+{"op": "verify", "kind": "distance", "of": ["O", "P"], "expect": 5.8309519, "tol": 1e-05, "label": "|OP|=Q=√34≈5.8309519（平方平均）"}
+{"op": "verify", "kind": "distance", "of": ["O", "T"], "expect": 5.0, "tol": 1e-05, "label": "|OT|=5（取等对照 a=b=5 时 C_eq=T）"}
+{"op": "verify", "kind": "distance", "of": ["A", "T"], "expect": 7.0710678, "tol": 1e-05, "label": "|AT|=√50≈7.0710678（取等时 ∠ATB=90°）"}
+{"op": "verify", "kind": "distance", "of": ["B", "T"], "expect": 7.0710678, "tol": 1e-05, "label": "|BT|=√50≈7.0710678"}
+{"op": "verify", "kind": "angle", "of": ["A", "C", "B"], "expect": 90, "tol": 0.0001, "label": "∠ACB=90°（直径所对圆周角）"}
+{"op": "verify", "kind": "angle", "of": ["A", "D", "C"], "expect": 90, "tol": 0.0001, "label": "∠ADC=90°（CD⊥AB）"}
+{"op": "verify", "kind": "angle", "of": ["B", "D", "C"], "expect": 90, "tol": 0.0001, "label": "∠BDC=90°"}
+{"op": "verify", "kind": "angle", "of": ["O", "D", "C"], "expect": 90, "tol": 0.0001, "label": "∠ODC=90°（Rt△ODC 直角在 D）"}
+{"op": "verify", "kind": "angle", "of": ["D", "E", "C"], "expect": 90, "tol": 0.0001, "label": "∠DEC=90°（E 为 D 到 OC 垂足）"}
+{"op": "verify", "kind": "angle", "of": ["O", "A", "P"], "expect": 90, "tol": 0.0001, "label": "∠OAP=90°（Rt△OAP 直角在 A）"}
+{"op": "verify", "kind": "angle", "of": ["A", "T", "B"], "expect": 90, "tol": 0.0001, "label": "∠ATB=90°（取等点 T 仍满足泰勒斯）"}
+{"op": "verify", "kind": "angle", "of": ["D", "C", "E"], "expect": 36.8698976, "tol": 0.0001, "label": "∠DCE≈36.8698976°（cos=0.8=G/A，Rt△DCE∽Rt△ODC）"}
+{"op": "verify", "kind": "perpendicular", "of": ["A", "D", "D", "C"], "expect": 0, "tol": 0.0001, "label": "AD⊥DC"}
+{"op": "verify", "kind": "perpendicular", "of": ["B", "D", "D", "C"], "expect": 0, "tol": 0.0001, "label": "BD⊥DC"}
+{"op": "verify", "kind": "perpendicular", "of": ["O", "D", "D", "C"], "expect": 0, "tol": 0.0001, "label": "OD⊥DC"}
+{"op": "verify", "kind": "perpendicular", "of": ["D", "E", "E", "C"], "expect": 0, "tol": 0.0001, "label": "DE⊥EC"}
+{"op": "verify", "kind": "perpendicular", "of": ["O", "A", "A", "P"], "expect": 0, "tol": 0.0001, "label": "OA⊥AP"}
+{"op": "verify", "kind": "perpendicular", "of": ["A", "T", "T", "B"], "expect": 0, "tol": 0.0001, "label": "AT⊥TB（取等点 T）"}
+{"op": "verify", "kind": "parallel", "of": ["C", "D", "A", "P"], "expect": 0, "tol": 0.0001, "label": "CD∥AP（同竖直）"}
+{"op": "verify", "kind": "parallel", "of": ["C", "D", "O", "T"], "expect": 0, "tol": 0.0001, "label": "CD∥OT（取等对照竖线）"}
+{"op": "verify", "kind": "collinear", "of": ["A", "D", "O", "B"], "expect": 0, "tol": 0.0001, "label": "A/D/O/B 共线（直径）"}
+{"op": "verify", "kind": "collinear", "of": ["O", "E", "C"], "expect": 0, "tol": 0.0001, "label": "O/E/C 共线（E 在 OC 上）"}
+{"op": "verify", "kind": "online", "of": ["D", "sAB"], "expect": 0, "tol": 0.0001, "label": "D 在直径 sAB 上"}
+{"op": "verify", "kind": "online", "of": ["O", "sAB"], "expect": 0, "tol": 0.0001, "label": "O 在直径 sAB 上"}
+{"op": "verify", "kind": "online", "of": ["C", "sCD"], "expect": 0, "tol": 0.0001, "label": "C 在 sCD 上"}
+{"op": "verify", "kind": "online", "of": ["C", "sCE"], "expect": 0, "tol": 0.0001, "label": "C 在 sCE 上"}
+{"op": "verify", "kind": "online", "of": ["E", "sOC"], "expect": 0, "tol": 0.0001, "label": "E 在 sOC 上"}
+{"op": "verify", "kind": "online", "of": ["P", "sAP"], "expect": 0, "tol": 0.0001, "label": "P 在 sAP 上"}
+{"op": "inspect", "ids": ["A", "B", "D", "O", "T", "C", "E", "P", "arc1", "sAB", "sAD", "sDB", "sCD", "sOC", "sOD", "sDE", "sCE", "sAP", "sOP", "sAC", "sBC", "sEqC", "angACB", "angDEC"]}
+// 变式 A（换 a、b）：如 a=4、b=6 ⇒ AB=10 不变、D(4,0)、O(5,0)、OD=1、CD=√24≈4.8989795=G、A=5、H=24/5=4.8、Q=√52≈7.2111026；
+//   E 的 OE=G²/A=24/5=4.8 ⇒ E=O+4.8·(C−O)/5 = (5−0.96, 4.8·4/5)=(4.04,3.84)，P=(0,1)（AP=OD=1），
+//   A²−G²=Q²−A²=((a−b)/2)²=1；须重算 C/E/P 坐标与全部 evaluate/distance/angle expect，别照抄 3/4/3.2/√34。
+// 变式 B（只证 a+b≥2√ab 或只画四均值标尺）：只留 A/B/D/O/T/C、arc1、sAB/sAD/sDB/sCD/sOC/sAC/sBC、angACB/angADC/angBDC 与
+//   射影定理/差平方/取等 evaluate + distance/angle/perpendicular/collinear/online verify；或只保留 H/G/A/Q 四条段
+//   sCE/sCD/sOC/sOP 与四均值 evaluate/distance verify，去掉无关图元，避免悬空引用。
+// 变式 C（快照上改）：先 inspect 回读 A/B/D/O/T/C/E/P 与各段；改 a/b 时同步 move D/C/E/P
+//   （别只挪 D 而留下旧 C/E/P 与旧 arc1），或按例31 remove 旧的派生段后同名重建，只补偏差 verify，不 clear 整板。
+// 注意：协议无 amgm/mean/harmonic op、verify 无 kind:inequality/mean，全用既有 point/midpoint/arc/segment/angle/style
+//   + verify evaluate|distance|angle|perpendicular|parallel|collinear|online 表达，不编 op/kind；
+//   arc 的 from/to 顺序决定上下半圆：圆心 O(5,0)、from:B(10,0)、to:A(0,0) 逆时针才是上半圆，写反会画到 y<0 使 C(2,4) 不落在弧上；
+//   oncircle 只认完整 circle id，本例画的是半圆 arc1，故用 distance |OC|=|OT|=5 核 C/T 到圆心距离为半径；
+//   evaluate 全用纯算术常量式（"(2+8)/2"、"2*2*8/(2+8)"、"1.92*(-3)+1.44*4"），负数加括号，不写 sqrt()/abs()/"pi"/"π"/滑动条名；
+//   H 的几何来源必须用 Rt△ODC 射影定理 CE=CD²/OC=G²/A（不是 OD 本身），Q 的几何来源是 OP²=OA²+OD²=((a+b)/2)²+((a−b)/2)²；
+//   先创建后引用、坐标数值化；online 第二项只认 line/segment/ray/xaxis/yaxis；所有点 fixed:true 防拖动破坏 a=2、b=8 的精确性。
+// 与例135（导数证 e^x≥x+1 / ln x≤x−1）、例98/100（圆一般式配方）、例23（椭圆焦点弦）方向不同，
+// 勿互相顶替；本例专攻"半圆射影定理→四均值 H≤G≤A≤Q 几何实现→平方差链→a=b 取等退化"闭环。
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。

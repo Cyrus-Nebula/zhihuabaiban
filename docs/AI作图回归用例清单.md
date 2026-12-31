@@ -3713,3 +3713,32 @@
 - evaluate 全用纯算术常量式（"3*1-4*2"、"(-5)*(-5)+10*10"、"2.2*1-(-0.4)*2"），不写 sqrt()/atan()/abs()/"pi"/"π"/滑动条名；executor evalExprAt 把 ^→**；online 第二项不认 function id；verify angle 回读 [0,180] 无向角。
 - 数值全经 Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 29 项 evaluate、15 项 distance 与 11 项关系/角度断言（共 55 项 verify）全对：和 4+6i、差 2+2i、共轭 3−4i、积 −5+10i、商 2.2−0.4i、|z₁z₂|²=125=25·5、|z₁/z₂|²=5、∠AOD≈63.434949°、∠BOD≈53.130102°、∠BOA≈10.304846°；88 条命令白名单与依赖顺序校验通过。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 309（第一百二十五轮 · 例148 · 基本不等式 a+b≥2√ab 与均值链 H≤G≤A≤Q：半圆射影定理几何证法 + 取等条件）
+- 自然语言：用几何图解释基本不等式 a+b≥2√ab，并画出调和、几何、算术、平方四个平均值与取等条件。
+- 期望行为：
+  - 先读状态→规划：取 a=2、b=8，直径 AB=10，O=midpoint(A,B)=(5,0)，D(2,0) 分 AD=2/DB=8，arc1 以 O 为圆心从 B(10,0) 逆时针扫到 A(0,0) 得上半圆；C(2,4) 满足 OC=5 且 CD⊥AB，射影定理 CD²=AD·DB=16 ⇒ G=4；半径 A=OA=OC=5；Rt△ODC 中 OD=3、CD=4、OC=5 ⇒ 3²+4²=5² ⇒ G≤A，等号 iff D=O 即 a=b；E 为 D 到 OC 垂足，OE=G²/A=16/5=1.8 ⇒ E(3.92,1.44)、CE=H=3.2、DE=2.4；P(0,3) 使 AP=OD=3、OA⊥AP ⇒ OP=Q=√34≈5.8309519；链 3.2<4<5<5.8309519，A²−G²=Q²−A²=((a−b)/2)²=9，取等 a=b=5 时 D=O/C=T(5,5)/E=O/P=A 且四均值同为 5。
+  - 命令序列：`point A/B/D/T/C/E/P` → `midpoint O(A,B)` → `arc arc1(O,B,A)` → `segment×13` → `angle×7` → `style×8` → verify evaluate×30（纯算术常量式核定义/射影定理/差平方/E 坐标/取等退化）→ distance×18 → angle×8 → perpendicular×6 → parallel×2 → collinear×2 → online×6 → inspect 回读 24 个 id。
+  - 注意：arc 的 from:B、to:A 逆时针才是上半圆，写反下半圆会使 C(2,4) 脱离圆弧；H=CE=CD²/OC=G²/A（勿写成 OD），Q=OP 由 OP²=OA²+OD² 得；oncircle 只认完整 circle id，本例用 distance |OC|=|OT|=5 核半径；evaluate 全用纯算术常量式（"(2+8)/2"、"2*2*8/(2+8)"、"1.92*(-3)+1.44*4"），不写 sqrt()/abs()/"pi"/"π"/滑动条名；所有点 fixed:true；先创建后引用、坐标数值化。
+- 判定要点：协议无 amgm/mean/harmonic op、verify 无 kind:inequality/mean，靠 point/midpoint/arc/segment/angle/style + verify evaluate/distance/angle/perpendicular/parallel/collinear/online 表达，不编 op/kind；与例135（导数证不等式）、例98/100（圆配方）方向不同，本例闭环是"半圆射影定理→四均值几何实现→平方差相等→a=b 取等退化"。
+
+## 用例 310（第一百二十五轮 · 例148 变式 · 换 a、b / 只证 a+b≥2√ab 或只画四均值 / 快照上改）
+- 自然语言变式：①换 a、b；②只证基本不等式或只画四均值对照；③已有图快照上改。
+- 期望行为：
+  - 变式 A（换 a、b）：如 a=4、b=6 ⇒ AB=10、D(4,0)、OD=1、G=CD=√24≈4.8989795、A=5、H=24/5=4.8、Q=√52≈7.2111026、E(4.04,3.84)、P(0,1)，A²−G²=Q²−A²=1；须重算 C/E/P 坐标与全部 evaluate/distance/angle expect，别照抄 3/4/3.2/√34。
+  - 变式 B（只证 a+b≥2√ab / 只画四均值）：只留 A/B/D/O/T/C、arc1、sAB/sAD/sDB/sCD/sOC/sAC/sBC、angACB/angADC/angBDC 与射影定理/差平方/取等 verify；或只留 sCE/sCD/sOC/sOP 与四均值 evaluate/distance verify，去掉无关图元，避免悬空引用。
+  - 变式 C（快照上改）：先 inspect 回读 A/B/D/O/T/C/E/P 与各段；改 a/b 时同步 move D/C/E/P（别只挪 D 留下旧 C/E/P），或按例31 remove 旧派生段后同名重建，只补偏差 verify，不 clear 整板。
+- 判定要点：均值不等式的取等条件必须落在 D=O（a=b）上，不可只凭 evaluate 断言而缺几何对照；改 a/b 时四均值派生点须同步更新，避免旧点与新直径矛盾。
+
+## TODO 交接更新（2026-12-31 第一百二十五轮）
+1. [本轮已完成] 例148 基本不等式与均值链 H≤G≤A≤Q（半圆射影定理几何证法 + 取等条件）few-shot + docs 用例 309/310（纯提示词两文件纯追加、0 删改，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] 上一轮 TODO 三候选经 grep 在 2D 正文均 0 次独立例题（仅在 TODO 点名）："反三角函数图象"、"参数方程与摆线/旋轮线"、"中值定理（罗尔/拉格朗日）"；"均值不等式/基本不等式"已由本轮落实；"导数证不等式"已由例135 覆盖、"夹逼/单调有界"由例140 覆盖，均不重复。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"反三角函数图象（arcsin/arccos/arctan）"、"参数方程与摆线/旋轮线"、"中值定理（罗尔/拉格朗日）"等空白点；避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/94/96/98/100/101~148 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例148 中半圆 arc1、四均值段 sCE/sCD/sOC/sOP 与取等虚线 sEqC 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百二十五轮追加）
+- 例148（用例 309/310）：协议无 amgm/mean/harmonic op、verify 无 kind:inequality/mean；靠 point/midpoint/arc/segment/angle/style + verify evaluate/distance/angle/perpendicular/parallel/collinear/online 表达，不编 op/kind。
+- evaluate 全用纯算术常量式（"(2+8)/2"、"2*2*8/(2+8)"、"1.92*(-3)+1.44*4"），不写 sqrt()/abs()/"pi"/"π"/滑动条名；executor evalExprAt 把 ^→**；online 第二项不认 function/arc id；oncircle 只认完整 circle id，半圆 arc 用 distance 核圆心距。
+- 数值全经 Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 30 项 evaluate、18 项 distance、8 项 angle 与 18 项关系断言（共 72 项 verify）全对；命令白名单与依赖顺序校验通过。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
