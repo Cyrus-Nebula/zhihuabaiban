@@ -146,6 +146,7 @@ import { resolveTwentyfourcell3D } from './board3d-twentyfourcell.js';
 import { resolveSixhundredcell3D } from './board3d-sixhundredcell.js';
 import { resolveOnehundredtwentycell3D } from './board3d-onehundredtwentycell.js';
 import { resolveClebschCubic3D } from './board3d-clebsch.js';
+import { resolveHopfFibration3D } from './board3d-hopffibration.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -826,6 +827,11 @@ export const BOARD3D_ONEHUNDREDTWENTYCELL_OPS = Object.freeze(['onehundredtwenty
 // F=x³+y³+z³+1−(x+y+z+1)³=0、光滑性（∇F=0 候选最小 |F|=3/4）、
 // 27 条直线（15 实 + 12 复；12 条仿射实直线 F(P₀+t·d)≡0）与 S₃ 对称原子校验。
 export const BOARD3D_CLEBSCH_OPS = Object.freeze(['clebschcubic3d']);
+
+// 2027-01-01 D141：hopffibration3d Hopf 纤维族（S³_R 上 h(z₁,z₂)=(2z₁z̄₂/R², (|z₁|²−|z₂|²)/R²)∈S²），
+// 北极立体投影把复直线 A·x=B·x=0 变为球面/平面交圆（南极过投影极投为 z 轴直线），
+// Hopf 映射守恒、解析圆与全部纤维对链接数 |Lk|=1 原子校验。
+export const BOARD3D_HOPF_OPS = Object.freeze(['hopffibration3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4834,6 +4840,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'hopffibration3d': {
+          // Hopf 纤维族（S³_R→S² 的 Hopf 映射纤维经北极立体投影）：
+          // 每条纬圈层真圆折线 + 南极过投影极的 z 轴直线 + 基球 S² 经纬线框 +
+          // 坐标轴 + 北极圆正交活动标架 + 特征点 + 标注与读数；
+          // Hopf 映射守恒、S³ 大圆、复共线、解析圆与全部纤维对链接数 |Lk|=1 由纯函数层原子校验。
+          let hfState = {};
+          try { hfState = (a.getState ? a.getState() : {}) || {}; } catch (_) { hfState = {}; }
+          const hf = resolveHopfFibration3D(cmd, hfState);
+          if (!hf.ok) {
+            results.push({ op, ok: false, error: hf.error });
+            break;
+          }
+          const hfCreated = [];
+          const hfFailed = [];
+          for (const item of hf.items) {
+            if (known.has(item.id)) { hfFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { hfFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            hfCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: hfFailed.length === 0 && hfCreated.length > 0,
+            count: hf.items.length, created: hfCreated, meta: hf.meta,
+            ...(hfFailed.length ? { failed: hfFailed } : {}),
+          });
+          break;
+        }
         case 'toruslink3d': {
           // 环面链环 T(p,q)（非互质 d=gcd(p,q) 条分支）：d 条链环折线 + 参考环面线框 +
           // 管心圆 + 对称轴 + 分支起点/环心/管顶 + 分支标注与读数；
@@ -4931,7 +4966,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 140 ops), the single source of truth. */
+/** Canonical 3D command registry (all 141 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -5073,6 +5108,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'sixhundredcell3d',
   'onehundredtwentycell3d',
   'clebschcubic3d',
+  'hopffibration3d',
 ]);
 
 /**

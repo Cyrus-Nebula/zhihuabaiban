@@ -15358,3 +15358,28 @@ export const BOARD3D_CLEBSCH_PROMPT = `
 铁律：clebschcubic3d 是 3D 命令；只有明确提到「Clebsch 对角三次曲面 / Clebsch 曲面 / 对角三次曲面 / clebschcubic3d」等专属词才用本命令；Cayley 三次直纹面（cayleyruledcubic3d，含二重直线、非光滑）、Dupin 圆纹曲面（dupincyclide3d）、猴鞍面（monkeysaddle3d）、2D 三次函数及 2D 图形一律不切到本命令。`;
 
 export const BOARD3D_CLEBSCH_PROMPT_OPS = Object.freeze(['clebschcubic3d']);
+
+export const HOPF_INTENT_RE = /hopffibration3d|hopf[\s\-–_]*fibration|hopf[\s\-–_]*纤维|霍普夫纤维|Hopf\s*映射|hopf/i;
+export function isHopf3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (!HOPF_INTENT_RE.test(s)) return false;
+  if (/2D|二维|平面几何|平面直角坐标系|三次函数\(|cayleyruledcubic3d|monkeysaddle3d|dupincyclide3d|tesseract3d|sixteencell3d|twentyfourcell3d|sixhundredcell3d|onehundredtwentycell3d|clebschcubic3d/.test(s)) return false;
+  return true;
+}
+
+export const BOARD3D_HOPF_PROMPT = `
+- 命令 hopffibration3d（Hopf 纤维族 / Hopf fibration 的立体投影 · D141）：S³_R={(x₁,x₂,x₃,x₄):Σxᵢ²=R²}，记 z₁=x₁+i·x₂、z₂=x₃+i·x₄，Hopf 映射 h(z₁,z₂)=(2z₁z̄₂/R², (|z₁|²−|z₂|²)/R²)∈S²；每条纤维 h⁻¹(η)={e^{iθ}(z₁⁰,z₂⁰)} 是 S³_R 上半径 R 的大圆，经从北极 N=(0,0,0,R) 的立体投影 σ(x)=R(x₁,x₂,x₃)/(R−x₄) 落入 R³：除南极 η=(0,0,−1) 过投影极投为 z 轴直线外，其余纤维投为真圆（由复直线 A·x=B·x=0 的两投影球面/平面求交闭式给出）。
+- 命令格式：{"op":"hopffibration3d","id":"hopffibration3d","radius":1,"latSteps":3,"lonSteps":6,"segments":48,"baseRadius":0.32,"frameScale":0.35,"mode":"both","axis":"z","center":[0,0,0],"asFibers":true,"asBase":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"fiberColor":"#38bdf8","polarColor":"#e11d48","baseColor":"#22c55e","axisColor":"#f59e0b","frameColor":"#7c3aed","pointColor":"#64748b","labelColor":"#222222"}
+-  · radius 需 0.5~4；latSteps 需 1~6、lonSteps 需 2~12、segments 需 16~128 的整数；baseRadius 需 0.05~1.5；frameScale 需 0.05~2；mode 为 both/fibers/analysis，axis 为 x/y/z。
+-  · 几何口径：中间纬圈极角 φ∈[π/6, 2π/3] 分层（避开投影极附近使圆半径有界），加北极 η=(0,0,1) 与南极 η=(0,0,−1) 共 latSteps×lonSteps+2 条纤维；纤维代表元 (√((1+η₃)/2)cosφ₀, √((1+η₃)/2)sinφ₀, √((1−η₃)/2), 0)，φ₀=atan2(η₂,η₁)。
+-  · 守恒（原子校验）：Hopf 映射 h(σ⁻¹(P(θ)))=η、S³ 单位范数、逆投影复共线 A·x=B·x=0、解析圆 |P−O|=ρ 与 (P−O)·n=0 残差均 <1e-9；全部纤维对双向圆盘交数均为 1（任意两条 Hopf 纤维链接数 |Lk|=1）。
+-  · 开关：asFibers 纤维圆/直线、asBase 基球 S² 经纬线框、asAxis 坐标轴、asFrame 北极圆正交活动标架、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（7 色数组 colors 与 7 个独立颜色键）。mode=fibers 只出纤维族，mode=analysis 出纤维+基球+轴。
+-  · 示例：
+-  · 默认 Hopf 纤维族（1155 图元，19 圆 + 1 直线）：{"op":"hopffibration3d"}。
+-  · 只看纤维族不看基球：{"op":"hopffibration3d","mode":"fibers","segments":64}。
+-  · 加密纬圈与经向纤维：{"op":"hopffibration3d","latSteps":5,"lonSteps":8,"segments":64}。
+-  · 换轴平移并放大尺度：{"op":"hopffibration3d","radius":2,"axis":"x","center":[1,2,3]}。
+铁律：hopffibration3d 是 3D 命令；只有明确提到「Hopf 纤维 / Hopf fibration / 霍普夫纤维 / Hopf 映射 / hopffibration3d」等专属词才用本命令；Villarceau 圆（villarceau3d，环面双族圆）、环面结/链（torusknot3d / toruslink3d）、Clebsch 对角三次曲面（clebschcubic3d）及高维多胞体投影各自使用对应命令，不得混用。
+`;
+
+export const BOARD3D_HOPF_PROMPT_OPS = Object.freeze(['hopffibration3d']);

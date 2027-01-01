@@ -1161,6 +1161,13 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画 Clebsch 对角三次曲面（R=${m.R != null ? m.R : '?'}、轴=${m.axis || '?'}；27 条直线=15 实+12 复、3 条在无穷远 W=0、12 条仿射实直线含 3 条过 O 与 9 条过 A/B/C、光滑性最小 |F|=${m.minSingResidual != null ? m.minSingResidual : '?'}（=3/4）、直线恒等残差 ${m.maxLineCoeff != null ? m.maxLineCoeff.toExponential(2) : '?'}、隐式网格残差 ${m.maxImplicit != null ? m.maxImplicit.toExponential(2) : '?'}、共 ${m.itemCount != null ? m.itemCount : '?'} 个图元）。`);
       }
+
+      // Hopf 纤维族读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'hopffibration3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画 Hopf 纤维族（R=${m.radius != null ? m.radius : '?'}、轴=${m.axis || '?'}；${m.fiberCount != null ? m.fiberCount : '?'} 条纤维=${m.circleCount != null ? m.circleCount : '?'} 圆+${m.lineCount != null ? m.lineCount : '?'} 直线、全部 ${m.checkedPairs != null ? m.checkedPairs : '?'} 对链接数 |Lk|=1、Hopf 映射残差 ${m.maxHopfResidual != null ? m.maxHopfResidual.toExponential(2) : '?'}、解析圆残差 ${m.maxCircleResidual != null ? m.maxCircleResidual.toExponential(2) : '?'}、共 ${m.itemCount != null ? m.itemCount : '?'} 个图元）。`);
+      }
     if (data.message) {
       appendLog('ai', data.message);
       history.push({ role: 'assistant', content: data.message });
