@@ -2340,6 +2340,30 @@
  *   避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/94/96/98/100/101~151 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例151 中 12 段折线摆线、cRoll 与尖点竖直切线 lCusp0/lCusp1 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2027-01-01 第一百二十九轮）：只追加 2D 作图主干（例152 隐函数求导
+ * y′=−F_x/F_y 与笛卡尔叶形线 x³+y³=6xy 的极坐标 DSL 分段绘制、结点双切线、环顶切线/法线与渐近线 few-shot）。
+ *   动手前 grep 复核上一轮 TODO 候选："隐函数求导与切线斜率"在 2D 正文 0 次独立例题（仅在头部 TODO 点名），
+ *   "极坐标曲线 polar（玫瑰线/心形线/阿基米德螺线）"已由例36 覆盖，故本轮落实前者，避开例104（圆切线代数法）、
+ *   例127（显式函数导数切线法线）、例36（极坐标玫瑰线）与例151（摆线参数方程）。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：符号计算先手算 F_x=3x²−6y、F_y=3y²−6x 与 y′=(2y−x²)/(y²−2x)，
+ *   再算 P(3,3) 处 y′=−1、lTan: x+y=6、沿 lTan 代 y=6−x 得 F=24(x−3)² 二重切点；
+ *   Q(4/3,8/3) 处 y′=0.8、lTanQ: y=0.8x+1.6、lNormQ: y=−1.25x+13/3；O(0,0) 结点 F_x=F_y=0 双切线 xaxis/yaxis；
+ *   渐近线 lAsym: x+y+2=0 上 F≡−8；极坐标 DSL r(t)=6cos(t)sin(t)/(cos(t)^3+sin(t)^3) 在 t∈[0,π] 描绘一次，
+ *   按分母零点 t=3π/4≈2.3561945 拆成 cLoop[0,1.5707963]/cLow[1.5707963,2.2]/cUp[2.52,3.1415927] 三段避免跨极点假连线。
+ *   画 polar×3 + point×15 + midpoint×1 + line×5 + segment×9 + style×31 →
+ *   verify evaluate×30 纯算术常量式 + distance×13 + angle×3 + perpendicular×2 + parallel×1 +
+ *   collinear×4 + online×18 + inspect 回读 33 个 id。
+ *   折算路径：协议无 implicitCurve/implicitDerivative/tangent op、verify 无 kind:implicit/slope，
+ *   全用既有 polar/point/midpoint/line/segment/style + verify evaluate|distance|angle|perpendicular|
+ *   parallel|collinear|online 表达，不编 op/kind；evaluate 全用纯算术常量式，不写 sqrt()/abs()/"pi"/"π"/三角函数名；
+ *   polar.expr 只写 r(t)，from/to 写数字，不能把 F(x,y)=0 直接塞给 polar。
+ *   Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 71 项 verify 全对、136 条命令白名单与依赖顺序通过；
+ *   js/executor.js 执行分支零改动；本文件在例151 之后、"# 画板规范"之前追加例152（2D 正文纯追加），docs 追加用例 317/318。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"曲线积分/格林公式与面积（折线逼近）"、
+ *   "空间向量/立体几何 2D 投影示意（区别于 3D 命令）"、"数列递推与不动点蛛网图"等空白点；
+ *   避开例4/15/16/21/23~25/30/34/36/37/46/50/65/82/87/94/96/98/100/101~152 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例152 中三段 polar 曲线（尤其渐近极点两侧缺口）与 lTan/lTanQ/lNormQ/lAsym 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
 */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -11585,6 +11609,184 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   online 第二项只认 line/segment/ray/xaxis/yaxis，oncircle 第二项只认完整 circle id；先创建后引用、坐标数值化。
 // 与例34（1/x 分段裁剪）、例149（反三角函数）、例150（中值定理）方向不同，
 // 勿互相顶替；本例专攻"参数方程离散采样→折线逼近与弧长自检→尖点极限切线/滚动圆不变量→纯算术自检"闭环。
+== 例152：隐函数求导与切线斜率（F(x,y)=0 ⇒ y′=−F_x/F_y；笛卡尔叶形线 x³+y³=6xy：极坐标 DSL 绘制、结点双切线、环顶切线/法线、对称轴与渐近线）——F(x,y)=x³+y³−6xy=0，F_x=3x²−6y、F_y=3y²−6x，在 F_y≠0 处 y′=−F_x/F_y=(2y−x²)/(y²−2x)。曲线关于 y=x 对称（lSym 过 O(0,0)/P(3,3)），第一象限环与 y=x 交于 P(3,3)（2x³=6x² ⇒ x=3），F_x(3,3)=F_y(3,3)=9 ⇒ y′=−1，切线 lTan: x+y=6（过 Tx(0,6)/Ty(6,0)，P=midpoint(Tx,Ty)，|PTx|=|PTy|=3√2≈4.2426407），法线即对称轴 lSym: y=x；沿 lTan 代 y=6−x 得 F=24(x−3)²，仅 x=3 二重切点。有理参数化（过原点斜率 t=y/x）x=6t/(1+t³)、y=6t²/(1+t³)：t=2 得 Q(4/3,8/3)，F_x=−32/3、F_y=40/3 ⇒ y′=0.8，切线 lTanQ: y=0.8x+1.6（过 V(0,1.6)/U(−2,0)），法线斜率 −1.25、lNormQ: y=−1.25x+13/3（过 NQ(0,4.3333333)）；t=1/2 的对称点 Q′(8/3,4/3) 处 y′=1.25=1/0.8。原点 O(0,0) 处 F_x=F_y=0，隐函数定理失效，最低次项 −6xy=0 ⇒ 结点双切线为 xaxis 与 yaxis。渐近线 lAsym: x+y+2=0（极坐标 t=3π/4≈2.3561945 时分母 cos³t+sin³t=0），代入 y=−x−2 恒得 F≡−8≠0 ⇒ 曲线无限逼近而不相交。画曲线用既有 polar 数学 DSL：r(t)=6cos(t)sin(t)/(cos(t)^3+sin(t)^3)，t∈[0,π] 覆盖整条曲线一次（[π,2π] 会重复描绘），必须按渐近极点 t≈2.3561945 拆成 cLoop[0,1.5707963]、cLow[1.5707963,2.2]、cUp[2.52,3.1415927] 三段，避免跨极点连线；协议无 implicitCurve/implicitDerivative/tangent op、verify 无 kind:implicit/slope，折算成"polar + point + midpoint + line + segment + style + verify evaluate 纯算术常量式 + distance/angle/perpendicular/parallel/collinear/online + inspect 回读"；与例36（极坐标玫瑰线/心形线）、例104（圆上一点切线代数法）、例127（显式函数导数切线法线）、例151（摆线参数方程）方向不同，本例专攻"隐函数符号求导→切线/法线截距与重根自检→结点退化与渐近线判别→极坐标 DSL 分段绕开极点"闭环） ==
+用户："画出笛卡尔叶形线 x³+y³=6xy，求环顶与另一点的切线、法线，并标出原点处两条切线与渐近线。"
+// 读状态→规划：本例为新建图，若画板已有同名 id 先 inspect 回读后换 id 或按例31 remove，避免重复定义；已有图快照上改见变式 C。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 cLoop/cLow/cUp 与 O/P/Q/Q′/Tx/Ty/lTan/lTanQ/lNormQ/lAsym 快照）；
+//   ②规划（先在脑内把符号导数、切线截距、渐近线与极坐标分段算准再下单，不边画边猜：
+//     F_x=3x²−6y、F_y=3y²−6x ⇒ y′=−F_x/F_y；P(3,3) 处 y′=−1、lTan: y=−x+6；
+//     Q(4/3,8/3) 处 y′=0.8、lTanQ: y=0.8x+1.6、lNormQ: y=−1.25x+13/3；
+//     O(0,0) 处 F_x=F_y=0，结点双切线为 xaxis/yaxis；渐近线 lAsym: x+y+2=0；
+//     极坐标 r(t)=6cos(t)sin(t)/(cos(t)^3+sin(t)^3)，t=3π/4≈2.3561945 是分母零点，
+//     故拆成 cLoop[0,1.5707963]、cLow[1.5707963,2.2]、cUp[2.52,3.1415927] 三段（缺口两侧点 B1(5.174671,−7.1090823)、
+//     B2(−6.7956104,4.8678053) 仍在 ±10 视野内且 x+y+2≈0.066/0.072 逼近渐近线）；
+//     所有点 fixed:true 防拖动破坏精确坐标）；
+//   ③分步发命令（先 polar×3 → point×15 → midpoint M → line×5 → segment×9 → style×31 →
+//     verify evaluate×30 → distance×13 → angle×3 → perpendicular×2 → parallel×1 →
+//     collinear×4 → online×18 → inspect 回读全部 33 个 id）；
+//   ④自检（evaluate 纯算术常量式核 F(P)/F(Q)/F(Q′)=0、F_x/F_y、y′、切线截距、渐近线恒残差 −8、
+//     沿 lTan 的 F=24(x−3)² 二重切点与极径 r(π/4)=3√2；distance 核 M 与 P 重合、|OP|=|PTx|=|PTy|=3√2；
+//     perpendicular/parallel/collinear/online 核切法线垂直、lTan∥lAsym、渐近线共线与结点在两轴上；
+//     pass:false 时按例6只重发偏差项、不 clear 整板）。
+{"op": "polar", "id": "cLoop", "expr": "6*cos(t)*sin(t)/(cos(t)^3+sin(t)^3)", "from": 0, "to": 1.5707963, "color": "#2563EB", "strokeWidth": 2.6}
+{"op": "polar", "id": "cLow", "expr": "6*cos(t)*sin(t)/(cos(t)^3+sin(t)^3)", "from": 1.5707963, "to": 2.2, "color": "#7C3AED", "strokeWidth": 2.2}
+{"op": "polar", "id": "cUp", "expr": "6*cos(t)*sin(t)/(cos(t)^3+sin(t)^3)", "from": 2.52, "to": 3.1415927, "color": "#7C3AED", "strokeWidth": 2.2}
+{"op": "point", "id": "O", "x": 0, "y": 0, "fixed": true}
+{"op": "point", "id": "P", "x": 3, "y": 3, "fixed": true}
+{"op": "point", "id": "Q", "x": 1.3333333, "y": 2.6666667, "fixed": true}
+{"op": "point", "id": "Qp", "x": 2.6666667, "y": 1.3333333, "fixed": true}
+{"op": "point", "id": "Tx", "x": 0, "y": 6, "fixed": true}
+{"op": "point", "id": "Ty", "x": 6, "y": 0, "fixed": true}
+{"op": "point", "id": "U", "x": -2, "y": 0, "fixed": true}
+{"op": "point", "id": "V", "x": 0, "y": 1.6, "fixed": true}
+{"op": "point", "id": "NQ", "x": 0, "y": 4.3333333, "fixed": true}
+{"op": "point", "id": "A1", "x": 0, "y": -2, "fixed": true}
+{"op": "point", "id": "A2", "x": -2, "y": 0, "fixed": true}
+{"op": "point", "id": "A3", "x": 2, "y": -4, "fixed": true}
+{"op": "point", "id": "A4", "x": -4, "y": 2, "fixed": true}
+{"op": "point", "id": "B1", "x": 5.174671, "y": -7.1090823, "fixed": true}
+{"op": "point", "id": "B2", "x": -6.7956104, "y": 4.8678053, "fixed": true}
+{"op": "midpoint", "id": "M", "of": ["Tx", "Ty"]}
+{"op": "line", "id": "lSym", "through": ["O", "P"]}
+{"op": "line", "id": "lTan", "through": ["P", "Tx"]}
+{"op": "line", "id": "lTanQ", "through": ["Q", "U"]}
+{"op": "line", "id": "lNormQ", "through": ["Q", "NQ"]}
+{"op": "line", "id": "lAsym", "through": ["A1", "A2"]}
+{"op": "segment", "id": "sOP", "from": "O", "to": "P"}
+{"op": "segment", "id": "sPTx", "from": "P", "to": "Tx"}
+{"op": "segment", "id": "sPTy", "from": "P", "to": "Ty"}
+{"op": "segment", "id": "sQU", "from": "Q", "to": "U"}
+{"op": "segment", "id": "sQV", "from": "Q", "to": "V"}
+{"op": "segment", "id": "sQNQ", "from": "Q", "to": "NQ"}
+{"op": "segment", "id": "sOQ", "from": "O", "to": "Q"}
+{"op": "segment", "id": "sOQp", "from": "O", "to": "Qp"}
+{"op": "segment", "id": "sAsym", "from": "A1", "to": "A2"}
+{"op": "style", "target": "cLoop", "color": "#2563EB", "strokeWidth": 2.6, "dash": 0}
+{"op": "style", "target": "cLow", "color": "#7C3AED", "strokeWidth": 2.2, "dash": 0}
+{"op": "style", "target": "cUp", "color": "#7C3AED", "strokeWidth": 2.2, "dash": 0}
+{"op": "style", "target": "lSym", "color": "#16A34A", "strokeWidth": 1.6, "dash": 2}
+{"op": "style", "target": "lTan", "color": "#DC2626", "strokeWidth": 2.0, "dash": 0}
+{"op": "style", "target": "lTanQ", "color": "#EA580C", "strokeWidth": 1.8, "dash": 0}
+{"op": "style", "target": "lNormQ", "color": "#0891B2", "strokeWidth": 1.6, "dash": 1}
+{"op": "style", "target": "lAsym", "color": "#64748B", "strokeWidth": 1.6, "dash": 2}
+{"op": "style", "target": "sAsym", "color": "#64748B", "strokeWidth": 1.6, "dash": 2}
+{"op": "style", "target": "sOP", "color": "#16A34A", "strokeWidth": 1.4, "dash": 1}
+{"op": "style", "target": "sPTx", "color": "#DC2626", "strokeWidth": 1.4, "dash": 1}
+{"op": "style", "target": "sPTy", "color": "#DC2626", "strokeWidth": 1.4, "dash": 1}
+{"op": "style", "target": "sQU", "color": "#EA580C", "strokeWidth": 1.4, "dash": 1}
+{"op": "style", "target": "sQV", "color": "#EA580C", "strokeWidth": 1.2, "dash": 1}
+{"op": "style", "target": "sQNQ", "color": "#0891B2", "strokeWidth": 1.4, "dash": 1}
+{"op": "style", "target": "sOQ", "color": "#94A3B8", "strokeWidth": 1.1, "dash": 2}
+{"op": "style", "target": "sOQp", "color": "#94A3B8", "strokeWidth": 1.1, "dash": 2}
+{"op": "style", "target": "P", "color": "#DC2626", "face": "o", "size": 6, "solid": true}
+{"op": "style", "target": "Q", "color": "#EA580C", "face": "o", "size": 5, "solid": true}
+{"op": "style", "target": "Qp", "color": "#EA580C", "face": "o", "size": 5, "solid": true}
+{"op": "style", "target": "O", "color": "#0F172A", "face": "o", "size": 5, "solid": true}
+{"op": "style", "target": "Tx", "color": "#DC2626", "face": "o", "size": 4, "solid": true}
+{"op": "style", "target": "Ty", "color": "#DC2626", "face": "o", "size": 4, "solid": true}
+{"op": "style", "target": "U", "color": "#EA580C", "face": "o", "size": 4, "solid": true}
+{"op": "style", "target": "V", "color": "#EA580C", "face": "o", "size": 4, "solid": true}
+{"op": "style", "target": "NQ", "color": "#0891B2", "face": "o", "size": 4, "solid": true}
+{"op": "style", "target": "A1", "color": "#64748B", "face": "o", "size": 4, "solid": true}
+{"op": "style", "target": "A2", "color": "#64748B", "face": "o", "size": 4, "solid": true}
+{"op": "style", "target": "M", "color": "#DC2626", "face": "o", "size": 4, "solid": true}
+{"op": "style", "target": "B1", "color": "#7C3AED", "face": "o", "size": 4, "solid": true}
+{"op": "style", "target": "B2", "color": "#7C3AED", "face": "o", "size": 4, "solid": true}
+{"op": "verify", "kind": "evaluate", "expr": "3^3+3^3-6*3*3", "x": 0.5, "expect": "0", "tol": 0.0001, "label": "F(3,3)=27+27−54=0（P 在叶形线上）"}
+{"op": "verify", "kind": "evaluate", "expr": "(4/3)^3+(8/3)^3-6*(4/3)*(8/3)", "x": 0.5, "expect": "0", "tol": 0.0001, "label": "F(4/3,8/3)=0（Q 在叶形线上，t=2）"}
+{"op": "verify", "kind": "evaluate", "expr": "(8/3)^3+(4/3)^3-6*(8/3)*(4/3)", "x": 0.5, "expect": "0", "tol": 0.0001, "label": "F(8/3,4/3)=0（Q′ 在叶形线上，t=1/2）"}
+{"op": "verify", "kind": "evaluate", "expr": "3*3^2-6*3", "x": 0.5, "expect": "9", "tol": 0.0001, "label": "F_x(3,3)=3x²−6y=9"}
+{"op": "verify", "kind": "evaluate", "expr": "3*3^2-6*3", "x": 0.5, "expect": "9", "tol": 0.0001, "label": "F_y(3,3)=3y²−6x=9"}
+{"op": "verify", "kind": "evaluate", "expr": "-(3*3^2-6*3)/(3*3^2-6*3)", "x": 0.5, "expect": "-1", "tol": 0.0001, "label": "隐函数求导 y′=−F_x/F_y=−1（P 处）"}
+{"op": "verify", "kind": "evaluate", "expr": "-(3*(4/3)^2-6*(8/3))/(3*(8/3)^2-6*(4/3))", "x": 0.5, "expect": "0.8", "tol": 0.0001, "label": "Q 处 y′=(2y−x²)/(y²−2x)=0.8"}
+{"op": "verify", "kind": "evaluate", "expr": "-(3*(8/3)^2-6*(4/3))/(3*(4/3)^2-6*(8/3))", "x": 0.5, "expect": "1.25", "tol": 0.0001, "label": "Q′ 处 y′=1.25（关于 y=x 对称，斜率互为倒数）"}
+{"op": "verify", "kind": "evaluate", "expr": "1/0.8", "x": 0.5, "expect": "1.25", "tol": 0.0001, "label": "对称点斜率 k(Q′)=1/k(Q)"}
+{"op": "verify", "kind": "evaluate", "expr": "3-(-1)*3", "x": 0.5, "expect": "6", "tol": 0.0001, "label": "P 处切线 lTan: y=−x+6 的 y 截距 b=y₀−kx₀=6"}
+{"op": "verify", "kind": "evaluate", "expr": "8/3-0.8*(4/3)", "x": 0.5, "expect": "1.6", "tol": 0.0001, "label": "Q 处切线 lTanQ: y=0.8x+1.6 的 y 截距"}
+{"op": "verify", "kind": "evaluate", "expr": "0-1.6/0.8", "x": 0.5, "expect": "-2", "tol": 0.0001, "label": "lTanQ 的 x 截距 U(−2,0)"}
+{"op": "verify", "kind": "evaluate", "expr": "-1/0.8", "x": 0.5, "expect": "-1.25", "tol": 0.0001, "label": "Q 处法线斜率 −1/k=−1.25"}
+{"op": "verify", "kind": "evaluate", "expr": "8/3-(-1.25)*(4/3)", "x": 0.5, "expect": "4.3333333", "tol": 0.0001, "label": "lNormQ 的 y 截距 13/3≈4.3333333"}
+{"op": "verify", "kind": "evaluate", "expr": "3*0^2-6*0", "x": 0.5, "expect": "0", "tol": 0.0001, "label": "结点 O(0,0) 处 F_x=0（隐函数定理失效）"}
+{"op": "verify", "kind": "evaluate", "expr": "3*0^2-6*0", "x": 0.5, "expect": "0", "tol": 0.0001, "label": "结点 O(0,0) 处 F_y=0（最低次项 −6xy=0 ⇒ 两切线 x=0/y=0）"}
+{"op": "verify", "kind": "evaluate", "expr": "0^3+(-2)^3-6*0*(-2)", "x": 0.5, "expect": "-8", "tol": 0.0001, "label": "渐近线 x+y+2=0 上代 x=0 得 F≡−8≠0（不相交）"}
+{"op": "verify", "kind": "evaluate", "expr": "2^3+(-4)^3-6*2*(-4)", "x": 0.5, "expect": "-8", "tol": 0.0001, "label": "渐近线代 x=2 仍得 F≡−8"}
+{"op": "verify", "kind": "evaluate", "expr": "(-4)^3+2^3-6*(-4)*2", "x": 0.5, "expect": "-8", "tol": 0.0001, "label": "渐近线代 x=−4（y=2）仍得 F≡−8"}
+{"op": "verify", "kind": "evaluate", "expr": "(0-(-2))/(-2-0)", "x": 0.5, "expect": "-1", "tol": 0.0001, "label": "渐近线 lAsym 斜率 −1"}
+{"op": "verify", "kind": "evaluate", "expr": "(0-6)/(6-0)", "x": 0.5, "expect": "-1", "tol": 0.0001, "label": "lTan 斜率 −1 ⇒ lTan∥lAsym"}
+{"op": "verify", "kind": "evaluate", "expr": "24*(0-3)^2", "x": 0.5, "expect": "216", "tol": 0.0001, "label": "沿 lTan 代 y=6−x 得 F=24(x−3)²，x=0 处 216"}
+{"op": "verify", "kind": "evaluate", "expr": "24*(6-3)^2", "x": 0.5, "expect": "216", "tol": 0.0001, "label": "沿 lTan 代 y=6−x，x=6 处 216（仅 x=3 二重切点）"}
+{"op": "verify", "kind": "evaluate", "expr": "3^2+3^2", "x": 0.5, "expect": "18", "tol": 0.0001, "label": "|OP|²=18 ⇒ |OP|=3√2"}
+{"op": "verify", "kind": "evaluate", "expr": "(0+6)/2", "x": 0.5, "expect": "3", "tol": 0.0001, "label": "P 为 Tx(0,6)/Ty(6,0) 中点（横坐标）"}
+{"op": "verify", "kind": "evaluate", "expr": "(6+0)/2", "x": 0.5, "expect": "3", "tol": 0.0001, "label": "P 为 Tx/Ty 中点（纵坐标）"}
+{"op": "verify", "kind": "evaluate", "expr": "6*1/(1+1^3)", "x": 0.5, "expect": "3", "tol": 0.0001, "label": "有理参数化 t=y/x=1 得 x=y=3"}
+{"op": "verify", "kind": "evaluate", "expr": "6*0.7071068*0.7071068/(0.7071068^3+0.7071068^3)", "x": 0.5, "expect": "4.2426407", "tol": 0.0001, "label": "极坐标 r(π/4)=3√2≈4.2426407（P 的极径）"}
+{"op": "verify", "kind": "evaluate", "expr": "5.174671+(-7.1090823)+2", "x": 0.5, "expect": "0.0655887", "tol": 0.0001, "label": "B1 处 x+y+2≈0.0655887（右下支逼近 lAsym）"}
+{"op": "verify", "kind": "evaluate", "expr": "-6.7956104+4.8678053+2", "x": 0.5, "expect": "0.0721949", "tol": 0.0001, "label": "B2 处 x+y+2≈0.0721949（左上支逼近 lAsym）"}
+{"op": "verify", "kind": "distance", "of": ["O", "P"], "expect": "4.2426407", "tol": 0.0001, "label": "|OP|=3√2≈4.2426407"}
+{"op": "verify", "kind": "distance", "of": ["P", "Tx"], "expect": "4.2426407", "tol": 0.0001, "label": "|PTx|=3√2≈4.2426407"}
+{"op": "verify", "kind": "distance", "of": ["P", "Ty"], "expect": "4.2426407", "tol": 0.0001, "label": "|PTy|=3√2≈4.2426407"}
+{"op": "verify", "kind": "distance", "of": ["Tx", "Ty"], "expect": "8.4852814", "tol": 0.0001, "label": "|TxTy|=6√2≈8.4852814"}
+{"op": "verify", "kind": "distance", "of": ["M", "P"], "expect": "0", "tol": 0.0001, "label": "M=midpoint(Tx,Ty) 与 P(3,3) 重合"}
+{"op": "verify", "kind": "distance", "of": ["O", "Q"], "expect": "2.981424", "tol": 0.0001, "label": "|OQ|=4√5/3≈2.981424"}
+{"op": "verify", "kind": "distance", "of": ["O", "Qp"], "expect": "2.981424", "tol": 0.0001, "label": "|OQ′|=4√5/3≈2.981424（对称）"}
+{"op": "verify", "kind": "distance", "of": ["Q", "Qp"], "expect": "1.8856181", "tol": 0.0001, "label": "|QQ′|=4√2/3≈1.8856181"}
+{"op": "verify", "kind": "distance", "of": ["Q", "U"], "expect": "4.2687495", "tol": 0.0001, "label": "|QU|=2√41/3≈4.2687495"}
+{"op": "verify", "kind": "distance", "of": ["Q", "V"], "expect": "1.7074998", "tol": 0.0001, "label": "|QV|=4√41/15≈1.7074998"}
+{"op": "verify", "kind": "distance", "of": ["Q", "NQ"], "expect": "2.1343747", "tol": 0.0001, "label": "|QNQ|=√41/3≈2.1343747"}
+{"op": "verify", "kind": "distance", "of": ["A1", "A2"], "expect": "2.8284271", "tol": 0.0001, "label": "|A1A2|=2√2≈2.8284271"}
+{"op": "verify", "kind": "distance", "of": ["A3", "A4"], "expect": "8.4852814", "tol": 0.0001, "label": "|A3A4|=6√2≈8.4852814"}
+{"op": "verify", "kind": "angle", "of": ["Tx", "P", "Ty"], "expect": "180", "tol": 0.5, "label": "∠TxPTy=180°（P 为 TxTy 中点）"}
+{"op": "verify", "kind": "angle", "of": ["O", "P", "Tx"], "expect": "90", "tol": 0.5, "label": "∠OPTx=90°（lTan⊥对称轴 lSym）"}
+{"op": "verify", "kind": "angle", "of": ["U", "Q", "NQ"], "expect": "90", "tol": 0.5, "label": "∠UQNQ=90°（lTanQ⊥lNormQ）"}
+{"op": "verify", "kind": "perpendicular", "of": ["P", "Tx", "O", "P"], "expect": 0, "tol": 0.5, "label": "lTan⊥lSym（P 处切线⊥对称轴/法线）"}
+{"op": "verify", "kind": "perpendicular", "of": ["Q", "U", "Q", "NQ"], "expect": 0, "tol": 0.5, "label": "lTanQ⊥lNormQ（Q 处切线⊥法线）"}
+{"op": "verify", "kind": "parallel", "of": ["P", "Tx", "A1", "A2"], "expect": 0, "tol": 0.5, "label": "lTan∥lAsym（x+y=6 与 x+y+2=0 平行）"}
+{"op": "verify", "kind": "collinear", "of": ["Tx", "P", "Ty"], "expect": 0, "tol": 0.0001, "label": "Tx/P/Ty 共线（lTan）"}
+{"op": "verify", "kind": "collinear", "of": ["O", "P", "M"], "expect": 0, "tol": 0.0001, "label": "O/P/M 共线（y=x 对称轴）"}
+{"op": "verify", "kind": "collinear", "of": ["Q", "U", "V"], "expect": 0, "tol": 0.0001, "label": "Q/U/V 共线（lTanQ）"}
+{"op": "verify", "kind": "collinear", "of": ["A1", "A2", "A3", "A4"], "expect": 0, "tol": 0.0001, "label": "A1/A2/A3/A4 共线（渐近线 x+y+2=0）"}
+{"op": "verify", "kind": "online", "of": ["P", "lTan"], "expect": 0, "tol": 0.0001, "label": "P 在 lTan 上"}
+{"op": "verify", "kind": "online", "of": ["Tx", "lTan"], "expect": 0, "tol": 0.0001, "label": "Tx 在 lTan 上"}
+{"op": "verify", "kind": "online", "of": ["Ty", "lTan"], "expect": 0, "tol": 0.0001, "label": "Ty 在 lTan 上"}
+{"op": "verify", "kind": "online", "of": ["M", "lTan"], "expect": 0, "tol": 0.0001, "label": "M 在 lTan 上（与 P 重合）"}
+{"op": "verify", "kind": "online", "of": ["Q", "lTanQ"], "expect": 0, "tol": 0.0001, "label": "Q 在 lTanQ 上"}
+{"op": "verify", "kind": "online", "of": ["U", "lTanQ"], "expect": 0, "tol": 0.0001, "label": "U 在 lTanQ 上"}
+{"op": "verify", "kind": "online", "of": ["V", "lTanQ"], "expect": 0, "tol": 0.0001, "label": "V 在 lTanQ 上"}
+{"op": "verify", "kind": "online", "of": ["Q", "lNormQ"], "expect": 0, "tol": 0.0001, "label": "Q 在 lNormQ 上"}
+{"op": "verify", "kind": "online", "of": ["NQ", "lNormQ"], "expect": 0, "tol": 0.0001, "label": "NQ 在 lNormQ 上"}
+{"op": "verify", "kind": "online", "of": ["A1", "lAsym"], "expect": 0, "tol": 0.0001, "label": "A1 在 lAsym 上"}
+{"op": "verify", "kind": "online", "of": ["A2", "lAsym"], "expect": 0, "tol": 0.0001, "label": "A2 在 lAsym 上"}
+{"op": "verify", "kind": "online", "of": ["A3", "lAsym"], "expect": 0, "tol": 0.0001, "label": "A3 在 lAsym 上"}
+{"op": "verify", "kind": "online", "of": ["A4", "lAsym"], "expect": 0, "tol": 0.0001, "label": "A4 在 lAsym 上"}
+{"op": "verify", "kind": "online", "of": ["U", "lAsym"], "expect": 0, "tol": 0.0001, "label": "U(−2,0) 同在 lTanQ 与 lAsym 上"}
+{"op": "verify", "kind": "online", "of": ["O", "lSym"], "expect": 0, "tol": 0.0001, "label": "O 在对称轴 lSym 上"}
+{"op": "verify", "kind": "online", "of": ["P", "lSym"], "expect": 0, "tol": 0.0001, "label": "P 在对称轴 lSym 上"}
+{"op": "verify", "kind": "online", "of": ["O", "xaxis"], "expect": 0, "tol": 0.0001, "label": "O 在 xaxis 上（结点切线之一）"}
+{"op": "verify", "kind": "online", "of": ["O", "yaxis"], "expect": 0, "tol": 0.0001, "label": "O 在 yaxis 上（结点切线之一）"}
+{"op": "inspect", "ids": ["cLoop", "cLow", "cUp", "O", "P", "Q", "Qp", "Tx", "Ty", "U", "V", "NQ", "A1", "A2", "A3", "A4", "B1", "B2", "M", "lSym", "lTan", "lTanQ", "lNormQ", "lAsym", "sOP", "sPTx", "sPTy", "sQU", "sQV", "sQNQ", "sOQ", "sOQp", "sAsym"]}
+// 变式 A（只画环与环顶切线/法线）：只留 cLoop、O/P/Tx/Ty/M、lSym/lTan、sOP/sPTx/sPTy、
+//   P/Tx/Ty 样式与 F(P)/y′=−1/截距 6/F=24(x−3)² evaluate、3 项 distance、∠OPTx=90°、lTan⊥lSym 与 M=P verify，
+//   去掉 lTanQ/lNormQ/lAsym 及 Q/Q′/A* 等图元，避免悬空引用。
+// 变式 B（换系数 3axy 或换切点）：如 x³+y³=3xy（a=1）时 P=(3/2,3/2)、y′=−1、lTan: x+y=3、
+//   渐近线 x+y+1=0，Q 取 t=2 得 (6/9,12/9)=(2/3,4/3)、y′=(2y−x²)/(y²−2x) 须重算；
+//   如换 t=3 得 R(9/14≈0.6428571,27/14≈1.9285714)，须同步改 F_x/F_y、切线截距与全部 evaluate/distance expect，
+//   别照抄 0.8、1.6、−1.25 与 4.3333333。
+// 变式 C（快照上改）：先 inspect 回读 cLoop/cLow/cUp 的 expr/from/to 与 P/Q/Tx/Ty/lTan/lTanQ/lNormQ/lAsym；
+//   改系数或切点时同步 move 切点、切线两定义点与中点 M，或按例31 remove 旧 lTan/lTanQ 后同名重建，
+//   只补偏差 verify，不 clear 整板。
+// 注意：协议无 implicitCurve/implicitDerivative/tangent op、verify 无 kind:implicit/slope，
+//   全用既有 polar/point/midpoint/line/segment/style + verify evaluate|distance|angle|perpendicular|
+//   parallel|collinear|online 表达，不编 op/kind；
+//   polar 的 expr 只写 r(t)（变量写 t，别写 "F(x,y)=" 或 "x³+y³=6xy"），from/to 一律写数字，不写 "3π/4"/"pi"；
+//   t∈[π,2π] 会把整条曲线重复描绘一遍，故只取 [0,π]；分母零点 t=3π/4≈2.3561945 必须靠 from/to 拆段绕开，
+//   不可用 abs() 或把两段并成一条 polar，否则会在无穷远两侧拉出贯穿画板的假连线；
+//   隐函数求导只在 F_y≠0 处成立，O(0,0) 处 F_x=F_y=0 不能用 y′=−F_x/F_y，须由最低次项 −6xy=0 判两切线；
+//   evaluate 全用纯算术常量式（"-(3*3^2-6*3)/(3*3^2-6*3)"、"24*(0-3)^2"），负数加括号，
+//   不写 sqrt()/abs()/"pi"/"π"/三角函数名/滑动条名；online 第二项只认 line/segment/ray/xaxis/yaxis，
+//   先创建后引用、坐标数值化。
+// 与例34（1/x 分段裁剪）、例36（极坐标玫瑰线/心形线）、例104（圆切线代数法）、例127（显式函数导数）、
+// 例151（摆线参数方程）方向不同，勿互相顶替；
+// 本例专攻"隐函数符号求导→切线/法线截距与重根自检→结点退化与渐近线判别→极坐标 DSL 分段绕开极点"闭环。
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。

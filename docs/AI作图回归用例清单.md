@@ -3829,3 +3829,32 @@
 - evaluate 全用纯算术常量式（"0.5235988-0.5"、"1-(-1)"、"4*2"），不写 sqrt()/abs()/"pi"/"π"/sin()/cos()/滑动条名；executor evalExprAt 把 ^→**；online 第二项不认 function id；verify angle 回读 [0,180] 无向角。
 - 数值全经 Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 26 项 evaluate、24 项 distance、4 项 angle 与 26 项关系断言（共 80 项 verify）全对；159 条命令白名单与依赖顺序校验通过。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 317（第一百二十九轮 · 例152 · 隐函数求导与切线斜率：笛卡尔叶形线 x³+y³=6xy、结点双切线、环顶切线/法线与渐近线）
+- 自然语言：画出笛卡尔叶形线 x³+y³=6xy，求环顶与另一点的切线和法线，并标出原点处的两条切线与渐近线。
+- 期望行为：
+  - 先读状态→规划（脑内符号求导）：F_x=3x²−6y、F_y=3y²−6x ⇒ F_y≠0 处 y′=−F_x/F_y=(2y−x²)/(y²−2x)；曲线关于 y=x 对称（lSym 过 O(0,0)/P(3,3)），环顶 P(3,3) 处 F_x=F_y=9 ⇒ y′=−1、切线 lTan: x+y=6（过 Tx(0,6)/Ty(6,0)，P=midpoint(Tx,Ty)，|PTx|=|PTy|=3√2≈4.2426407），法线即 lSym；Q(4/3,8/3)（有理参数 t=2）处 y′=0.8、lTanQ: y=0.8x+1.6（过 V(0,1.6)/U(−2,0)）、lNormQ: y=−1.25x+13/3（过 NQ(0,4.3333333)），对称点 Q′(8/3,4/3) 处 y′=1.25；O(0,0) 处 F_x=F_y=0，由最低次项 −6xy=0 得结点双切线 xaxis/yaxis；渐近线 lAsym: x+y+2=0 代入恒得 F≡−8（不相交）。曲线用 polar 数学 DSL r(t)="6*cos(t)*sin(t)/(cos(t)^3+sin(t)^3)" 分三段 cLoop[0,1.5707963]/cLow[1.5707963,2.2]/cUp[2.52,3.1415927] 绕开分母零点 t=3π/4≈2.3561945；所有点 fixed:true。
+  - 命令序列：`polar×3` → `point×15` → `midpoint M×1` → `line×5` → `segment×9` → `style×31` → `verify evaluate×30`（纯算术常量式核 F(P)/F(Q)/F(Q′)=0、F_x/F_y、y′、切线截距、渐近线恒残差 −8、沿 lTan 的 F=24(x−3)² 二重切点、极径 r(π/4)=3√2）→ `distance×13` → `angle×3` → `perpendicular×2` → `parallel×1` → `collinear×4` → `online×18` → `inspect` 回读 33 个 id。
+  - 注意：协议无 implicitCurve/implicitDerivative/tangent op、verify 无 kind:implicit/slope；polar.expr 只写 r(t)（变量写 t），from/to 写数字不写 "3π/4"/"pi"；t∈[0,π] 覆盖整条曲线一次，[π,2π] 重复描绘；分母零点必须靠 from/to 拆段绕开，不可用 abs() 或并成一条 polar（否则跨极点拉出假连线）；O(0,0) 处 F_y=0 不能用 y′=−F_x/F_y；evaluate 全用纯算术常量式（"-(3*3^2-6*3)/(3*3^2-6*3)"、"24*(0-3)^2"），不写 sqrt()/abs()/"pi"/"π"/三角函数名；先创建后引用、坐标数值化。
+- 判定要点：必须同时体现「隐函数符号求导→切线/法线截距与二重切点自检」「结点 F_x=F_y=0 退化双切线」「渐近线恒残差 −8 与 lTan∥lAsym」「极坐标 DSL 分段绕开渐近极点」，与例36（极坐标玫瑰线/心形线）、例104（圆切线代数法）、例127（显式函数导数切线法线）、例151（摆线参数方程）方向不同。
+
+## 用例 318（第一百二十九轮 · 例152 变式 · 只画环与环顶切线 / 换系数或切点 / 快照上改）
+- 自然语言变式：①只画环与环顶切线/法线；②换系数 3axy 或换切点；③已有图快照上改。
+- 期望行为：
+  - 变式 A（只画环）：只留 cLoop、O/P/Tx/Ty/M、lSym/lTan、sOP/sPTx/sPTy、P/Tx/Ty 样式与 F(P)/y′=−1/截距 6/F=24(x−3)² evaluate、3 项 distance、∠OPTx=90°、lTan⊥lSym 与 M=P verify，去掉 lTanQ/lNormQ/lAsym 及 Q/Q′/A* 图元，避免悬空引用。
+  - 变式 B（换系数或切点）：x³+y³=3xy（a=1）时 P=(3/2,3/2)、y′=−1、lTan: x+y=3、渐近线 x+y+1=0；换 t=3 得 R(9/14≈0.6428571,27/14≈1.9285714)，须同步重算 F_x/F_y、y′、切线截距、渐近线缺口与全部 evaluate/distance expect，别照抄 0.8、1.6、−1.25、4.3333333 与 2.3561945。
+  - 变式 C（快照上改）：先 inspect 回读 cLoop/cLow/cUp 的 expr/from/to 与 P/Q/Tx/Ty/lTan/lTanQ/lNormQ/lAsym；改系数或切点时同步 move 切点、切线两定义点与中点 M，或按例31 remove 旧 lTan/lTanQ 后同名重建，只补偏差 verify，不 clear 整板。
+- 判定要点：换系数后极坐标 r(t) 的分子系数、环顶、渐近线常数与极点缺口都要同步更新；只改切线定义点而不同步 M 或截距 expect 会造成 M≠P 与 evaluate 失败。
+
+## TODO 交接更新（2027-01-01 第一百二十九轮）
+1. [本轮已完成] 例152 隐函数求导与切线斜率（笛卡尔叶形线 x³+y³=6xy 极坐标 DSL 分段绘制、结点双切线、环顶/另一点切线法线、对称轴与渐近线）few-shot + docs 用例 317/318（纯提示词两文件纯追加、0 删改，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] 上一轮 TODO 候选经 grep 在 2D 正文复核："隐函数求导与切线斜率"0 次独立例题（仅头部 TODO 点名），"极坐标曲线 polar（玫瑰线/心形线/阿基米德螺线）"已由例36 覆盖；本轮落实前者。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"曲线积分/格林公式与面积（折线逼近）"、"空间向量/立体几何 2D 投影示意（区别于 3D 命令）"、"数列递推与不动点蛛网图"等空白点；避开例4/15/16/21/23~25/30/34/36/37/46/50/65/82/87/94/96/98/100/101~152 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例152 中三段 polar 曲线（尤其渐近极点两侧缺口）与 lTan/lTanQ/lNormQ/lAsym 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百二十九轮追加）
+- 例152（用例 317/318）：协议无 implicitCurve/implicitDerivative/tangent op、verify 无 kind:implicit/slope；靠 polar/point/midpoint/line/segment/style + verify evaluate|distance|angle|perpendicular|parallel|collinear|online 表达，不编 op/kind。
+- polar.expr 只写 r(t)（变量 t），from/to 写数字；t∈[0,π] 覆盖笛卡尔叶形线一次，分母零点 t=3π/4≈2.3561945 须靠拆段绕开；evaluate 全用纯算术常量式，不写 sqrt()/abs()/"pi"/"π"/三角函数名；online 第二项不认 function id；verify angle 回读 [0,180] 无向角。
+- 数值全经 Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 30 项 evaluate、13 项 distance、3 项 angle 与 25 项关系断言（共 71 项 verify）全对；136 条命令白名单与依赖顺序校验通过。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
