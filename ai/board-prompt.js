@@ -16173,3 +16173,29 @@ export const BOARD3D_PENTACHORON_PROMPT = `
 `;
 
 export const BOARD3D_PENTACHORON_PROMPT_OPS = Object.freeze(['pentachoron3d']);
+
+export const DARBOUX_INTENT_RE = /darbouxcyclide3d|darboux|达布圆纹|达布曲面|圆纹曲面|四次圆纹|cyclide/i;
+export function isDarboux3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (!DARBOUX_INTENT_RE.test(s)) return false;
+  if (/2D|二维|平面几何|平面直角坐标系|三次函数\(|pentachoron3d|tesseract3d|sixteencell3d|twentyfourcell3d|sixhundredcell3d|onehundredtwentycell3d|clebschcubic3d|hopffibration3d|cayleyruledcubic3d|monkeysaddle3d|dupincyclide3d/.test(s)) return false;
+  return true;
+}
+
+export const BOARD3D_DARBOUX_PROMPT = `
+- 命令 darbouxcyclide3d（Darboux 圆纹曲面 / Darboux cyclide 的显式四次隐式方程与两族解析圆 · D143）：S³ ⊂ R⁴ 中二次锥面 Q_d: x₁²+x₂²−k·x₃²=d（k>0、0<d<1）被两族 2 维线性子平面双直纹，经北极 N=(0,0,0,1) 立体投影 σ₄(x)=(x₁,x₂,x₃)/(1−x₄) 得 R³ 中四次隐式曲面 F(x,y,z)=d(x²+y²+z²+1)²−4(x²+y²−k·z²)=0 与两族真圆。
+- 命令格式：{"op":"darbouxcyclide3d","id":"darbouxcyclide3d","k":1.6,"d":0.5,"uLines":12,"segments":48,"vLines":10,"vMesh":24,"mode":"both","axis":"z","center":[0,0,0],"asCirclesA":true,"asCirclesB":true,"asGrid":false,"asSection":true,"asCenters":false,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"colorA":"#38bdf8","colorB":"#e11d48","gridColor":"#f59e0b","sectionColor":"#7c3aed","axisColor":"#22c55e","frameColor":"#64748b","pointColor":"#0ea5e9","labelColor":"#222222"}
+-  · k 需 0.15~3（k=1 为正交 Dupin 特例，k≠1 为非 Dupin 广义 Darboux），d 需 0.05~0.95；uLines/vLines/vMesh/segments 均为整数且分别 4~24 / 4~24 / 8~64 / 12~96；mode 为 both/circlesA/circlesB/grid/analysis；axis 为 x/y/z；opacity 0.1~1；pointSize 0.01~1、frameScale 0.05~2、labelLift 0~5；colors 为 9 色数组。
+-  · 第 σ∈{+1,−1} 族、方位 θ 的投影圆闭式：圆心 O(θ)=(cosθ/√d, sinθ/√d, 0)，半径 R_c=√(1−d)/√d，所在平面法向 n₂=(sinθ, −cosθ, −σ√k)（过圆心，故为球面大圆），正交基 u=(cosθ,sinθ,0)、v=(−σ√k·sinθ, σ√k·cosθ, −1)/√(1+k)，圆上点 P=O+R_c(cosφ·u+sinφ·v)。
+-  · 两族圆交角 α(k)=arccos((1−k)/(1+k))（cos α=(1−k)/(1+k)）；k=1 时 α=90° 即 Dupin 圆纹曲面，k≠1 时非正交（与 dupincyclide3d 的 Dupin 圆纹严格区分）。z=0 截线为同心双圆 ρ_out=(1+√(1−d))/√d、ρ_in=(1−√(1−d))/√d、ρ_out·ρ_in=1；最高点 |z|_max=√((1−d)/(d(1+k)))、ρ_top=√((1+k(2−d))/(d(1+k)))；绕 z 轴旋转对称且三坐标面镜像对称，拓扑 S¹×S¹。
+-  · 守恒（原子校验）：两族采样点四次隐式 |F|<1e-9、圆平面残差、等半径残差、S³ 参数点 |x|=1 与 Q_d=d、立体投影往返、交角闭式、z=0 双圆乘积、最高点闭式与判别式、解析梯度差分、旋转镜像对称均 <1e-9。
+-  · 开关：asCirclesA A 族圆（σ=+1）、asCirclesB B 族圆（σ=−1）、asGrid S³ 双参数网格、asSection z=0 同心双圆、asCenters 两族圆心轨迹圆、asAxis 三坐标轴、asFrame 最高点正交活动标架、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 8 个独立颜色键）。
+-  · 示例：
+-  · 默认非 Dupin Darboux 圆纹曲面（1269 图元）：{"op":"darbouxcyclide3d"}。
+-  · 只看 A 族圆：{"op":"darbouxcyclide3d","mode":"circlesA"}。
+-  · 正交 Dupin 特例 k=1：{"op":"darbouxcyclide3d","k":1,"d":0.5}。
+-  · 换轴平移与参数网格：{"op":"darbouxcyclide3d","k":2.2,"d":0.3,"uLines":16,"segments":60,"axis":"x","center":[1,2,3]}。
+铁律：darbouxcyclide3d 是 3D 命令；只有明确提到「Darboux 圆纹曲面 / Darboux cyclide / 达布圆纹 / 四次圆纹 / darbouxcyclide3d」等专属词才用本命令；Dupin 圆纹曲面（dupincyclide3d）、Clebsch 对角三次曲面（clebschcubic3d）、Hopf 纤维族（hopffibration3d）、正五胞体（pentachoron3d）及其余 3D 曲面各用其专属命令，2D 作图一律用 2D 命令集。
+`;
+
+export const BOARD3D_DARBOUX_PROMPT_OPS = Object.freeze(['darbouxcyclide3d']);

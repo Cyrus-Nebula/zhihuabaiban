@@ -73,8 +73,8 @@ assert(PENTACHORON_COLORS.length === 9 && PENTACHORON_ROTATION_SEGMENTS === 48, 
 assert(PENTACHORON_TOL === 1e-9, 'tolerance');
 assert(BOARD3D_OPS.length === 7 && BOARD3D_ALL_OPS.length === 8 && BOARD3D_FULL_OPS.length === 9, 'base ops contract');
 assert(COMPLETE_PREFIXES.length === 46 && COMPLETE_PREFIXES[0].length === 10 && COMPLETE_PREFIXES[45].length === 54, 'COMPLETE_PREFIXES frozen');
-assert(BOARD3D_ALL_CMDS.length === 142 && BOARD3D_ALL_CMDS[141] === 'pentachoron3d' && BOARD3D_ALL_CMDS[140] === 'hopffibration3d' && BOARD3D_ALL_CMDS[139] === 'clebschcubic3d', 'canonical registry 142 ops');
-assert(Object.isFrozen(BOARD3D_ALL_CMDS) && new Set(BOARD3D_ALL_CMDS).size === 142, 'registry frozen & unique');
+assert(BOARD3D_ALL_CMDS.length === 143 && BOARD3D_ALL_CMDS[141] === 'pentachoron3d' && BOARD3D_ALL_CMDS[140] === 'hopffibration3d' && BOARD3D_ALL_CMDS[139] === 'clebschcubic3d', 'canonical registry 142 ops');
+assert(Object.isFrozen(BOARD3D_ALL_CMDS) && new Set(BOARD3D_ALL_CMDS).size === 143, 'registry frozen & unique');
 assert(BOARD3D_PENTACHORON_OPS.length === 1 && BOARD3D_PENTACHORON_OPS[0] === 'pentachoron3d', 'new ops standalone');
 assert(!COMPLETE_PREFIXES.some((ops) => ops.includes('pentachoron3d')), 'new command not in frozen prefixes');
 assert(!BOARD3D_HOPF_OPS.includes('pentachoron3d') && !BOARD3D_HOPF_PROMPT_OPS.includes('pentachoron3d'), 'no cross-group pollution');
@@ -321,7 +321,7 @@ assert(BOARD3D_PENTACHORON_PROMPT.includes('pentachoron3d') && BOARD3D_PENTACHOR
   const n = read('js/board3d-executor.js').split('\n');
   const skip = (l) => l.includes('Canonical 3D command registry');
   assert(isSubseq(h.filter((l) => !skip(l)), n), 'executor history lines preserved, append-only edits');
-  assert(n.some((l) => l.includes('all 142 ops')), 'registry comment updated to 142 ops');
+  assert(n.some((l) => l.includes('all 143 ops')), 'registry comment updated to 142 ops');
   assert(n.some((l) => l.includes("case 'pentachoron3d'")), 'executor dispatches pentachoron3d');
 }
 {

@@ -148,6 +148,7 @@ import { resolveOnehundredtwentycell3D } from './board3d-onehundredtwentycell.js
 import { resolveClebschCubic3D } from './board3d-clebsch.js';
 import { resolveHopfFibration3D } from './board3d-hopffibration.js';
 import { resolvePentachoron3D } from './board3d-pentachoron.js';
+import { resolveDarbouxCyclide3D } from './board3d-darboux.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -838,6 +839,10 @@ export const BOARD3D_HOPF_OPS = Object.freeze(['hopffibration3d']);
 // 4D 双旋转；V=5/E=10/F=10/C=5、自对偶、广义欧拉示性数 0、超体积 25√5a⁴/384，
 // 补齐 6 个 4D 凸正多胞体投影家族闭环。
 export const BOARD3D_PENTACHORON_OPS = Object.freeze(['pentachoron3d']);
+
+// 2027-01-02 D143：darbouxcyclide3d Darboux 圆纹曲面（四次隐式 + 两族解析圆），
+// S³ 双直纹二次锥面截口经北极立体投影；k=1 为 Dupin 正交特例，k≠1 为广义非 Dupin。
+export const BOARD3D_DARBOUX_OPS = Object.freeze(['darbouxcyclide3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4904,6 +4909,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'darbouxcyclide3d': {
+          // Darboux 圆纹曲面（四次隐式 F=d(r²+1)²−4(x²+y²−kz²)=0）：
+          // S³ 双直纹二次锥面 x₁²+x₂²−k·x₃²=d 截口经北极立体投影，得两族解析圆；
+          // k=1 为正交 Dupin 特例，k≠1 为非 Dupin 广义 Darboux；隐式、圆平面、
+          // 等半径、S³ 往返、交角闭式、z=0 双圆与最高点闭式均原子校验。
+          let dbState = {};
+          try { dbState = (a.getState ? a.getState() : {}) || {}; } catch (_) { dbState = {}; }
+          const db = resolveDarbouxCyclide3D(cmd, dbState);
+          if (!db.ok) {
+            results.push({ op, ok: false, error: db.error });
+            break;
+          }
+          const dbCreated = [];
+          const dbFailed = [];
+          for (const item of db.items) {
+            if (known.has(item.id)) { dbFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { dbFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            dbCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: dbFailed.length === 0 && dbCreated.length > 0,
+            count: db.items.length, created: dbCreated, meta: db.meta,
+            ...(dbFailed.length ? { failed: dbFailed } : {}),
+          });
+          break;
+        }
         case 'toruslink3d': {
           // 环面链环 T(p,q)（非互质 d=gcd(p,q) 条分支）：d 条链环折线 + 参考环面线框 +
           // 管心圆 + 对称轴 + 分支起点/环心/管顶 + 分支标注与读数；
@@ -5001,7 +5035,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 142 ops), the single source of truth. */
+/** Canonical 3D command registry (all 143 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -5145,6 +5179,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'clebschcubic3d',
   'hopffibration3d',
   'pentachoron3d',
+  'darbouxcyclide3d',
 ]);
 
 /**

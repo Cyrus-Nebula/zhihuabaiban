@@ -1174,6 +1174,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画正五胞体 5-cell（a=${m.a != null ? m.a : '?'}、eye=${m.eye != null ? m.eye : '?'}、轴=${m.axis || '?'}；5 顶点/10 棱/10 面/5 胞、棱长 a√(5/2)=${m.edgeLength != null ? m.edgeLength.toFixed(4) : '?'}、超体积 25√5a⁴/384=${m.hyperVolume != null ? m.hyperVolume.toFixed(6) : '?'}、自对偶偏差 ${m.maxDualErr != null ? m.maxDualErr.toExponential(2) : '?'}、共 ${m.itemCount != null ? m.itemCount : '?'} 个图元）。`);
       }
+      // Darboux 圆纹曲面读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'darbouxcyclide3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画 Darboux 圆纹曲面（k=${m.k != null ? m.k : '?'}、d=${m.d != null ? m.d : '?'}、轴=${m.axis || '?'}；${m.isDupin ? 'Dupin 正交特例' : '非 Dupin'}，两族圆交角 α=${m.crossAngle != null ? (m.crossAngle * 180 / Math.PI).toFixed(2) : '?'}°、cos α=${m.cosAlpha != null ? m.cosAlpha.toFixed(4) : '?'}、圆半径 ${m.circleRadius != null ? m.circleRadius.toFixed(4) : '?'}、ρ_out/ρ_in=${m.z0Outer != null ? m.z0Outer.toFixed(4) : '?'}/${m.z0Inner != null ? m.z0Inner.toFixed(4) : '?'}、|z|_max=${m.zMax != null ? m.zMax.toFixed(4) : '?'}；隐式残差 ${m.maxImplicitErr != null ? m.maxImplicitErr.toExponential(2) : '?'}`);
+      }
     if (data.message) {
       appendLog('ai', data.message);
       history.push({ role: 'assistant', content: data.message });
