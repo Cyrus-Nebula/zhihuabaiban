@@ -2364,6 +2364,31 @@
  *   避开例4/15/16/21/23~25/30/34/36/37/46/50/65/82/87/94/96/98/100/101~152 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例152 中三段 polar 曲线（尤其渐近极点两侧缺口）与 lTan/lTanQ/lNormQ/lAsym 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2027-01-01 第一百三十轮）：只追加 2D 作图主干（例153 不动点迭代与
+ * 蛛网图 cobweb plot：f(x)=(x−1)²+1 的不动点 A(1,1) 超吸引 f'(1)=0、误差平方律 e_{k+1}=e_k² 二次收敛
+ * vs B(2,2) 排斥 f'(2)=2、误差 e_{k+1}=2e_k+e_k² 发散 few-shot）。
+ *   动手前 grep 复核上一轮 TODO 候选："曲线积分/格林公式与面积（折线逼近）"0 次、"空间向量"0 次、
+ *   "数列递推与不动点蛛网图"中"蛛网图/不动点"在 2D 正文均 0 次独立例题（例141 只做线性递推特征方程，
+ *   不涉及迭代映射与稳定性），故本轮落实蛛网图空白点，避开例138/140/141/143/145/150/151/152。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：先符号求不动点 x²−3x+2=0 ⇒ x=1/2，
+ *   判 f'(1)=0（超吸引）与 f'(2)=2（排斥），再按 C_k=(x_k,x_k)→Q_k=(x_k,x_{k+1})→C_{k+1}
+ *   逐步构造等腰直角蛛网阶梯；收敛侧 0.5→1.25→1.0625→1.00390625→1.0000152587890625（e_{k+1}=e_k²），
+ *   排斥侧 2.1→2.21→2.4641→3.14358881（e_{k+1}=2e_k+e_k²）。
+ *   function×1 + line×1 + point×19 + segment×13 + style×32 + label×2 →
+ *   verify evaluate×25 纯算术常量式 + distance×15 + angle×3 + perpendicular×3 +
+ *   online×10 + collinear×1 + inspect 回读 34 个 id。
+ *   折算路径：协议无 fixedPoint/cobweb/iterate op、verify 无 kind:fixedPoint/convergence/stability，
+ *   全用既有 function/point/line/segment/style/label + verify evaluate|distance|angle|
+ *   perpendicular|collinear|online 表达，不编 op/kind；evaluate 全用纯算术常量式，
+ *   不写 sqrt()/abs()/"pi"/"π"/三角函数名；online 不认 function id；distance 为欧氏距离（|AB|=√2）；
+ *   蜘蛛网段由点定义，快照上改只需 move 对应点即可联动。
+ *   Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 57 项 verify 全对、126 条命令白名单与依赖顺序通过；
+ *   js/executor.js 执行分支零改动；本文件在例152 之后、"# 画板规范"之前追加例153（2D 正文纯追加），docs 追加用例 319/320。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"曲线积分/格林公式与面积（折线逼近）"、
+ *   "空间向量/立体几何 2D 投影示意（区别于 3D 命令）"、"牛顿迭代法切线逼近与收敛阶"等空白点；
+ *   避开例4/15/16/21/23~25/30/34/36/37/46/50/65/82/87/94/96/98/100/101~153 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例153 中 f1/lDiag、收敛蛛网阶梯与排斥对照段在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
 */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -11787,6 +11812,171 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 // 与例34（1/x 分段裁剪）、例36（极坐标玫瑰线/心形线）、例104（圆切线代数法）、例127（显式函数导数）、
 // 例151（摆线参数方程）方向不同，勿互相顶替；
 // 本例专攻"隐函数符号求导→切线/法线截距与重根自检→结点退化与渐近线判别→极坐标 DSL 分段绕开极点"闭环。
+== 例153：不动点迭代与蛛网图（cobweb plot）（f(x)=(x−1)²+1：不动点方程 f(x)=x ⇒ (x−1)(x−2)=0，A(1,1) 超吸引 f'(1)=0、误差 e_{k+1}=e_k² 二次收敛 vs B(2,2) 排斥 f'(2)=2、误差 e_{k+1}=2e_k+e_k² 发散；蛛网阶梯从对角线上的 C_k=(x_k,x_k) 竖直到曲线上的 Q_k=(x_k,x_{k+1})，再水平回对角线 C_{k+1}=(x_{k+1},x_{k+1})，每步竖段与横段等长成等腰直角折线；收敛侧 x0=0.5→1.25→1.0625→1.00390625→1.0000152587890625，排斥侧 2.1→2.21→2.4641→3.14358881；协议无 fixedPoint/cobweb/iterate op、verify 无 kind:fixedPoint/convergence，折算成"function + point + line + segment + style + label + verify evaluate 纯算术常量式 + distance/angle/perpendicular/collinear/online + inspect 回读"；与例141（递推与特征方程）、例138（ε–δ 窗口）、例140（夹逼与单调有界）方向不同，本例专攻"求不动点→导数判稳定性→逐步构造蛛网阶梯→误差平方律/线性主部自检"闭环） ==
+用户："画出 f(x)=(x−1)²+1 与 y=x 的不动点迭代蛛网图，从 x0=0.5 出发展示收敛，并对比排斥不动点附近的发散。"
+// 读状态→规划：本例为新建图，若画板已有同名 id 先 inspect 回读后换 id 或按例31 remove，避免重复定义；已有图快照上改见变式 C。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 f1/lDiag/A/B/C0..C4/Q0..Q3/Dr0..Dr2/Qr0..Qr2 与 v*/h*/vr*/hr* 快照）；
+//   ②规划（先符号算准再下单，不边画边猜：f(x)=x ⇒ x²−3x+2=(x−1)(x−2)=0，两不动点 A(1,1)/B(2,2)；
+//     f'(x)=2x−2 ⇒ f'(1)=0（超吸引，|f'|<1）、f'(2)=2（排斥，|f'|>1）；
+//     在 A 附近令 e=x−1，f(1+e)−1=e² ⇒ 二次收敛 e_{k+1}=e_k²，从 x0=0.5 得 e0=−0.5/
+//     e1=0.25/e2=0.0625/e3=0.00390625/e4=1.52587890625e−5，即 x1=1.25/x2=1.0625/
+//     x3=1.00390625/x4=1.0000152587890625；在 B 附近令 e=x−2，f(2+e)−2=2e+e² ⇒
+//     排斥侧 2.1→2.21→2.4641→3.14358881，误差 0.1→0.21→0.4641→1.14358881 逐步放大；
+//     所有点 fixed:true 防拖动破坏精确坐标，蜘蛛网段由点 id 定义便于快照上 move 联动）；
+//   ③分步发命令（先 function f1 → point O/T → line lDiag → point A/B/C0..C4/Q0..Q3/Dr0..Dr2/Qr0..Qr2 →
+//     segment v1..v4/h1..h4/vr1..vr3/hr1..hr2 → style×32 + label×2 →
+//     verify evaluate×25 → distance×15 → angle×3 → perpendicular×3 → online×10 → collinear×1 →
+//     inspect 回读全部 34 个 id）；
+//   ④自检（evaluate 全用纯算术常量式核 f'(1)/f'(2)、不动点方程、4 步收敛迭代与 e_{k+1}=e_k²、
+//     3 步排斥迭代与 e_{k+1}=2e_k+e_k²；distance 核每步竖段 |C_kQ_k| 与横段 |Q_kC_{k+1}| 等长
+//     且 |AC4|=√2·e4≈2.1579186e−5、|AB|=√2≈1.4142136；angle/perpendicular 核竖段⊥横段；
+//     online/collinear 核 C_k/Q_k 的横坐标点、A/B 与 O/T 全在 y=x 上；
+//     pass:false 时按例6只重发偏差项、不 clear 整板）。
+{"op": "function", "id": "f1", "expr": "(x-1)^2+1", "from": 0, "to": 2.6, "color": "#2563EB", "strokeWidth": 2.6}
+{"op": "point", "id": "O", "x": 0, "y": 0, "fixed": true}
+{"op": "point", "id": "T", "x": 2.6, "y": 2.6, "fixed": true}
+{"op": "line", "id": "lDiag", "through": ["O", "T"], "color": "#64748B", "strokeWidth": 1.6, "dash": 2}
+{"op": "point", "id": "A", "x": 1, "y": 1, "fixed": true}
+{"op": "point", "id": "B", "x": 2, "y": 2, "fixed": true}
+{"op": "point", "id": "C0", "x": 0.5, "y": 0.5, "fixed": true}
+{"op": "point", "id": "C1", "x": 1.25, "y": 1.25, "fixed": true}
+{"op": "point", "id": "C2", "x": 1.0625, "y": 1.0625, "fixed": true}
+{"op": "point", "id": "C3", "x": 1.00390625, "y": 1.00390625, "fixed": true}
+{"op": "point", "id": "C4", "x": 1.0000152587890625, "y": 1.0000152587890625, "fixed": true}
+{"op": "point", "id": "Q0", "x": 0.5, "y": 1.25, "fixed": true}
+{"op": "point", "id": "Q1", "x": 1.25, "y": 1.0625, "fixed": true}
+{"op": "point", "id": "Q2", "x": 1.0625, "y": 1.00390625, "fixed": true}
+{"op": "point", "id": "Q3", "x": 1.00390625, "y": 1.0000152587890625, "fixed": true}
+{"op": "point", "id": "Dr0", "x": 2.1, "y": 2.1, "fixed": true}
+{"op": "point", "id": "Dr1", "x": 2.21, "y": 2.21, "fixed": true}
+{"op": "point", "id": "Dr2", "x": 2.4641, "y": 2.4641, "fixed": true}
+{"op": "point", "id": "Qr0", "x": 2.1, "y": 2.21, "fixed": true}
+{"op": "point", "id": "Qr1", "x": 2.21, "y": 2.4641, "fixed": true}
+{"op": "point", "id": "Qr2", "x": 2.4641, "y": 3.1435888100000007, "fixed": true}
+{"op": "segment", "id": "v1", "from": "C0", "to": "Q0"}
+{"op": "segment", "id": "h1", "from": "Q0", "to": "C1"}
+{"op": "segment", "id": "v2", "from": "C1", "to": "Q1"}
+{"op": "segment", "id": "h2", "from": "Q1", "to": "C2"}
+{"op": "segment", "id": "v3", "from": "C2", "to": "Q2"}
+{"op": "segment", "id": "h3", "from": "Q2", "to": "C3"}
+{"op": "segment", "id": "v4", "from": "C3", "to": "Q3"}
+{"op": "segment", "id": "h4", "from": "Q3", "to": "C4"}
+{"op": "segment", "id": "vr1", "from": "Dr0", "to": "Qr0"}
+{"op": "segment", "id": "hr1", "from": "Qr0", "to": "Dr1"}
+{"op": "segment", "id": "vr2", "from": "Dr1", "to": "Qr1"}
+{"op": "segment", "id": "hr2", "from": "Qr1", "to": "Dr2"}
+{"op": "segment", "id": "vr3", "from": "Dr2", "to": "Qr2"}
+{"op": "style", "target": "f1", "color": "#2563EB", "strokeWidth": 2.6}
+{"op": "style", "target": "lDiag", "color": "#64748B", "strokeWidth": 1.6, "dash": 2}
+{"op": "style", "target": "A", "color": "#DC2626", "face": "o", "solid": true, "size": 8}
+{"op": "style", "target": "B", "color": "#EA580C", "face": "o", "solid": true, "size": 8}
+{"op": "style", "target": "C0", "color": "#15803D", "face": "o", "size": 4}
+{"op": "style", "target": "C1", "color": "#15803D", "face": "o", "size": 4}
+{"op": "style", "target": "C2", "color": "#15803D", "face": "o", "size": 4}
+{"op": "style", "target": "C3", "color": "#15803D", "face": "o", "size": 4}
+{"op": "style", "target": "C4", "color": "#15803D", "face": "o", "size": 4}
+{"op": "style", "target": "Q0", "color": "#0891B2", "face": "o", "size": 4}
+{"op": "style", "target": "Q1", "color": "#0891B2", "face": "o", "size": 4}
+{"op": "style", "target": "Q2", "color": "#0891B2", "face": "o", "size": 4}
+{"op": "style", "target": "Q3", "color": "#0891B2", "face": "o", "size": 4}
+{"op": "style", "target": "v1", "color": "#16A34A", "strokeWidth": 2.0}
+{"op": "style", "target": "h1", "color": "#16A34A", "strokeWidth": 2.0, "dash": 1}
+{"op": "style", "target": "v2", "color": "#16A34A", "strokeWidth": 2.0}
+{"op": "style", "target": "h2", "color": "#16A34A", "strokeWidth": 2.0, "dash": 1}
+{"op": "style", "target": "v3", "color": "#16A34A", "strokeWidth": 2.0}
+{"op": "style", "target": "h3", "color": "#16A34A", "strokeWidth": 2.0, "dash": 1}
+{"op": "style", "target": "v4", "color": "#16A34A", "strokeWidth": 2.0}
+{"op": "style", "target": "h4", "color": "#16A34A", "strokeWidth": 2.0, "dash": 1}
+{"op": "style", "target": "Dr0", "color": "#B91C1C", "face": "o", "size": 4}
+{"op": "style", "target": "Qr0", "color": "#DC2626", "face": "o", "size": 4}
+{"op": "style", "target": "vr1", "color": "#DC2626", "strokeWidth": 1.8, "dash": 2}
+{"op": "style", "target": "Dr1", "color": "#B91C1C", "face": "o", "size": 4}
+{"op": "style", "target": "Qr1", "color": "#DC2626", "face": "o", "size": 4}
+{"op": "style", "target": "vr2", "color": "#DC2626", "strokeWidth": 1.8, "dash": 2}
+{"op": "style", "target": "Dr2", "color": "#B91C1C", "face": "o", "size": 4}
+{"op": "style", "target": "Qr2", "color": "#DC2626", "face": "o", "size": 4}
+{"op": "style", "target": "vr3", "color": "#DC2626", "strokeWidth": 1.8, "dash": 2}
+{"op": "style", "target": "hr1", "color": "#DC2626", "strokeWidth": 1.8, "dash": 2}
+{"op": "style", "target": "hr2", "color": "#DC2626", "strokeWidth": 1.8, "dash": 2}
+{"op": "label", "target": "A", "text": "A(1,1) 超吸引"}
+{"op": "label", "target": "B", "text": "B(2,2) 排斥"}
+{"op": "verify", "kind": "evaluate", "expr": "(2*1-2)", "expect": "0", "tol": 1e-09, "label": "f'(1)=0（超吸引：|f'(1)|<1）"}
+{"op": "verify", "kind": "evaluate", "expr": "(2*2-2)", "expect": "2", "tol": 1e-09, "label": "f'(2)=2（排斥：|f'(2)|>1）"}
+{"op": "verify", "kind": "evaluate", "expr": "(1^2-3*1+2)", "expect": "0", "tol": 1e-09, "label": "不动点方程 f(x)=x 在 x=1 的根"}
+{"op": "verify", "kind": "evaluate", "expr": "(2^2-3*2+2)", "expect": "0", "tol": 1e-09, "label": "不动点方程 f(x)=x 在 x=2 的根"}
+{"op": "verify", "kind": "evaluate", "expr": "(0.5-1)^2+1", "expect": "1.25", "tol": 1e-09, "label": "x1=f(x0)，x0=0.5"}
+{"op": "verify", "kind": "evaluate", "expr": "(1.25-1)^2+1", "expect": "1.0625", "tol": 1e-09, "label": "x2=f(x1)"}
+{"op": "verify", "kind": "evaluate", "expr": "(1.0625-1)^2+1", "expect": "1.00390625", "tol": 1e-09, "label": "x3=f(x2)"}
+{"op": "verify", "kind": "evaluate", "expr": "(1.00390625-1)^2+1", "expect": "1.0000152587890625", "tol": 1e-09, "label": "x4=f(x3)"}
+{"op": "verify", "kind": "evaluate", "expr": "(0.5-1)^2", "expect": "0.25", "tol": 1e-09, "label": "e0²=0.25（e0=x0−1=−0.5）"}
+{"op": "verify", "kind": "evaluate", "expr": "1.25-1", "expect": "0.25", "tol": 1e-09, "label": "e1=x1−1=0.25=e0²"}
+{"op": "verify", "kind": "evaluate", "expr": "(0.25)^2", "expect": "0.0625", "tol": 1e-09, "label": "e1²=0.0625"}
+{"op": "verify", "kind": "evaluate", "expr": "1.0625-1", "expect": "0.0625", "tol": 1e-09, "label": "e2=x2−1=0.0625=e1²"}
+{"op": "verify", "kind": "evaluate", "expr": "(0.0625)^2", "expect": "0.00390625", "tol": 1e-09, "label": "e2²=0.00390625"}
+{"op": "verify", "kind": "evaluate", "expr": "1.00390625-1", "expect": "0.00390625", "tol": 1e-09, "label": "e3=x3−1=0.00390625=e2²"}
+{"op": "verify", "kind": "evaluate", "expr": "(0.00390625)^2", "expect": "1.52587890625e-05", "tol": 1e-09, "label": "e3²=1.52587890625e−5"}
+{"op": "verify", "kind": "evaluate", "expr": "1.0000152587890625-1", "expect": "1.52587890625e-05", "tol": 1e-09, "label": "e4=x4−1=e3²（二次收敛）"}
+{"op": "verify", "kind": "evaluate", "expr": "(2.1-1)^2+1", "expect": "2.21", "tol": 1e-09, "label": "排斥侧 yr0=f(2.1)"}
+{"op": "verify", "kind": "evaluate", "expr": "(2.21-1)^2+1", "expect": "2.4641", "tol": 1e-09, "label": "排斥侧 yr1=f(2.21)"}
+{"op": "verify", "kind": "evaluate", "expr": "(2.4641-1)^2+1", "expect": "3.14358881", "tol": 1e-09, "label": "排斥侧 yr2=f(2.4641)"}
+{"op": "verify", "kind": "evaluate", "expr": "2*0.1+0.1^2", "expect": "0.21", "tol": 1e-09, "label": "排斥误差线性主部 2e+e²（e=0.1）"}
+{"op": "verify", "kind": "evaluate", "expr": "2.21-2", "expect": "0.21", "tol": 1e-09, "label": "排斥误差 er1=0.21=2·0.1+0.1²"}
+{"op": "verify", "kind": "evaluate", "expr": "2*0.21+0.21^2", "expect": "0.4641", "tol": 1e-09, "label": "排斥误差 2e+e²（e=0.21）"}
+{"op": "verify", "kind": "evaluate", "expr": "2.4641-2", "expect": "0.4641", "tol": 1e-09, "label": "排斥误差 er2=0.4641"}
+{"op": "verify", "kind": "evaluate", "expr": "2*0.4641+0.4641^2", "expect": "1.14358881", "tol": 1e-09, "label": "排斥误差 2e+e²（e=0.4641）"}
+{"op": "verify", "kind": "evaluate", "expr": "3.14358881-2", "expect": "1.14358881", "tol": 1e-09, "label": "排斥误差 er3=1.14358881（发散）"}
+{"op": "verify", "kind": "distance", "of": ["C0", "Q0"], "expect": "0.75", "tol": 0.0001, "label": "|C0Q0|=x1−x0=0.75（第1步竖段）"}
+{"op": "verify", "kind": "distance", "of": ["Q0", "C1"], "expect": "0.75", "tol": 0.0001, "label": "|Q0C1|=0.75（第1步横段，等腰直角）"}
+{"op": "verify", "kind": "distance", "of": ["C1", "Q1"], "expect": "0.1875", "tol": 0.0001, "label": "|C1Q1|=x2−x1=0.1875"}
+{"op": "verify", "kind": "distance", "of": ["Q1", "C2"], "expect": "0.1875", "tol": 0.0001, "label": "|Q1C2|=0.1875"}
+{"op": "verify", "kind": "distance", "of": ["C2", "Q2"], "expect": "0.05859375", "tol": 0.0001, "label": "|C2Q2|=x3−x2=0.05859375"}
+{"op": "verify", "kind": "distance", "of": ["Q2", "C3"], "expect": "0.05859375", "tol": 0.0001, "label": "|Q2C3|=0.05859375"}
+{"op": "verify", "kind": "distance", "of": ["C3", "Q3"], "expect": "0.0038909912109375", "tol": 0.0001, "label": "|C3Q3|=x4−x3=0.0038909912109375"}
+{"op": "verify", "kind": "distance", "of": ["Q3", "C4"], "expect": "0.0038909912109375", "tol": 0.0001, "label": "|Q3C4|=0.0038909912109375"}
+{"op": "verify", "kind": "distance", "of": ["Dr0", "Qr0"], "expect": "0.11", "tol": 0.0001, "label": "|Dr0Qr0|=yr0−2.1=0.11（排斥竖段）"}
+{"op": "verify", "kind": "distance", "of": ["Qr0", "Dr1"], "expect": "0.11", "tol": 0.0001, "label": "|Qr0Dr1|=0.11"}
+{"op": "verify", "kind": "distance", "of": ["Dr1", "Qr1"], "expect": "0.2541", "tol": 0.0001, "label": "|Dr1Qr1|=yr1−2.21=0.2541"}
+{"op": "verify", "kind": "distance", "of": ["Qr1", "Dr2"], "expect": "0.2541", "tol": 0.0001, "label": "|Qr1Dr2|=0.2541"}
+{"op": "verify", "kind": "distance", "of": ["Dr2", "Qr2"], "expect": "0.67948881", "tol": 0.0001, "label": "|Dr2Qr2|=yr2−2.4641=0.67948881（逐步放大）"}
+{"op": "verify", "kind": "distance", "of": ["A", "C4"], "expect": "2.15791864376e-05", "tol": 0.0001, "label": "|AC4|=√2·e4≈2.1579186e−5（横纵差 e4=1.52587890625e−5）"}
+{"op": "verify", "kind": "distance", "of": ["A", "B"], "expect": "1.4142136", "tol": 0.0001, "label": "|AB|=√2≈1.4142136（两不动点横纵增量均为 1）"}
+{"op": "verify", "kind": "angle", "of": ["C0", "Q0", "C1"], "expect": "90", "tol": 0.5, "label": "∠C0Q0C1=90°（竖段⊥横段）"}
+{"op": "verify", "kind": "angle", "of": ["C1", "Q1", "C2"], "expect": "90", "tol": 0.5, "label": "∠C1Q1C2=90°（竖段⊥横段）"}
+{"op": "verify", "kind": "angle", "of": ["Dr0", "Qr0", "Dr1"], "expect": "90", "tol": 0.5, "label": "∠Dr0Qr0Dr1=90°（排斥竖段⊥横段）"}
+{"op": "verify", "kind": "perpendicular", "of": ["C0", "Q0", "Q0", "C1"], "expect": 0, "tol": 0.5, "label": "v1⊥h1（C0Q0⊥Q0C1）"}
+{"op": "verify", "kind": "perpendicular", "of": ["C1", "Q1", "Q1", "C2"], "expect": 0, "tol": 0.5, "label": "v2⊥h2（C1Q1⊥Q1C2）"}
+{"op": "verify", "kind": "perpendicular", "of": ["Dr0", "Qr0", "Qr0", "Dr1"], "expect": 0, "tol": 0.5, "label": "vr1⊥hr1（Dr0Qr0⊥Qr0Dr1）"}
+{"op": "verify", "kind": "online", "of": ["C0", "lDiag"], "expect": 0, "tol": 0.0001, "label": "C0 在 y=x 对角线上"}
+{"op": "verify", "kind": "online", "of": ["C1", "lDiag"], "expect": 0, "tol": 0.0001, "label": "C1 在 y=x 对角线上"}
+{"op": "verify", "kind": "online", "of": ["C2", "lDiag"], "expect": 0, "tol": 0.0001, "label": "C2 在 y=x 对角线上"}
+{"op": "verify", "kind": "online", "of": ["C3", "lDiag"], "expect": 0, "tol": 0.0001, "label": "C3 在 y=x 对角线上"}
+{"op": "verify", "kind": "online", "of": ["C4", "lDiag"], "expect": 0, "tol": 0.0001, "label": "C4 在 y=x 对角线上"}
+{"op": "verify", "kind": "online", "of": ["A", "lDiag"], "expect": 0, "tol": 0.0001, "label": "A 在 y=x 对角线上"}
+{"op": "verify", "kind": "online", "of": ["B", "lDiag"], "expect": 0, "tol": 0.0001, "label": "B 在 y=x 对角线上"}
+{"op": "verify", "kind": "online", "of": ["Dr0", "lDiag"], "expect": 0, "tol": 0.0001, "label": "Dr0 在 y=x 对角线上"}
+{"op": "verify", "kind": "online", "of": ["Dr1", "lDiag"], "expect": 0, "tol": 0.0001, "label": "Dr1 在 y=x 对角线上"}
+{"op": "verify", "kind": "online", "of": ["Dr2", "lDiag"], "expect": 0, "tol": 0.0001, "label": "Dr2 在 y=x 对角线上"}
+{"op": "verify", "kind": "collinear", "of": ["O", "A", "B", "T"], "expect": 0, "tol": 0.0001, "label": "O/A/B/T 共线（y=x 对角线）"}
+{"op": "inspect", "ids": ["f1", "lDiag", "O", "T", "A", "B", "C0", "C1", "C2", "C3", "C4", "Q0", "Q1", "Q2", "Q3", "Dr0", "Dr1", "Dr2", "Qr0", "Qr1", "Qr2", "v1", "v2", "v3", "v4", "h1", "h2", "h3", "h4", "vr1", "vr2", "vr3", "hr1", "hr2"]}
+// 变式 A（只画收敛蛛网）：只留 f1/lDiag/A/C0..C4/Q0..Q3 与 v1..v4/h1..h4、
+//   A 样式与 f'(1)=0、不动点 1、4 步迭代 evaluate、8 项竖/横段 distance、∠C0Q0C1=90°、
+//   v1⊥h1 与 C0..C4/A 在 lDiag 上 verify，去掉 B/Dr*/Qr*/vr*/hr* 及排斥侧 expect，避免悬空引用。
+// 变式 B（换映射或换初值）：如换 f(x)=x²/2+1（不动点 x=1±√3 无理，须按新解析值重算）或
+//   从 x0=1.5 出发（1.5→1.25→1.0625→1.00390625→1.0000152587890625，少一步且 e0=0.5），
+//   或改排斥初值 2.2→2.44→2.9936→5.96790496（超出视野须改 from/to 或只取前两步）；
+//   须同步重算全部 C_k/Q_k 坐标、evaluate/distance expect，别照抄 0.75、0.1875、0.05859375 与 0.0038909912109375。
+// 变式 C（快照上改）：先 inspect 回读 f1/lDiag/A/B/C0..C4/Q0..Q3/Dr0..Dr2/Qr0..Qr2 与 v*/h*/vr*/hr*；
+//   改初值或迭代步数时同步 move 对应 C_k/Q_k（蜘蛛网段由点定义会自动联动），新增步数再补同名 continuation
+//   段与 verify，删除多余步则按例31 remove 对应段与点，只补偏差 verify，不 clear 整板。
+// 注意：协议无 fixedPoint/cobweb/iterate op、verify 无 kind:fixedPoint/convergence/stability，
+//   全用既有 function/point/line/segment/style/label + verify evaluate|distance|angle|
+//   perpendicular|collinear|online 表达，不编 op/kind；
+//   本例从对角线 (x_k,x_k) 起步（比教材从 x 轴 (x0,0) 起步省去引导段，迭代序列完全一致），
+//   竖段终点是曲线点 (x_k,x_{k+1})、横段终点是对角线点 (x_{k+1},x_{k+1})，别把两段端点搞反；
+//   evaluate 全用纯算术常量式（"(0.5-1)^2+1"、"2*0.1+0.1^2"），不写 sqrt()/abs()/"pi"/"π"/三角函数名/滑动条名；
+//   online 第二项只认 line/segment/ray/xaxis/yaxis、不认 function id，故 Q_k 在 f1 上用 f(x_k)=x_{k+1} 的 evaluate 核；
+//   distance 是欧氏距离：A(1,1)/B(2,2)/C4 均在 y=x 上，故 |AB|=√2≈1.4142136、|AC4|=√2·e4≈2.1579186e−5，
+//   不是横纵差 1 与 e4；先创建后引用、坐标数值化。
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。
