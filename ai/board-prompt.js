@@ -2314,6 +2314,32 @@
  *   避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/94/96/98/100/101~150 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例150 中 fL/fR 曲线、lTan∥lSec 与垂足 H 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+ * 本轮（AI作图对标大角几何·增量·2027-01-01 第一百二十八轮）：只追加 2D 作图主干（例151 参数方程与摆线/旋轮线
+ * 一拱的离散采样折线构造、尖点竖直切线、滚动圆圆心轨迹、无滑动跨度 2πa、弧长 8a few-shot）。
+ *   动手前 grep 复核上一轮 TODO 两候选：「参数方程与摆线/旋轮线」「隐函数求导与切线斜率」在 2D 正文
+ *   均 0 次独立例题（仅在 TODO 点名）；本轮落实第一项，另一项留待后续，避开例104（圆上一点切线代数法）、
+ *   例127（导数切线法线）、例150（中值定理）与 polar 极坐标曲线已覆盖主题。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：符号计算先手算参数采样点再下单——
+ *   摆线 a=1、x(t)=t−sin t、y(t)=1−cos t、t∈[0,2π]，取 t_k=kπ/6（k=0..12）共 13 点 P0..P12；
+ *   尖点 P0(0,0)/P12(6.2831853,0)，跨度 |P0P12|=2πa（无滑动滚动周长），最高点 P6=M(3.1415927,2)，
+ *   滚圆圆心 K(π,1)、切点 T(π,0)、|KM|=|KT|=1、|MT|=2，圆心轨迹 KStart(0,1)/K/KEnd(2π,1) 共线且 ∥ xaxis；
+ *   尖点真切线是极限竖直（lCusp0 过 P0/KStart、lCusp1 过 P12/KEnd），不是首段弦 P0P1；
+ *   整拱弧长 8a=8、半拱 4a=4，12 段折线长≈7.9776156（误差 0.0223844）。
+ *   画 point×17 + midpoint S1 + circle cRoll + line×4 + segment×16 + style×39 →
+ *   verify evaluate×26 纯算术常量式 + distance×24 + angle×4 + perpendicular×4 + parallel×6 +
+ *   collinear×4 + online×10 + oncircle×2 + inspect 回读 39 个 id。
+ *   折算路径：协议无 paramCurve/parametric/cycloid op、verify 无 kind:arcLength/cusp，
+ *   全用既有 point/midpoint/circle/line/segment/style + verify evaluate|distance|angle|perpendicular|
+ *   parallel|collinear|online|oncircle 表达，不编 op/kind；evaluate 全用纯算术常量式，不写 sqrt()/abs()/"pi"/"π"/三角函数名；
+ *   polar 命令仅用于极坐标 r(t)，不可拿它画一般参数方程 (x(t),y(t)) 的摆线。
+ *   Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 80 项 verify 全对、159 条命令白名单与依赖顺序通过；
+ *   js/executor.js 执行分支零改动；本文件在例150 之后、"# 画板规范"之前追加例151（2D 正文纯追加），docs 追加用例 315/316。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"隐函数求导与切线斜率（F(x,y)=0 的 y'=−F_x/F_y，
+ *   如笛卡尔叶形线 x³+y³=6xy 或一般隐曲线，区别于例104 圆上一点切线与例127 显式函数导数）"、
+ *   "极坐标曲线 polar（玫瑰线/心形线/阿基米德螺线与面积/对称）"等空白点；
+ *   避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/94/96/98/100/101~151 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例151 中 12 段折线摆线、cRoll 与尖点竖直切线 lCusp0/lCusp1 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
 */
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
@@ -11368,6 +11394,197 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   负数加括号，不写 sqrt()/abs()/"pi"/"π"/滑动条名；先创建后引用、坐标数值化。
 // 与例135（导数证不等式）、例138（ε–δ 窗口）、例140（夹逼与单调有界）、例142（极值点偏移）方向不同，
 // 勿互相顶替；本例专攻"符号求导→解 f'(ξ)=割线斜率→平行切线/水平切线→ξ 非中点对照→纯算术自检"闭环。
+== 例151：参数方程与摆线/旋轮线（一拱 x(t)=t−sin t, y(t)=1−cos t：离散采样折线 + 尖点竖直切线 + 滚动圆圆心轨迹 + 无滑动跨度 2πa + 弧长 8a）——半径 a=1 的圆沿 x 轴无滑动滚动，圆上初始位于原点的定点轨迹为摆线：x(t)=t−sin t、y(t)=1−cos t，t∈[0,2π]。取 t_k=kπ/6（k=0..12）共 13 个采样点 P0..P12：起点尖点 P0(0,0)、终点尖点 P12(2π≈6.2831853,0)、最高点 P6=M(π≈3.1415927,2)；一拱跨度 |P0P12|=2πa≈6.2831853 恰等于滚圆周长（无滑动条件）；t=π 时滚圆圆心 K(π,1) 与切点 T(π,0)，|KM|=|KT|=a=1、|MT|=2a=2，圆心轨迹 KStart(0,1)/K/KEnd(2π,1) 共线且 y=1 ∥ xaxis；dx/dt=1−cos t、dy/dt=sin t，t=0 时二者同为 0 ⇒ 尖点，尖点真切线是极限竖直（lCusp0 过 P0/KStart、lCusp1 过 P12/KEnd），而非首段弦 P0P1（倾角约 80.02°）；t=π 时 dy/dt=0 ⇒ 最高点水平切线；整拱弧长 ∫₀^{2π}2a·sin(t/2)dt=8a=8、半拱 4a=4，而 12 段折线长≈7.9776156（逼近误差≈0.0223844）；摆线关于 x=π 对称（P1/P11、P2/P10、…、P5/P7 同高，中点 S1=(π,0.1339746) 在对称轴上）；协议无 paramCurve/parametric/cycloid op、verify 无 kind:arcLength/cusp，折算成"point + midpoint + circle + line + segment + style + verify evaluate 纯算术常量式 + distance/angle/perpendicular/parallel/collinear/online/oncircle + inspect 回读"；与例34（1/x 分段裁剪）、例149（反三角函数）、例150（中值定理）方向不同，本例专攻"参数方程离散采样→折线逼近与弧长自检→尖点极限切线/滚动圆不变量→纯算术自检"闭环） ==
+用户："画出半径为 1 的圆沿 x 轴滚动一周时圆上一点形成的摆线（一拱），标出尖点、最高点、滚动圆与圆心轨迹，并验证无滑动与弧长。"
+// 读状态→规划：本例为新建图，若画板已有同名 id 先 inspect 回读后换 id 或按例31 remove，避免重复定义；已有折线快照上改见变式 C。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 P0..P12 与 cRoll/lCenter/lCusp0/lCusp1/sCyc1..sCyc12 快照）；
+//   ②规划（先在脑内把 13 个参数采样点算准再下单，不边画边猜：
+//     t_k=kπ/6，π≈3.1415927，sin(π/6)=0.5、cos(π/6)=0.8660254、sin(π/3)=0.8660254、cos(π/3)=0.5；
+//     P0=(0,0)、P1=(0.0235988,0.1339746)、P2=(0.1811721,0.5)、P3=(0.5707963,1)、
+//     P4=(1.2283697,1.5)、P5=(2.1179939,1.8660254)、P6=M=(3.1415927,2)、P7=(4.1651914,1.8660254)、
+//     P8=(5.0548156,1.5)、P9=(5.7123890,1)、P10=(6.1020132,0.5)、P11=(6.2595865,0.1339746)、
+//     P12=(6.2831853,0)；辅助点 KStart(0,1)/K(3.1415927,1)/KEnd(6.2831853,1)/T(3.1415927,0) 与 S1=midpoint(P1,P11)；
+//     协议没有一般参数曲线 (x(t),y(t)) 的 op（polar 只做极坐标 r(t)），故用 13 point + 12 segment 折线逼近；
+//     尖点竖直切线必须用过 P0/KStart 与 P12/KEnd 的两条 line，不可拿首段弦 P0P1 当竖直切线；
+//     所有点 fixed:true 防拖动破坏 t_k 精确参数）；
+//   ③分步发命令（先 point×17 → midpoint S1 → circle cRoll → line lCusp0/lCusp1/lCenter/lSym →
+//     segment sBase/sMT/sKM/sKT + sCyc1..sCyc12 → style×39（折线蓝色、滚圆与直径绿色、辅助虚线、尖点红色实心）→
+//     verify evaluate×26 → distance×24（含 12 段折线长）→ angle×4 → perpendicular×4 → parallel×6 →
+//     collinear×4 → online×10 → oncircle×2 → inspect 回读全部 39 个 id）；
+//   ④自检（evaluate 逐项核各采样点参数式数值、无滑动 2πa、弧长 8a/4a 与折线总长 7.9776156；
+//     distance 核 |P0P12|=2π、|MT|=2、|KM|=|KT|=1 与对称弦；parallel 核圆心轨迹∥底边与对称点对水平；
+//     perpendicular 核尖点真切线⊥底边；oncircle 核 M/T 在滚圆上；pass:false 时按例6只重发偏差项、不 clear 整板）。
+{"op": "point", "id": "P0", "x": 0.0, "y": 0.0, "fixed": true}
+{"op": "point", "id": "P1", "x": 0.0235988, "y": 0.1339746, "fixed": true}
+{"op": "point", "id": "P2", "x": 0.1811721, "y": 0.5, "fixed": true}
+{"op": "point", "id": "P3", "x": 0.5707963, "y": 1.0, "fixed": true}
+{"op": "point", "id": "P4", "x": 1.2283697, "y": 1.5, "fixed": true}
+{"op": "point", "id": "P5", "x": 2.1179939, "y": 1.8660254, "fixed": true}
+{"op": "point", "id": "P6", "x": 3.1415927, "y": 2.0, "fixed": true}
+{"op": "point", "id": "P7", "x": 4.1651914, "y": 1.8660254, "fixed": true}
+{"op": "point", "id": "P8", "x": 5.0548156, "y": 1.5, "fixed": true}
+{"op": "point", "id": "P9", "x": 5.712389, "y": 1.0, "fixed": true}
+{"op": "point", "id": "P10", "x": 6.1020132, "y": 0.5, "fixed": true}
+{"op": "point", "id": "P11", "x": 6.2595865, "y": 0.1339746, "fixed": true}
+{"op": "point", "id": "P12", "x": 6.2831853, "y": 0.0, "fixed": true}
+{"op": "point", "id": "KStart", "x": 0, "y": 1, "fixed": true}
+{"op": "point", "id": "KEnd", "x": 6.2831853, "y": 1, "fixed": true}
+{"op": "point", "id": "K", "x": 3.1415927, "y": 1, "fixed": true}
+{"op": "point", "id": "T", "x": 3.1415927, "y": 0, "fixed": true}
+{"op": "midpoint", "id": "S1", "of": ["P1", "P11"]}
+{"op": "circle", "id": "cRoll", "center": "K", "radius": 1}
+{"op": "line", "id": "lCusp0", "through": ["P0", "KStart"]}
+{"op": "line", "id": "lCusp1", "through": ["P12", "KEnd"]}
+{"op": "line", "id": "lCenter", "through": ["KStart", "KEnd"]}
+{"op": "line", "id": "lSym", "through": ["P6", "T"]}
+{"op": "segment", "id": "sBase", "from": "P0", "to": "P12"}
+{"op": "segment", "id": "sMT", "from": "P6", "to": "T"}
+{"op": "segment", "id": "sKM", "from": "K", "to": "P6"}
+{"op": "segment", "id": "sKT", "from": "K", "to": "T"}
+{"op": "segment", "id": "sCyc1", "from": "P0", "to": "P1"}
+{"op": "segment", "id": "sCyc2", "from": "P1", "to": "P2"}
+{"op": "segment", "id": "sCyc3", "from": "P2", "to": "P3"}
+{"op": "segment", "id": "sCyc4", "from": "P3", "to": "P4"}
+{"op": "segment", "id": "sCyc5", "from": "P4", "to": "P5"}
+{"op": "segment", "id": "sCyc6", "from": "P5", "to": "P6"}
+{"op": "segment", "id": "sCyc7", "from": "P6", "to": "P7"}
+{"op": "segment", "id": "sCyc8", "from": "P7", "to": "P8"}
+{"op": "segment", "id": "sCyc9", "from": "P8", "to": "P9"}
+{"op": "segment", "id": "sCyc10", "from": "P9", "to": "P10"}
+{"op": "segment", "id": "sCyc11", "from": "P10", "to": "P11"}
+{"op": "segment", "id": "sCyc12", "from": "P11", "to": "P12"}
+{"op": "style", "target": "sCyc1", "color": "#2563EB", "strokeWidth": 2.5, "dash": 0}
+{"op": "style", "target": "sCyc2", "color": "#2563EB", "strokeWidth": 2.5, "dash": 0}
+{"op": "style", "target": "sCyc3", "color": "#2563EB", "strokeWidth": 2.5, "dash": 0}
+{"op": "style", "target": "sCyc4", "color": "#2563EB", "strokeWidth": 2.5, "dash": 0}
+{"op": "style", "target": "sCyc5", "color": "#2563EB", "strokeWidth": 2.5, "dash": 0}
+{"op": "style", "target": "sCyc6", "color": "#2563EB", "strokeWidth": 2.5, "dash": 0}
+{"op": "style", "target": "sCyc7", "color": "#2563EB", "strokeWidth": 2.5, "dash": 0}
+{"op": "style", "target": "sCyc8", "color": "#2563EB", "strokeWidth": 2.5, "dash": 0}
+{"op": "style", "target": "sCyc9", "color": "#2563EB", "strokeWidth": 2.5, "dash": 0}
+{"op": "style", "target": "sCyc10", "color": "#2563EB", "strokeWidth": 2.5, "dash": 0}
+{"op": "style", "target": "sCyc11", "color": "#2563EB", "strokeWidth": 2.5, "dash": 0}
+{"op": "style", "target": "sCyc12", "color": "#2563EB", "strokeWidth": 2.5, "dash": 0}
+{"op": "style", "target": "sBase", "color": "#64748B", "strokeWidth": 1.6, "dash": 2}
+{"op": "style", "target": "lCenter", "color": "#D97706", "strokeWidth": 1.5, "dash": 2}
+{"op": "style", "target": "lSym", "color": "#94A3B8", "strokeWidth": 1.2, "dash": 2}
+{"op": "style", "target": "lCusp0", "color": "#DC2626", "strokeWidth": 1.8, "dash": 1}
+{"op": "style", "target": "lCusp1", "color": "#DC2626", "strokeWidth": 1.8, "dash": 1}
+{"op": "style", "target": "cRoll", "color": "#16A34A", "strokeWidth": 1.8, "dash": 2}
+{"op": "style", "target": "sMT", "color": "#16A34A", "strokeWidth": 1.8, "dash": 1}
+{"op": "style", "target": "sKM", "color": "#7C3AED", "strokeWidth": 1.4, "dash": 0}
+{"op": "style", "target": "sKT", "color": "#7C3AED", "strokeWidth": 1.4, "dash": 0}
+{"op": "style", "target": "P0", "color": "#DC2626", "face": "o", "size": 6, "solid": true}
+{"op": "style", "target": "P6", "color": "#DC2626", "face": "o", "size": 6, "solid": true}
+{"op": "style", "target": "P12", "color": "#DC2626", "face": "o", "size": 6, "solid": true}
+{"op": "style", "target": "P1", "color": "#2563EB", "face": "o", "size": 3, "solid": true}
+{"op": "style", "target": "P2", "color": "#2563EB", "face": "o", "size": 3, "solid": true}
+{"op": "style", "target": "P3", "color": "#2563EB", "face": "o", "size": 3, "solid": true}
+{"op": "style", "target": "P4", "color": "#2563EB", "face": "o", "size": 3, "solid": true}
+{"op": "style", "target": "P5", "color": "#2563EB", "face": "o", "size": 3, "solid": true}
+{"op": "style", "target": "P7", "color": "#2563EB", "face": "o", "size": 3, "solid": true}
+{"op": "style", "target": "P8", "color": "#2563EB", "face": "o", "size": 3, "solid": true}
+{"op": "style", "target": "P9", "color": "#2563EB", "face": "o", "size": 3, "solid": true}
+{"op": "style", "target": "P10", "color": "#2563EB", "face": "o", "size": 3, "solid": true}
+{"op": "style", "target": "P11", "color": "#2563EB", "face": "o", "size": 3, "solid": true}
+{"op": "style", "target": "K", "color": "#16A34A", "face": "o", "size": 5, "solid": true}
+{"op": "style", "target": "T", "color": "#16A34A", "face": "o", "size": 5, "solid": true}
+{"op": "style", "target": "KStart", "color": "#16A34A", "face": "o", "size": 5, "solid": true}
+{"op": "style", "target": "KEnd", "color": "#16A34A", "face": "o", "size": 5, "solid": true}
+{"op": "style", "target": "S1", "color": "#16A34A", "face": "o", "size": 5, "solid": true}
+{"op": "verify", "kind": "evaluate", "expr": "0.5235988-0.5", "x": 0.5, "expect": "0.0235988", "tol": 0.0001, "label": "P1.x=t−sin t（t=π/6）"}
+{"op": "verify", "kind": "evaluate", "expr": "1-0.8660254", "x": 0.5, "expect": "0.1339746", "tol": 0.0001, "label": "P1.y=1−cos t（t=π/6）"}
+{"op": "verify", "kind": "evaluate", "expr": "1.0471976-0.8660254", "x": 0.5, "expect": "0.1811721", "tol": 0.0001, "label": "P2.x（t=π/3）"}
+{"op": "verify", "kind": "evaluate", "expr": "1-0.5", "x": 0.5, "expect": "0.5", "tol": 0.0001, "label": "P2.y=0.5（t=π/3）"}
+{"op": "verify", "kind": "evaluate", "expr": "1.5707963-1", "x": 0.5, "expect": "0.5707963", "tol": 0.0001, "label": "P3.x（t=π/2）"}
+{"op": "verify", "kind": "evaluate", "expr": "1-0", "x": 0.5, "expect": "1", "tol": 0.0001, "label": "P3.y=1（t=π/2）"}
+{"op": "verify", "kind": "evaluate", "expr": "2.0943951-0.8660254", "x": 0.5, "expect": "1.2283697", "tol": 0.0001, "label": "P4.x（t=2π/3）"}
+{"op": "verify", "kind": "evaluate", "expr": "1-(-0.5)", "x": 0.5, "expect": "1.5", "tol": 0.0001, "label": "P4.y=1.5（t=2π/3）"}
+{"op": "verify", "kind": "evaluate", "expr": "2.6179939-0.5", "x": 0.5, "expect": "2.1179939", "tol": 0.0001, "label": "P5.x（t=5π/6）"}
+{"op": "verify", "kind": "evaluate", "expr": "1-(-0.8660254)", "x": 0.5, "expect": "1.8660254", "tol": 0.0001, "label": "P5.y（t=5π/6）"}
+{"op": "verify", "kind": "evaluate", "expr": "3.1415927-0", "x": 0.5, "expect": "3.1415927", "tol": 0.0001, "label": "P6=M 横坐标 π（t=π）"}
+{"op": "verify", "kind": "evaluate", "expr": "1-(-1)", "x": 0.5, "expect": "2", "tol": 0.0001, "label": "P6=M 纵坐标 2a（t=π，一拱最高）"}
+{"op": "verify", "kind": "evaluate", "expr": "4.7123890-(-1)", "x": 0.5, "expect": "5.7123890", "tol": 0.0001, "label": "P9.x（t=3π/2）"}
+{"op": "verify", "kind": "evaluate", "expr": "1-0", "x": 0.5, "expect": "1", "tol": 0.0001, "label": "P9.y=1（t=3π/2）"}
+{"op": "verify", "kind": "evaluate", "expr": "6.2831853-0", "x": 0.5, "expect": "6.2831853", "tol": 0.0001, "label": "P12 横坐标 2π（t=2π）"}
+{"op": "verify", "kind": "evaluate", "expr": "1-1", "x": 0.5, "expect": "0", "tol": 0.0001, "label": "P12.y=0（t=2π，回到 x 轴尖点）"}
+{"op": "verify", "kind": "evaluate", "expr": "2*3.1415927", "x": 0.5, "expect": "6.2831854", "tol": 0.0001, "label": "无滑动滚动：一拱跨度=2πa≈6.2831853"}
+{"op": "verify", "kind": "evaluate", "expr": "3.1415927/2", "x": 0.5, "expect": "1.5707964", "tol": 0.0001, "label": "对称轴横坐标=π"}
+{"op": "verify", "kind": "evaluate", "expr": "3.1415927*3.1415927+2*2", "x": 0.5, "expect": "13.8696044", "tol": 0.0001, "label": "|P0M|²=π²+4≈13.8696044"}
+{"op": "verify", "kind": "evaluate", "expr": "1-1", "x": 0.5, "expect": "0", "tol": 0.0001, "label": "dx/dt|t=0=1−cos0=0（尖点一阶导同时为 0）"}
+{"op": "verify", "kind": "evaluate", "expr": "0", "x": 0.5, "expect": "0", "tol": 0.0001, "label": "dy/dt|t=0=sin0=0（尖点条件）"}
+{"op": "verify", "kind": "evaluate", "expr": "1-(-1)", "x": 0.5, "expect": "2", "tol": 0.0001, "label": "dx/dt|t=π=1−cosπ=2a（最高点处 dy/dt=0⇒水平切线）"}
+{"op": "verify", "kind": "evaluate", "expr": "4*2", "x": 0.5, "expect": "8", "tol": 0.0001, "label": "整拱弧长 ∫₀^{2π}2a·sin(t/2)dt=8a=8"}
+{"op": "verify", "kind": "evaluate", "expr": "2*2", "x": 0.5, "expect": "4", "tol": 0.0001, "label": "半拱弧长 ∫₀^{π}2a·sin(t/2)dt=4a=4"}
+{"op": "verify", "kind": "evaluate", "expr": "0.1360371+0.3985022+0.6338825+0.8260767+0.9619801+1.0323292+1.0323292+0.9619801+0.8260767+0.6338825+0.3985022+0.1360371", "x": 0.5, "expect": "7.9776156", "tol": 0.0001, "label": "12 段折线长之和≈7.9776156（略小于真弧长 8a）"}
+{"op": "verify", "kind": "evaluate", "expr": "8-7.9776156", "x": 0.5, "expect": "0.0223844", "tol": 0.0001, "label": "离散折线逼近误差 8a−折线长≈0.0223844"}
+{"op": "verify", "kind": "distance", "of": ["P0", "P1"], "expect": "0.1360371", "tol": 0.0001, "label": "|P0P1|=0.1360371（折线弧长分段）"}
+{"op": "verify", "kind": "distance", "of": ["P1", "P2"], "expect": "0.3985022", "tol": 0.0001, "label": "|P1P2|=0.3985022（折线弧长分段）"}
+{"op": "verify", "kind": "distance", "of": ["P2", "P3"], "expect": "0.6338825", "tol": 0.0001, "label": "|P2P3|=0.6338825（折线弧长分段）"}
+{"op": "verify", "kind": "distance", "of": ["P3", "P4"], "expect": "0.8260767", "tol": 0.0001, "label": "|P3P4|=0.8260767（折线弧长分段）"}
+{"op": "verify", "kind": "distance", "of": ["P4", "P5"], "expect": "0.9619801", "tol": 0.0001, "label": "|P4P5|=0.9619801（折线弧长分段）"}
+{"op": "verify", "kind": "distance", "of": ["P5", "P6"], "expect": "1.0323292", "tol": 0.0001, "label": "|P5P6|=1.0323292（折线弧长分段）"}
+{"op": "verify", "kind": "distance", "of": ["P6", "P7"], "expect": "1.0323292", "tol": 0.0001, "label": "|P6P7|=1.0323292（折线弧长分段）"}
+{"op": "verify", "kind": "distance", "of": ["P7", "P8"], "expect": "0.9619801", "tol": 0.0001, "label": "|P7P8|=0.9619801（折线弧长分段）"}
+{"op": "verify", "kind": "distance", "of": ["P8", "P9"], "expect": "0.8260767", "tol": 0.0001, "label": "|P8P9|=0.8260767（折线弧长分段）"}
+{"op": "verify", "kind": "distance", "of": ["P9", "P10"], "expect": "0.6338825", "tol": 0.0001, "label": "|P9P10|=0.6338825（折线弧长分段）"}
+{"op": "verify", "kind": "distance", "of": ["P10", "P11"], "expect": "0.3985022", "tol": 0.0001, "label": "|P10P11|=0.3985022（折线弧长分段）"}
+{"op": "verify", "kind": "distance", "of": ["P11", "P12"], "expect": "0.1360371", "tol": 0.0001, "label": "|P11P12|=0.1360371（折线弧长分段）"}
+{"op": "verify", "kind": "distance", "of": ["P0", "P12"], "expect": "6.2831853", "tol": 0.0001, "label": "|P0P12|=2πa≈6.2831853（一拱跨度=滚圆周长）"}
+{"op": "verify", "kind": "distance", "of": ["P0", "P6"], "expect": "3.7241918", "tol": 0.0001, "label": "|P0M|=√(π²+4)≈3.7241918"}
+{"op": "verify", "kind": "distance", "of": ["P6", "P12"], "expect": "3.7241918", "tol": 0.0001, "label": "|MP12|=√(π²+4)≈3.7241918（关于 x=π 对称）"}
+{"op": "verify", "kind": "distance", "of": ["P6", "T"], "expect": "2", "tol": 0.0001, "label": "|MT|=2a=2（最高点到 x 轴距离）"}
+{"op": "verify", "kind": "distance", "of": ["K", "P6"], "expect": "1", "tol": 0.0001, "label": "|KM|=a=1（滚动圆半径）"}
+{"op": "verify", "kind": "distance", "of": ["K", "T"], "expect": "1", "tol": 0.0001, "label": "|KT|=a=1（滚圆与 x 轴相切）"}
+{"op": "verify", "kind": "distance", "of": ["KStart", "K"], "expect": "3.1415927", "tol": 0.0001, "label": "|KStartK|=π（滚圆圆心水平移动半圈）"}
+{"op": "verify", "kind": "distance", "of": ["K", "KEnd"], "expect": "3.1415927", "tol": 0.0001, "label": "|KKEnd|=π（左右对称）"}
+{"op": "verify", "kind": "distance", "of": ["KStart", "KEnd"], "expect": "6.2831853", "tol": 0.0001, "label": "|KStartKEnd|=2π（圆心轨迹长=一拱跨度）"}
+{"op": "verify", "kind": "distance", "of": ["P1", "P11"], "expect": "6.2359878", "tol": 0.0001, "label": "|P1P11|=2π−2×0.0235988≈6.2359878（对称点水平弦）"}
+{"op": "verify", "kind": "distance", "of": ["P3", "P9"], "expect": "5.1415927", "tol": 0.0001, "label": "|P3P9|=2π−2×0.5707963≈5.1415927（对称点水平弦）"}
+{"op": "verify", "kind": "distance", "of": ["S1", "T"], "expect": "0.1339746", "tol": 0.0001, "label": "|S1T|=0.1339746（对称中点在对称轴上）"}
+{"op": "verify", "kind": "angle", "of": ["P0", "P6", "P12"], "expect": "115.0367268", "tol": 0.5, "label": "∠P0MP12=2·atan(π/2)≈115.0367268°"}
+{"op": "verify", "kind": "angle", "of": ["P6", "T", "P0"], "expect": "90", "tol": 0.5, "label": "∠MTP0=90°（滚圆直径⊥x 轴）"}
+{"op": "verify", "kind": "angle", "of": ["P6", "P0", "T"], "expect": "32.4816366", "tol": 0.5, "label": "∠MP0T=atan(2/π)≈32.4816366°"}
+{"op": "verify", "kind": "angle", "of": ["KStart", "K", "P6"], "expect": "90", "tol": 0.5, "label": "∠KStartKM=90°（圆心轨迹⊥竖直直径）"}
+{"op": "verify", "kind": "perpendicular", "of": ["P0", "KStart", "P0", "P12"], "expect": 0, "tol": 0.0001, "label": "lCusp0⊥xaxis（起点尖点竖直切线，非首段弦 P0P1）"}
+{"op": "verify", "kind": "perpendicular", "of": ["P12", "KEnd", "P0", "P12"], "expect": 0, "tol": 0.0001, "label": "lCusp1⊥xaxis（终点尖点竖直切线）"}
+{"op": "verify", "kind": "perpendicular", "of": ["P6", "T", "P0", "P12"], "expect": 0, "tol": 0.0001, "label": "sMT⊥sBase（最高点直径⊥底边）"}
+{"op": "verify", "kind": "perpendicular", "of": ["KStart", "K", "K", "P6"], "expect": 0, "tol": 0.0001, "label": "lCenter⊥sKM（圆心轨迹⊥竖直半径）"}
+{"op": "verify", "kind": "parallel", "of": ["KStart", "KEnd", "P0", "P12"], "expect": 0, "tol": 0.0001, "label": "lCenter∥sBase（滚圆圆心轨迹 y=a 平行于 x 轴）"}
+{"op": "verify", "kind": "parallel", "of": ["P1", "P11", "P0", "P12"], "expect": 0, "tol": 0.0001, "label": "P1P11∥xaxis（摆线关于 x=π 对称）"}
+{"op": "verify", "kind": "parallel", "of": ["P2", "P10", "P0", "P12"], "expect": 0, "tol": 0.0001, "label": "P2P10∥xaxis"}
+{"op": "verify", "kind": "parallel", "of": ["P3", "P9", "P0", "P12"], "expect": 0, "tol": 0.0001, "label": "P3P9∥xaxis"}
+{"op": "verify", "kind": "parallel", "of": ["P4", "P8", "P0", "P12"], "expect": 0, "tol": 0.0001, "label": "P4P8∥xaxis"}
+{"op": "verify", "kind": "parallel", "of": ["P5", "P7", "P0", "P12"], "expect": 0, "tol": 0.0001, "label": "P5P7∥xaxis"}
+{"op": "verify", "kind": "collinear", "of": ["KStart", "K", "KEnd"], "expect": 0, "tol": 0.0001, "label": "KStart/K/KEnd 共线（圆心轨迹 y=1）"}
+{"op": "verify", "kind": "collinear", "of": ["P6", "K", "T"], "expect": 0, "tol": 0.0001, "label": "M/K/T 共线（滚圆竖直直径）"}
+{"op": "verify", "kind": "collinear", "of": ["P0", "T", "P12"], "expect": 0, "tol": 0.0001, "label": "P0/T/P12 共线（一拱底边在 x 轴上）"}
+{"op": "verify", "kind": "collinear", "of": ["P6", "T", "S1"], "expect": 0, "tol": 0.0001, "label": "M/T/S1 共线（对称轴 x=π）"}
+{"op": "verify", "kind": "online", "of": ["P0", "lCusp0"], "expect": 0, "tol": 0.0001, "label": "P0 在起点尖点竖直切线 lCusp0 上"}
+{"op": "verify", "kind": "online", "of": ["KStart", "lCusp0"], "expect": 0, "tol": 0.0001, "label": "KStart(0,1) 在 lCusp0 上"}
+{"op": "verify", "kind": "online", "of": ["P12", "lCusp1"], "expect": 0, "tol": 0.0001, "label": "P12 在终点尖点竖直切线 lCusp1 上"}
+{"op": "verify", "kind": "online", "of": ["KEnd", "lCusp1"], "expect": 0, "tol": 0.0001, "label": "KEnd(2π,1) 在 lCusp1 上"}
+{"op": "verify", "kind": "online", "of": ["KStart", "lCenter"], "expect": 0, "tol": 0.0001, "label": "KStart 在圆心轨迹 lCenter 上"}
+{"op": "verify", "kind": "online", "of": ["K", "lCenter"], "expect": 0, "tol": 0.0001, "label": "K 在圆心轨迹 lCenter 上"}
+{"op": "verify", "kind": "online", "of": ["KEnd", "lCenter"], "expect": 0, "tol": 0.0001, "label": "KEnd 在圆心轨迹 lCenter 上"}
+{"op": "verify", "kind": "online", "of": ["K", "sMT"], "expect": 0, "tol": 0.0001, "label": "K 在竖直直径 sMT 上（MT 中点）"}
+{"op": "verify", "kind": "online", "of": ["P6", "sCyc6"], "expect": 0, "tol": 0.0001, "label": "P6=M 在折线第 6 段末端"}
+{"op": "verify", "kind": "online", "of": ["P12", "sCyc12"], "expect": 0, "tol": 0.0001, "label": "P12 在折线第 12 段末端"}
+{"op": "verify", "kind": "oncircle", "of": ["P6", "cRoll"], "expect": 0, "tol": 0.0001, "label": "M 在最高点滚动圆 cRoll 上"}
+{"op": "verify", "kind": "oncircle", "of": ["T", "cRoll"], "expect": 0, "tol": 0.0001, "label": "T 在滚动圆 cRoll 上（与 x 轴相切）"}
+{"op": "inspect", "ids": ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "KStart", "KEnd", "K", "T", "S1", "cRoll", "lCusp0", "lCusp1", "lCenter", "lSym", "sBase", "sMT", "sKM", "sKT", "sCyc1", "sCyc2", "sCyc3", "sCyc4", "sCyc5", "sCyc6", "sCyc7", "sCyc8", "sCyc9", "sCyc10", "sCyc11", "sCyc12"]}
+// 变式 A（只画摆线曲线与尖点/最高点）：只留 P0..P12 与 sCyc1..sCyc12、sBase、P0/P6/P12 样式与参数式 evaluate、12 段 distance、|P0P12|=2π、弧长 8a evaluate verify，去掉滚圆与圆心轨迹相关图元，避免悬空引用。
+// 变式 B（换半径 a 或加密采样）：如 a=2 须把全部采样点横纵坐标乘 2、|P0P12|=4π≈12.5663706、|MT|=4、|KM|=|KT|=2、整拱弧长 16、折线长乘 2 并同步全部 evaluate/distance expect；加密到 24 点（t_k=kπ/12）时须重算 24 段折线长与新折线总长（更接近 8a），别照抄 7.9776156。
+// 变式 C（快照上改）：先 inspect 回读 P0..P12、K/KStart/KEnd/T/S1、cRoll 与 sCyc1..sCyc12；改 a 或采样密度时同步 move 全部采样点与滚圆圆心、按例31 remove 旧 sCyc* 后同名重建，只补偏差 verify，不 clear 整板。
+// 注意：协议无 paramCurve/parametric/cycloid op、verify 无 kind:arcLength/cusp，全用既有 point/midpoint/circle/line/segment/style
+//   + verify evaluate|distance|angle|perpendicular|parallel|collinear|online|oncircle 表达，不编 op/kind；
+//   现有 polar 命令只接受极坐标 r(t) 表达式（如 "2+2*cos(t)"），不能拿它画一般参数方程 (t−sin t, 1−cos t) 的摆线；
+//   尖点真切线是 t→0 的极限竖直（dx/dt=dy/dt=0，须另取过 P0/KStart 的竖直线），首段弦 P0P1 与水平夹角约 80.02°，
+//   若写 perpendicular ["P0","P1","P0","P12"] 期望 0 会失败（残差约 9.98°）；
+//   evaluate 全用纯算术常量式（"0.5235988-0.5"、"1-(-1)"、"4*2"），负数加括号，不写 sqrt()/abs()/"pi"/"π"/sin()/cos()/滑动条名；
+//   online 第二项只认 line/segment/ray/xaxis/yaxis，oncircle 第二项只认完整 circle id；先创建后引用、坐标数值化。
+// 与例34（1/x 分段裁剪）、例149（反三角函数）、例150（中值定理）方向不同，
+// 勿互相顶替；本例专攻"参数方程离散采样→折线逼近与弧长自检→尖点极限切线/滚动圆不变量→纯算术自检"闭环。
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。

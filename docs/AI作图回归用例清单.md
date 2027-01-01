@@ -3800,3 +3800,32 @@
 - evaluate 全用纯算术常量式（"1.1547005*1.1547005"、"(8/3-0)/(2-0)"、"0.5132002-1.3333333*1.1547005"），不写 sqrt()/abs()/"pi"/"π"/滑动条名；executor evalExprAt 把 ^→**；online 第二项不认 function id；verify angle 回读 [0,180] 无向角。
 - 数值全经 Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 21 项 evaluate、17 项 distance、3 项 angle 与 21 项关系断言（共 62 项 verify）全对；103 条命令白名单与依赖顺序校验通过。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
+
+## 用例 315（第一百二十八轮 · 例151 · 参数方程与摆线/旋轮线一拱：离散采样折线、尖点竖直切线、滚动圆与无滑动跨度 2πa、弧长 8a）
+- 自然语言：画出半径为 1 的圆沿 x 轴滚动一周时圆上一点形成的摆线（一拱），标出尖点、最高点、滚动圆与圆心轨迹，并验证无滑动与弧长。
+- 期望行为：
+  - 先读状态→规划：a=1，x(t)=t−sin t、y(t)=1−cos t，t∈[0,2π]，取 t_k=kπ/6 共 13 点 P0..P12，先把全部采样点、辅助点与不变量算准再下单：P0(0,0)、P1(0.0235988,0.1339746)、P2(0.1811721,0.5)、P3(0.5707963,1)、P4(1.2283697,1.5)、P5(2.1179939,1.8660254)、P6=M(3.1415927,2)、P7(4.1651914,1.8660254)、P8(5.0548156,1.5)、P9(5.7123890,1)、P10(6.1020132,0.5)、P11(6.2595865,0.1339746)、P12(6.2831853,0)；KStart(0,1)/K(3.1415927,1)/KEnd(6.2831853,1)/T(3.1415927,0)、S1=midpoint(P1,P11)=(3.1415927,0.1339746)；所有点 fixed:true。
+  - 命令序列：`point×17` → `midpoint S1` → `circle cRoll(center:K,radius:1)` → `line lCusp0/lCusp1/lCenter/lSym×4` → `segment sBase/sMT/sKM/sKT + sCyc1..sCyc12×16` → `style×39` → `verify evaluate×26`（纯算术常量式核各采样点参数式、2πa 跨度、弧长 8a/4a 与折线长 7.9776156）→ `distance×24`（12 段折线长 + |P0P12|=6.2831853、|P0P6|=3.7241918、|MT|=2、|KM|=|KT|=1、|P1P11|=6.2359878）→ `angle×4`（∠P0MP12≈115.0367268°、∠MTP0=90°）→ `perpendicular×4` → `parallel×6` → `collinear×4` → `online×10` → `oncircle×2` → `inspect` 回读 39 个 id。
+  - 注意：协议无 paramCurve/parametric/cycloid op、verify 无 kind:arcLength/cusp；polar 命令仅支持极坐标 r(t)，不能用来画 (t−sin t, 1−cos t)；尖点真切线为极限竖直（lCusp0 过 P0/KStart、lCusp1 过 P12/KEnd），首段弦 P0P1 与水平夹角约 80.02°，不把它当竖直切线；evaluate 全用纯算术常量式（"0.5235988-0.5"、"1-(-1)"、"4*2"），不写 sqrt()/abs()/"pi"/"π"/sin()/cos()/滑动条名；先创建后引用、坐标数值化。
+- 判定要点：必须同时体现「无滑动跨度=2πa」「整拱弧长 8a 与 12 段折线逼近」「尖点极限竖直切线而非首段弦」「关于 x=π 对称与滚圆圆心轨迹 y=a」，与例34/149/150 方向不同，闭环是"参数方程离散采样→折线逼近与弧长自检→尖点/滚动圆不变量→纯算术自检"。
+
+## 用例 316（第一百二十八轮 · 例151 变式 · 只画摆线本体 / 换半径或加密采样 / 快照上改）
+- 自然语言变式：①只画摆线一拱与尖点/最高点；②换半径 a=2 或把采样加密到 24 点；③已有图快照上改。
+- 期望行为：
+  - 变式 A（只画本体）：只留 P0..P12、sCyc1..sCyc12、sBase 与 P0/P6/P12 样式，配参数式 evaluate、12 段 distance、|P0P12|=2π 与弧长 8a evaluate verify，去掉滚圆/圆心轨迹相关图元，避免悬空引用。
+  - 变式 B（换半径/加密）：a=2 时全部采样点与 K/KStart/KEnd/T 坐标乘 2，|P0P12|=4π≈12.5663706、|MT|=4、|KM|=|KT|=2、整拱弧长 16、折线长≈15.9552312，须同步全部 evaluate/distance expect；加密到 24 点（t_k=kπ/12）时须重算 24 段折线长与新折线总长（更接近 8a≈8），别照抄 7.9776156。
+  - 变式 C（快照上改）：先 inspect 回读 P0..P12、K/KStart/KEnd/T/S1、cRoll 与 sCyc1..sCyc12；改 a 或采样密度时同步 move 全部采样点与滚圆圆心、按例31 remove 旧 sCyc* 后同名重建，只补偏差 verify，不 clear 整板。
+- 判定要点：参数曲线改尺度或改采样密度后，弧长闭式、折线长、尖点切线与滚圆半径必须同步更新，不可只改采样点而留旧滚圆或旧 evaluate expect。
+
+## TODO 交接更新（2027-01-01 第一百二十八轮）
+1. [本轮已完成] 例151 参数方程与摆线/旋轮线一拱（离散采样折线、尖点竖直切线、滚动圆圆心轨迹、无滑动跨度 2πa 与弧长 8a）few-shot + docs 用例 315/316（纯提示词两文件纯追加、0 删改，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] 上一轮 TODO 两候选经 grep 在 2D 正文均 0 次独立例题（仅在头部 TODO 点名）："参数方程与摆线/旋轮线"、"隐函数求导与切线斜率"；本轮落实第一项，另一项仍为空白点。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"隐函数求导与切线斜率（F(x,y)=0 的 y'=−F_x/F_y，如笛卡尔叶形线 x³+y³=6xy，区别于例104 圆上一点切线与例127 显式函数导数）"、"极坐标曲线 polar（玫瑰线/心形线/阿基米德螺线）"等空白点；避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/94/96/98/100/101~151 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例151 中 12 段折线摆线、cRoll 与尖点竖直切线 lCusp0/lCusp1 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百二十八轮追加）
+- 例151（用例 315/316）：协议无 paramCurve/parametric/cycloid op、verify 无 kind:arcLength/cusp；靠 point/midpoint/circle/line/segment/style + verify evaluate|distance|angle|perpendicular|parallel|collinear|online|oncircle 表达，不编 op/kind；polar 命令仅支持极坐标 r(t)，不可用来画一般参数方程 (x(t),y(t)) 的摆线。
+- evaluate 全用纯算术常量式（"0.5235988-0.5"、"1-(-1)"、"4*2"），不写 sqrt()/abs()/"pi"/"π"/sin()/cos()/滑动条名；executor evalExprAt 把 ^→**；online 第二项不认 function id；verify angle 回读 [0,180] 无向角。
+- 数值全经 Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 26 项 evaluate、24 项 distance、4 项 angle 与 26 项关系断言（共 80 项 verify）全对；159 条命令白名单与依赖顺序校验通过。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
