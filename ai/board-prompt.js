@@ -16199,3 +16199,30 @@ export const BOARD3D_DARBOUX_PROMPT = `
 `;
 
 export const BOARD3D_DARBOUX_PROMPT_OPS = Object.freeze(['darbouxcyclide3d']);
+
+export const KUSNER_INTENT_RE = /kusner3d|kusner\s*(?:极小)?曲面|Kusner极小|莫林曲面|Morin\s*曲面|Morin\s*surface|球面翻转半程|Willmore\s*极小曲面|反演\s*Boy\s*曲面/i;
+export function isKusner3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (!KUSNER_INTENT_RE.test(s)) return false;
+  if (/2D|二维|平面几何|平面直角坐标系|三次函数\(|pentachoron3d|tesseract3d|sixteencell3d|twentyfourcell3d|sixhundredcell3d|onehundredtwentycell3d|clebschcubic3d|hopffibration3d|cayleyruledcubic3d|monkeysaddle3d|dupincyclide3d|darbouxcyclide3d|boysurface3d|conjugateenneper3d|enneper3d/.test(s)) return false;
+  return true;
+}
+
+export const BOARD3D_KUSNER_PROMPT = `
+- 命令 kusner3d（Kusner 二面体对称极小曲面族与 Morin / Boy 反演 Willmore 曲面 · D144）：对整数 p∈{2,3,4,5,6}，令 r_p=2√(2p−1)/(p−1)、D(z)=z^{2p}+r_p·z^p−1、V(z)=(z^{2p−1}−z, −i(z^{2p−1}+z), ((p−1)/p)(z^{2p}+1))、Φ_p(z)=i·V(z)/D(z)，Kus_p(z)=Re Φ_p(z)。
+- 命令格式：{"op":"kusner3d","id":"kusner3d","p":4,"latSteps":24,"lonSteps":36,"hole":0.12,"cut":2.5,"scale":1,"mode":"inverted","axis":"z","center":[0,0,0],"asMinimal":false,"asInverted":true,"asEnds":false,"asInversionSphere":true,"asSymmetry":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"minimalColor":"#38bdf8","invertedColor":"#e11d48","endColor":"#f59e0b","sphereColor":"#7c3aed","axisColor":"#22c55e","frameColor":"#64748b","pointColor":"#0ea5e9","labelColor":"#222222"}
+-  · p 需 2~6 整数（p=2 → 16π Morin 球面翻转半程模型；p=3 → RP² 商 12π 反演 Boy 曲面；p=4/5/6 → 𝒲=8πp=32π/40π/48π）；latSteps 12~48、lonSteps 16~72、hole 0.03~0.25、cut 0.5~10、scale 0.2~4；mode 为 inverted/minimal/both/analysis，axis 为 x/y/z；opacity 0.1~1、pointSize 0.01~1、frameScale 0.05~2、labelLift 0~5；colors 为 9 色数组。
+-  · 解析不变量：Φ_p'·Φ_p'≡0（Weierstrass 零导）⇒ ∂uX=ReΦ_p'、∂vX=−ImΦ_p' 满足 E=G、F≡0 与 ΔX≡0（H≡0 极小）；极点半径 ρ=((p−√(2p−1))/(p−1))^{1/p}，2p 个一阶极点位于 ρe^{2πik/p} 与 (1/ρ)e^{i(π+2πk)/p}、ρ·(1/ρ)=1；留数 c=iV(z₀)/D'(z₀) 满足 c·c=0（平面端），洛朗常数项 d 与端法向 n=Re(c)×Im(c)/|…| 满足 n·Re(d)=0（2p 个渐近端平面共点于原点，spiny）。
+-  · 对称与能量：二面体对称 D_p（阶 2p）：Φ(e^{2πi/p}z)=R_z(−2π/p)Φ(z)，Φ(z̄)=R_y(π)Φ(z)；p 奇时 Φ(−1/z̄)=Φ(z)（RP² 商，𝒲_RP²=4πp），p 偶时 Φ(−z)=R_z(π)Φ(z)。全曲率 ∫K dA=−4π(2p−1)，反演 Willmore 能量 𝒲=8πp。
+-  · 反演：以 T=(0,0,1) 为中心作单位球反演 ψ=(X−T)/|X−T|²（T 距曲面最小距离 >0.5 已校验），2p 个平面端全部映到原点 O 成 2p 重点；Willmore 能量按 Möbius 不变性保持 8πp。
+-  · 守恒（原子校验）：极点 |D(z₀)|、留数零向量 |c·c|/|c|²、端平面共点 |n·Re d|/|c|、零导 |Φ'·Φ'|/|Φ'|²、共形 |E−G|/E 与 |F|/E、二面体/对径对称残差、反演中心安全距均 <1e-9。
+-  · 开关：asMinimal 极小曲面截断线框、asInverted 反演 Willmore 曲面线框、asEnds 2p 端平面法向、asInversionSphere 反演单位球参考圈、asSymmetry p 重旋转对称圈、asAxis 三坐标轴、asFrame 正则点共形活动标架、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 8 个独立颜色键）。
+-  · 示例：
+-  · 默认 p=4 反演 Willmore 曲面（含 8 个平面端）：{"op":"kusner3d"}。
+-  · p=2 Morin 半程模型（16π）：{"op":"kusner3d","p":2}。
+-  · p=3 反演 Boy 曲面（RP² 商 12π）：{"op":"kusner3d","p":3}。
+-  · 极小曲面与反演曲面叠加：{"op":"kusner3d","p":5,"mode":"both","latSteps":28,"lonSteps":48,"axis":"x","center":[1,2,3]}。
+铁律：kusner3d 是 3D 命令；只有明确提到「Kusner 极小曲面 / Kusner 曲面 / Morin 曲面 / 球面翻转半程模型 / 反演 Boy 曲面 / Willmore 极小曲面 / kusner3d」等专属词才用本命令；标准 Boy 曲面（boysurface3d）、Enneper 极小曲面（enneper3d）、共轭 Enneper（conjugateenneper3d）、Darboux 圆纹曲面（darbouxcyclide3d）及其余 3D 曲面各用其专属命令，2D 作图一律用 2D 命令集。
+`;
+
+export const BOARD3D_KUSNER_PROMPT_OPS = Object.freeze(['kusner3d']);

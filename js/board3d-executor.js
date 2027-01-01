@@ -149,6 +149,7 @@ import { resolveClebschCubic3D } from './board3d-clebsch.js';
 import { resolveHopfFibration3D } from './board3d-hopffibration.js';
 import { resolvePentachoron3D } from './board3d-pentachoron.js';
 import { resolveDarbouxCyclide3D } from './board3d-darboux.js';
+import { resolveKusner3D } from './board3d-kusner.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -843,6 +844,10 @@ export const BOARD3D_PENTACHORON_OPS = Object.freeze(['pentachoron3d']);
 // 2027-01-02 D143：darbouxcyclide3d Darboux 圆纹曲面（四次隐式 + 两族解析圆），
 // S³ 双直纹二次锥面截口经北极立体投影；k=1 为 Dupin 正交特例，k≠1 为广义非 Dupin。
 export const BOARD3D_DARBOUX_OPS = Object.freeze(['darbouxcyclide3d']);
+
+// 2027-01-02 D144：kusner3d Kusner 二面体对称极小曲面族与 Morin / Boy 反演 Willmore 曲面；
+// Weierstrass 零导 Φ'·Φ'=0、2p 平面端共点于原点、反演能量 𝒲=8πp（p 奇 RP² 商 4πp）。
+export const BOARD3D_KUSNER_OPS = Object.freeze(['kusner3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4938,6 +4943,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'kusner3d': {
+          // Kusner 二面体对称极小曲面族（p=2..6）：Φ_p(z)=i·V(z)/(z^{2p}+r_p·z^p−1)，
+          // 零导 Φ'·Φ'≡0 即共形极小；2p 个平面端渐近平面共点于原点；
+          // 反演 T=(0,0,1) 得 Willmore 曲面 𝒲=8πp（p 奇 RP² 商 4πp）。
+          // 极点、留数零向量、共形性、二面体对称与反演中心安全距均原子校验。
+          let kuState = {};
+          try { kuState = (a.getState ? a.getState() : {}) || {}; } catch (_) { kuState = {}; }
+          const ku = resolveKusner3D(cmd, kuState);
+          if (!ku.ok) {
+            results.push({ op, ok: false, error: ku.error });
+            break;
+          }
+          const kuCreated = [];
+          const kuFailed = [];
+          for (const item of ku.items) {
+            if (known.has(item.id)) { kuFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { kuFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            kuCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: kuFailed.length === 0 && kuCreated.length > 0,
+            count: ku.items.length, created: kuCreated, meta: ku.meta,
+            ...(kuFailed.length ? { failed: kuFailed } : {}),
+          });
+          break;
+        }
         case 'toruslink3d': {
           // 环面链环 T(p,q)（非互质 d=gcd(p,q) 条分支）：d 条链环折线 + 参考环面线框 +
           // 管心圆 + 对称轴 + 分支起点/环心/管顶 + 分支标注与读数；
@@ -5035,7 +5069,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 143 ops), the single source of truth. */
+/** Canonical 3D command registry (all 144 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -5180,6 +5214,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'hopffibration3d',
   'pentachoron3d',
   'darbouxcyclide3d',
+  'kusner3d',
 ]);
 
 /**

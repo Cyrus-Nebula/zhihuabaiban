@@ -71,9 +71,9 @@ assert(DARBOUX_FAMILIES[0] === 1 && DARBOUX_FAMILIES[1] === -1 && DARBOUX_DUPIN_
 assert(BOARD3D_DARBOUX_OPS.length === 1 && BOARD3D_DARBOUX_OPS[0] === 'darbouxcyclide3d' && Object.isFrozen(BOARD3D_DARBOUX_OPS), 'ops frozen');
 assert(BOARD3D_PENTACHORON_OPS.length === 1 && Object.isFrozen(BOARD3D_PENTACHORON_OPS), 'D142 ops intact');
 assert(BOARD3D_OPS && BOARD3D_ALL_OPS && BOARD3D_FULL_OPS && BOARD3D_ALL_CMDS.includes('darbouxcyclide3d'), 'registry includes new op');
-assert(Object.isFrozen(BOARD3D_ALL_CMDS) && BOARD3D_ALL_CMDS.length === 143 && BOARD3D_ALL_CMDS[142] === 'darbouxcyclide3d', 'registry 143 ops');
+assert(Object.isFrozen(BOARD3D_ALL_CMDS) && BOARD3D_ALL_CMDS.length === 144 && BOARD3D_ALL_CMDS[142] === 'darbouxcyclide3d', 'registry 143 ops');
 assert(BOARD3D_ALL_CMDS[141] === 'pentachoron3d' && BOARD3D_ALL_CMDS[140] === 'hopffibration3d' && BOARD3D_ALL_CMDS[139] === 'clebschcubic3d', 'history tail intact');
-assert(new Set(BOARD3D_ALL_CMDS).size === 143 && COMPLETE_PREFIXES.length === 46, 'no duplicates, prefix snapshots intact');
+assert(new Set(BOARD3D_ALL_CMDS).size === 144 && COMPLETE_PREFIXES.length === 46, 'no duplicates, prefix snapshots intact');
 
 /* ---------------- B. 隐式四次曲面与解析梯度 ---------------- */
 section('B. implicit quartic and analytic gradient');
@@ -306,7 +306,7 @@ assert(BOARD3D_DARBOUX_PROMPT.includes('darbouxcyclide3d') && BOARD3D_DARBOUX_PR
   const n = read('js/board3d-executor.js').split('\n');
   const skip = (l) => l.includes('Canonical 3D command registry');
   assert(isSubseq(h.filter((l) => !skip(l)), n), 'executor history lines preserved, append-only edits');
-  assert(n.some((l) => l.includes('all 143 ops')), 'registry comment updated to 143 ops');
+  assert(n.some((l) => l.includes('all 144 ops')), 'registry comment updated to 143 ops');
   assert(n.some((l) => l.includes("case 'darbouxcyclide3d'")), 'executor dispatches darbouxcyclide3d');
 }
 {

@@ -66,7 +66,7 @@ const PI = Math.PI, TAU = 2 * PI;
 section('A. constants and history contract');
 assert(BOARD3D_OPS.length === 7 && BOARD3D_ALL_OPS.length === 8 && BOARD3D_FULL_OPS.length === 9, 'base contracts 7/8/9');
 assert(COMPLETE_PREFIXES.length === 46 && COMPLETE_PREFIXES[0].length === 10 && COMPLETE_PREFIXES[45].length === 54, 'prefix snapshots 10..54');
-assert(BOARD3D_ALL_CMDS.length === 143 && BOARD3D_ALL_CMDS[121] === 'crosscap3d', 'registry 122, last = crosscap3d');
+assert(BOARD3D_ALL_CMDS.length === 144 && BOARD3D_ALL_CMDS[121] === 'crosscap3d', 'registry 122, last = crosscap3d');
 assert(BOARD3D_ALL_CMDS[120] === 'boysurface3d' && BOARD3D_ALL_CMDS[119] === 'conjugateenneper3d', 'D121/D120 history tail intact');
 assert(BOARD3D_ALL_CMDS[113] === 'romansurface3d' && BOARD3D_ALL_CMDS[112] === 'kleinbottle3d' && BOARD3D_ALL_CMDS[105] === 'mobius3d', 'RP2/nonorientable ancestors intact');
 assert(new Set(BOARD3D_ALL_CMDS).size === BOARD3D_ALL_CMDS.length, 'registry has no duplicates');
@@ -348,7 +348,7 @@ section('J. collaboration rules and hard constraints (static)');
   const n = read('js/board3d-executor.js').split('\n');
   const skip = (l) => l.includes('Canonical 3D command registry');
   assert(isSubseq(h.filter((l) => !skip(l)), n), 'executor history lines preserved, append-only edits');
-  assert(n.some((l) => l.includes('all 143 ops')), 'registry comment updated to 122 ops');
+  assert(n.some((l) => l.includes('all 144 ops')), 'registry comment updated to 122 ops');
 }
 {
   const h = readHead('js/board3d-ai.js').split('\n');
