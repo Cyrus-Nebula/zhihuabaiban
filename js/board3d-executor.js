@@ -147,6 +147,7 @@ import { resolveSixhundredcell3D } from './board3d-sixhundredcell.js';
 import { resolveOnehundredtwentycell3D } from './board3d-onehundredtwentycell.js';
 import { resolveClebschCubic3D } from './board3d-clebsch.js';
 import { resolveHopfFibration3D } from './board3d-hopffibration.js';
+import { resolvePentachoron3D } from './board3d-pentachoron.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -832,6 +833,11 @@ export const BOARD3D_CLEBSCH_OPS = Object.freeze(['clebschcubic3d']);
 // 北极立体投影把复直线 A·x=B·x=0 变为球面/平面交圆（南极过投影极投为 z 轴直线），
 // Hopf 映射守恒、解析圆与全部纤维对链接数 |Lk|=1 原子校验。
 export const BOARD3D_HOPF_OPS = Object.freeze(['hopffibration3d']);
+
+// 2027-01-02 D142：pentachoron3d 正五胞体（5-cell / 4-simplex）的 3D Schlegel 投影与
+// 4D 双旋转；V=5/E=10/F=10/C=5、自对偶、广义欧拉示性数 0、超体积 25√5a⁴/384，
+// 补齐 6 个 4D 凸正多胞体投影家族闭环。
+export const BOARD3D_PENTACHORON_OPS = Object.freeze(['pentachoron3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4869,6 +4875,35 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'pentachoron3d': {
+          // 正五胞体 5-cell / 4-simplex（外接 4D 半径 a、uᵢ·uⱼ=−a²/4、自对偶）：
+          // 外胞正四面体 6 棱 + 4 条径向连接棱 + 4D 双旋转投影 10 棱 +
+          // 自对偶 5-cell + 10 面心 + 坐标轴/旋转参考圆 + 活动标架 + 顶点/O₃ + 标注与读数；
+          // 组合计数、正交性、超体积、Schlegel 与自对偶不变量均由纯函数层原子校验。
+          let pcState = {};
+          try { pcState = (a.getState ? a.getState() : {}) || {}; } catch (_) { pcState = {}; }
+          const pc = resolvePentachoron3D(cmd, pcState);
+          if (!pc.ok) {
+            results.push({ op, ok: false, error: pc.error });
+            break;
+          }
+          const pcCreated = [];
+          const pcFailed = [];
+          for (const item of pc.items) {
+            if (known.has(item.id)) { pcFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { pcFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            pcCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: pcFailed.length === 0 && pcCreated.length > 0,
+            count: pc.items.length, created: pcCreated, meta: pc.meta,
+            ...(pcFailed.length ? { failed: pcFailed } : {}),
+          });
+          break;
+        }
         case 'toruslink3d': {
           // 环面链环 T(p,q)（非互质 d=gcd(p,q) 条分支）：d 条链环折线 + 参考环面线框 +
           // 管心圆 + 对称轴 + 分支起点/环心/管顶 + 分支标注与读数；
@@ -4966,7 +5001,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 141 ops), the single source of truth. */
+/** Canonical 3D command registry (all 142 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -5109,6 +5144,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'onehundredtwentycell3d',
   'clebschcubic3d',
   'hopffibration3d',
+  'pentachoron3d',
 ]);
 
 /**

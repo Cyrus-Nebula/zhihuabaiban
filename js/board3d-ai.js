@@ -1168,6 +1168,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画 Hopf 纤维族（R=${m.radius != null ? m.radius : '?'}、轴=${m.axis || '?'}；${m.fiberCount != null ? m.fiberCount : '?'} 条纤维=${m.circleCount != null ? m.circleCount : '?'} 圆+${m.lineCount != null ? m.lineCount : '?'} 直线、全部 ${m.checkedPairs != null ? m.checkedPairs : '?'} 对链接数 |Lk|=1、Hopf 映射残差 ${m.maxHopfResidual != null ? m.maxHopfResidual.toExponential(2) : '?'}、解析圆残差 ${m.maxCircleResidual != null ? m.maxCircleResidual.toExponential(2) : '?'}、共 ${m.itemCount != null ? m.itemCount : '?'} 个图元）。`);
       }
+      // 正五胞体读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'pentachoron3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画正五胞体 5-cell（a=${m.a != null ? m.a : '?'}、eye=${m.eye != null ? m.eye : '?'}、轴=${m.axis || '?'}；5 顶点/10 棱/10 面/5 胞、棱长 a√(5/2)=${m.edgeLength != null ? m.edgeLength.toFixed(4) : '?'}、超体积 25√5a⁴/384=${m.hyperVolume != null ? m.hyperVolume.toFixed(6) : '?'}、自对偶偏差 ${m.maxDualErr != null ? m.maxDualErr.toExponential(2) : '?'}、共 ${m.itemCount != null ? m.itemCount : '?'} 个图元）。`);
+      }
     if (data.message) {
       appendLog('ai', data.message);
       history.push({ role: 'assistant', content: data.message });

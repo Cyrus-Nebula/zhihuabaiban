@@ -16148,3 +16148,28 @@ export const BOARD3D_HOPF_PROMPT = `
 `;
 
 export const BOARD3D_HOPF_PROMPT_OPS = Object.freeze(['hopffibration3d']);
+
+export const PENTACHORON_INTENT_RE = /pentachoron3d|pentachoron|5[\s\-–_]*cell|fivecell|4[\s\-–_]*simplex|正五胞体|五胞体|五单体|四维单形|4维单形|4-simplex/i;
+export function isPentachoron3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (!PENTACHORON_INTENT_RE.test(s)) return false;
+  if (/2D|二维|平面几何|平面直角坐标系|三次函数\(|cayleyruledcubic3d|monkeysaddle3d|dupincyclide3d|tesseract3d|sixteencell3d|twentyfourcell3d|sixhundredcell3d|onehundredtwentycell3d|clebschcubic3d|hopffibration3d/.test(s)) return false;
+  return true;
+}
+
+export const BOARD3D_PENTACHORON_PROMPT = `
+- 命令 pentachoron3d（正五胞体 5-cell / 4-simplex / pentachoron 的 3D Schlegel 投影与 4D 双旋转 · D142）：4 维正则单形 Δ₄，外接 4D 半径 a、重心在原点，5 个 4D 顶点 uᵢ 满足 |uᵢ|=a、uᵢ·uⱼ=−a²/4 (i≠j)、Σuᵢ=0，其中取 1₅^⊥ 标准正交基投影可得 u₄=(0,0,0,−a)；V=5 顶点、E=10 棱（4D 长 ℓ=a√(5/2)≈1.5811388a）、F=10 正三角形面（面积 5√3a²/8）、C=5 正四面体胞（3 体积 5√5a³/24），广义欧拉示性数 5−10+10−5=0，4D 超体积 25√5a⁴/384≈0.1455773a⁴；自对偶（胞心 −uⱼ/4 归一化得对偶顶点 −uⱼ，即中心反演 −I₄ 的像，计数 5/10/10/5 逐项不变）。
+- 命令格式：{"op":"pentachoron3d","id":"pentachoron3d","a":1,"eye":3,"alpha":0,"beta":0,"mode":"both","axis":"z","center":[0,0,0],"asSchlegel":true,"asRotation":false,"asDual":true,"asFaces":true,"asAxis":true,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"outerColor":"#38bdf8","connectorColor":"#e11d48","rotationColor":"#f59e0b","dualColor":"#7c3aed","axisColor":"#22c55e","frameColor":"#64748b","pointColor":"#0ea5e9","labelColor":"#222222"}
+-  · a 需 0.2~5；eye 需 1.25~10（保证任意 4D 旋转后 Schlegel 分母 eye·a−p·n>0）；alpha/beta 需 0~2π；mode 为 both/schlegel/rotation/skeleton，axis 为 x/y/z。
+-  · Schlegel 投影口径：外胞 j=4（顶点 u₀..u₃）超平面 p·n=−a/4（n=−e_w，即 w=a/4），视点 E₄=eye·a·n=(0,0,0,−eye·a)，t=(eye·a+a/4)/(eye·a−p·n)，Π(p)=t·(p_x,p_y,p_z)；α=β=0 时外胞 4 顶点 t=1 投为边长 ℓ 的正四面体（外接半径 a√15/4），对顶点 u₄ 投为外四面体重心 O₃=(0,0,0)，4 条连接棱径向连向 O₃、长 a√15/4。
+-  · 守恒（原子校验）：5 顶点范数偏差、重心偏差、两两内积偏差、10 棱长偏差、4D 双旋转正交性/行列式偏差、10 正三角面与 5 正四面体胞残差、超体积偏差、Schlegel 外胞 t=1 与中心 O₃ 偏差、超平面 w=a/4 残差、自对偶偏差均 <1e-9。
+-  · 开关：asSchlegel 标准 Schlegel 线框（6 外棱+4 连接棱）、asRotation 旋转投影 10 棱、asDual 自对偶 5-cell（−uᵢ）、asFaces 10 面心、asAxis 坐标轴与 xy/zw 旋转参考圆、asFrame 最外顶点正交活动标架、asPoints 顶点与 O₃、asLabels 标注、asReadouts 读数；样式可选（8 色数组 colors 与 8 个独立颜色键）。
+-  · 示例：
+-  · 默认正五胞体 Schlegel 投影（152 图元）：{"op":"pentachoron3d"}。
+-  · 只看标准 Schlegel 线框：{"op":"pentachoron3d","mode":"schlegel"}。
+-  · 4D 双旋转与自对偶叠加：{"op":"pentachoron3d","alpha":0.6,"beta":0.9,"asDual":true}。
+-  · 换尺度换轴平移：{"op":"pentachoron3d","a":2,"eye":2.5,"axis":"x","center":[1,2,3]}。
+铁律：pentachoron3d 是 3D 命令；只有明确提到「正五胞体 / 五胞体 / 5-cell / 4-simplex / 四维单形 / pentachoron / pentachoron3d」等专属词才用本命令；其余 5 个 4D 凸正多胞体（tesseract3d 8-cell、sixteencell3d 16-cell、twentyfourcell3d 24-cell、sixhundredcell3d 600-cell、onehundredtwentycell3d 120-cell）、3D 正四面体/正多面体（polyhedron3d）及 2D 图形一律使用各自对应命令，不得混用。
+`;
+
+export const BOARD3D_PENTACHORON_PROMPT_OPS = Object.freeze(['pentachoron3d']);
