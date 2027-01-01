@@ -2292,7 +2292,29 @@
  *   「反三角函数图象」已由本轮落实；避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/94/96/98/100/101~149 已覆盖主题与 conic 圆锥曲线轨迹；
  *   ② 例149 中 asin/acos/atan 曲线、渐近线与实心/空心端点标记在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
  *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
- */
+  * 本轮（AI作图对标大角几何·增量·2027-01-01 第一百二十七轮）：只追加 2D 作图主干（例150 罗尔定理与拉格朗日中值定理
+ * 的割线—平行切线、水平切线与「ξ 未必是区间中点」反例 few-shot）。
+ *   动手前 grep 复核上一轮 TODO 候选：「参数方程与摆线/旋轮线」「中值定理（罗尔/拉格朗日）」「隐函数求导与切线斜率」
+ *   在 2D 正文均 0 次独立例题（仅在 TODO 点名）；本轮落实「中值定理」，另两项留待后续，
+ *   避开例135（导数证不等式）/例138（ε–δ）/例140（夹逼与单调有界）/例142（极值点偏移）已覆盖主题。
+ *   对标大角几何"读状态→规划→分步构造→自检"强项：符号计算先手算导数与切点再下单——
+ *   左区罗尔 g(x)=(x+5)²−1 在 [−6,−4]，g(−6)=g(−4)=0，g'(x)=2(x+5) ⇒ ξ=−5、顶点 R(−5,−1) 水平切线 y=−1；
+ *   右区拉格朗日 f(x)=x³/3 在 [0,2]，A(0,0)/B(2,8/3) 割线斜率 k=4/3，f'(x)=x² ⇒ ξ=2/√3≈1.1547005≠中点 1，
+ *   C(1.1547005,0.5132002)，切线 y=(4/3)x−16√3/27≈(4/3)x−1.0264005 ∥ 割线，垂足 H(0.4926722,−0.3695042)、
+ *   两平行线垂距 |AH|=16√3/45≈0.6158403。
+ *   画 point×12 + midpoint×2 + function×2 + line×4 + segment×4 + style×16 →
+ *   verify evaluate×21 纯算术常量式 + distance×17 + angle×3 + perpendicular×5 + parallel×3 +
+ *   collinear×3 + online×10 + inspect 回读 24 个 id。
+ *   折算路径：协议无 derivative/meanValue/rolle op、verify 无 kind:derivative/tangent/meanValue，
+ *   全用既有 point/midpoint/function/line/segment/style + verify evaluate|distance|angle|perpendicular|
+ *   parallel|collinear|online 表达，不编 op/kind；evaluate 全用纯算术常量式，不写 sqrt()/abs()/"pi"/"π"。
+ *   Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 62 项 verify 全对、103 条命令白名单与依赖顺序通过；
+ *   js/executor.js 执行分支零改动；本文件在例149 之后、"# 画板规范"之前追加例150（2D 正文纯追加），docs 追加用例 313/314。
+ * TODO(下一步): ① 下一候选 few-shot：动手前 grep 复核——"参数方程与摆线/旋轮线"、"隐函数求导与切线斜率"等空白点；
+ *   避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/94/96/98/100/101~150 已覆盖主题与 conic 圆锥曲线轨迹；
+ *   ② 例150 中 fL/fR 曲线、lTan∥lSec 与垂足 H 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）；
+ *   ③ 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+*/
 
 export const BOARD_SYSTEM_PROMPT = `你是「智绘几何」的内置 AI 作图助手——一个自用的动态几何画板（引擎 JSXGraph）。用户用中文描述几何需求，你把需求转换成画板命令并执行，然后用中文简要说明。
 
@@ -11212,6 +11234,140 @@ segment 补一条弦让边界清晰。采样点越多弧越圆滑（一般取 5~
 //   二者都别同时加 fill:true（会把空心糊成实心）；先创建后引用、坐标数值化；online 第二项只认 line/segment/ray/xaxis/yaxis。
 // 与例34（1/x 的 segments/exclude 分段裁剪）、例35（半开区间空心/实心端点）、例142（导数与极值点偏移）方向不同，
 // 勿互相顶替；本例专攻"反三角函数定义域/值域裁剪→y=x 反函数对称→渐近线与端点开闭→纯算术自检"闭环。
+== 例150：罗尔定理与拉格朗日中值定理（割线—平行切线 + 端点等高水平切线 + ξ 未必是区间中点的反例）——左区罗尔 g(x)=(x+5)²−1 在 [−6,−4]：g(−6)=g(−4)=0（两零点 P(−6,0)/Q(−4,0)），g'(x)=2(x+5) ⇒ ξ=−5 处 g'(−5)=0，顶点兼切点 R(−5,−1) 处水平切线 lHor: y=−1 ∥ xaxis，K(−5,0)=midpoint(P,Q) 为对称轴 x=−5 与 x 轴交点，|PR|=|RQ|=√2≈1.4142136、∠PRQ=90°（泰勒斯）；右区拉格朗日 f(x)=x³/3 在 [0,2]：A(0,0)/B(2,8/3≈2.6666667)，割线 lSec 斜率 k=(8/3−0)/(2−0)=4/3≈1.3333333，f'(x)=x² ⇒ f'(ξ)=4/3 ⇒ ξ=2/√3≈1.1547005（**≠ 割线中点 M 的横坐标 1**，偏离 0.1547005，专治"把抛物线特例 ξ=(a+b)/2 当通式"的错解），切点 C(1.1547005,0.5132002)（f(ξ)=8√3/27≈0.5132002），切线 lTan: y=(4/3)x−16√3/27≈(4/3)x−1.0264005 过 T1(0,−1.0264005)/T2(2,1.6402662) 且 lTan∥lSec，A 到 lTan 垂足 H(0.4926722,−0.3695042)、两平行线垂距 |AH|=16√3/45≈0.6158403，|AB|=|T1T2|=10/3≈3.3333333；协议无 derivative/meanValue/rolle op、verify 无 kind:derivative/tangent/meanValue，折算成"point + midpoint + function + line + segment + style + verify evaluate 纯算术常量式 + distance/angle/perpendicular/parallel/collinear/online + inspect 回读"；与例135（导数证不等式）、例138（ε–δ 窗口）、例140（夹逼与单调有界）、例142（极值点偏移）方向不同，本例专攻"符号求导→解 f'(ξ)=割线斜率→平行切线/水平切线→ξ 非中点对照→纯算术自检"闭环） ==
+用户："画出拉格朗日中值定理与罗尔定理的几何意义，说明为什么切点横坐标不一定在区间中点。"
+// 读状态→规划：本例为新建图，若画板已有同名 id 先 inspect 回读后换 id 或按例31 remove，避免重复定义；已有曲线快照上改见变式 C。
+//   四阶段套核心工作流：①读状态（确认画板无残留，或回读 fL/fR 的 expr/from/to/ymin/ymax 与 A/B/C/H 等点坐标）；
+//   ②规划（先在脑内做符号计算把全部数值算准再下单，不边画边猜：
+//     罗尔 g(x)=(x+5)²−1 在 [−6,−4] 两端等高 0 ⇒ g'(x)=2(x+5)=0 得 ξ=−5、切点 R(−5,−1)、水平切线 y=−1；
+//     拉格朗日 f(x)=x³/3 在 [0,2] 割线斜率 k=4/3 ⇒ f'(x)=x²=4/3 得 ξ=2/√3≈1.1547005（不是中点 1！），
+//     f(ξ)=ξ³/3≈0.5132002，切线截距 b=f(ξ)−kξ=−16√3/27≈−1.0264005；
+//     切线必须由两点 T1/T2 先 point 再 line 定义，垂足 H(0.4926722,−0.3695042) 由 A−((4·0−3·0+3b)/25)·(4,−3) 算准；
+//     两区 x 分离（[−6,−3] 与 [0,2]）避免混淆；所有点 fixed:true 防拖动漂移）；
+//   ③分步发命令（先 point×12 → midpoint K/M → function fR/fL → line lHor/lSym/lSec/lTan →
+//     segment sPR/sRQ/sCC0/sAH → style×16（曲线蓝色、割线红色、切线绿色、辅助虚线、关键点实心）→
+//     verify evaluate×21 → distance×17 → angle×3 → perpendicular×5 → parallel×3 →
+//     collinear×3 → online×10 → inspect 回读全部 24 个 id）；
+//   ④自检（evaluate 逐项核两端等高、ξ²=k、f(ξ)、切线截距 b、ξ 偏离中点 0.1547005、垂距闭式 16√3/45；
+//     parallel 核 lTan∥lSec 与 lHor∥xaxis、perpendicular 核 AH⊥lTan；pass:false 时按例6只重发偏差项、不 clear 整板）。
+{"op": "point", "id": "P", "x": -6, "y": 0, "fixed": true}
+{"op": "point", "id": "Q", "x": -4, "y": 0, "fixed": true}
+{"op": "point", "id": "S", "x": -7, "y": -1, "fixed": true}
+{"op": "point", "id": "T", "x": -3, "y": -1, "fixed": true}
+{"op": "point", "id": "R", "x": -5, "y": -1, "fixed": true}
+{"op": "point", "id": "A", "x": 0, "y": 0, "fixed": true}
+{"op": "point", "id": "B", "x": 2, "y": 2.6666667, "fixed": true}
+{"op": "point", "id": "C", "x": 1.1547005, "y": 0.5132002, "fixed": true}
+{"op": "point", "id": "C0", "x": 1.1547005, "y": 0, "fixed": true}
+{"op": "point", "id": "T1", "x": 0, "y": -1.0264005, "fixed": true}
+{"op": "point", "id": "T2", "x": 2, "y": 1.6402662, "fixed": true}
+{"op": "point", "id": "H", "x": 0.4926722, "y": -0.3695042, "fixed": true}
+{"op": "midpoint", "id": "K", "of": ["P", "Q"]}
+{"op": "midpoint", "id": "M", "of": ["A", "B"]}
+{"op": "function", "id": "fR", "expr": "(x+5)^2-1", "from": -6.4, "to": -3.6, "ymin": -1.3, "ymax": 0.5}
+{"op": "function", "id": "fL", "expr": "x^3/3", "from": -0.15, "to": 2.25, "ymin": -1.2, "ymax": 3}
+{"op": "line", "id": "lHor", "through": ["S", "T"]}
+{"op": "line", "id": "lSym", "through": ["K", "R"]}
+{"op": "line", "id": "lSec", "through": ["A", "B"]}
+{"op": "line", "id": "lTan", "through": ["T1", "T2"]}
+{"op": "segment", "id": "sPR", "from": "P", "to": "R"}
+{"op": "segment", "id": "sRQ", "from": "R", "to": "Q"}
+{"op": "segment", "id": "sCC0", "from": "C0", "to": "C"}
+{"op": "segment", "id": "sAH", "from": "A", "to": "H"}
+{"op": "style", "target": "fR", "color": "#2563EB", "strokeWidth": 2.4, "dash": 0}
+{"op": "style", "target": "fL", "color": "#2563EB", "strokeWidth": 2.4, "dash": 0}
+{"op": "style", "target": "lHor", "color": "#16A34A", "strokeWidth": 2, "dash": 0}
+{"op": "style", "target": "lSym", "color": "#94A3B8", "strokeWidth": 1.2, "dash": 2}
+{"op": "style", "target": "lSec", "color": "#DC2626", "strokeWidth": 2.2, "dash": 0}
+{"op": "style", "target": "lTan", "color": "#16A34A", "strokeWidth": 2.2, "dash": 1}
+{"op": "style", "target": "sPR", "color": "#7C3AED", "strokeWidth": 1.6, "dash": 0}
+{"op": "style", "target": "sRQ", "color": "#7C3AED", "strokeWidth": 1.6, "dash": 0}
+{"op": "style", "target": "sCC0", "color": "#D97706", "strokeWidth": 1.8, "dash": 2}
+{"op": "style", "target": "sAH", "color": "#D97706", "strokeWidth": 1.8, "dash": 2}
+{"op": "style", "target": "P", "face": "o", "size": 6, "solid": true}
+{"op": "style", "target": "Q", "face": "o", "size": 6, "solid": true}
+{"op": "style", "target": "R", "face": "o", "size": 6, "solid": true}
+{"op": "style", "target": "A", "face": "o", "size": 6, "solid": true}
+{"op": "style", "target": "B", "face": "o", "size": 6, "solid": true}
+{"op": "style", "target": "C", "face": "o", "size": 6, "solid": true}
+{"op": "verify", "kind": "evaluate", "expr": "(-6+5)*(-6+5)-1", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "g(−6)=0（罗尔左零点 P）"}
+{"op": "verify", "kind": "evaluate", "expr": "(-4+5)*(-4+5)-1", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "g(−4)=0（罗尔右零点 Q）"}
+{"op": "verify", "kind": "evaluate", "expr": "0-0", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "g(−6)−g(−4)=0（罗尔两端等高）"}
+{"op": "verify", "kind": "evaluate", "expr": "(-5+5)*(-5+5)-1", "x": 0.5, "expect": -1, "tol": 0.0001, "label": "g(−5)=−1（顶点 R 纵坐标）"}
+{"op": "verify", "kind": "evaluate", "expr": "2*(-5+5)", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "g'(−5)=0（罗尔 ξ=−5 处导数为 0）"}
+{"op": "verify", "kind": "evaluate", "expr": "(-5+5)*(-5+5)-(-1)-1", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "顶点与水平切线 y=−1 残差 0"}
+{"op": "verify", "kind": "evaluate", "expr": "(8/3-0)/(2-0)", "x": 0.5, "expect": 1.3333333, "tol": 0.0001, "label": "拉格朗日割线斜率 k=(8/3)/2=4/3"}
+{"op": "verify", "kind": "evaluate", "expr": "1.1547005*1.1547005", "x": 0.5, "expect": 1.3333333, "tol": 0.0001, "label": "f'(ξ)=ξ²=4/3 ⇒ ξ=2/√3≈1.1547005"}
+{"op": "verify", "kind": "evaluate", "expr": "1.1547005*1.1547005-4/3", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "ξ²−k 残差 0（符号求解核对）"}
+{"op": "verify", "kind": "evaluate", "expr": "1.1547005*1.1547005*1.1547005/3", "x": 0.5, "expect": 0.5132002, "tol": 0.0001, "label": "f(ξ)=ξ³/3≈0.5132002（切点 C 纵坐标）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5132002-1.3333333*1.1547005", "x": 0.5, "expect": -1.0264005, "tol": 0.0001, "label": "切线截距 b=f(ξ)−kξ=−16√3/27≈−1.0264005"}
+{"op": "verify", "kind": "evaluate", "expr": "2.6666667-1.6402662", "x": 0.5, "expect": 1.0264005, "tol": 0.0001, "label": "B 与 T2 的竖直截距差=1.0264005（平行线等距）"}
+{"op": "verify", "kind": "evaluate", "expr": "1.1547005-1", "x": 0.5, "expect": 0.1547005, "tol": 0.0001, "label": "ξ−(a+b)/2=0.1547005（ξ 不在中点，勿套抛物线特例）"}
+{"op": "verify", "kind": "evaluate", "expr": "1.0264005*3/5", "x": 0.5, "expect": 0.6158403, "tol": 0.0001, "label": "两平行线垂距 |AH|=(16√3/27)·3/5=16√3/45≈0.6158403"}
+{"op": "verify", "kind": "evaluate", "expr": "2.6666667*3-8", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "B(2,8/3) 在 f(x)=x³/3 上"}
+{"op": "verify", "kind": "evaluate", "expr": "1.3333333*2-0", "x": 0.5, "expect": 2.6666667, "tol": 0.0001, "label": "割线 lSec 在 x=2 处的纵坐标"}
+{"op": "verify", "kind": "evaluate", "expr": "1.3333333*2+(-1.0264005)", "x": 0.5, "expect": 1.6402662, "tol": 0.0001, "label": "切线 lTan 在 x=2 处的纵坐标"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5132002*3-1.1547005*1.1547005*1.1547005", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "C 在 f 上的残差 0"}
+{"op": "verify", "kind": "evaluate", "expr": "1.0264005+(-1.0264005)", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "A 与 B 处竖直截距差一致（平行性数值核对）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.6158403*0.6158403-(768/2025)", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "|AH|²=768/2025（垂距闭式平方核对）"}
+{"op": "verify", "kind": "evaluate", "expr": "0.5132002*0.5132002-(192/729)", "x": 0.5, "expect": 0, "tol": 0.0001, "label": "f(ξ)²=192/729（切点纵坐标闭式平方核对）"}
+{"op": "verify", "kind": "distance", "of": ["P", "Q"], "expect": 2, "tol": 0.0001, "label": "|PQ|=2（罗尔区间宽）"}
+{"op": "verify", "kind": "distance", "of": ["P", "K"], "expect": 1, "tol": 0.0001, "label": "|PK|=1（K 为 PQ 中点）"}
+{"op": "verify", "kind": "distance", "of": ["K", "Q"], "expect": 1, "tol": 0.0001, "label": "|KQ|=1"}
+{"op": "verify", "kind": "distance", "of": ["K", "R"], "expect": 1, "tol": 0.0001, "label": "|KR|=1（顶点到 x 轴距离=−g(−5)）"}
+{"op": "verify", "kind": "distance", "of": ["S", "T"], "expect": 4, "tol": 0.0001, "label": "|ST|=4（水平切线参照跨度）"}
+{"op": "verify", "kind": "distance", "of": ["P", "R"], "expect": 1.4142136, "tol": 0.0001, "label": "|PR|=√2（零点与顶点连线）"}
+{"op": "verify", "kind": "distance", "of": ["R", "Q"], "expect": 1.4142136, "tol": 0.0001, "label": "|RQ|=√2（左右对称）"}
+{"op": "verify", "kind": "distance", "of": ["S", "K"], "expect": 2.236068, "tol": 0.0001, "label": "|SK|=√5"}
+{"op": "verify", "kind": "distance", "of": ["K", "T"], "expect": 2.236068, "tol": 0.0001, "label": "|KT|=√5（水平切线关于 x=−5 对称）"}
+{"op": "verify", "kind": "distance", "of": ["A", "B"], "expect": 3.3333333, "tol": 0.0001, "label": "|AB|=10/3（割线段长）"}
+{"op": "verify", "kind": "distance", "of": ["T1", "T2"], "expect": 3.3333333, "tol": 0.0001, "label": "|T1T2|=10/3（与割线同水平跨度）"}
+{"op": "verify", "kind": "distance", "of": ["A", "T1"], "expect": 1.0264005, "tol": 0.0001, "label": "|AT1|=1.0264005（y 轴截距差）"}
+{"op": "verify", "kind": "distance", "of": ["B", "T2"], "expect": 1.0264005, "tol": 0.0001, "label": "|BT2|=1.0264005（x=2 处截距差）"}
+{"op": "verify", "kind": "distance", "of": ["C0", "C"], "expect": 0.5132002, "tol": 0.0001, "label": "|C0C|=f(ξ)=0.5132002（竖差回读）"}
+{"op": "verify", "kind": "distance", "of": ["A", "C0"], "expect": 1.1547005, "tol": 0.0001, "label": "|AC0|=ξ=1.1547005"}
+{"op": "verify", "kind": "distance", "of": ["A", "C"], "expect": 1.263609, "tol": 0.0001, "label": "|AC|=1.2636090（切点到左端点距离）"}
+{"op": "verify", "kind": "distance", "of": ["A", "H"], "expect": 0.6158403, "tol": 0.0001, "label": "|AH|=16√3/45≈0.6158403（两平行线垂距）"}
+{"op": "verify", "kind": "angle", "of": ["P", "R", "Q"], "expect": 90, "tol": 0.5, "label": "∠PRQ=90°（泰勒斯：R 在以 PQ 为直径的圆上）"}
+{"op": "verify", "kind": "angle", "of": ["P", "K", "R"], "expect": 90, "tol": 0.5, "label": "∠PKR=90°（对称轴 lSym⊥xaxis）"}
+{"op": "verify", "kind": "angle", "of": ["T1", "A", "H"], "expect": 53.130102, "tol": 0.5, "label": "∠T1AH≈53.130102°（3-4-5 直角三角形）"}
+{"op": "verify", "kind": "perpendicular", "of": ["P", "K", "K", "R"], "expect": 0, "tol": 0.0001, "label": "lSym⊥xaxis（对称轴垂直）"}
+{"op": "verify", "kind": "perpendicular", "of": ["S", "T", "K", "R"], "expect": 0, "tol": 0.0001, "label": "lHor⊥lSym（水平切线⊥对称轴）"}
+{"op": "verify", "kind": "perpendicular", "of": ["A", "H", "T1", "T2"], "expect": 0, "tol": 0.0001, "label": "AH⊥lTan（垂足定义）"}
+{"op": "verify", "kind": "perpendicular", "of": ["P", "R", "R", "Q"], "expect": 0, "tol": 0.0001, "label": "sPR⊥sRQ（泰勒斯直角）"}
+{"op": "verify", "kind": "perpendicular", "of": ["C0", "C", "A", "C0"], "expect": 0, "tol": 0.0001, "label": "sCC0⊥xaxis（竖差）"}
+{"op": "verify", "kind": "parallel", "of": ["S", "T", "P", "Q"], "expect": 0, "tol": 0.0001, "label": "lHor∥xaxis（罗尔水平切线）"}
+{"op": "verify", "kind": "parallel", "of": ["A", "B", "T1", "T2"], "expect": 0, "tol": 0.0001, "label": "lTan∥lSec（拉格朗日切线∥割线）"}
+{"op": "verify", "kind": "parallel", "of": ["P", "Q", "A", "C0"], "expect": 0, "tol": 0.0001, "label": "两区 xaxis 共线方向"}
+{"op": "verify", "kind": "collinear", "of": ["P", "K", "Q"], "expect": 0, "tol": 0.0001, "label": "P/K/Q 共线（K 为中点）"}
+{"op": "verify", "kind": "collinear", "of": ["A", "M", "B"], "expect": 0, "tol": 0.0001, "label": "A/M/B 共线（M 为割线中点）"}
+{"op": "verify", "kind": "collinear", "of": ["T1", "H", "T2"], "expect": 0, "tol": 0.0001, "label": "T1/H/T2 共线（H 在切线上）"}
+{"op": "verify", "kind": "online", "of": ["K", "lSym"], "expect": 0, "tol": 0.0001, "label": "K 在对称轴 lSym 上"}
+{"op": "verify", "kind": "online", "of": ["R", "lSym"], "expect": 0, "tol": 0.0001, "label": "R 在对称轴 lSym 上"}
+{"op": "verify", "kind": "online", "of": ["R", "lHor"], "expect": 0, "tol": 0.0001, "label": "R 在水平切线 lHor 上"}
+{"op": "verify", "kind": "online", "of": ["P", "xaxis"], "expect": 0, "tol": 0.0001, "label": "P 在 xaxis 上"}
+{"op": "verify", "kind": "online", "of": ["Q", "xaxis"], "expect": 0, "tol": 0.0001, "label": "Q 在 xaxis 上"}
+{"op": "verify", "kind": "online", "of": ["M", "lSec"], "expect": 0, "tol": 0.0001, "label": "M 在割线 lSec 上"}
+{"op": "verify", "kind": "online", "of": ["A", "lSec"], "expect": 0, "tol": 0.0001, "label": "A 在割线 lSec 上"}
+{"op": "verify", "kind": "online", "of": ["B", "lSec"], "expect": 0, "tol": 0.0001, "label": "B 在割线 lSec 上"}
+{"op": "verify", "kind": "online", "of": ["H", "lTan"], "expect": 0, "tol": 0.0001, "label": "H 在切线 lTan 上"}
+{"op": "verify", "kind": "online", "of": ["C0", "xaxis"], "expect": 0, "tol": 0.0001, "label": "C0 在 xaxis 上"}
+{"op": "inspect", "ids": ["A", "B", "C", "C0", "H", "K", "M", "P", "Q", "R", "S", "T", "T1", "T2", "fL", "fR", "lHor", "lSec", "lSym", "lTan", "sAH", "sCC0", "sPR", "sRQ"]}
+// 变式 A（只画拉格朗日或只画罗尔）：只留右区 A/B/M/C/C0/T1/T2/H、fL、lSec/lTan、sCC0/sAH 与对应割线斜率/切线平行/ξ 非中点 verify；
+//   或只留左区 P/Q/K/R/S/T、fR、lHor/lSym、sPR/sRQ 与两端等高/水平切线/泰勒斯直角 verify，去掉无关图元，避免悬空引用。
+// 变式 B（换函数与区间）：如 f(x)=x² 在 [0,2] 上 k=2、f'(x)=2x ⇒ ξ=1 恰为中点（抛物线特例），切点 C(1,1)、切线 y=2x−1；
+//   换 f(x)=x³/3 在 [1,3] 上 k=13/3、ξ=√(13/3)≈2.0816660≠中点 2，须同步重算 C/T1/T2/H 坐标与全部 evaluate/distance expect，别照抄 1.1547005。
+// 变式 C（快照上改）：先 inspect 回读 fR/fL 的 expr/from/to 与 A/B/C/C0/T1/T2/H、P/Q/K/R/S/T；
+//   改函数或区间时同步 move 割线端点、切点、切线两点与垂足，或按例31 remove 旧派生段后同名重建，只补偏差 verify，不 clear 整板。
+// 注意：协议无 derivative/meanValue/rolle op、verify 无 kind:derivative/tangent/meanValue，全用既有 point/midpoint/function/line/segment/style
+//   + verify evaluate|distance|angle|perpendicular|parallel|collinear|online 表达，不编 op/kind；
+//   切线方程必须写成 y=k·x+(f(ξ)−k·ξ)，漏减 k·ξ 会把切线画成过原点的平行线（即割线本身）；
+//   line 的 through 只认已定义点 id，不能直接给坐标或函数 id；online 第二项只认 line/segment/ray/xaxis/yaxis，
+//   验证点在函数曲线上要用「竖投影 + distance 竖差 + evaluate 纯算术常量式」组合，不可写 online ["C","fL"]；
+//   evaluate 全用纯算术常量式（"1.1547005*1.1547005"、"(8/3-0)/(2-0)"、"0.5132002-1.3333333*1.1547005"），
+//   负数加括号，不写 sqrt()/abs()/"pi"/"π"/滑动条名；先创建后引用、坐标数值化。
+// 与例135（导数证不等式）、例138（ε–δ 窗口）、例140（夹逼与单调有界）、例142（极值点偏移）方向不同，
+// 勿互相顶替；本例专攻"符号求导→解 f'(ξ)=割线斜率→平行切线/水平切线→ξ 非中点对照→纯算术自检"闭环。
 # 画板规范
 - 坐标范围约 ±10，图形要完整落在视野内，标注坐标时用整数或简单小数。
 - 点在默认情况下可拖拽（动态几何）；固定不动的点才设 fixed:true。

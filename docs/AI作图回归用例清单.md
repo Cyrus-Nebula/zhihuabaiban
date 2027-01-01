@@ -3771,3 +3771,32 @@
 - 数值全经 Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 26 项 evaluate、20 项 distance、2 项 angle 与 20 项关系断言（共 68 项 verify）全对；115 条命令白名单与依赖顺序校验通过。
 - 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
 
+
+## 用例 313（第一百二十七轮 · 例150 · 罗尔定理与拉格朗日中值定理：割线—平行切线、水平切线、ξ 未必是中点）
+- 自然语言：画出拉格朗日中值定理与罗尔定理的几何意义，说明为什么切点横坐标不一定在区间中点。
+- 期望行为：
+  - 先读状态→规划（脑内符号求导）：左区罗尔 g(x)=(x+5)²−1 在 [−6,−4]，g(−6)=g(−4)=0，g'(x)=2(x+5) ⇒ ξ=−5，切点 R(−5,−1) 水平切线 lHor: y=−1，K(−5,0)=midpoint(P,Q) 为对称轴 x=−5 与 x 轴交点，|PR|=|RQ|=√2≈1.4142136、∠PRQ=90°；右区拉格朗日 f(x)=x³/3 在 [0,2]，A(0,0)/B(2,8/3≈2.6666667)，割线斜率 k=4/3≈1.3333333，f'(x)=x² ⇒ ξ=2/√3≈1.1547005（≠ 中点 M 横坐标 1，偏离 0.1547005），切点 C(1.1547005,0.5132002)，切线 lTan: y=(4/3)x−16√3/27≈(4/3)x−1.0264005 过 T1(0,−1.0264005)/T2(2,1.6402662)，A 到 lTan 垂足 H(0.4926722,−0.3695042)，两平行线垂距 |AH|=16√3/45≈0.6158403，|AB|=|T1T2|=10/3≈3.3333333；所有点 fixed:true。
+  - 命令序列：`point×12` → `midpoint K/M×2` → `function fR/fL×2` → `line lHor/lSym/lSec/lTan×4` → `segment sPR/sRQ/sCC0/sAH×4` → `style×16` → `verify evaluate×21`（纯算术常量式核两端等高、ξ²=k、f(ξ)、切线截距 b、ξ 偏离中点、垂距闭式）→ `distance×17` → `angle×3`（∠PRQ=90°、∠PKR=90°、∠T1AH≈53.130102°）→ `perpendicular×5` → `parallel×3`（含 lTan∥lSec 核心结论）→ `collinear×3` → `online×10` → `inspect` 回读 24 个 id。
+  - 注意：切线截距必须为 f(ξ)−k·ξ，漏减 k·ξ 会与割线重合；line through 只认已定义点 id；online 第二项不认 function id，验证 C 在 fL 上用竖投影 C0 + distance |C0C| + evaluate；evaluate 全用纯算术常量式（"1.1547005*1.1547005"、"(8/3-0)/(2-0)"），不写 sqrt()/abs()/"pi"/"π"/滑动条名；先创建后引用、坐标数值化。
+- 判定要点：协议无 derivative/meanValue/rolle op、verify 无 kind:derivative/tangent/meanValue，靠 point/midpoint/function/line/segment/style + verify evaluate/distance/angle/perpendicular/parallel/collinear/online 表达，不编 op/kind；必须同时体现「罗尔端点等高⇒水平切线」与「ξ 不必是中点（反例 f(x)=x³/3）」，与例135/138/140/142 导数主题区分。
+
+## 用例 314（第一百二十七轮 · 例150 变式 · 只画单一中值定理 / 换函数区间 / 快照上改）
+- 自然语言变式：①只画拉格朗日或只画罗尔；②换函数与区间（含抛物线特例 ξ=中点）；③已有图快照上改。
+- 期望行为：
+  - 变式 A（只画一种）：只留右区 A/B/M/C/C0/T1/T2/H、fL、lSec/lTan、sCC0/sAH 与割线斜率/平行切线/ξ 非中点 verify；或只留左区 P/Q/K/R/S/T、fR、lHor/lSym、sPR/sRQ 与两端等高/水平切线/泰勒斯直角 verify，去掉无关图元，避免悬空引用。
+  - 变式 B（换函数与区间）：如 f(x)=x² 在 [0,2] 上 k=2、f'(x)=2x ⇒ ξ=1 恰为中点（抛物线特例），C(1,1)、切线 y=2x−1；如 f(x)=x³/3 在 [1,3] 上 k=13/3、ξ=√(13/3)≈2.0816660≠中点 2；须同步重算 C/T1/T2/H 坐标与全部 evaluate/distance expect，别照抄 1.1547005 与 −1.0264005。
+  - 变式 C（快照上改）：先 inspect 回读 fR/fL 的 expr/from/to 与 A/B/C/C0/T1/T2/H、P/Q/K/R/S/T；改函数或区间时同步 move 割线端点、切点、切线两点与垂足，或按例31 remove 旧派生段后同名重建，只补偏差 verify，不 clear 整板。
+- 判定要点：抛物线特例 ξ=(a+b)/2 必须标明「仅对二次函数成立」，不可当拉格朗日中值定理通式；改函数或区间时割线、切点、切线、垂足须同步更新，避免旧垂足与新切线不垂直。
+
+## TODO 交接更新（2027-01-01 第一百二十七轮）
+1. [本轮已完成] 例150 罗尔定理与拉格朗日中值定理（割线—平行切线、水平切线、ξ 非中点对照）few-shot + docs 用例 313/314（纯提示词两文件纯追加、0 删改，executor/3D 分支/前端/appId 零改动）。
+2. [已复核] 上一轮 TODO 候选经 grep 在 2D 正文均 0 次独立例题（仅在头部 TODO 点名）："参数方程与摆线/旋轮线"、"中值定理（罗尔/拉格朗日）"、"隐函数求导与切线斜率"；本轮落实第二项，另两项仍为空白点。
+3. [待办] 下一候选 few-shot：动手前 grep 复核——"参数方程与摆线/旋轮线"、"隐函数求导与切线斜率"等空白点；避开例4/15/16/21/23~25/30/34/37/46/50/65/82/87/94/96/98/100/101~150 已覆盖主题与 conic 圆锥曲线轨迹。
+4. [待办] 例150 中 fL/fR 曲线、lTan∥lSec 与垂足 H 在真实 JSXGraph 目视确认（沙箱无头只做结构检查）。
+5. [待办] 自检徽标 DOM / 收敛读数回画需改 js/board.js，非本任务职责。
+
+## 已知限制（第一百二十七轮追加）
+- 例150（用例 313/314）：协议无 derivative/meanValue/rolle op、verify 无 kind:derivative/tangent/meanValue；靠 point/midpoint/function/line/segment/style + verify evaluate/distance/angle/perpendicular/parallel/collinear/online 表达，不编 op/kind。
+- evaluate 全用纯算术常量式（"1.1547005*1.1547005"、"(8/3-0)/(2-0)"、"0.5132002-1.3333333*1.1547005"），不写 sqrt()/abs()/"pi"/"π"/滑动条名；executor evalExprAt 把 ^→**；online 第二项不认 function id；verify angle 回读 [0,180] 无向角。
+- 数值全经 Python 精确核算 + executor 同款 evalExprAt（Node 22）复核 21 项 evaluate、17 项 distance、3 项 angle 与 21 项关系断言（共 62 项 verify）全对；103 条命令白名单与依赖顺序校验通过。
+- 本轮为纯提示词增量，沙箱无头环境只做文件结构与 2D 白名单一致性检查，不做真实 JSXGraph 渲染目视确认。
