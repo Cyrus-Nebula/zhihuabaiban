@@ -412,3 +412,177 @@ drop function if exists public.set_admin(text);
 --   2. Dashboard → Authentication → CAPTCHA：建议开启 Cloudflare Turnstile / hCaptcha。
 --   3. 提权/降权只改 profiles.role，改完让用户重新登录以刷新 JWT 缓存。
 -- ============================================================================
+
+-- ---------------------------------------------------------------------------
+-- 7) AI 接口限流 / 每日配额 / 全局熔断 / 视频任务归属（A-01 / SEC-01）
+--    存储方案：Supabase 表 + 原子 RPC；RLS 开启且不给 anon/authenticated 任何策略，
+--    仅允许 service_role（Cloudflare Functions 用 SUPABASE_SERVICE_ROLE_KEY 调用）访问。
+--    计数窗口：IP 按分钟（UTC 分钟）、用户与全站按 UTC 日。
+-- ---------------------------------------------------------------------------
+create table if not exists public.ai_rate_limits (
+  bucket       text primary key,
+  window_start bigint not null,
+  count        integer not null default 0 check (count >= 0),
+  updated_at   bigint not null default extract(epoch from now())::bigint
+);
+create index if not exists idx_ai_rate_limits_window on public.ai_rate_limits(window_start);
+alter table public.ai_rate_limits enable row level security;
+revoke all on table public.ai_rate_limits from public, anon, authenticated;
+grant select, insert, update, delete on table public.ai_rate_limits to service_role;
+
+-- 视频（异步生成）任务与创建用户的绑定表：查询 taskId 时校验归属，跨用户一律拒绝
+create table if not exists public.ai_video_tasks (
+  task_id    text primary key,
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  model      text,
+  created_at bigint not null default extract(epoch from now())::bigint
+);
+create index if not exists idx_ai_video_tasks_user on public.ai_video_tasks(user_id);
+alter table public.ai_video_tasks enable row level security;
+revoke all on table public.ai_video_tasks from public, anon, authenticated;
+grant select, insert, update, delete on table public.ai_video_tasks to service_role;
+
+-- 原子消费一次请求：先检查全局熔断 / IP 分钟限流 / 用户每日额度，全部通过才自增
+-- 返回：{ ok:true, ip, user, global } 或 { ok:false, scope:'ip'|'user'|'global', retry_after:秒 }
+create or replace function public.ai_consume_request(
+  p_ip_bucket text,
+  p_user_bucket text,
+  p_global_bucket text,
+  p_ip_limit integer,
+  p_user_limit integer,
+  p_global_limit integer,
+  p_ip_window bigint,
+  p_user_window bigint,
+  p_global_window bigint,
+  p_ip_retry integer default 60,
+  p_user_retry integer default 3600,
+  p_global_retry integer default 3600
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_now_ms bigint := extract(epoch from now()) * 1000;
+  v_ip integer := 0;
+  v_user integer := 0;
+  v_global integer := 0;
+  v_has_user boolean := coalesce(p_user_bucket, '') <> '' and p_user_limit > 0;
+begin
+  -- 顺带清理两天前的过期计数桶
+  delete from public.ai_rate_limits where window_start < v_now_ms - 172800000;
+
+  if p_global_limit > 0 then
+    insert into public.ai_rate_limits (bucket, window_start, count)
+      values (p_global_bucket, p_global_window, 0)
+      on conflict (bucket) do update
+        set count = case when public.ai_rate_limits.window_start = excluded.window_start
+                         then public.ai_rate_limits.count else 0 end,
+            window_start = excluded.window_start;
+    select count into v_global
+      from public.ai_rate_limits where bucket = p_global_bucket for update;
+    if v_global >= p_global_limit then
+      return jsonb_build_object('ok', false, 'scope', 'global', 'retry_after', p_global_retry);
+    end if;
+  end if;
+
+  if p_ip_limit > 0 and coalesce(p_ip_bucket, '') <> '' then
+    insert into public.ai_rate_limits (bucket, window_start, count)
+      values (p_ip_bucket, p_ip_window, 0)
+      on conflict (bucket) do update
+        set count = case when public.ai_rate_limits.window_start = excluded.window_start
+                         then public.ai_rate_limits.count else 0 end,
+            window_start = excluded.window_start;
+    select count into v_ip
+      from public.ai_rate_limits where bucket = p_ip_bucket for update;
+    if v_ip >= p_ip_limit then
+      return jsonb_build_object('ok', false, 'scope', 'ip', 'retry_after', p_ip_retry);
+    end if;
+  end if;
+
+  if v_has_user then
+    insert into public.ai_rate_limits (bucket, window_start, count)
+      values (p_user_bucket, p_user_window, 0)
+      on conflict (bucket) do update
+        set count = case when public.ai_rate_limits.window_start = excluded.window_start
+                         then public.ai_rate_limits.count else 0 end,
+            window_start = excluded.window_start;
+    select count into v_user
+      from public.ai_rate_limits where bucket = p_user_bucket for update;
+    if v_user >= p_user_limit then
+      return jsonb_build_object('ok', false, 'scope', 'user', 'retry_after', p_user_retry);
+    end if;
+  end if;
+
+  -- 各项均未超限：统一自增（同一事务内持有行锁，并发请求不会超发）
+  update public.ai_rate_limits
+     set count = count + 1, updated_at = extract(epoch from now())::bigint
+   where bucket = p_global_bucket and p_global_limit > 0 and window_start = p_global_window;
+  update public.ai_rate_limits
+     set count = count + 1, updated_at = extract(epoch from now())::bigint
+   where bucket = p_ip_bucket and p_ip_limit > 0 and window_start = p_ip_window;
+  if v_has_user then
+    update public.ai_rate_limits
+       set count = count + 1, updated_at = extract(epoch from now())::bigint
+     where bucket = p_user_bucket and window_start = p_user_window;
+  end if;
+
+  return jsonb_build_object(
+    'ok', true,
+    'ip', v_ip + 1,
+    'user', case when v_has_user then v_user + 1 else 0 end,
+    'global', v_global + 1
+  );
+end;
+$$;
+
+-- 登记视频任务归属（幂等：同一 taskId 只记录第一个创建者）
+create or replace function public.ai_video_task_bind(
+  p_task_id text,
+  p_user_id uuid,
+  p_model text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_owner uuid;
+begin
+  if coalesce(p_task_id, '') = '' or p_user_id is null then
+    return jsonb_build_object('ok', false, 'error', 'bad_args');
+  end if;
+  insert into public.ai_video_tasks (task_id, user_id, model)
+    values (p_task_id, p_user_id, p_model)
+    on conflict (task_id) do nothing;
+  select user_id into v_owner from public.ai_video_tasks where task_id = p_task_id;
+  return jsonb_build_object('ok', true, 'owner', v_owner::text);
+end;
+$$;
+
+-- 查询视频任务归属用户（无记录返回 null）
+create or replace function public.ai_video_task_owner(p_task_id text)
+returns jsonb
+language plpgsql
+security definer
+stable
+set search_path = public
+as $$
+declare
+  v_owner uuid;
+begin
+  select user_id into v_owner from public.ai_video_tasks where task_id = p_task_id;
+  return jsonb_build_object('owner', v_owner::text);
+end;
+$$;
+
+revoke all on function public.ai_consume_request(text, text, text, integer, integer, integer, bigint, bigint, bigint, integer, integer, integer) from public, anon, authenticated;
+grant execute on function public.ai_consume_request(text, text, text, integer, integer, integer, bigint, bigint, bigint, integer, integer, integer) to service_role;
+
+revoke all on function public.ai_video_task_bind(text, uuid, text) from public, anon, authenticated;
+grant execute on function public.ai_video_task_bind(text, uuid, text) to service_role;
+
+revoke all on function public.ai_video_task_owner(text) from public, anon, authenticated;
+grant execute on function public.ai_video_task_owner(text) to service_role;

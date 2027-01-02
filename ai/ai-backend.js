@@ -29,6 +29,9 @@ import {
   fetchWithTimeout, UpstreamError, timeoutFromEnv, linkSignal,
   DEFAULT_TIMEOUT_MS,
 } from './upstream.js';
+import { readJsonLimited, payloadErrorResponse } from './shared/request.js';
+
+const MAX_RUN_REQUEST_BYTES = 8 * 1024 * 1024;
 
 const DEFAULT_BASE_URL = 'https://open.bigmodel.cn/api/paas/v4';
 
@@ -454,17 +457,22 @@ function createTranslatorStream(upstreamBody, runId, respId, hooks = {}) {
 }
 
 /* ---------- 主入口 ---------- */
-export async function handleAiRun(request, env) {
+export async function handleAiRun(request, env, ctx = {}) {
   const cfg = {
     baseUrl: (env.LLM_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, ''),
     apiKey: env.LLM_API_KEY || '',
   };
 
+  // 入口 guard 已读取并校验过请求体时直接复用，避免重复消费流
   let payload;
-  try {
-    payload = await request.json();
-  } catch {
-    return new Response(JSON.stringify({ error: 'invalid json body' }), { status: 400 });
+  if (ctx && ctx.payload && typeof ctx.payload === 'object') {
+    payload = ctx.payload;
+  } else {
+    try {
+      payload = (await readJsonLimited(request, MAX_RUN_REQUEST_BYTES)).payload;
+    } catch (e) {
+      return payloadErrorResponse(e);
+    }
   }
 
   if (!cfg.apiKey) {

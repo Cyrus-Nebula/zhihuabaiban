@@ -32,6 +32,7 @@ import {
   fetchWithTimeout, readBodyText, UpstreamError, upstreamErrorBody, upstreamErrorStatus,
   timeoutFromEnv, DEFAULT_TIMEOUT_MS, DEFAULT_BODY_TIMEOUT_MS,
 } from './upstream.js';
+import { readJsonLimited, payloadErrorResponse } from './shared/request.js';
 
 // 3D 分支（独立自主 3D 画板任务）：/api/ai/board 同时服务 2D 与 3D 画板，
 // 按 mode 选用不同的系统提示词；2D 主干（BOARD_SYSTEM_PROMPT / extractResult）保持原语义。
@@ -260,12 +261,17 @@ export function resolveBoardMode(payload, message) {
 }
 
 /* ---------- 主入口 ---------- */
-export async function handleBoardAi(request, env) {
+export async function handleBoardAi(request, env, ctx = {}) {
+  // 入口 guard 已读取并校验过请求体时直接复用，避免重复消费流
   let payload;
-  try {
-    payload = await request.json();
-  } catch {
-    return json({ ok: false, error: 'invalid json body' }, 400);
+  if (ctx && ctx.payload && typeof ctx.payload === 'object') {
+    payload = ctx.payload;
+  } else {
+    try {
+      payload = (await readJsonLimited(request, 8 * 1024 * 1024)).payload;
+    } catch (e) {
+      return payloadErrorResponse(e);
+    }
   }
 
   // 模型优先级：前端下拉框（白名单校验）> 环境变量 LLM_MODEL > 内置默认

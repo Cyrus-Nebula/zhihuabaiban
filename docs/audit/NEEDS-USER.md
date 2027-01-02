@@ -4,6 +4,7 @@
 
 ## 待用户确认/操作
 
+- [ ] **执行新版 `supabase/setup.sql`（A-01 线上验收前置）**：登录 Supabase Dashboard → SQL Editor，重新粘贴并 Run 整个 `supabase/setup.sql`（增量新增 `ai_rate_limits`、`ai_video_tasks` 两张表，以及 `ai_consume_request`、`ai_video_task_bind`、`ai_video_task_owner` 三个 RPC；两表开启 RLS 且不向 anon/authenticated 开放任何策略，仅 service_role 可访问）。未执行前 AI 接口会因 RPC 不存在按 fail-closed 返回 503（不会绕过鉴权、也不会消耗 LLM 额度）。同时确认 Cloudflare Pages 生产环境已配置 `SUPABASE_URL` 与新的 `sb_secret_...` `SUPABASE_SERVICE_ROLE_KEY` 并重新部署，之后再做线上验收：匿名 POST 三个 AI 接口返回 401、登录后正常、超额 429、熔断生效。
 - [ ] **Supabase Dashboard → Authentication 认证策略决定**（A-07 / DB-02 需记录核验）：
   - Confirm email：当前 `mailer_autoconfirm=true`（免邮箱验证，注册后直接可登录）。是否保持？开启后注册需邮箱验证。
   - CAPTCHA / Attack Protection：是否启用 hCaptcha / Turnstile（Dashboard 内查看并决定）。

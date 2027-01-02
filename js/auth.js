@@ -64,6 +64,34 @@ window.Auth = (function () {
     auth: { flowType: 'pkce' },
   });
 
+  // A-01：本站 /api/ai/* 已在服务端强制登录鉴权，这里统一给同源 AI 请求补上当前会话的
+  // Authorization: Bearer <access_token>，避免各页面调用点重复改代码（未登录时不加，由服务端 401）。
+  (function attachAiAuth() {
+    if (typeof window.fetch !== 'function') return;
+    const rawFetch = window.fetch.bind(window);
+    const isAiUrl = (u) => {
+      try {
+        const url = new URL(String(u), location.href);
+        return url.origin === location.origin && /^\/api\/ai\//.test(url.pathname);
+      } catch (_) { return false; }
+    };
+    window.fetch = async function (input, init) {
+      try {
+        const url = typeof input === 'string' ? input : (input && input.url);
+        if (url && isAiUrl(url)) {
+          const { data } = await supabase.auth.getSession();
+          const token = data && data.session && data.session.access_token;
+          if (token) {
+            const headers = new Headers((init && init.headers) || (input && input.headers) || {});
+            if (!headers.has('Authorization')) headers.set('Authorization', 'Bearer ' + token);
+            init = Object.assign({}, init || {}, { headers });
+          }
+        }
+      } catch (_) { /* 会话读取失败时保持原请求，由服务端返回 401 */ }
+      return rawFetch(input, init);
+    };
+  })();
+
   const state = { user: null, ready: false };
   const listeners = [];
 

@@ -32,6 +32,10 @@ import {
   fetchWithTimeout, readBodyText, UpstreamError, upstreamErrorBody, upstreamErrorStatus,
   timeoutFromEnv, DEFAULT_TIMEOUT_MS, DEFAULT_BODY_TIMEOUT_MS,
 } from './upstream.js';
+import { readJsonLimited, payloadErrorResponse } from './shared/request.js';
+import { bindVideoTask, getVideoTaskOwner } from './shared/limits.js';
+
+const MAX_GENERATE_REQUEST_BYTES = 64 * 1024;
 
 const DEFAULT_GENERATION_BASE_URL = 'https://open.bigmodel.cn/api/paas/v4';
 const MAX_PROMPT = 2000;
@@ -184,12 +188,17 @@ function rememberTask(key, taskId) {
 }
 
 /* ---------- 主入口 ---------- */
-export async function handleGenerate(request, env) {
+export async function handleGenerate(request, env, ctx = {}) {
+  // 入口 guard 已读取并校验过请求体时直接复用，避免重复消费流
   let payload;
-  try {
-    payload = await request.json();
-  } catch {
-    return json({ ok: false, error: 'invalid json body' }, 400);
+  if (ctx && ctx.payload && typeof ctx.payload === 'object') {
+    payload = ctx.payload;
+  } else {
+    try {
+      payload = (await readJsonLimited(request, MAX_GENERATE_REQUEST_BYTES)).payload;
+    } catch (e) {
+      return payloadErrorResponse(e);
+    }
   }
 
   const baseUrl = (env.GENERATION_BASE_URL || DEFAULT_GENERATION_BASE_URL).replace(/\/+$/, '');
@@ -230,6 +239,20 @@ export async function handleGenerate(request, env) {
     if (!model.async) return json({ ok: false, error: '该模型同步返回结果，无需查询任务' }, 400);
     const taskId = String(payload.taskId || '').trim().slice(0, 200);
     if (!taskId) return json({ ok: false, error: 'taskId 不能为空' }, 400);
+
+    // 任务与创建用户绑定：只能查询自己创建的异步任务（跨用户 taskId 一律拒绝）
+    const userId = ctx && ctx.userId ? String(ctx.userId) : '';
+    if (userId) {
+      let owner = '';
+      try {
+        owner = await getVideoTaskOwner(env, taskId);
+      } catch {
+        return json({ ok: false, code: 'SECURITY_BACKEND_UNAVAILABLE', error: '任务归属校验服务暂时不可用，请稍后重试' }, 503);
+      }
+      if (!owner || owner.toLowerCase() !== userId.toLowerCase()) {
+        return json({ ok: false, code: 'TASK_NOT_FOUND', error: '视频任务不存在或无权查询' }, 404);
+      }
+    }
 
     const url = baseUrl + model.resultPath + encodeURIComponent(taskId);
     let r;
@@ -284,7 +307,9 @@ export async function handleGenerate(request, env) {
   // 视频（异步模型）创建前先查幂等登记：命中就直接复用原 taskId，绝不重复建任务
   let idemKey = '';
   if (model.async && action === 'create') {
-    idemKey = idempotencyKeyOf(model.id, payload);
+    // 幂等键按用户隔离，避免不同用户同提示词命中同一 taskId
+    const scope = ctx && ctx.userId ? 'u|' + ctx.userId + '|' : '';
+    idemKey = scope + idempotencyKeyOf(model.id, payload);
     const existing = lookupTask(idemKey, dedupeTtlMs);
     if (existing) {
       return json({
@@ -335,6 +360,17 @@ export async function handleGenerate(request, env) {
   const taskId = pickTaskId(data);
   if (!taskId) return json({ ok: false, error: '已提交但未拿到任务号，请重试' }, 200);
   if (idemKey) rememberTask(idemKey, taskId);
+  const bindUserId = ctx && ctx.userId ? String(ctx.userId) : '';
+  if (bindUserId) {
+    try {
+      await bindVideoTask(env, { taskId, userId: bindUserId, model: model.id });
+    } catch (e) {
+      if (e && e.code === 'TASK_CONFLICT') {
+        return json({ ok: false, code: 'TASK_CONFLICT', error: '视频任务归属冲突，请重试' }, 409);
+      }
+      return json({ ok: false, code: 'SECURITY_BACKEND_UNAVAILABLE', error: '任务登记失败，请稍后重试' }, 503);
+    }
+  }
   return json({
     ok: true,
     kind: 'video',
