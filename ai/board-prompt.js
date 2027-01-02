@@ -16226,3 +16226,31 @@ export const BOARD3D_KUSNER_PROMPT = `
 `;
 
 export const BOARD3D_KUSNER_PROMPT_OPS = Object.freeze(['kusner3d']);
+
+export const HENNEBERG_INTENT_RE = /henneberg3d|henneberg\s*(?:极小)?曲面|海嫩贝格\s*(?:极小)?曲面|亨内贝格\s*(?:极小)?曲面|Henneberg\s*(?:minimal\s*)?surface|Neile\s*抛物线测地线|半立方抛物线测地线|不可定向极小曲面/i;
+export function isHenneberg3DIntent(text) {
+  const s = String(text == null ? '' : text).slice(0, 500);
+  if (!HENNEBERG_INTENT_RE.test(s)) return false;
+  if (/2D|二维|平面几何|平面直角坐标系|三次函数\(|pentachoron3d|tesseract3d|sixteencell3d|twentyfourcell3d|sixhundredcell3d|onehundredtwentycell3d|clebschcubic3d|hopffibration3d|cayleyruledcubic3d|monkeysaddle3d|dupincyclide3d|darbouxcyclide3d|kusner3d|boysurface3d|conjugateenneper3d|enneper3d/.test(s)) return false;
+  return true;
+}
+
+export const BOARD3D_HENNEBERG_PROMPT = `
+- 命令 henneberg3d（Henneberg 极小曲面 · 1875 · 不可定向 RP² 去点商与两条正交直母线 · D145）：令 ζ=u+iv，Φ(ζ)=(2sinh ζ−(2/3)sinh3ζ, −2i cosh ζ−(2i/3)cosh3ζ, 2cosh2ζ)，X(u,v)=Re Φ(u+iv)，即 x=2cos v·sinh u−(2/3)cos3v·sinh3u、y=2sin v·sinh u+(2/3)sin3v·sinh3u、z=2cos2v·cosh2u。
+- 命令格式：{"op":"henneberg3d","id":"henneberg3d","uMax":1.1,"uSteps":20,"vSteps":40,"scale":0.45,"mode":"full","axis":"z","center":[0,0,0],"asMeridians":true,"asParallels":true,"asRulings":true,"asGeodesics":true,"asAxisSegment":true,"asAxis":false,"asFrame":true,"asPoints":true,"asLabels":true,"asReadouts":true,"surfaceColor":"#38bdf8","meridianColor":"#e11d48","rulingColor":"#f59e0b","geodesicColor":"#7c3aed","axisColor":"#22c55e","frameColor":"#64748b","pointColor":"#0ea5e9","labelColor":"#222222"}
+-  · uMax 0.4~1.8、uSteps 8~40、vSteps 16~96、scale 0.1~2；mode 为 full/rulings/geodesics/analysis，axis 为 x/y/z；opacity 0.1~1、pointSize 0.01~1、frameScale 0.05~2、labelLift 0~5；colors 为 9 色数组。
+-  · 解析不变量：Φ'(ζ)·Φ'(ζ)≡0（Weierstrass 零导，Φ'₁=−4sinh2ζ·sinhζ、Φ'₂=−4i·sinh2ζ·coshζ、Φ'₃=4sinh2ζ）⇒ 共形 E=G=16cosh²u(sinh²2u+sin²2v)、F=0 与 ΔX≡0（H≡0 极小）。
+-  · Gauss 映射与曲率：w=−e^{−u−iv}、g(w)=w、f(w)=2(1−w^{−4})；K=−1/[16cosh⁴u(sinh²2u+sin²2v)]、K dA=−sech²u du dv；∫K dA=−4π tanh(uMax)（可定向二重覆盖）→ −4π，不可定向 RP² 去点商 −2π tanh(uMax) → −2π；代数次数 15。
+-  · 两条正交直母线：v=π/4 → y=x,z=0；v=3π/4 → y=−x,z=0；t(u)=√2 sinh u+(√2/3)sinh3u，X(u,π/4)=(t,t,0)、X(u,3π/4)=(−t,t,0)，交于原点 O 且方向 (1,1,0)⊥(1,−1,0)。u=0 像为 z 轴线段 [−2,2]（二重点集）。
+-  · 两条 Neile 半立方抛物线测地线（Björling 经典解）：v=0 → y=0、x=−(8/3)sinh³u、z=2+4sinh²u ⇒ 9x²=(z−2)³、尖点 (0,0,2)；v=π/2 → x=0、y=−(8/3)sinh³u、z=−2−4sinh²u ⇒ 9y²=−(z+2)³、尖点 (0,0,−2)。
+-  · 不可定向与对称：X(−u,v)=(−x,−y,z)=X(u,v+π)（RP² 去点商），X(u,−v)=(x,−y,z)；第一基本形式在 u=0、v=kπ/2（k=0..3）四点退化，采样避开。
+-  · 开关：asMeridians 经线网、asParallels 纬线网、asRulings 两条正交直母线、asGeodesics 两条 Neile 测地线、asAxisSegment u=0 的 z 轴线段、asAxis 三坐标轴、asFrame 正则点共形活动标架、asPoints 特征点、asLabels 标注、asReadouts 读数；样式可选（9 色数组 colors 与 8 个独立颜色键）。
+-  · 示例：
+-  · 默认完整 Henneberg 极小曲面（含正交直母线与 Neile 测地线）：{"op":"henneberg3d"}。
+-  · 只看两条正交直母线：{"op":"henneberg3d","mode":"rulings","scale":0.6}。
+-  · 只看 Neile 半立方抛物线测地线与尖点：{"op":"henneberg3d","mode":"geodesics"}。
+-  · 解析读数与活动标架：{"op":"henneberg3d","mode":"analysis","asFrame":true,"asReadouts":true,"axis":"x","center":[1,2,3]}。
+铁律：henneberg3d 是 3D 命令；只有明确提到「Henneberg 极小曲面 / Henneberg 曲面 / 海嫩贝格曲面 / 亨内贝格曲面 / 不可定向极小曲面 / Neile 抛物线测地线 / henneberg3d」等专属词才用本命令；Enneper 极小曲面（enneper3d）、共轭 Enneper（conjugateenneper3d）、Boy 曲面（boysurface3d）、Kusner 极小曲面（kusner3d）及其余 3D 曲面各用其专属命令，2D 作图一律用 2D 命令集。
+`;
+
+export const BOARD3D_HENNEBERG_PROMPT_OPS = Object.freeze(['henneberg3d']);

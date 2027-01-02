@@ -52,7 +52,7 @@ const norm3 = (a) => Math.hypot(a[0], a[1], a[2]);
 section('A. constants and history contract');
 assert(BOARD3D_OPS.length === 7 && BOARD3D_ALL_OPS.length === 8 && BOARD3D_FULL_OPS.length === 9, 'base contracts 7/8/9');
 assert(COMPLETE_PREFIXES.length === 46 && COMPLETE_PREFIXES[0].length === 10 && COMPLETE_PREFIXES[45].length === 54, 'prefix snapshots 10..54');
-assert(BOARD3D_ALL_CMDS.length === 144 && BOARD3D_ALL_CMDS[139] === 'clebschcubic3d'
+assert(BOARD3D_ALL_CMDS.length === 145 && BOARD3D_ALL_CMDS[139] === 'clebschcubic3d'
   && BOARD3D_ALL_CMDS[138] === 'onehundredtwentycell3d' && BOARD3D_ALL_CMDS[137] === 'sixhundredcell3d'
   && BOARD3D_ALL_CMDS[136] === 'twentyfourcell3d' && BOARD3D_ALL_CMDS[135] === 'sixteencell3d'
   && BOARD3D_ALL_CMDS[134] === 'tesseract3d' && BOARD3D_ALL_CMDS[133] === 'monkeysaddle3d',
@@ -354,7 +354,7 @@ assert(BOARD3D_CLEBSCH_PROMPT.includes('clebschcubic3d') && BOARD3D_CLEBSCH_PROM
   const n = read('js/board3d-executor.js').split('\n');
   const skip = (l) => l.includes('Canonical 3D command registry');
   assert(isSubseq(h.filter((l) => !skip(l)), n), 'executor history lines preserved, append-only edits');
-  assert(n.some((l) => l.includes('all 144 ops')), 'registry comment updated to 140 ops');
+  assert(n.some((l) => l.includes('all 145 ops')), 'registry comment updated to 140 ops');
 }
 {
   const h = readHead('js/board3d-ai.js').split('\n');

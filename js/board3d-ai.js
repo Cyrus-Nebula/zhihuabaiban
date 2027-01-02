@@ -1186,6 +1186,12 @@ async function send() {
         const m = it.meta || {};
         appendLog('ai', `已画 Kusner 极小曲面（p=${m.p != null ? m.p : '?'}、mode=${m.mode || '?'}、轴=${m.axis || '?'}；${m.ends != null ? m.ends : '?'} 个平面端且渐近平面共点于原点、极半径 ρ=${m.rho != null ? m.rho.toFixed(4) : '?'}、𝒲=8πp=${m.willmore != null ? m.willmore.toFixed(4) : '?'}${m.isRP2 ? `（RP² 商 4πp=${m.rp2Willmore != null ? m.rp2Willmore.toFixed(4) : '?'}）` : ''}、全曲率 ${m.totalCurvature != null ? m.totalCurvature.toFixed(4) : '?'}；零导残差 ${m.maxNullErr != null ? m.maxNullErr.toExponential(2) : '?'}、共 ${m.itemCount != null ? m.itemCount : '?'} 个图元）。`);
       }
+      // Henneberg 极小曲面读数列（数值以画板返回为准）。
+      for (const it of results) {
+        if (!it.ok || it.op !== 'henneberg3d') continue;
+        const m = it.meta || {};
+        appendLog('ai', `已画 Henneberg 极小曲面（uMax=${m.uMax != null ? m.uMax.toFixed(4) : '?'}、mode=${m.mode || '?'}、轴=${m.axis || '?'}；不可定向 RP² 去点商，两条正交直母线 y=±x,z=0 与两条 Neile 抛物线测地线；∫KdA 二重覆盖=${m.totalCurvatureDouble != null ? m.totalCurvatureDouble.toFixed(4) : '?'}、RP² 商=${m.totalCurvatureQuotient != null ? m.totalCurvatureQuotient.toFixed(4) : '?'}；零导残差 ${m.maxNullErr != null ? m.maxNullErr.toExponential(2) : '?'}、有限差分 |H| ${m.maxH != null ? m.maxH.toExponential(2) : '?'}、共 ${m.itemCount != null ? m.itemCount : '?'} 个图元）。`);
+      }
     if (data.message) {
       appendLog('ai', data.message);
       history.push({ role: 'assistant', content: data.message });

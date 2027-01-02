@@ -150,6 +150,7 @@ import { resolveHopfFibration3D } from './board3d-hopffibration.js';
 import { resolvePentachoron3D } from './board3d-pentachoron.js';
 import { resolveDarbouxCyclide3D } from './board3d-darboux.js';
 import { resolveKusner3D } from './board3d-kusner.js';
+import { resolveHenneberg3D } from './board3d-henneberg.js';
 import { num, isId, color, opacity } from './board3d-common.js';
 
 // 2026-11-15 D8 增量：transform3d 增加「ids 批量写法」（不是新 op）。
@@ -848,6 +849,10 @@ export const BOARD3D_DARBOUX_OPS = Object.freeze(['darbouxcyclide3d']);
 // 2027-01-02 D144：kusner3d Kusner 二面体对称极小曲面族与 Morin / Boy 反演 Willmore 曲面；
 // Weierstrass 零导 Φ'·Φ'=0、2p 平面端共点于原点、反演能量 𝒲=8πp（p 奇 RP² 商 4πp）。
 export const BOARD3D_KUSNER_OPS = Object.freeze(['kusner3d']);
+
+// 2027-01-02 D145：henneberg3d Henneberg 极小曲面（不可定向 RP² 去点商、
+// 两条正交直母线 y=±x,z=0、Neile 半立方抛物线测地线、K dA=−sech²u du dv）。
+export const BOARD3D_HENNEBERG_OPS = Object.freeze(['henneberg3d']);
 
 export const BOARD3D_BGS = Object.freeze(['white', 'beige', 'dark']);
 
@@ -4972,6 +4977,33 @@ export function applyBoard3DCommands(commands, api, options = {}) {
           });
           break;
         }
+        case 'henneberg3d': {
+          // Henneberg 极小曲面（不可定向 RP² 去点商）：Φ'·Φ'≡0 ⇒ E=G、F=0、H≡0；
+          // K dA=−sech²u du dv；两条正交直母线 y=±x,z=0 与 Neile 半立方抛物线测地线原子校验。
+          let hbState = {};
+          try { hbState = (a.getState ? a.getState() : {}) || {}; } catch (_) { hbState = {}; }
+          const hb = resolveHenneberg3D(cmd, hbState);
+          if (!hb.ok) {
+            results.push({ op, ok: false, error: hb.error });
+            break;
+          }
+          const hbCreated = [];
+          const hbFailed = [];
+          for (const item of hb.items) {
+            if (known.has(item.id)) { hbFailed.push({ id: item.id, error: 'id 已存在' }); continue; }
+            const addOk = call('add', item);
+            if (addOk === null || addOk === false) { hbFailed.push({ id: item.id, error: '画板新建失败' }); continue; }
+            known.add(item.id);
+            types.set(item.id, item.type);
+            hbCreated.push({ id: item.id, type: item.type });
+          }
+          results.push({
+            op, ok: hbFailed.length === 0 && hbCreated.length > 0,
+            count: hb.items.length, created: hbCreated, meta: hb.meta,
+            ...(hbFailed.length ? { failed: hbFailed } : {}),
+          });
+          break;
+        }
         case 'toruslink3d': {
           // 环面链环 T(p,q)（非互质 d=gcd(p,q) 条分支）：d 条链环折线 + 参考环面线框 +
           // 管心圆 + 对称轴 + 分支起点/环心/管顶 + 分支标注与读数；
@@ -5069,7 +5101,7 @@ export function applyBoard3DCommands(commands, api, options = {}) {
 }
 
 
-/** Canonical 3D command registry (all 144 ops), the single source of truth. */
+/** Canonical 3D command registry (all 145 ops), the single source of truth. */
 export const BOARD3D_ALL_CMDS = Object.freeze([
   'add3d',
   'label3d',
@@ -5215,6 +5247,7 @@ export const BOARD3D_ALL_CMDS = Object.freeze([
   'pentachoron3d',
   'darbouxcyclide3d',
   'kusner3d',
+  'henneberg3d',
 ]);
 
 /**

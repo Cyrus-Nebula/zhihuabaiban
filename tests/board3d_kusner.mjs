@@ -72,9 +72,9 @@ assert(KUSNER_TOL === 1e-9 && KUSNER_COLORS.length === 9 && KUSNER_INVERSION_CEN
 assert(BOARD3D_KUSNER_OPS.length === 1 && BOARD3D_KUSNER_OPS[0] === 'kusner3d' && Object.isFrozen(BOARD3D_KUSNER_OPS), 'ops frozen');
 assert(BOARD3D_DARBOUX_OPS.length === 1 && Object.isFrozen(BOARD3D_DARBOUX_OPS), 'D143 ops intact');
 assert(BOARD3D_OPS && BOARD3D_ALL_OPS && BOARD3D_FULL_OPS && BOARD3D_ALL_CMDS.includes('kusner3d'), 'registry includes new op');
-assert(Object.isFrozen(BOARD3D_ALL_CMDS) && BOARD3D_ALL_CMDS.length === 144 && BOARD3D_ALL_CMDS[143] === 'kusner3d', 'registry 144 ops');
+assert(Object.isFrozen(BOARD3D_ALL_CMDS) && BOARD3D_ALL_CMDS.length === 145 && BOARD3D_ALL_CMDS[143] === 'kusner3d', 'registry 144 ops');
 assert(BOARD3D_ALL_CMDS[142] === 'darbouxcyclide3d' && BOARD3D_ALL_CMDS[141] === 'pentachoron3d' && BOARD3D_ALL_CMDS[140] === 'hopffibration3d', 'history tail intact');
-assert(new Set(BOARD3D_ALL_CMDS).size === 144 && COMPLETE_PREFIXES.length === 46, 'no duplicates, prefix snapshots intact');
+assert(new Set(BOARD3D_ALL_CMDS).size === 145 && COMPLETE_PREFIXES.length === 46, 'no duplicates, prefix snapshots intact');
 
 /* ---------------- B. Weierstrass 解析核心 ---------------- */
 section('B. Weierstrass analytic core: null derivative, conformality, holomorphy');
@@ -335,7 +335,7 @@ assert(BOARD3D_KUSNER_PROMPT.includes('kusner3d') && BOARD3D_KUSNER_PROMPT.inclu
   const n = read('js/board3d-executor.js').split('\n');
   const skip = (l) => l.includes('Canonical 3D command registry');
   assert(isSubseq(h.filter((l) => !skip(l)), n), 'executor history lines preserved, append-only edits');
-  assert(n.some((l) => l.includes('all 144 ops')), 'registry comment updated to 144 ops');
+  assert(n.some((l) => l.includes('all 145 ops')), 'registry comment updated to 144 ops');
   assert(n.some((l) => l.includes("case 'kusner3d'")), 'executor dispatches kusner3d');
 }
 {
