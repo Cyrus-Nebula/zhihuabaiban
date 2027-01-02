@@ -29,7 +29,7 @@ import {
   fetchWithTimeout, UpstreamError, timeoutFromEnv, linkSignal,
   DEFAULT_TIMEOUT_MS,
 } from './upstream.js';
-import { readJsonLimited, payloadErrorResponse } from './shared/request.js';
+import { readJsonLimited, validateRunPayload, payloadErrorResponse } from './shared/request.js';
 
 const MAX_RUN_REQUEST_BYTES = 8 * 1024 * 1024;
 
@@ -469,7 +469,9 @@ export async function handleAiRun(request, env, ctx = {}) {
     payload = ctx.payload;
   } else {
     try {
-      payload = (await readJsonLimited(request, MAX_RUN_REQUEST_BYTES)).payload;
+      const parsed = await readJsonLimited(request, MAX_RUN_REQUEST_BYTES);
+      validateRunPayload(parsed.payload, parsed.rawBytes);
+      payload = parsed.payload;
     } catch (e) {
       return payloadErrorResponse(e);
     }

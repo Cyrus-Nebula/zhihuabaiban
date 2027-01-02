@@ -32,7 +32,7 @@ import {
   fetchWithTimeout, readBodyText, UpstreamError, upstreamErrorBody, upstreamErrorStatus,
   timeoutFromEnv, DEFAULT_TIMEOUT_MS, DEFAULT_BODY_TIMEOUT_MS,
 } from './upstream.js';
-import { readJsonLimited, payloadErrorResponse } from './shared/request.js';
+import { readJsonLimited, validateGeneratePayload, payloadErrorResponse } from './shared/request.js';
 import { bindVideoTask, getVideoTaskOwner } from './shared/limits.js';
 
 const MAX_GENERATE_REQUEST_BYTES = 64 * 1024;
@@ -195,7 +195,9 @@ export async function handleGenerate(request, env, ctx = {}) {
     payload = ctx.payload;
   } else {
     try {
-      payload = (await readJsonLimited(request, MAX_GENERATE_REQUEST_BYTES)).payload;
+      const parsed = await readJsonLimited(request, MAX_GENERATE_REQUEST_BYTES);
+      validateGeneratePayload(parsed.payload);
+      payload = parsed.payload;
     } catch (e) {
       return payloadErrorResponse(e);
     }

@@ -12,6 +12,7 @@ import { handleAiRun } from '../../../ai/ai-backend.js';
 import {
   gateAiRequest, logAiResult, internalErrorResponse, MAX_IMAGE_REQUEST_BYTES,
 } from '../../../ai/shared/gate.js';
+import { validateRunPayload, runPayloadHasImage } from '../../../ai/shared/request.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -20,7 +21,8 @@ export async function onRequestPost(context) {
     const gate = await gateAiRequest(request, env, {
       endpoint: 'run',
       maxBytes: MAX_IMAGE_REQUEST_BYTES,
-      kindOf: () => ({ kind: 'chat2d' }),
+      validate: validateRunPayload,
+      kindOf: (payload) => ({ kind: runPayloadHasImage(payload) ? 'image' : 'chat2d' }),
     });
     if (!gate.ok) return gate.response;
     const res = await handleAiRun(request, env, gate.ctx);

@@ -9,6 +9,7 @@ import { handleBoardAi, resolveBoardMode } from '../../../ai/board-backend.js';
 import {
   gateAiRequest, logAiResult, internalErrorResponse, MAX_IMAGE_REQUEST_BYTES,
 } from '../../../ai/shared/gate.js';
+import { validateBoardPayload } from '../../../ai/shared/request.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -17,6 +18,7 @@ export async function onRequestPost(context) {
     const gate = await gateAiRequest(request, env, {
       endpoint: 'board',
       maxBytes: MAX_IMAGE_REQUEST_BYTES,
+      validate: validateBoardPayload,
       kindOf: (payload) => {
         if (typeof payload.image === 'string' && payload.image) return { kind: 'image' };
         const mode = resolveBoardMode(payload, String(payload.message || '').trim());

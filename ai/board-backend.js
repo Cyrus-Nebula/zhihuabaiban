@@ -32,7 +32,7 @@ import {
   fetchWithTimeout, readBodyText, UpstreamError, upstreamErrorBody, upstreamErrorStatus,
   timeoutFromEnv, DEFAULT_TIMEOUT_MS, DEFAULT_BODY_TIMEOUT_MS,
 } from './upstream.js';
-import { readJsonLimited, payloadErrorResponse } from './shared/request.js';
+import { readJsonLimited, validateBoardPayload, payloadErrorResponse } from './shared/request.js';
 
 // 3D 分支（独立自主 3D 画板任务）：/api/ai/board 同时服务 2D 与 3D 画板，
 // 按 mode 选用不同的系统提示词；2D 主干（BOARD_SYSTEM_PROMPT / extractResult）保持原语义。
@@ -268,7 +268,9 @@ export async function handleBoardAi(request, env, ctx = {}) {
     payload = ctx.payload;
   } else {
     try {
-      payload = (await readJsonLimited(request, 8 * 1024 * 1024)).payload;
+      const parsed = await readJsonLimited(request, 8 * 1024 * 1024);
+      validateBoardPayload(parsed.payload, parsed.rawBytes);
+      payload = parsed.payload;
     } catch (e) {
       return payloadErrorResponse(e);
     }

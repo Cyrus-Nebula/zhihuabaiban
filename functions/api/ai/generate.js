@@ -17,6 +17,7 @@ import {
 import {
   gateAiRequest, logAiResult, internalErrorResponse, MAX_GENERATE_REQUEST_BYTES,
 } from '../../../ai/shared/gate.js';
+import { validateGeneratePayload } from '../../../ai/shared/request.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -25,6 +26,7 @@ export async function onRequestPost(context) {
     const gate = await gateAiRequest(request, env, {
       endpoint: 'generate',
       maxBytes: MAX_GENERATE_REQUEST_BYTES,
+      validate: validateGeneratePayload,
       kindOf: (payload) => {
         const action = payload.action === 'query' ? 'query' : 'create';
         const modelId = resolveGenerationModel(payload.model) || DEFAULT_GENERATION_MODEL;
