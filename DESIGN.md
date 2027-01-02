@@ -130,7 +130,7 @@
 - **登录方式**：邮箱 + 密码，由 Supabase Auth 托管密码哈希与会话；可选开启 Google / GitHub 第三方登录（`signInWithOAuth`）。
 - **登录态**：Supabase 签发会话（access + refresh token），前端 `supabase-js` 自动管理并持久化到 localStorage；`onAuthStateChange` 同步给前端 `Auth`，`Auth.me()` 读取当前 `profiles` 行（角色 / 会员）。
 - **权限模型**：表级由 RLS 兜底——`boards` 仅本人可读写；`activation_codes` 客户端完全不可直读。高权限操作走数据库 `SECURITY DEFINER` 存储过程（`redeem_activation_code` / `admin_*` / `delete_self_account`），每个管理员过程内首行 `if not public.is_admin() then raise exception 'forbidden'` 守卫。
-- **管理员判定**：`admin_emails()` 白名单（默认含 `3616927242@qq.com`）；`handle_new_user` 触发器在注册时按名单把 `profiles.role` 置为 `admin`。也可用 `set_admin('邮箱')` 提存量账号。
+- **管理员判定**：Supabase `profiles.role = 'admin'`（`is_admin()` 查询当前用户的 `profiles.role`）。提权/降权只在 Supabase Dashboard → Table Editor → `profiles` 改 `role`，改完让用户重新登录刷新 JWT。`admin_emails()` 仅作人工核对名单，不参与注册触发器；新用户注册一律 `role='user'`（`handle_new_user` 固定写入）；`set_admin()` 已删除。
 - **账号自管理**（已登录下拉菜单）：`修改密码`（`updateUser`）、`删除账号`（调用 `delete_self_account` → 级联删 `profiles` / `boards`），改密即所有旧会话失效。
 - **密钥边界**：`SUPABASE_URL` + anon key 写进前端 `js/supabase-config.js`（可公开，靠 RLS 兜底）；`service_role` 仅存 Supabase 侧、**不进仓库、不进 Cloudflare 环境变量**。会员/管理算法在数据库存储过程里，仓库保持 public 也不暴露。
 - **画板云端存储**：Supabase Postgres `boards` 表，以 `user_id` 做账户隔离；本地 localStorage 仍是工作副本，云端为备份/同步源。
@@ -146,8 +146,8 @@
 
 ### 管理员权限
 
-- 管理员由 `supabase/setup.sql` 的 `admin_emails()` 白名单决定（或 `set_admin('邮箱')` 提存量账号），非环境变量。
-- 新用户注册时 `handle_new_user` 触发器按名单自动把 `profiles.role` 提升为 `'admin'` 并落库。
+- 管理员由 Supabase `profiles.role = 'admin'` 决定（Dashboard → Table Editor → `profiles` 手工改 `role`，改完重新登录刷新 JWT），非环境变量；`admin_emails()` 仅作人工核对，不参与注册触发器；`set_admin()` 已删除。
+- 新用户注册时 `handle_new_user` 触发器固定写入 `role='user'`、`membership='none'`，不按邮箱自动提权。
 - 管理后台 `admin.html` 调用 `Auth.me()` 校验 `role==='admin'`，非管理员显示拦截页；面板经 `Auth.admin*` 接口调用 `admin_*` 存储过程：生成/列出激活码、列出全部用户（邮箱/角色/会员/注册时间）。
 
 ### 第三方登录（Supabase Auth Providers）

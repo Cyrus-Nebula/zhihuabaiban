@@ -122,7 +122,7 @@ LLM_API_KEY=你的key node server/local-proxy.mjs
    | `LLM_BASE_URL` | `https://open.bigmodel.cn/api/paas/v4` | 否 |
    | `GENERATION_BASE_URL` | 生成端点前缀，默认固定为智谱 v4（**不取** `LLM_BASE_URL`） | 否 |
 
-   > 账号 / 登录 / 会员 / 管理后台所需的 Supabase 连接（`SUPABASE_URL` + anon key）已写进前端 `js/supabase-config.js`，管理员邮箱白名单在 `supabase/setup.sql` 的 `admin_emails()` 里维护——都不进 Cloudflare 环境变量、不进公开仓库的生产密钥。`service_role` 仅存在于 Supabase 侧。
+   > 账号 / 登录 / 会员 / 管理后台所需的 Supabase 连接（`SUPABASE_URL` + anon key）已写进前端 `js/supabase-config.js`；管理员身份由 Supabase `profiles.role` 决定（`admin_emails()` 仅作人工核对，不参与注册触发器）——都不进 Cloudflare 环境变量、不进公开仓库的生产密钥。`service_role` 仅存在于 Supabase 侧。
 
 3. 保存后 **重试部署**（环境变量不会自动应用到旧部署）
 4. `js/config.js` 保持默认（`boardAiEndpoint: '/api/ai/board'` 同域）
@@ -135,7 +135,7 @@ LLM_API_KEY=你的key node server/local-proxy.mjs
 
 1. Supabase 项目（本项目用 `gdurwjynamvzhsacpsna`）→ SQL Editor → 粘贴 `supabase/setup.sql` 全量 → Run（建表 + RLS + 存储过程 + 新用户触发器，可重复运行）
 2. Authentication → Providers 开启需要的第三方登录（本期仅 Google / GitHub）
-3. 管理员邮箱加入 `admin_emails()`（或注册后执行 `select public.set_admin('你的邮箱')`）
+3. 管理员提权：Supabase Dashboard → Table Editor → `profiles` → 把目标账号的 `role` 改成 `admin`，改完让用户重新登录刷新 JWT（新用户注册一律普通 `user`；`admin_emails()` 仅作人工核对，不参与注册触发器）
 
 ## 账号与云端同步（Supabase 托管）
 
@@ -145,7 +145,7 @@ LLM_API_KEY=你的key node server/local-proxy.mjs
 
 **登录门禁**：首页与公开内容可免登录浏览；但新建/打开画板、云端同步、会员中心、激活码、第三方登录等核心功能**必须登录后使用**，未登录时点击会弹出登录框。画板页（`board.html`）对未登录用户显示全屏登录墙，登录后自动解锁。
 
-**后端准备（一次性）**：在 Supabase 控制台跑 `supabase/setup.sql`（建表 + RLS + 存储过程 + 新用户触发器），并开启需要的 OAuth Provider，详见 [`supabase/README.md`](supabase/README.md)。无需在 Cloudflare 配任何账号相关密钥——`SUPABASE_URL` 与 anon key 已内置前端 `js/supabase-config.js`，管理员邮箱白名单在 `admin_emails()` 里维护。
+**后端准备（一次性）**：在 Supabase 控制台跑 `supabase/setup.sql`（建表 + RLS + 存储过程 + 新用户触发器），并开启需要的 OAuth Provider，详见 [`supabase/README.md`](supabase/README.md)。无需在 Cloudflare 配任何账号相关密钥——`SUPABASE_URL` 与 anon key 已内置前端 `js/supabase-config.js`，管理员身份由 Supabase `profiles.role` 决定。
 
 完成后首页右上角出现「登录」，注册即开通账号；画板页「同步到云端」、首页「云端画板」区即可使用。本地仍是工作副本，云端为备份/同步源——即便后端不可用，作图也不受影响。
 
@@ -157,8 +157,8 @@ LLM_API_KEY=你的key node server/local-proxy.mjs
 
 管理员由 Supabase 侧决定，不需要在 Cloudflare 配任何变量：
 
-- 管理员邮箱写进 `supabase/setup.sql` 的 `admin_emails()` 白名单（默认含 `3616927242@qq.com`）。新用户注册时 `handle_new_user` 触发器会按此名单自动把 `profiles.role` 提升为 `admin`，无需改代码。
-- 也可在 SQL Editor 执行 `select public.set_admin('你的邮箱')` 把存量账号提为管理员。
+- 新用户注册一律普通 `user`：`handle_new_user` 触发器固定写入 `role='user'`、`membership='none'`，不按邮箱自动提权。`supabase/setup.sql` 里的 `admin_emails()`（默认含 `3616927242@qq.com`）仅作人工核对名单，不参与注册触发器。
+- 管理员提权/降权统一在 **Supabase Dashboard → Table Editor → `profiles`** 把目标账号的 `role` 改为 `admin`（改回 `user` 即降权），改完让用户重新登录刷新 JWT。仓库与线上已删除临时提权函数 `set_admin()`，不存在客户端可调用的提权入口。
 - 登录后导航菜单出现「管理后台」入口（直达 `admin.html`）。
 - 管理后台调用数据库存储过程（均带 `if not public.is_admin() then raise exception 'forbidden' end if;` 守卫）：① 一键**生成会员激活码**（默认 1 个、最多 50 个）；② 查看激活码列表与状态；③ 查看全部用户（邮箱 / 角色 / 会员 / 注册时间）。
 
