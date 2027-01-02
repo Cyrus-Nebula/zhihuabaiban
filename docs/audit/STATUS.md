@@ -89,3 +89,9 @@
 
 - 验收状态：未完成
 - 验收结论：—
+
+## 线上热修记录（非审计条目，后续泳道不得回退）
+
+- 2027-01-02 `27b8f2a`：所有 HTML 的 `supabase-config.js` 加 `?v=key2`、SW 缓存升 `geora-shell-v5`，修复旧 anon key 被 Service Worker 缓存导致 `Legacy API keys are disabled`。
+- 2027-01-02 `46da4e1`：所有 HTML 的 `js/auth.js` 加 `?v=ai1`、SW 缓存升 `geora-shell-v6`、JS/CSS/HTML 改 network-first（离线回退缓存），修复 A-01 上线后新版 `auth.js` 被旧 SW 缓存锁死、已登录用户 AI 请求不带 `Authorization` 而报「请先登录后再使用 AI 功能」。
+- **约束**：D-07（SW 整改）必须保留「HTML/JS/CSS network-first + 离线回退」与配置/认证脚本的版本参数，避免再次出现部署被旧缓存锁死。
