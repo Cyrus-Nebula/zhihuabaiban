@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "智绘几何：静态动态几何画板（无构建步骤，直接部署仓库根目录）",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "node tests/run-all.mjs",
     "check:smells": "node tools/check-ai-smells.mjs .",
