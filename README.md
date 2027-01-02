@@ -48,7 +48,8 @@
 ├── editor.html / js/editor.js                   路线A：SDK 编辑器页
 ├── vendor/jsxgraphcore.js / jsxgraph.css        JSXGraph 引擎（本地化）
 ├── ai/
-│   ├── models.js        可用模型总清单（对话 + 生成，后端唯一来源）
+│   ├── models.catalog.json  ★ 模型元数据单一来源（对话 + 生成，改这里）
+│   ├── models.js        后端白名单（由 node ai/models.gen.mjs 自动生成）
 │   ├── board-prompt.js   路线B的 AI 系统提示词（命令协议）
 │   ├── board-backend.js  路线B的 AI 后端核心（LLM→JSON 命令）
 │   ├── system-prompt.js  路线A的 AI 系统提示词
@@ -60,7 +61,7 @@
 ├── functions/api/ai/generate.js  线上：生成模型入口
 ├── server/local-proxy.mjs      本地：三个入口的零依赖 Node 代理
 ├── js/config.js                ★ 唯一可能要改的文件
-├── js/models.js                前端模型下拉框清单（经典脚本）
+├── js/models.js                前端模型下拉框清单（经典脚本，自动生成）
 └── css/style.css
 ```
 
@@ -68,7 +69,7 @@
 
 **1. 拿一个当前 LLM Key**（智谱，以下模型全部可用）
 
-打开 [bigmodel.cn](https://bigmodel.cn) 注册 → 控制台 → 「API 密钥」→ 新建，复制那串 `xxx.xxx`。**一个 Key 通用下面全部 9 款模型**。
+打开 [bigmodel.cn](https://bigmodel.cn) 注册 → 控制台 → 「API 密钥」→ 新建，复制那串 `xxx.xxx`。**一个 Key 通用下面全部 8 款模型**。
 
 **A. 对话模型**——走 `/chat/completions`，在首页 / 2D 画板 / 编辑器 / 3D 画板的 AI 面板顶部下拉框随时切换（默认 `glm-4.7-flash`）：
 
@@ -77,13 +78,12 @@
 | `glm-4.7-flash` | 文本 | 200K 上下文，最新最强，**默认** |
 | `glm-4.5-flash` | 文本 | 普惠档位通用文本模型 |
 | `glm-4-flash-250414` | 文本 | 旧版，留着兼容 |
-| `glm-4-flash` | 文本 | 更早的旧版，留着兼容 |
 | `glm-4.6v-flash` | 视觉 | 128K，可上传图片按图复原图形 |
 | `glm-4.1v-thinking-flash` | 视觉 | 带推理的视觉模型，可看图 |
 | `glm-4v-flash` | 视觉 | 轻量视觉模型，可看图 |
 
-名称里带「视觉」的 3 款才显示「📷 图片」上传按钮；白名单以 `ai/models.js` 为唯一来源，`js/models.js` 与之同步。
-`glm-4v-flash` 上下文只有 16K，会被完整的 2D 系统提示词撑爆，后端按 `maxInputTokens` 自动裁剪输入（保留输出格式与命令协议、图片规则，省略中间示例），其余 6 款不裁剪。
+名称里带「视觉」的 3 款才显示「📷 图片」上传按钮；模型清单的唯一来源是 `ai/models.catalog.json`（本表更新日期 2027-01-02），`ai/models.js` 与 `js/models.js` 都由 `node ai/models.gen.mjs` 生成，改模型只改这一处，`node tests/models_consistency.mjs` 校验前后端一致。
+`glm-4v-flash` 上下文只有 16K，会被完整的 2D 系统提示词撑爆，后端按 `maxInputTokens` 自动裁剪输入（保留输出格式与命令协议、图片规则，省略中间示例），其余 5 款不裁剪。
 
 **B. 生成模型**——**不走对话端点**，在 [`/generate`](generate.html) 页面调用，后端独立封装于 `ai/generate-backend.js`：
 
@@ -292,7 +292,7 @@ curl -X POST https://geora.de5.net/api/ai/generate \
 
 - **AI 面板报错「LLM_API_KEY 未配置」**：环境变量没配或没重试部署。
 - **AI 回复了但不作图**：看浏览器 Console；后端对模型输出做了多层容错提取（代码围栏 / 裸 JSON / 多候选 / 截断修复 / 命令级打捞），输出不完整也会尽量救回已完成的部分；极端情况会提示重试，换一种描述即可。
-- **想换模型**：AI 面板顶部的下拉框直接切（7 款对话模型全部可用，选择会记住）；也可以环境变量设 `LLM_MODEL` 改默认。文生图 / 文生视频的 2 款生成模型不在这个下拉框里，去 `/generate` 用。
+- **想换模型**：AI 面板顶部的下拉框直接切（6 款对话模型全部可用，选择会记住）；也可以环境变量设 `LLM_MODEL` 改默认。文生图 / 文生视频的 2 款生成模型不在这个下拉框里，去 `/generate` 用。
 - **上传图片按图复原**：下拉框切到名称里带「视觉」的模型（3 款均可）→ 点「📷 图片」选图（≤5MB）→ 可附加文字说明 → 生成。首页上传图片时会自动切到第一个视觉模型。
 - **生成模型点了没反应**：确认 `LLM_API_KEY` 已配置并重试部署；video 是异步任务，页面会自动轮询最多 5 分钟。
 - **3D 画板打不开**：appId 未配或域名没加白名单（3D 是路线A，需要对方平台）。

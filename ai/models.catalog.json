@@ -1,0 +1,88 @@
+{
+  "_comment": "智绘几何 · 模型元数据单一来源（Single Source of Truth）。改模型只改本文件，然后运行 node ai/models.gen.mjs 重新生成 ai/models.js 与 js/models.js；node tests/models_consistency.mjs 校验三者一致。",
+  "version": "2027-01-02",
+  "provider": "智谱开放平台（普惠档位）",
+  "checkedAt": "2026-11-28",
+  "defaultChat": "glm-4.7-flash",
+  "defaultGeneration": "cogview-3-flash",
+  "retired": ["glm-4-flash"],
+  "models": [
+    {
+      "id": "glm-4.7-flash",
+      "label": "GLM-4.7-Flash",
+      "kind": "chat",
+      "vision": false,
+      "async": false,
+      "status": "active",
+      "deprecatedAt": null
+    },
+    {
+      "id": "glm-4.5-flash",
+      "label": "GLM-4.5-Flash",
+      "kind": "chat",
+      "vision": false,
+      "async": false,
+      "status": "active",
+      "deprecatedAt": null
+    },
+    {
+      "id": "glm-4-flash-250414",
+      "label": "GLM-4-Flash-250414",
+      "kind": "chat",
+      "vision": false,
+      "async": false,
+      "status": "active",
+      "deprecatedAt": null
+    },
+    {
+      "id": "glm-4.6v-flash",
+      "label": "GLM-4.6V-Flash（视觉）",
+      "kind": "chat",
+      "vision": true,
+      "async": false,
+      "status": "active",
+      "deprecatedAt": null
+    },
+    {
+      "id": "glm-4.1v-thinking-flash",
+      "label": "GLM-4.1V-Thinking-Flash（视觉）",
+      "kind": "chat",
+      "vision": true,
+      "async": false,
+      "status": "active",
+      "deprecatedAt": null
+    },
+    {
+      "id": "glm-4v-flash",
+      "label": "GLM-4V-Flash（视觉）",
+      "kind": "chat",
+      "vision": true,
+      "async": false,
+      "maxInputTokens": 16384,
+      "status": "active",
+      "deprecatedAt": null
+    },
+    {
+      "id": "cogview-3-flash",
+      "label": "CogView-3-Flash（文生图）",
+      "kind": "image",
+      "vision": false,
+      "async": false,
+      "endpoint": "/images/generations",
+      "sizes": ["1024x1024", "768x1344", "864x1152", "1344x768", "1152x864", "1440x720", "720x1440"],
+      "status": "active",
+      "deprecatedAt": null
+    },
+    {
+      "id": "cogvideox-flash",
+      "label": "CogVideoX-Flash（文生视频）",
+      "kind": "video",
+      "vision": false,
+      "async": true,
+      "endpoint": "/videos/generations",
+      "resultEndpoint": "/async-result/",
+      "status": "active",
+      "deprecatedAt": null
+    }
+  ]
+}
