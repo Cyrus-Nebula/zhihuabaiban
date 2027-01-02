@@ -5,7 +5,7 @@
 
 | 依赖 | 固定版本 | 引用位置 | 加载地址 | 备注 |
 | --- | --- | --- | --- | --- |
-| `@supabase/supabase-js`（UMD） | **2.121.0** | `index.html`、`files.html`、`board.html`、`board3d.html`、`templates.html`、`quickstart.html`、`generate.html`、`about.html`、`admin.html`、`reset.html` | `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0` | 2027-01-02 由 `@2` 浮动标记固定；固定地址内容与当时 `@2` 解析结果（2.121.0）逐字节一致（sha384 相同）。`admin.html`、`reset.html` 属 18:00 泳道文件，待其同步为同一版本 |
+| `@supabase/supabase-js`（UMD） | **2.121.0** | `index.html`、`files.html`、`board.html`、`board3d.html`、`templates.html`、`quickstart.html`、`generate.html`、`about.html`、`admin.html`、`reset.html` | `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0` | 2027-01-02 由 `@2` 浮动标记固定；固定地址内容与当时 `@2` 解析结果（2.121.0）逐字节一致（sha384 相同）。`admin.html`、`reset.html` 属 18:00 泳道文件，已于 2027-01-02 18:00 同步为同一版本（D-06） |
 | `@fontsource-variable/manrope` | **5.3.2** | `index.html`、`open.html` | `https://cdn.jsdelivr.net/npm/@fontsource-variable/manrope@5.3.2/index.min.css` | 2027-01-02 由 `@5` 浮动标记固定（当时 `@5` 解析为 5.3.2）；每页只保留一条引用（HTML-01 / D-01）；字体仅影响外观，缺失时回退系统字体 |
 
 ## 说明
