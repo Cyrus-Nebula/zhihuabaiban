@@ -9,7 +9,7 @@
   - CAPTCHA / Attack Protection：是否启用 hCaptcha / Turnstile（Dashboard 内查看并决定）。
   - URL Configuration：确认 Site URL 与 Redirect URLs（当前登录/重置密码用 PKCE 回调，需含 `https://geora.de5.net/reset.html`）。
   - OAuth：当前除 email 外全部关闭，只需确认保持现状即可。
-- [ ] **Supabase legacy API keys 迁移提醒**：Dashboard 提示 legacy API keys 将于 2027 年初退役。网站前端仍用 legacy anon key（`js/supabase-config.js`），Cloudflare 的 `SUPABASE_SERVICE_ROLE_KEY` 也来自 legacy `service_role`。需要计划迁移到新的 publishable key（`sb_publishable_...`）与 secret key（`sb_secret_...`），并同步更新前端配置与 Cloudflare 变量。
+- [ ] **Supabase legacy API keys 迁移（剩余两步，用户操作）**：前端 `js/supabase-config.js` 已于 2027-01-02 切换为 publishable key（commit 8e25e72，线上已生效）。剩余：① Cloudflare 把 `SUPABASE_SERVICE_ROLE_KEY` 的值从 legacy `service_role` 换成新的 `sb_secret_...`，保存后重试部署；② 验证登录/重置/云同步/后台正常后，在 Supabase → API Keys → View legacy API keys 把旧 anon / service_role 停用。
 - [ ] **真机验收**（全部条目改完后）：iPad / Safari 触屏体验、移动端视口人工抽查。
 
 ## 已完成
@@ -18,3 +18,4 @@
 - [x] 2027-01-02：**Cloudflare Pages 环境变量** — 已在生产环境添加 `SUPABASE_SERVICE_ROLE_KEY`（密钥类型）与 `SUPABASE_URL`（文本，`https://gdurwjynamvzhsacpsna.supabase.co`）；按页面提示需重新部署后对 Functions 生效。
 - [x] 2027-01-02：GitHub Actions 已启用（`enabled: true`），无需操作。
 - [x] 2027-01-02：限流/配额/熔断存储方案已定：Supabase 表（不采用 Cloudflare KV/D1）。
+- [x] 2027-01-02：**前端 Supabase key 迁移** — `js/supabase-config.js` 已从 legacy anon JWT 换成 publishable key `sb_publishable_...`（commit 8e25e72），验证：新 key 调 /auth/v1/settings 200、线上配置已更新、首页无头加载正常。
