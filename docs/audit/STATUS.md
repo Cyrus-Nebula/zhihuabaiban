@@ -7,6 +7,12 @@
 - 再次开工前先读本表；只认领自己泳道的条目，只改自己泳道的行。
 - 遇到必须由用户在外部控制台完成的操作（Supabase Dashboard、Cloudflare 绑定/环境变量等），写入 `docs/audit/NEEDS-USER.md`，条目保持 `[~]`。
 
+## 已确认决策（对话侧写入，所有泳道共同遵守）
+
+- 2027-01-02：AI 限流/配额/熔断存储统一使用 **Supabase 表**（不采用 Cloudflare KV/D1）。表与原子 RPC 写进 `supabase/setup.sql`，开启 RLS 且不给 anon/authenticated 策略，只允许 service_role 访问；Cloudflare Functions 通过 `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` 环境变量调用。
+- 2027-01-02：默认配额：未登录 401；登录用户每日 2D 对话 100 / 3D 100 / 图片 20 / 视频 5；单 IP 每分钟 20 次；全站每日 2000 次熔断（可用环境变量覆盖）。
+- 2027-01-02：检测到 Supabase 项目 `gdurwjynamvzhsacpsna` 状态 INACTIVE（数据库暂不可访问），线上验证相关条目需等用户恢复项目后再验。
+
 ## 泳道分工（8 条整改线，每天 00/03/06/09/12/15/18/21 点）
 
 | 时间 | 泳道 | 负责条目 | 负责文件（其他泳道文件不要动） |
