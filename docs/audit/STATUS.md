@@ -55,8 +55,8 @@
 - [ ] C-01 拆基础 prompt 与专题 prompt，按意图加载（AI-01、PERF-03）｜证据：— ｜提交：—
 - [ ] C-02 3D 意图注册表，替换超长 OR 表达式（AI-04）｜证据：— ｜提交：—
 - [ ] C-03 全模型统一 token 预算｜证据：— ｜提交：—
-- [ ] C-04 上游 fetch 超时、取消、重试、幂等（AI-03）｜证据：— ｜提交：—
-- [ ] C-05 统一模型元数据源（AI-05）｜证据：— ｜提交：—
+- [x] C-04 上游 fetch 超时、取消、重试、幂等（AI-03）｜证据：新增 `ai/upstream.js`（`fetchWithTimeout` 超时/取消/有限重试 + `readBodyText` 正文时限与 cancel + `UpstreamError` code↔状态表）；`ai/board-backend.js`、`ai/ai-backend.js`（流式长持 AbortController，断开即中止上游流）、`ai/generate-backend.js` 全部接入，超时→504 / 客户端取消→499 / 断网→502 且带 `code`；视频 create 不自动重放并加幂等登记表（`idempotencyKey` 优先、否则模型+提示词+尺寸短时哈希，TTL 120s）；`node tests/ai_upstream_fetch.mjs` 61/61 通过（真实挂起 HTTP 服务验证超时与取消真正生效）；`node --check` 三后端 + 新模块通过；`tests/board3d_ai_branch.mjs` 116/116、`tests/architecture.mjs` 106/106 无回归 ｜提交：67bb179
+- [x] C-05 统一模型元数据源（AI-05）｜证据：新增单一来源 `ai/models.catalog.json`（id/label/kind/vision/async/endpoint/maxInputTokens/status/deprecatedAt + retired 列表）与生成器 `ai/models.gen.mjs`（生成 `ai/models.js`、`js/models.js`，两产物带自动生成头）；新增 `tests/models_consistency.mjs` 62/62 通过（catalog 自洽、后端产物与 catalog 字段级一致、前端与后端一致、已下线 `glm-4-flash` 被白名单拒绝、README 计数/条目不再出现已移除模型）；README 删掉失效 `glm-4-flash` 行并改为 8 款/6 款对话/5 款不裁剪，注明唯一来源 ｜提交：4d16b12
 - [ ] C-06 HTTP 错误码与 Retry-After（AI-02）｜证据：— ｜提交：—
 - [ ] C-07 生成图片尺寸白名单（AI-06）｜证据：— ｜提交：—
 - [ ] C-08 生成图片上游 URL 协议白名单（AI-07）｜证据：— ｜提交：—
