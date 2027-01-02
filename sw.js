@@ -1,7 +1,7 @@
 /* 智绘几何 · v4 离线壳层
  * 只缓存同源静态资源；API / 跨域请求一律不缓存。
  */
-const CACHE = 'geora-shell-v5';
+const CACHE = 'geora-shell-v6';
 const SHELL = [
   '/',
   '/index.html',
@@ -18,7 +18,7 @@ const SHELL = [
   '/js/store.js',
   '/js/models.js',
   '/js/supabase-config.js?v=key2',
-  '/js/auth.js',
+  '/js/auth.js?v=ai1',
   '/js/templates.js',
   '/js/landing.js',
   '/js/workbench.js',
@@ -50,6 +50,24 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req).catch(() => caches.match('/index.html'))
+    );
+    return;
+  }
+
+  // JS/CSS/HTML 采用 network-first：每次刷新优先拿部署后的最新文件，
+  // 断网时再回退缓存；其余静态资源保持 cache-first。
+  const isFreshFirst = /\.(?:js|css)(?:\?|$)/.test(url.pathname + url.search)
+    || /\.html?(?:\?|$)/.test(url.pathname + url.search)
+    || url.pathname === '/';
+  if (isFreshFirst) {
+    event.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.status === 200 && res.type === 'basic') {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
+        }
+        return res;
+      }).catch(() => caches.match(req).then((hit) => hit || caches.match('/index.html')))
     );
     return;
   }
