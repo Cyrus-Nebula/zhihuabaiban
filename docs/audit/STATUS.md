@@ -63,8 +63,8 @@
 
 ### 阶段 D：前端与渲染质量
 
-- [ ] D-01 去除重复资源引用（HTML-01、HTML-02）｜证据：— ｜提交：—
-- [ ] D-02 统一第三方依赖版本，固定 Supabase 构建（HTML-03）｜证据：— ｜提交：—
+- [x] D-01 去除重复资源引用（HTML-01、HTML-02）｜证据：`index.html`、`open.html` 各只保留 1 条 Manrope 字体样式（删除 `media=print/onload` + `<noscript>` 双份写法，改为普通 `link`，去掉内联事件）；`files.html`、`templates.html` 删除重复的 `/js/store.js` 并统一为无 query 引用（与 `sw.js` 预缓存及其他页面一致，依赖顺序 store→auth→page-shell 不变）。无头 Chromium（本地 HTTP 服务，统计实际发出的请求）：index/open/files/templates 四页字体 1/1/0/0 条、store.js 1/0/1/1 条，页内无 pageerror；`files.html` 功能回归：列表 2 条、统计 2、删除后 1 条、`Store.importFile` 后 2 条、导出 `立体测试.json` 成功，`Store` 仅定义一次；`node tests/architecture.mjs` 106/106 通过 ｜提交：dd74a1b
+- [~] D-02 统一第三方依赖版本，固定 Supabase 构建（HTML-03）｜证据：`index.html`、`files.html`、`board.html`、`board3d.html`、`templates.html`、`quickstart.html`、`generate.html`、`about.html` 共 8 页的 Supabase CDN 由 `@2` 固定为 `@2.121.0`（固定地址与当时 `@2` 解析结果 2.121.0 的 sha384 一致）；`index.html`/`open.html` 的 Manrope 字体由 `@5` 固定为 `@5.3.2`（sha384 与 `@5` 一致）；新增 `docs/DEPENDENCIES.md` 记录依赖版本、引用页面与升级回归要求。无头 Chromium：8 页均只请求 `.../supabase-js@2.121.0` 且 `window.supabase.createClient` 为 function、无 pageerror；`node tests/architecture.mjs` 106/106。**未完成**：`admin.html`、`reset.html` 属 18:00 泳道文件范围（本泳道按约束未改），仍为 `@2`，需 18:00 泳道同步为 `2.121.0` 后本条目方可转 [x] ｜提交：95ec9c9
 - [ ] D-03 Auth 订阅可释放（AUTH-01）｜证据：— ｜提交：—
 - [ ] D-04 Dialog 焦点管理与读屏支持（AUTH-02）｜证据：— ｜提交：—
 - [ ] D-05 统一 CSS tokens 与 layers 收敛（CSS-01、CSS-03）｜证据：— ｜提交：—
