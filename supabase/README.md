@@ -44,7 +44,7 @@ Supabase 控制台 → **Authentication → Providers**：
 ## 五、部署
 
 Cloudflare Pages：
-- 把生产分支切到 `supabase-migration`（或合并到 `main` 后部署 `main`）
+- 生产分支为 `main`：代码推送到 `main` 即自动部署到 `https://geora.de5.net`（Pages 项目的生产分支已连 `main`，不再使用其他分支部署）。
 - **环境变量**：无需新增。anon key 已写进 `js/supabase-config.js`；`service_role` 仅存于 Supabase 侧。
 - 既有 `LLM_API_KEY` 等 AI 配置保持不动，AI 接口不受影响。
 
@@ -54,7 +54,7 @@ Cloudflare Pages：
 
 ## 七、回退
 
-若线上出问题：Cloudflare 切回 `main`（D1 旧版），账号数据互不干扰（两套独立后端）。
+若线上出现故障：在 Cloudflare Pages 的部署记录里 **Rollback 到上一个正常部署**（或 `git revert` 对应提交后重新推送 `main`）。账号数据在 Supabase 侧独立存放，回退代码不会影响已建账号；不要再切回早期的 D1 分支。
 
 ## 八、安全加固记录（2026-12-12）
 

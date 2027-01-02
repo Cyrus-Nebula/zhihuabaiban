@@ -26,26 +26,29 @@
 
 ## 技术路线
 
-内置两条路线，首页「新建画板」按钮直接选择：
+当前有**两个自研画板**（平面 / 立体），旧的大角 SDK 编辑器 `editor.html` 已无页面入口，仅作为历史页面保留：
 
-| | 路线B · 自建画板（默认） | 路线A · SDK 编辑器 |
-|---|---|---|
-| 入口 | `board.html`（平面画板） | `editor.html`（立体/3D 画板） |
-| 画板引擎 | **JSXGraph**（LGPL 开源，`vendor/` 本地加载，不依赖外网） | 大角几何开放 SDK（iframe 嵌入） |
-| 依赖 | 无（不需要 appId、不需要对方服务器） | 需要 appId + 域名白名单 |
-| AI | 当前 LLM（默认智谱 GLM-4.7-Flash，面板可切换） | 当前 LLM（同一套 Key） |
-| 费用 | **托管服务 + LLM 可用额度** | 基础功能开放，对方平台高级能力计费 |
+| | 平面画板（自研 2D） | 立体画板（自研 3D） | 旧 SDK 编辑器（已无入口） |
+|---|---|---|---|
+| 入口 | `board.html`（默认） | `board3d.html`（首页「立体画板」、工作台 `mode: '3d'` 文件） | `editor.html` |
+| 画板引擎 | **JSXGraph**（LGPL 开源，`vendor/` 本地加载，不依赖外网） | **Three.js**（`libs/three/` 本地 vendor，不依赖外网） | 大角几何开放 SDK（CDN iframe 嵌入） |
+| 依赖 | 无（不需要 appId、不需要对方服务器） | 无（不需要 appId、不需要对方服务器） | 需要 `js/config.js` 的 appId + 大角控制台域名白名单 |
+| AI | 当前 LLM（默认智谱 GLM-4.7-Flash，面板可切换） | 当前 LLM（同一套 Key） | 当前 LLM（同一套 Key） |
+| 状态 | 主力维护 | 主力维护 | 旧路径，已不再从工作台或首页进入，待下线 |
 
-两条路线的 AI 共用同一个当前 LLM Key，分别对应两个端点（`/api/ai/board` 和 `/api/ai/run`）。
+两个自研画板的 AI 共用 `/api/ai/board` 端点（3D 面板以 `mode: '3d'` 发起，后端切 3D 提示词）；旧 SDK 编辑器走 `/api/ai/run`，二者共用同一个 LLM Key。
 
 ## 文件结构
 
 ```
 ├── index.html / js/landing.js / js/workbench.js / js/store.js   首页（hero/AI快建/模板）+ 工作台
 ├── js/templates.js                  内置模板与案例（6 个，命令协议）
-├── board.html / js/board.js / js/executor.js    路线B：自建画板页 + 命令执行器
-├── js/tools.js                      路线B：多步作图工具引擎（吸附/交点就近/取消清理）
-├── editor.html / js/editor.js                   路线A：SDK 编辑器页
+├── board.html / js/board.js / js/executor.js    自研 2D 画板页 + 命令执行器
+├── board3d.html / js/board3d.js / js/board3d-executor.js  自研 3D 画板页（Three.js）+ 3D 命令执行器
+├── js/board3d-*.js                 3D 几何/量测/变换等命令模块（由 board3d-executor.js 组合）
+├── libs/three/                     本地 vendor 的 Three.js（r160），断网也可加载 3D 画板
+├── js/tools.js                      多步作图工具引擎（吸附/交点就近/取消清理）
+├── editor.html / js/editor.js      旧 SDK 编辑器页（已无页面入口，待下线）
 ├── vendor/jsxgraphcore.js / jsxgraph.css        JSXGraph 引擎（本地化）
 ├── ai/
 │   ├── models.catalog.json  ★ 模型元数据单一来源（对话 + 生成，改这里）
@@ -71,7 +74,9 @@
 
 打开 [bigmodel.cn](https://bigmodel.cn) 注册 → 控制台 → 「API 密钥」→ 新建，复制那串 `xxx.xxx`。**一个 Key 通用下面全部 8 款模型**。
 
-**A. 对话模型**——走 `/chat/completions`，在首页 / 2D 画板 / 编辑器 / 3D 画板的 AI 面板顶部下拉框随时切换（默认 `glm-4.7-flash`）：
+**A. 对话模型**——走 `/chat/completions`，在首页 / 平面画板 / 立体画板的 AI 面板顶部下拉框随时切换（默认 `glm-4.7-flash`）：
+
+> 最后核验日期：2027-01-02（下表与 `ai/models.catalog.json` 的 `version` 一致）。上下文长度、免费额度与价格由上游随时调整，属于易变信息，引用或采购前请以智谱控制台当时公示为准。
 
 | 模型 | 类型 | 特点 |
 |---|---|---|
@@ -127,7 +132,12 @@ LLM_API_KEY=你的key node server/local-proxy.mjs
 3. 保存后 **重试部署**（环境变量不会自动应用到旧部署）
 4. `js/config.js` 保持默认（`boardAiEndpoint: '/api/ai/board'` 同域）
 
-3D 画板额外需要：`js/config.js` 填 appId + 大角控制台加域名白名单。
+自研 2D / 3D 画板均不需要 appId 或任何第三方配置；`js/config.js` 的 `appId` 只给已无入口的旧 SDK 编辑器（`editor.html`）使用，可忽略。
+
+### 离线与联网边界
+
+- **可离线**：画板绘制与拖拽、模板、本地文件（localStorage）、导出 PNG / JPG / SVG / 黑白试题图 / TikZ / JSON、导出离线 HTML、嵌入运行时——JSXGraph（`vendor/`）与 Three.js（`libs/three/`）均已本地 vendor，不依赖外网。静态页可整站自托管。
+- **必须联网**：AI 作图（`/api/ai/board`、`/api/ai/run`、`/api/ai/generate`，Key 只在服务端）、账号登录 / 注册 / 找回密码与第三方登录（Supabase Auth，`supabase-js` 目前由 CDN 加载）、云端同步与会员激活码（Supabase Postgres）。离线或后端不可用时，本地作图与导出不受影响，登录相关入口给出不可用提示。
 
 ### 账号后端（Supabase）的一次性准备
 
@@ -232,7 +242,7 @@ AI 输出 `{"message": "...", "commands": [...]}`，前端 `js/executor.js` 逐�
 
 文件保存格式：`{name, commands[], moves[]}`——commands 是作图命令（重放即还原），moves 记录自由点拖拽后的坐标**和滑动条当前值**。
 
-## 画板交互（路线B）
+## 画板交互（平面画板）
 
 - **自动吸附**：画线段/圆/中点时，点已有对象上的点会复用该点（而不是新建）；
 - **分段裁剪**：「裁剪」工具先点一条线/圆，再在它上面点两点——圆变成两点间的弧、线变成两点间的子线段（裁剪点是对象上的动点，会随原对象动态变化），原对象自动隐藏、可在对象面板恢复显示，无需重画；
@@ -295,7 +305,7 @@ curl -X POST https://geora.de5.net/api/ai/generate \
 - **想换模型**：AI 面板顶部的下拉框直接切（6 款对话模型全部可用，选择会记住）；也可以环境变量设 `LLM_MODEL` 改默认。文生图 / 文生视频的 2 款生成模型不在这个下拉框里，去 `/generate` 用。
 - **上传图片按图复原**：下拉框切到名称里带「视觉」的模型（3 款均可）→ 点「📷 图片」选图（≤5MB）→ 可附加文字说明 → 生成。首页上传图片时会自动切到第一个视觉模型。
 - **生成模型点了没反应**：确认 `LLM_API_KEY` 已配置并重试部署；video 是异步任务，页面会自动轮询最多 5 分钟。
-- **3D 画板打不开**：appId 未配或域名没加白名单（3D 是路线A，需要对方平台）。
+- **3D 画板打不开**：立体画板是自研 Three.js 页面（`board3d.html`），不需要 appId；先确认浏览器支持 WebGL、`libs/three/` 静态文件可访问，再清缓存重试。旧 SDK 编辑器（`editor.html`，已无页面入口）才需要 appId。
 - **换浏览器/清缓存文件会丢**：文件默认只在 localStorage；开通账号后可用「同步到云端」把画板备份到 Supabase，换设备登录即可取回，重要画板也建议「导出 JSON」双保险。
 - **想把画板发给别人 / 离线打开**：顶栏「导出离线 HTML」——下载到的是一个自包含单文件（约 1 MB，内嵌 JSXGraph 引擎和当前图形），拷到任何电脑上双击就能打开，图形照样可以拖拽，不依赖网络、服务器和账号。
 - **想把画板嵌进自己的网页 / 课件 / 笔记**：顶栏「嵌入」——选 `iframe`（通用，配合同目录下那份自包含 HTML）或 `JS 内嵌`（数据内联 + 本地运行时 `js/embed.js` 原页挂载），生成带宽高设置的可粘贴代码，复制即可；运行时只需三个静态文件：`js/embed.js`、`js/executor.js`、`vendor/`（含 `jsxgraphcore.js` 与 `jsxgraph.css`），没有 CDN、没有账号、没有 SDK Key。
@@ -318,5 +328,6 @@ curl -X POST https://geora.de5.net/api/ai/generate \
 
 ## 开源致谢
 
-- [JSXGraph](https://jsxgraph.org)（LGPL）——路线B 画板引擎
-- 大角几何开放 SDK（Apache-2.0）——路线A 画板引擎
+- [JSXGraph](https://jsxgraph.org)（LGPL）——平面画板引擎
+- [Three.js](https://threejs.org)（MIT）——立体画板引擎（`libs/three/` 本地 vendor）
+- 大角几何开放 SDK（Apache-2.0）——旧 SDK 编辑器（`editor.html`）引擎，已无页面入口

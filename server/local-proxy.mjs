@@ -15,8 +15,8 @@
  *     GENERATION_BASE_URL=https://open.bigmodel.cn/api/paas/v4
  *
  * 前端（画板页/编辑器顶栏）还能在请求里带 model 覆盖（白名单见 ai/models.js）。
- * 对话模型 7 款：glm-4.7-flash / glm-4.5-flash / glm-4-flash-250414 /
- * glm-4-flash / glm-4.6v-flash / glm-4.1v-thinking-flash / glm-4v-flash，
+ * 对话模型 6 款：glm-4.7-flash / glm-4.5-flash / glm-4-flash-250414 /
+ * glm-4.6v-flash / glm-4.1v-thinking-flash / glm-4v-flash，
  * 其中带 V 的 3 款支持图片输入；生成模型 2 款：cogview-3-flash / cogvideox-flash。
  * 全部智谱普惠当前档位，一个 Key 通用。
  *
