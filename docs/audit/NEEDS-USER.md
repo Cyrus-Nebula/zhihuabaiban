@@ -9,7 +9,6 @@
   - CAPTCHA / Attack Protection：是否启用 hCaptcha / Turnstile（Dashboard 内查看并决定）。
   - URL Configuration：确认 Site URL 与 Redirect URLs（当前登录/重置密码用 PKCE 回调，需含 `https://geora.de5.net/reset.html`）。
   - OAuth：当前除 email 外全部关闭，只需确认保持现状即可。
-- [ ] **Supabase legacy API keys 迁移（剩余两步，用户操作）**：前端 `js/supabase-config.js` 已于 2027-01-02 切换为 publishable key（commit 8e25e72，线上已生效）。剩余：① Cloudflare 把 `SUPABASE_SERVICE_ROLE_KEY` 的值从 legacy `service_role` 换成新的 `sb_secret_...`，保存后重试部署；② 验证登录/重置/云同步/后台正常后，在 Supabase → API Keys → View legacy API keys 把旧 anon / service_role 停用。
 - [ ] **真机验收**（全部条目改完后）：iPad / Safari 触屏体验、移动端视口人工抽查。
 
 ## 已完成
@@ -19,3 +18,4 @@
 - [x] 2027-01-02：GitHub Actions 已启用（`enabled: true`），无需操作。
 - [x] 2027-01-02：限流/配额/熔断存储方案已定：Supabase 表（不采用 Cloudflare KV/D1）。
 - [x] 2027-01-02：**前端 Supabase key 迁移** — `js/supabase-config.js` 已从 legacy anon JWT 换成 publishable key `sb_publishable_...`（commit 8e25e72），验证：新 key 调 /auth/v1/settings 200、线上配置已更新、首页无头加载正常。
+- [x] 2027-01-02：**legacy API keys 迁移完成** — 用户在 Supabase Dashboard 禁用了 legacy `anon` / `service_role`（实测 legacy anon → 401 "Legacy API keys are disabled"；publishable key → 200；线上首页无头加载正常、无 JS 报错）。Cloudflare 的 `SUPABASE_SERVICE_ROLE_KEY` 已换为 `sb_secret_...`（用户确认）。
