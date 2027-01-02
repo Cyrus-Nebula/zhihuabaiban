@@ -31,7 +31,10 @@ import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
-const gitRead = (p) => execFileSync('git', ['show', 'HEAD:' + p], { cwd: ROOT, encoding: 'utf8' });
+// git show 读取的是数 MB 的提示词文件，默认 1MB maxBuffer 会 ENOBUFS，显式放大到 64MB。
+const gitRead = (p) => execFileSync('git', ['show', 'HEAD:' + p], {
+  cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+});
 
 let passed = 0, failed = 0;
 function assert(cond, msg) {
