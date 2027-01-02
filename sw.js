@@ -1,7 +1,7 @@
 /* 智绘几何 · v4 离线壳层
  * 只缓存同源静态资源；API / 跨域请求一律不缓存。
  */
-const CACHE = 'geora-shell-v4-1';
+const CACHE = 'geora-shell-v5';
 const SHELL = [
   '/',
   '/index.html',
@@ -17,6 +17,7 @@ const SHELL = [
   '/js/config.js',
   '/js/store.js',
   '/js/models.js',
+  '/js/supabase-config.js?v=key2',
   '/js/auth.js',
   '/js/templates.js',
   '/js/landing.js',
