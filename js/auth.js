@@ -248,8 +248,16 @@ window.Auth = (function () {
     const { data, error } = await supabase.from('boards').select('*').eq('id', id).maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) throw new Error('画板不存在');
-    Store.upsert({ id: data.id, name: data.name, mode: data.mode, content: data.content });
-    location.href = 'board.html?id=' + encodeURIComponent(data.id);
+    // A-04：mode 白名单只接受 2d/3d（大小写与空白归一化），其他值按 2d 处理；
+    // 3D 记录必须进入 board3d.html，2D 进入 board.html
+    const rawMode = typeof data.mode === 'string' ? data.mode.trim().toLowerCase() : '';
+    if (rawMode && rawMode !== '2d' && rawMode !== '3d') {
+      console.warn('[auth] 云端画板 mode 非法，按 2d 处理:', rawMode);
+    }
+    const mode = rawMode === '3d' ? '3d' : '2d';
+    Store.upsert({ id: data.id, name: data.name, mode, content: data.content });
+    const targetPage = mode === '3d' ? 'board3d.html' : 'board.html';
+    location.href = `${targetPage}?id=${encodeURIComponent(data.id)}`;
   }
   /** 把本地所有画板推到云端 */
   async function syncAllLocal(onOne) {
