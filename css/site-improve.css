@@ -290,19 +290,10 @@ body.board-page .save-status.si-dirty::before { content: "● "; color: #c0392b;
 
 /* ---------------------------------------------------------------------------
  * 404 页（#1）：不再只有「返回首页」，给出模块直达 + 自动跳回对应锚点
+ * 该页样式已随页面迁移到 css/pages.css「功能页」小节（app.css + pages.css），
+ * 这里不再保留重复的 .nf-* 定义。
  * -------------------------------------------------------------------------*/
-body.nf-page .nf-wrap { gap: 14px; }
-body.nf-page .nf-code { font-size: 56px; }
-.nf-links { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 6px 0 2px; }
-.nf-links a {
-  border: 1px solid var(--border, rgba(17, 24, 39, .16)); border-radius: 8px;
-  padding: 7px 14px; font-size: 13px; color: var(--secondary, #4b5565); text-decoration: none;
-  background: var(--panel, #fff);
-}
-.nf-links a:hover { border-color: var(--primary, #002b66); color: var(--primary, #002b66); }
-.nf-tip { font-size: 12px; color: var(--muted, #6b7487); margin-top: 4px; }
-.nf-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; color: var(--text, #111827); text-decoration: none; }
-.nf-brand img { width: 26px; height: 26px; }
+
 
 /* ---------------------------------------------------------------------------
  * 第三轮：工具栏侧拉抽屉 / 手动「保存并同步」/ 顶栏首行对齐

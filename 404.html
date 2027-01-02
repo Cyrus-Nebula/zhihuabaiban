@@ -6,8 +6,8 @@
   <title>页面不存在 · 智绘几何</title>
   <meta name="theme-color" content="#1677ff" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=n1" />
-  <link rel="stylesheet" href="css/style.css?v=blue1" />
-  <link rel="stylesheet" href="css/site-improve.css?v=blue1" />
+  <link rel="stylesheet" href="/css/app.css?v=acct1" />
+  <link rel="stylesheet" href="/css/pages.css?v=func1" />
   <script>
     /* 报告 #1：导航是页内锚点，直接访问 /resources、/boards 等语义路径会 404。
        这里把常见的模块别名重定向回首页对应锚点，避免用户看到「裸的页面不存在」；
@@ -31,17 +31,13 @@
       }
     })();
   </script>
-  <style>
-    .nf-wrap { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 32px; text-align: center; }
-    .nf-code { font-family: var(--font-mono, monospace); font-size: 64px; font-weight: 700; letter-spacing: -0.02em; color: var(--muted); }
-  </style>
 </head>
 <body class="landing nf-page">
   <div class="nf-wrap">
     <a class="nf-brand" href="index.html"><img src="/favicon.svg?v=n1" alt="" /> 智绘几何</a>
     <p class="nf-code">404</p>
-    <h1 style="font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin: 0;">这个页面不存在</h1>
-    <p class="muted" style="margin: 0; max-width: 420px; line-height: 1.8;">这个地址不存在或已被移动。别担心，画板数据都还在你的浏览器里，从下面的入口继续吧。</p>
+    <h1 class="nf-title">这个页面不存在</h1>
+    <p class="nf-text">这个地址不存在或已被移动。别担心，画板数据都还在你的浏览器里，从下面的入口继续吧。</p>
     <div class="nf-links">
       <a href="/quickstart.html">快速入门</a>
       <a href="/templates.html">资源库</a>

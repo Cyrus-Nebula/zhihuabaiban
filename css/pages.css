@@ -89,3 +89,64 @@ h1{margin:0 0 8px;font-size:30px;font-weight:680;letter-spacing:-.5px}
   .steps{grid-template-columns:1fr}
   .card{padding:18px}
 }
+
+/* ============================================================================
+   功能页：管理后台 / 404（第 6 节：旧页面分页迁移）
+   原 admin.html 只引 style.css，404.html 引 style.css + site-improve.css 并把
+   版式写在内联 <style>；现统一走 app.css（令牌）+ pages.css（子页框架）。
+   规则一律带页面专属前缀或根类，不影响资源库/关于/快速入门等子页。
+   ============================================================================ */
+
+/* 显隐开关：取代原 style.css 里带 !important 的 .hidden */
+.hidden{display:none}
+
+/* 次级按钮：补进子页按钮规范（原先只在 style.css 里） */
+.btn-ghost{background:var(--card);color:var(--ink)}
+.btn-ghost:hover{border-color:var(--brand);color:var(--brand)}
+
+/* 轻提示条（管理后台 toast，取自 style.css，数值未改） */
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:rgba(31,35,41,.92);
+ color:#fff;font-size:12px;padding:8px 16px;border-radius:999px;z-index:220;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+
+/* ---------- 管理后台 ---------- */
+.admin-wrap{max-width:920px;margin:0 auto;padding:32px 20px 64px}
+.admin-title{margin:0 0 6px;font-size:24px;font-weight:800;color:var(--ink)}
+.admin-sub{margin:0 0 24px;color:var(--muted);font-size:14px}
+.admin-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;
+ margin-bottom:22px;box-shadow:0 6px 18px rgba(0,43,102,.06)}
+.admin-card h3{margin:0 0 14px;font-size:16px;font-weight:700;color:var(--ink)}
+.admin-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.admin-row input{padding:9px 11px;border:1px solid #d9dcec;border-radius:9px;font-size:14px;font-family:inherit}
+.admin-row input[type="number"]{width:90px}
+.admin-note{margin:6px 0 0;font-size:13px;color:var(--muted);min-height:18px}
+.admin-note.ok{color:#2f9e63}
+.admin-note.err{color:#d23f57}
+.admin-table-wrap{overflow:auto}
+.admin-table{width:100%;border-collapse:collapse;font-size:13px}
+.admin-table th,.admin-table td{text-align:left;padding:9px 10px;border-bottom:1px solid #f1f5f9}
+.admin-table th{color:var(--muted);font-weight:600;background:#f8fafc}
+.admin-table tr:hover td{background:#f8fafc}
+.admin-card .code-chip{display:inline-block;margin:4px 6px 4px 0;padding:5px 10px;background:#f4f3fd;
+ border:1px solid #e4e1f7;border-radius:8px;font-family:ui-monospace,Menlo,monospace;font-size:13px;
+ letter-spacing:.5px;user-select:all}
+.admin-table .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.admin-table .pill.admin{background:#e0e7ff;color:#1d4ed8}
+.admin-table .pill.user{background:#e0e7ff;color:#3e44d9}
+.admin-table .pill.vip{background:#fff4d6;color:#b8860b}
+.admin-table .pill.free{background:#f1f5f9;color:#6b6f86}
+
+/* ---------- 404 ---------- */
+.nf-wrap{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:14px;padding:32px;text-align:center}
+.nf-code{margin:0;font-family:ui-monospace,Menlo,monospace;font-size:56px;font-weight:700;
+ letter-spacing:-.02em;color:var(--muted)}
+.nf-title{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.nf-text{margin:0;max-width:420px;font-size:13px;line-height:1.8;color:var(--muted)}
+.nf-brand{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;
+ color:var(--ink);text-decoration:none}
+.nf-brand img{width:26px;height:26px}
+.nf-links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:6px 0 2px}
+.nf-links a{padding:7px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);
+ color:#4b5565;font-size:13px;text-decoration:none}
+.nf-links a:hover{border-color:var(--brand);color:var(--brand)}
+.nf-tip{margin:4px 0 0;font-size:12px;color:var(--muted)}

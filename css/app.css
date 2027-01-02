@@ -195,3 +195,18 @@ body.landing #files.empty-collapsed #emptyState a { color: var(--app-brand); fon
 .auth-menu-item:hover { background: var(--app-soft, #eaf2ff); color: var(--app-brand); }
 .auth-vip { display: inline-flex; align-items: center; margin-left: 8px; padding: 1px 8px; font-size: 12px; font-weight: 700; line-height: 1.6; color: #fff; background: linear-gradient(135deg, #C9A227, #E6C35C); border-radius: 999px; vertical-align: middle; }
 .auth-vip.hidden { display: none; }
+
+/* ============================================================
+   重置密码页（reset.html）：沿用登录卡片的 12px/10px 组件，
+   只补「整页居中」与成功态提示，避免再退回旧 style.css。
+   ============================================================ */
+body.auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.auth-card.reset-card { width: min(420px, 92vw); }
+.auth-card .reset-brand { margin-bottom: 18px; justify-content: center; }
+.auth-title-center { text-align: center; }
+.auth-hint-center { text-align: center; }
+.auth-done { text-align: center; margin-top: 8px; }
+.auth-ok {
+  margin: 0; padding: 10px 12px; border: 1px solid #bbf0d0; border-radius: 10px;
+  background: #f0fdf4; color: #2f9e63; font-size: 14px;
+}

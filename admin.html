@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>管理后台 · 智绘几何</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="stylesheet" href="css/style.css?v=blue1" />
+  <link rel="stylesheet" href="/css/app.css?v=acct1" />
+  <link rel="stylesheet" href="/css/pages.css?v=func1" />
 </head>
 <body class="landing">
   <header class="site-nav">
@@ -46,7 +47,7 @@
       <!-- 用户列表 -->
       <div class="admin-card">
         <h3>用户列表 <button class="btn btn-ghost btn-sm" id="refreshUsers" type="button">刷新</button></h3>
-        <div style="overflow:auto">
+        <div class="admin-table-wrap">
           <table class="admin-table" id="userTable">
             <thead><tr><th>邮箱</th><th>角色</th><th>会员</th><th>注册时间</th></tr></thead>
             <tbody id="userRows"><tr><td colspan="4" class="admin-note">加载中…</td></tr></tbody>
@@ -57,7 +58,7 @@
   </main>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
   <script src="js/supabase-config.js"></script>
   <script src="js/auth.js"></script>
   <script>

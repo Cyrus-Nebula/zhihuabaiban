@@ -5,23 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>重置密码 · 智绘几何</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="stylesheet" href="css/style.css?v=blue1" />
-  <style>
-    body.landing { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #f3f2fe, #fbf2ff); padding: 24px; }
-    .reset-card { width: min(420px, 92vw); }
-    .reset-ok { padding: 10px 12px; background: #eafaf1; border: 1px solid #bfe9d0; color: #2f9e63; border-radius: 10px; font-size: 14px; }
-    .reset-token-warn { padding: 10px 12px; background: #fff4f5; border: 1px solid #f7d3d8; color: #b42334; border-radius: 10px; font-size: 13px; }
-  </style>
+  <link rel="stylesheet" href="/css/app.css?v=acct1" />
+  <link rel="stylesheet" href="/css/pages.css?v=func1" />
 </head>
-<body class="landing">
+<body class="landing auth-page">
   <div class="auth-card reset-card">
-    <a class="site-brand" href="index.html" style="margin-bottom:18px; justify-content:center">
+    <a class="site-brand reset-brand" href="index.html">
       <img src="favicon.svg" alt="" width="28" height="28" />
       <span class="site-name">智绘几何</span>
     </a>
-    <h3 class="auth-title" style="text-align:center">重置密码</h3>
+    <h3 class="auth-title auth-title-center">重置密码</h3>
 
-    <div id="tokenWarn" class="reset-token-warn hidden">链接无效或已过期，请重新申请重置邮件。</div>
+    <div id="tokenWarn" class="auth-warn hidden">链接无效或已过期，请重新申请重置邮件。</div>
 
     <form id="resetForm" class="hidden">
       <label class="auth-field">
@@ -36,15 +31,15 @@
       <button type="submit" class="btn btn-primary auth-submit" id="submit">设置新密码</button>
     </form>
 
-    <div id="okBox" class="hidden" style="text-align:center; margin-top:8px">
-      <div class="reset-ok">密码已重置，正在登录…</div>
+    <div id="okBox" class="auth-done hidden">
+      <p class="auth-ok">密码已重置，正在登录…</p>
       <p class="auth-hint">若未自动跳转，<a href="index.html">点此返回首页</a>。</p>
     </div>
 
-    <p class="auth-hint" style="text-align:center">返回 <a href="index.html">智绘几何首页</a></p>
+    <p class="auth-hint auth-hint-center">返回 <a href="index.html">智绘几何首页</a></p>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
   <script src="js/supabase-config.js"></script>
   <script>
     (function () {
