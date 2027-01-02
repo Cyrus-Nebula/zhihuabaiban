@@ -28,6 +28,10 @@ import {
   findGenerationModel,
   resolveGenerationModel,
 } from './models.js';
+import {
+  fetchWithTimeout, readBodyText, UpstreamError, upstreamErrorBody, upstreamErrorStatus,
+  timeoutFromEnv, DEFAULT_TIMEOUT_MS, DEFAULT_BODY_TIMEOUT_MS,
+} from './upstream.js';
 
 const DEFAULT_GENERATION_BASE_URL = 'https://open.bigmodel.cn/api/paas/v4';
 const MAX_PROMPT = 2000;
@@ -123,6 +127,62 @@ function normalizeStatus(data) {
   return 'pending';
 }
 
+/* ---------- 视频创建幂等 / 去重（AI-03） ---------- */
+// 生成视频是「创建任务」型调用：网络抖动或用户连点会导致重复 POST，上游就真的多建一次任务。
+// 这里登记 (模型 + 请求标识) → taskId，在 TTL 内重复提交直接复用原 taskId；
+// 显式标识用 payload.idempotencyKey，没有则退化为 (模型 + 提示词 + 尺寸) 的短时哈希去重，
+// 吸收「点了没反应又点一次」的抖动重复。TTL 可用 env.GENERATION_DEDUPE_TTL_MS 覆盖。
+const TASK_REGISTRY_MAX = 300;
+const TASK_REGISTRY_DEFAULT_TTL_MS = 120000;
+const taskRegistry = new Map();
+
+/** 仅测试用：清空幂等登记表 */
+export function resetTaskRegistry() {
+  taskRegistry.clear();
+}
+
+function fnv1a(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
+}
+
+/** 幂等键：显式 idempotencyKey 优先，否则按内容哈希 */
+export function idempotencyKeyOf(modelId, payload) {
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const explicit = typeof p.idempotencyKey === 'string' ? p.idempotencyKey.trim().slice(0, 128) : '';
+  if (explicit) return 'k|' + modelId + '|' + explicit;
+  const prompt = String(p.prompt || '').trim();
+  const size = String(p.size || '').trim();
+  return 'h|' + modelId + '|' + fnv1a(modelId + '\n' + prompt + '\n' + size);
+}
+
+function lookupTask(key, ttlMs) {
+  const hit = taskRegistry.get(key);
+  if (!hit) return '';
+  if (Date.now() - hit.at > ttlMs) {
+    taskRegistry.delete(key);
+    return '';
+  }
+  return hit.taskId;
+}
+
+function rememberTask(key, taskId) {
+  if (taskRegistry.size >= TASK_REGISTRY_MAX) {
+    const now = Date.now();
+    for (const [k, v] of taskRegistry) {
+      if (now - v.at > TASK_REGISTRY_DEFAULT_TTL_MS) taskRegistry.delete(k);
+    }
+    if (taskRegistry.size >= TASK_REGISTRY_MAX) {
+      taskRegistry.delete(taskRegistry.keys().next().value);
+    }
+  }
+  taskRegistry.set(key, { taskId, at: Date.now() });
+}
+
 /* ---------- 主入口 ---------- */
 export async function handleGenerate(request, env) {
   let payload;
@@ -133,6 +193,13 @@ export async function handleGenerate(request, env) {
   }
 
   const baseUrl = (env.GENERATION_BASE_URL || DEFAULT_GENERATION_BASE_URL).replace(/\/+$/, '');
+  // 上游请求治理（AI-03 / C-04）：统一超时 / 客户端取消 / 有限重试 / 创建幂等
+  const timeoutMs = timeoutFromEnv(env.GENERATION_TIMEOUT_MS, DEFAULT_TIMEOUT_MS);
+  const bodyOpts = {
+    timeoutMs: timeoutFromEnv(env.GENERATION_BODY_TIMEOUT_MS, DEFAULT_BODY_TIMEOUT_MS),
+    signal: request.signal,
+  };
+  const dedupeTtlMs = timeoutFromEnv(env.GENERATION_DEDUPE_TTL_MS, TASK_REGISTRY_DEFAULT_TTL_MS);
   const apiKey = env.LLM_API_KEY || '';
   if (!apiKey) {
     return json({
@@ -167,14 +234,26 @@ export async function handleGenerate(request, env) {
     const url = baseUrl + model.resultPath + encodeURIComponent(taskId);
     let r;
     try {
-      r = await fetch(url, {
+      r = await fetchWithTimeout(url, {
         method: 'GET',
         headers: { Authorization: 'Bearer ' + apiKey },
+      }, {
+        timeoutMs,
+        signal: request.signal,
+        retries: 1, // 查询是纯读，可安全重放一次；轮询总时限由前端控制
+        retryStatuses: [429, 502, 503, 504],
+        maxRetryAfterMs: 1500,
       });
-    } catch {
+    } catch (e) {
+      if (e instanceof UpstreamError) return json({ ok: false, ...upstreamErrorBody(e) }, upstreamErrorStatus(e));
       return json({ ok: false, error: 'AI 服务连接失败，请稍后重试' }, 502);
     }
-    const raw = await r.text().catch(() => '');
+    let raw = '';
+    try {
+      raw = await readBodyText(r, bodyOpts);
+    } catch (e) {
+      if (e instanceof UpstreamError) return json({ ok: false, ...upstreamErrorBody(e) }, upstreamErrorStatus(e));
+    }
     if (!r.ok) return fail(r.status, raw, url);
 
     let data = {};
@@ -202,18 +281,46 @@ export async function handleGenerate(request, env) {
     if (/^\d{2,4}x\d{2,4}$/.test(size)) body.size = size;
   }
 
+  // 视频（异步模型）创建前先查幂等登记：命中就直接复用原 taskId，绝不重复建任务
+  let idemKey = '';
+  if (model.async && action === 'create') {
+    idemKey = idempotencyKeyOf(model.id, payload);
+    const existing = lookupTask(idemKey, dedupeTtlMs);
+    if (existing) {
+      return json({
+        ok: true,
+        kind: 'video',
+        status: 'pending',
+        model: model.id,
+        taskId: existing,
+        deduped: true,
+        message: '已提交，正在生成视频…',
+      }, 200);
+    }
+  }
+
   const url = baseUrl + model.path;
   let r;
   try {
-    r = await fetch(url, {
+    r = await fetchWithTimeout(url, {
       method: 'POST',
       headers,
       body: JSON.stringify(body),
+    }, {
+      timeoutMs,
+      signal: request.signal,
+      retries: 0, // 创建类请求非幂等：网络层不自动重放，避免重复扣费/重复建任务
     });
-  } catch {
+  } catch (e) {
+    if (e instanceof UpstreamError) return json({ ok: false, ...upstreamErrorBody(e) }, upstreamErrorStatus(e));
     return json({ ok: false, error: 'AI 服务连接失败，请稍后重试' }, 502);
   }
-  const raw = await r.text().catch(() => '');
+  let raw = '';
+  try {
+    raw = await readBodyText(r, bodyOpts);
+  } catch (e) {
+    if (e instanceof UpstreamError) return json({ ok: false, ...upstreamErrorBody(e) }, upstreamErrorStatus(e));
+  }
   if (!r.ok) return fail(r.status, raw, url);
 
   let data = {};
@@ -227,6 +334,7 @@ export async function handleGenerate(request, env) {
 
   const taskId = pickTaskId(data);
   if (!taskId) return json({ ok: false, error: '已提交但未拿到任务号，请重试' }, 200);
+  if (idemKey) rememberTask(idemKey, taskId);
   return json({
     ok: true,
     kind: 'video',

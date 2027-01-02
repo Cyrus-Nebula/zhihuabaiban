@@ -28,6 +28,10 @@ import {
   BOARD3D_REVOLVE_PROMPT, BOARD3D_TORUS_PROMPT, BOARD3D_ELLIPSOID_PROMPT, BOARD3D_CAPSULE_PROMPT, BOARD3D_TUBE_PROMPT, BOARD3D_PRISM_PROMPT, BOARD3D_PYRAMID_PROMPT, BOARD3D_FRUSTUM_PROMPT, BOARD3D_VECTOR_PROMPT, BOARD3D_CONE_PROMPT, BOARD3D_CYLINDER_PROMPT, BOARD3D_PLANE_PROMPT, BOARD3D_CONEFRUSTUM_PROMPT, BOARD3D_DIHEDRAL_PROMPT, BOARD3D_LINEPLANE_PROMPT, BOARD3D_POINT_PLANE_PROMPT, BOARD3D_SKEWLINE_PROMPT, BOARD3D_LINE_ANGLE_PROMPT, BOARD3D_POINT_LINE_PROMPT, BOARD3D_RELATION_PROMPT, BOARD3D_CIRCUMSPHERE_PROMPT, BOARD3D_INSPHERE_PROMPT, BOARD3D_EULER_PROMPT, BOARD3D_CENTROID_PROMPT, BOARD3D_SOLIDMETRICS_PROMPT, BOARD3D_SECTIONSPHERE_PROMPT, BOARD3D_CIRCUMCIRCLE_PROMPT, BOARD3D_SPHERICALCAP_PROMPT, BOARD3D_SPHERESECTOR_PROMPT, BOARD3D_SPHERICALWEDGE_PROMPT, BOARD3D_SPHERESPHERE_PROMPT, BOARD3D_SECTIONCYLINDER_PROMPT, BOARD3D_SECTIONCONE_PROMPT, BOARD3D_SECTIONPYRAMID_PROMPT, BOARD3D_SECTIONPRISM_PROMPT, BOARD3D_SECTIONCUBOID_PROMPT, isBoard3DIntent, isSkewline3DIntent, isLineangle3DIntent, isPointline3DIntent, isRelation3DIntent, isCircumsphere3DIntent, isInsphere3DIntent, isEuler3DIntent, isCentroid3DIntent, isSolidmetrics3DIntent, isSectionsphere3DIntent, isCircumcircle3DIntent, isSphericalcap3DIntent, isSpheresector3DIntent, isSphericalwedge3DIntent, isSpheresphere3DIntent, isSectioncylinder3DIntent, isSectioncone3DIntent, isSectionpyramid3DIntent, isSectionprism3DIntent, isSectioncuboid3DIntent, BOARD3D_SECTIONOCTAHEDRON_PROMPT, isSectionoctahedron3DIntent, BOARD3D_SECTIONTETRAHEDRON_PROMPT, isSectiontetrahedron3DIntent, BOARD3D_SECTIONICOSAHEDRON_PROMPT, isSectionicosahedron3DIntent, BOARD3D_SECTIONDODECAHEDRON_PROMPT, isSectiondodecahedron3DIntent, BOARD3D_SECTIONPLATONIC_PROMPT, isSectionplatonic3DIntent, BOARD3D_GREATCIRCLE_PROMPT, isGreatcircle3DIntent, BOARD3D_SPHERICALTRIANGLE_PROMPT, isSphericaltriangle3DIntent, BOARD3D_PLANEPLANE_PROMPT, isPlaneplane3DIntent, BOARD3D_THREEVIEW_PROMPT, isThreeview3DIntent, BOARD3D_BISECTORPLANE_PROMPT, isBisectorplane3DIntent,   BOARD3D_DEGUATETRAHEDRON_PROMPT, isDeguatetrahedron3DIntent, BOARD3D_THREEPERP_PROMPT, isThreeperp3DIntent, BOARD3D_TETRAHEDRONVOLUME_PROMPT, isTetrahedronvolume3DIntent, BOARD3D_TETRAHEDRONORTHO_PROMPT, isTetrahedronortho3DIntent, BOARD3D_CUBEBALLS_PROMPT, isCubeballs3DIntent, BOARD3D_MEDIALTETRAHEDRON_PROMPT, isMedialtetrahedron3DIntent, BOARD3D_TETRABALLS_PROMPT, isTetraballs3DIntent, BOARD3D_OCTABALLS_PROMPT, isOctaballs3DIntent, BOARD3D_EXSPHERE_PROMPT, isExsphere3DIntent, BOARD3D_PRISMATOID_PROMPT, isPrismatoid3DIntent, BOARD3D_ICOBALLS_PROMPT, isIcoballs3DIntent, BOARD3D_DODECABALLS_PROMPT, isDodecaballs3DIntent, BOARD3D_DUALPOLYHEDRON_PROMPT, isDualpolyhedron3DIntent, BOARD3D_SURFACEPATH_PROMPT, isSurfacepath3DIntent, BOARD3D_CYLUNFOLD_PROMPT, isCylunfold3DIntent,   BOARD3D_CONEUNFOLD_PROMPT, isConeunfold3DIntent, BOARD3D_INSCRIBEDTETRA_PROMPT, isInscribedtetra3DIntent,   BOARD3D_VARIGNON_PROMPT, isVarignon3DIntent, BOARD3D_FRUSTUNFOLD_PROMPT, isFrustunfold3DIntent, BOARD3D_DISPHENOID_PROMPT, isDisphenoid3DIntent, BOARD3D_PLATONICDIHEDRAL_PROMPT, isPlatonicdihedral3DIntent, BOARD3D_APOLLONIUS_PROMPT, isApollonius3DIntent, BOARD3D_ZUHENG_PROMPT, isZuheng3DIntent, BOARD3D_ZUHENGZONE_PROMPT, isZuhengzone3DIntent, BOARD3D_ZUHENGWEDGE_PROMPT, isZuhengwedge3DIntent, BOARD3D_ZUHENGSECTOR_PROMPT, isZuhengsector3DIntent, BOARD3D_ARCHIMEDES_PROMPT, isArchimedes3DIntent, BOARD3D_PARABOLOID_PROMPT, isParaboloid3DIntent, BOARD3D_PAPPUS_PROMPT, isPappus3DIntent, BOARD3D_STEINMETZ_PROMPT, isSteinmetz3DIntent, BOARD3D_TRICYLINDER_PROMPT, isTricylinder3DIntent, BOARD3D_SPHEREZONE_PROMPT, isSpherezone3DIntent, BOARD3D_DANDELIN_PROMPT, isDandelin3DIntent, BOARD3D_DANDELINHYPER_PROMPT, isDandelinHyper3DIntent, BOARD3D_DANDELINPARA_PROMPT, isDandelinPara3DIntent, BOARD3D_VIVIANI_PROMPT, isViviani3DIntent, BOARD3D_LOXODROME_PROMPT, isLoxodrome3DIntent, BOARD3D_CONICDIRECTRIX_PROMPT, isConicdirectrix3DIntent, BOARD3D_TORUSKNOT_PROMPT, isTorusKnot3DIntent, BOARD3D_HELICOID_PROMPT, isHelicoid3DIntent, BOARD3D_CATENOID_PROMPT, isCatenoid3DIntent, BOARD3D_MOBIUS_PROMPT, isMobius3DIntent, BOARD3D_HYPERBOLOID_PROMPT, isHyperboloid3DIntent, BOARD3D_SADDLE_PROMPT, isSaddle3DIntent, BOARD3D_ENNEPER_PROMPT, isEnneper3DIntent, BOARD3D_PSEUDOSPHERE_PROMPT, isPseudosphere3DIntent, BOARD3D_TWOHYPERBOLOID_PROMPT, isTwohyperboloid3DIntent, BOARD3D_DINI_PROMPT, isDini3DIntent, BOARD3D_KLEINBOTTLE_PROMPT, isKleinBottle3DIntent, BOARD3D_ROMANSURFACE_PROMPT, isRomanSurface3DIntent, BOARD3D_SCHERK_PROMPT, isScherk3DIntent, BOARD3D_SCHERK2ND_PROMPT, isScherk2nd3DIntent, BOARD3D_CLELIA_PROMPT, isClelia3DIntent, BOARD3D_VILLARCEAU_PROMPT, isVillarceau3DIntent, BOARD3D_TORUSLINK_PROMPT, isTorusLink3DIntent, BOARD3D_CONJ_ENNEPER_PROMPT, isConjugateEnneper3DIntent, BOARD3D_BOY_PROMPT, isBoy3DIntent, BOARD3D_CROSSCAP_PROMPT, isCrossCap3DIntent, BOARD3D_TORUSGEODESIC_PROMPT, isTorusGeodesic3DIntent, BOARD3D_TORUSGEODESICLINK_PROMPT, isTorusGeodesicLink3DIntent, BOARD3D_WHITNEY_PROMPT, isWhitneyUmbrella3DIntent, BOARD3D_UNDULOID_PROMPT, isUnduloid3DIntent, BOARD3D_NODOID_PROMPT, isNodoid3DIntent,   BOARD3D_BOUR_PROMPT, isBour3DIntent, BOARD3D_DUPINCYCLIDE_PROMPT, isDupinCyclide3DIntent, BOARD3D_PLUCKERCONOID_PROMPT, isPluckerConoid3DIntent,   BOARD3D_CAYLEY_PROMPT, isCayley3DIntent, BOARD3D_WALLIS_PROMPT, isWallis3DIntent, BOARD3D_BOHEMIAN_PROMPT, isBohemian3DIntent, BOARD3D_MONKEY_PROMPT, isMonkeySaddle3DIntent, BOARD3D_TESSERACT_PROMPT, isTesseract3DIntent, BOARD3D_SIXTEENCELL_PROMPT, isSixteencell3DIntent, BOARD3D_TWENTYFOURCELL_PROMPT, isTwentyfourcell3DIntent, BOARD3D_SIXHUNDREDCELL_PROMPT, isSixhundredcell3DIntent, BOARD3D_ONEHUNDREDTWENTYCELL_PROMPT, isOnehundredtwentycell3DIntent, BOARD3D_CLEBSCH_PROMPT, isClebsch3DIntent, BOARD3D_HOPF_PROMPT, isHopf3DIntent, BOARD3D_PENTACHORON_PROMPT, isPentachoron3DIntent, BOARD3D_DARBOUX_PROMPT, isDarboux3DIntent, BOARD3D_KUSNER_PROMPT, isKusner3DIntent, BOARD3D_HENNEBERG_PROMPT, isHenneberg3DIntent
     } from './board-prompt.js';
 import { DEFAULT_MODEL, resolveModel, supportsVision, findModel } from './models.js';
+import {
+  fetchWithTimeout, readBodyText, UpstreamError, upstreamErrorBody, upstreamErrorStatus,
+  timeoutFromEnv, DEFAULT_TIMEOUT_MS, DEFAULT_BODY_TIMEOUT_MS,
+} from './upstream.js';
 
 // 3D 分支（独立自主 3D 画板任务）：/api/ai/board 同时服务 2D 与 3D 画板，
 // 按 mode 选用不同的系统提示词；2D 主干（BOARD_SYSTEM_PROMPT / extractResult）保持原语义。
@@ -360,28 +364,49 @@ export async function handleBoardAi(request, env) {
     return b;
   };
 
+  // 上游请求治理（AI-03 / C-04）：统一超时 + 客户端取消传播 + 有限重试（仅可重试状态，最多 1 次）
+  const timeoutMs = timeoutFromEnv(env.LLM_TIMEOUT_MS, DEFAULT_TIMEOUT_MS);
+  const bodyOpts = { timeoutMs: timeoutFromEnv(env.LLM_BODY_TIMEOUT_MS, DEFAULT_BODY_TIMEOUT_MS), signal: request.signal };
+  const chatInit = (body) => ({
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.apiKey },
+    body: JSON.stringify(body),
+  });
+
   let upstream;
   try {
-    upstream = await fetch(cfg.baseUrl + '/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.apiKey },
-      body: JSON.stringify(buildBody(true)),
+    upstream = await fetchWithTimeout(cfg.baseUrl + '/chat/completions', chatInit(buildBody(true)), {
+      timeoutMs,
+      signal: request.signal,
+      retries: 1, // 对话请求无副作用：429/502/503 等可重试状态允许重放一次
+      retryStatuses: [429, 502, 503, 504],
+      maxRetryAfterMs: 2000, // 上游 Retry-After 最多采纳 2s，别把用户挂太久
     });
     if (upstream.status === 400) {
-      const errText = await upstream.clone().text().catch(() => '');
+      const errText = await readBodyText(upstream.clone(), bodyOpts).catch(() => '');
       if (/response_format/i.test(errText)) {
-        upstream = await fetch(cfg.baseUrl + '/chat/completions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.apiKey },
-          body: JSON.stringify(buildBody(false)),
+        upstream = await fetchWithTimeout(cfg.baseUrl + '/chat/completions', chatInit(buildBody(false)), {
+          timeoutMs,
+          signal: request.signal,
+          retries: 0, // 已因参数降级重来过一次，不再重放，避免 400 循环
         });
       }
     }
   } catch (e) {
-    return json({ ok: false, error: 'AI 服务连接失败，请稍后重试' }, 502);
+    if (e instanceof UpstreamError) {
+      return json({ ok: false, ...upstreamErrorBody(e) }, upstreamErrorStatus(e));
+    }
+    return json({ ok: false, error: 'AI 服务连接失败，请稍后重试', code: 'upstream_network' }, 502);
   }
 
-  const raw = await upstream.text().catch(() => '');
+  let raw = '';
+  try {
+    raw = await readBodyText(upstream, bodyOpts);
+  } catch (e) {
+    if (e instanceof UpstreamError) {
+      return json({ ok: false, ...upstreamErrorBody(e) }, upstreamErrorStatus(e));
+    }
+  }
   if (!upstream.ok) {
     // 429 是当前档位的常见限流（并发 1），给用户可操作的提示而不是原始 JSON
     if (upstream.status === 429) {

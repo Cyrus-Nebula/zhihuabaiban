@@ -25,6 +25,10 @@
 
 import { SYSTEM_PROMPT, TOOLS, TOOL_NAME } from './system-prompt.js';
 import { DEFAULT_MODEL, resolveModel, supportsVision } from './models.js';
+import {
+  fetchWithTimeout, UpstreamError, timeoutFromEnv, linkSignal,
+  DEFAULT_TIMEOUT_MS,
+} from './upstream.js';
 
 const DEFAULT_BASE_URL = 'https://open.bigmodel.cn/api/paas/v4';
 
@@ -230,7 +234,8 @@ function toChatMessages(payload, vision) {
 }
 
 /* ---------- OpenAI Chat Completions SSE -> 编辑器原始事件流 ---------- */
-function createTranslatorStream(upstreamBody, runId, respId) {
+function createTranslatorStream(upstreamBody, runId, respId, hooks = {}) {
+  const onDone = typeof hooks.onDone === 'function' ? hooks.onDone : () => {};
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
 
@@ -321,11 +326,12 @@ function createTranslatorStream(upstreamBody, runId, respId) {
   return new ReadableStream({
     async start(controller) {
       const send = (text) => controller.enqueue(encoder.encode(text));
+      let reader = null;
       try {
         send(rawEvent(runId, 'run.created', { run_id: runId, id: runId }));
         send(rawEvent(runId, 'response.created', { response: { id: respId, status: 'in_progress' } }));
 
-        const reader = upstreamBody.getReader();
+        reader = upstreamBody.getReader();
         let buffer = '';
         for (;;) {
           const { done, value } = await reader.read();
@@ -438,6 +444,10 @@ function createTranslatorStream(upstreamBody, runId, respId) {
           }));
           controller.close();
         } catch { /* 已关闭 */ }
+      } finally {
+        // 客户端断开 / 上游结束都走到这里：释放上游读取器，避免后台继续无意义地拉流
+        try { if (reader) await reader.cancel(); } catch { /* 上游已结束 */ }
+        try { onDone(); } catch { /* 忽略回调异常 */ }
       }
     },
   });
@@ -470,9 +480,16 @@ export async function handleAiRun(request, env) {
   // 模型优先级：前端下拉框（白名单校验）> 环境变量 LLM_MODEL > 内置默认
   const model = resolveModel(payload.model) || env.LLM_MODEL || DEFAULT_MODEL;
 
+  // 上游请求治理（AI-03 / C-04）：响应头阶段超时 + 客户端取消传播。
+  // 流式场景需要长期持有 AbortController（客户端断开时要中止上游流），故用 controller 选项；
+  // 取消/结束由 createTranslatorStream 的 finally 统一释放。
+  const upstreamCtl = new AbortController();
+  const unlinkClient = linkSignal(request.signal, upstreamCtl);
+  const timeoutMs = timeoutFromEnv(env.LLM_TIMEOUT_MS, DEFAULT_TIMEOUT_MS);
+
   let upstream;
   try {
-    upstream = await fetch(cfg.baseUrl + '/chat/completions', {
+    upstream = await fetchWithTimeout(cfg.baseUrl + '/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -487,9 +504,16 @@ export async function handleAiRun(request, env) {
         stream_options: { include_usage: true },
         temperature: 0.3,
       }),
-    });
+    }, { controller: upstreamCtl, timeoutMs });
   } catch (e) {
-    return new Response(JSON.stringify({ error: 'LLM 连接失败: ' + e.message }), { status: 502 });
+    unlinkClient();
+    if (e instanceof UpstreamError) {
+      return new Response(JSON.stringify({ error: e.message, code: e.code }), {
+        status: e.httpStatus,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    return new Response(JSON.stringify({ error: 'LLM 连接失败: ' + e.message, code: 'upstream_network' }), { status: 502 });
   }
 
   if (!upstream.ok || !upstream.body) {
@@ -502,7 +526,7 @@ export async function handleAiRun(request, env) {
     return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
   }
 
-  return new Response(createTranslatorStream(upstream.body, runId, respId), {
+  return new Response(createTranslatorStream(upstream.body, runId, respId, { onDone: unlinkClient }), {
     status: 200,
     headers: {
       'Content-Type': 'text/event-stream; charset=utf-8',
