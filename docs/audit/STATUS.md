@@ -43,10 +43,10 @@
 ### 阶段 B：测试与发布机制
 
 - [ ] B-01 修复/恢复 package scripts，不保留死脚本（TEST-01）｜证据：— ｜提交：—
-- [ ] B-02 完整测试聚合入口，失败非零退出｜证据：— ｜提交：—
+- [x] B-02 完整测试聚合入口，失败非零退出｜证据：新增 `tests/run-all.mjs`——自动发现 `tests/` 下全部非 `run-` 前缀的 `*.mjs` 套件（本次 167 个：3D 151、2D 11、AI 3、架构 1、模型一致性 1，含 `board3d_persist.mjs` 与 WebGL 浏览器渲染 `board3d_webgl_render.mjs`），串行 `node` 执行、解析并累加各套件通过/失败/跳过断言数，失败套件回放输出尾部；任一失败/超时（`TEST_TIMEOUT_MS`，默认 300s）/无法启动均在结尾 `exit 1`，支持 `--list` / `--filter=` / `--bail`；`package.json` 仅把 `test` 脚本由不存在的 `tools/run-tests.mjs` 改为 `node tests/run-all.mjs`（其余死脚本 `check:smells`/`check:shell`/`lint:js` 的 `tools` 路径留给 B-01）；顺带修复 `tests/board3d_plane.mjs` 用 `git show` 读取数 MB 提示词文件时 `execFileSync` 默认 1MB `maxBuffer` 报 ENOBUFS 的测试缺陷（显式放大到 64MB）。验证：`node tests/run-all.mjs` 167/167 套件通过（断言通过 439088 / 失败 0 / 跳过 0 / 超时 0，耗时 54s）；临时注入失败套件（exit 1）时总命令真实退出码 1，`--filter` 无匹配退出码 1；干净 clone + `npm ci` 后 `npm test` 同样 167/167、exit 0 ｜提交：70d3681
 - [ ] B-03 补充 Playwright / GitHub Actions CI（TEST-02）｜证据：— ｜提交：—
 - [ ] B-04 WebGL 关键组不允许无条件 SKIP（TEST-04）｜证据：— ｜提交：—
-- [ ] B-05 增加 lockfile / engines，干净环境可复现安装｜证据：— ｜提交：—
+- [x] B-05 增加 lockfile / engines，干净环境可复现安装｜证据：`package.json` 增加 `engines.node: ">=20"`；新增 `package-lock.json`（lockfileVersion 3，188 个包，`resolved` 全部指向 `https://registry.npmjs.org` 且带 integrity，无任何私有镜像地址；devDependencies 版本声明未改动）。验证：临时空目录仅放 `package.json`+`package-lock.json` 执行 `npm ci --ignore-scripts` 成功（188 packages，eslint 9.39.5 / prettier 3.10.3 / stylelint 16.26.1）；另在干净 clone（含 70d3681、5b3ab41）中 `npm ci` 成功且 `npm test` 167/167 通过（439088 断言 / 0 失败） ｜提交：5b3ab41
 - [ ] B-06 3D 持久化测试使用真实 serializer（TEST-03）｜证据：— ｜提交：—
 - [ ] TEST-05 修正架构测试过期说明数字（137 → 实际条数）｜证据：— ｜提交：—
 
