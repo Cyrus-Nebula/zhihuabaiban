@@ -1,0 +1,85 @@
+# 审计整改进度看板（000AAA v1.0）
+
+- 整改依据：`docs/audit/000AAA.md`（《智绘几何（zhihuabaiban）工程审计与逐项修改说明》v1.0）
+- 建立时间：2027-01-02
+- 旧 8 个日常维护定时任务（3D 自研 / AI 对标大角）在**本表全部条目为 `[x]` 之前保持 PAUSED**，任何整改任务不得恢复、暂停或修改任何定时任务状态。
+- 状态标记：`[ ]` 未开始 · `[~]` 进行中（有半成品/待验证）· `[x]` 已完成（必须附验收证据和 commit）
+- 再次开工前先读本表；只认领自己泳道的条目，只改自己泳道的行。
+- 遇到必须由用户在外部控制台完成的操作（Supabase Dashboard、Cloudflare 绑定/环境变量等），写入 `docs/audit/NEEDS-USER.md`，条目保持 `[~]`。
+
+## 泳道分工（8 条整改线，每天 00/03/06/09/12/15/18/21 点）
+
+| 时间 | 泳道 | 负责条目 | 负责文件（其他泳道文件不要动） |
+| --- | --- | --- | --- |
+| 00:00 | A1 安全鉴权与请求防护 | A-01、A-03 | `functions/api/ai/*`、`ai/shared/*`（新增）、`ai/ai-backend.js`、`ai/generate-backend.js`、`ai/board-backend.js` 仅入口鉴权/限流/请求读取处 |
+| 03:00 | A2 账号云同步、本地代理与数据库审计 | A-02、A-04、A-05、A-06、A-07、D-03、D-04 | `server/local-proxy.mjs`、`js/auth.js`、`supabase/setup.sql`、`supabase/README.md`、`supabase/verify.sql`（新增） |
+| 06:00 | B 测试与发布门禁 | B-01~B-06、TEST-05 | `package.json`、`package-lock.json`、`scripts/` 或 `tools/`、`tests/*`、`.github/workflows/*` |
+| 09:00 | C1 提示词拆分与 3D 意图 | C-01、C-02、C-03 | `ai/board-prompt.js`、`ai/prompts/*`（新增）、`ai/board-backend.js` 仅提示词选择/3D 意图路由/token 预算函数 |
+| 12:00 | C2 AI 接口语义、上游与模型治理 | C-04、C-05、C-06、C-07、C-08 | `ai/ai-backend.js`、`ai/generate-backend.js`、`ai/board-backend.js` 仅错误码与上游 fetch 调用处、`ai/models.js`、`js/models.js` |
+| 15:00 | D1 前端资源、PWA 与隐私 | D-01、D-02、D-07、D-08 | `index.html`、`open.html`、`files.html`、`board.html`、`board3d.html`、`sw.js`、新增 `privacy.html` |
+| 18:00 | D2 CSS 设计令牌与样式统一 | D-05、D-06、D-09 | `css/*.css`、`admin.html`、`reset.html`、`404.html`、`_headers` |
+| 21:00 | E 结构拆分与文档收口 | E-01~E-07 | `js/board.js` → `js/board/*`、`js/board3d-executor.js` → `js/board3d/*`、`js/site-improve.js`、`README.md`、`DESIGN.md`、`docs/*`（`docs/audit/` 仅改本表行） |
+
+> 共享文件（`ai/board-backend.js`、`js/auth.js` 等）只做最小行级改动；推送前必须 `git fetch origin && git rebase origin/main`，冲突时保留双方改动。
+
+## 逐条进度
+
+### 阶段 A：安全与数据正确性
+
+- [ ] A-01 AI API 身份验证、用户配额、IP 限流、全局熔断（SEC-01）｜证据：— ｜提交：—
+- [ ] A-02 本地代理只监听 loopback、CORS 白名单、请求体上限（SEC-02）｜证据：— ｜提交：—
+- [ ] A-03 三条 AI API 统一请求大小限制与字段校验（SEC-03）｜证据：— ｜提交：—
+- [ ] A-04 修复云端 3D 文件路由（DATA-01）｜证据：— ｜提交：—
+- [ ] A-05 保留原始创建时间（DATA-02）｜证据：— ｜提交：—
+- [ ] A-06 激活码明文不写审计表（SEC-04）｜证据：— ｜提交：—
+- [ ] A-07 真实 Supabase 权限快照与手工配置核验（DB-01、DB-02）｜证据：— ｜提交：—
+
+### 阶段 B：测试与发布机制
+
+- [ ] B-01 修复/恢复 package scripts，不保留死脚本（TEST-01）｜证据：— ｜提交：—
+- [ ] B-02 完整测试聚合入口，失败非零退出｜证据：— ｜提交：—
+- [ ] B-03 补充 Playwright / GitHub Actions CI（TEST-02）｜证据：— ｜提交：—
+- [ ] B-04 WebGL 关键组不允许无条件 SKIP（TEST-04）｜证据：— ｜提交：—
+- [ ] B-05 增加 lockfile / engines，干净环境可复现安装｜证据：— ｜提交：—
+- [ ] B-06 3D 持久化测试使用真实 serializer（TEST-03）｜证据：— ｜提交：—
+- [ ] TEST-05 修正架构测试过期说明数字（137 → 实际条数）｜证据：— ｜提交：—
+
+### 阶段 C：AI 提示词与后端性能
+
+- [ ] C-01 拆基础 prompt 与专题 prompt，按意图加载（AI-01、PERF-03）｜证据：— ｜提交：—
+- [ ] C-02 3D 意图注册表，替换超长 OR 表达式（AI-04）｜证据：— ｜提交：—
+- [ ] C-03 全模型统一 token 预算｜证据：— ｜提交：—
+- [ ] C-04 上游 fetch 超时、取消、重试、幂等（AI-03）｜证据：— ｜提交：—
+- [ ] C-05 统一模型元数据源（AI-05）｜证据：— ｜提交：—
+- [ ] C-06 HTTP 错误码与 Retry-After（AI-02）｜证据：— ｜提交：—
+- [ ] C-07 生成图片尺寸白名单（AI-06）｜证据：— ｜提交：—
+- [ ] C-08 生成图片上游 URL 协议白名单（AI-07）｜证据：— ｜提交：—
+
+### 阶段 D：前端与渲染质量
+
+- [ ] D-01 去除重复资源引用（HTML-01、HTML-02）｜证据：— ｜提交：—
+- [ ] D-02 统一第三方依赖版本，固定 Supabase 构建（HTML-03）｜证据：— ｜提交：—
+- [ ] D-03 Auth 订阅可释放（AUTH-01）｜证据：— ｜提交：—
+- [ ] D-04 Dialog 焦点管理与读屏支持（AUTH-02）｜证据：— ｜提交：—
+- [ ] D-05 统一 CSS tokens 与 layers 收敛（CSS-01、CSS-03）｜证据：— ｜提交：—
+- [ ] D-06 分页迁移旧 CSS 页面（CSS-02、HTML-04）｜证据：— ｜提交：—
+- [ ] D-07 修复 SW 资源清单、预缓存与路由回退（SW-01、SW-02、SW-03）｜证据：— ｜提交：—
+- [ ] D-08 加入隐私告知（PRIV-01）｜证据：— ｜提交：—
+- [ ] D-09 分阶段收紧 CSP unsafe-inline（SEC-05）｜证据：— ｜提交：—
+
+### 阶段 E：代码结构和文档收口
+
+- [ ] E-01 拆分 `js/board.js`（PERF-01/PERF-02）｜证据：— ｜提交：—
+- [ ] E-02 拆分 `js/board3d-executor.js`（PERF-02）｜证据：— ｜提交：—
+- [ ] E-03 收敛 `js/site-improve.js`（PERF-04）｜证据：— ｜提交：—
+- [ ] E-04 文档管理员流程以 SQL 为准（DOC-01）｜证据：— ｜提交：—
+- [ ] E-05 修正 3D 入口与模型清单说明（DOC-02、DOC-03）｜证据：— ｜提交：—
+- [ ] E-06 历史规范归档，当前规则与历史分离（DOC-04）｜证据：— ｜提交：—
+- [ ] E-07 本地工程 ID 来源不再只靠 Math.random（PERF-05）｜证据：— ｜提交：—
+
+## 全部完成的判定
+
+所有条目均为 `[x]`、且 `docs/audit/000AAA.md` 第 15 节验收标准逐条复核通过后，在下方记录验收结论。**完成标记只由最终验收步骤写入**。
+
+- 验收状态：未完成
+- 验收结论：—
