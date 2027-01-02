@@ -78,8 +78,8 @@
 - [ ] E-01 拆分 `js/board.js`（PERF-01/PERF-02）｜证据：— ｜提交：—
 - [ ] E-02 拆分 `js/board3d-executor.js`（PERF-02）｜证据：— ｜提交：—
 - [ ] E-03 收敛 `js/site-improve.js`（PERF-04）｜证据：— ｜提交：—
-- [ ] E-04 文档管理员流程以 SQL 为准（DOC-01）｜证据：— ｜提交：—
-- [ ] E-05 修正 3D 入口与模型清单说明（DOC-02、DOC-03）｜证据：— ｜提交：—
+- [x] E-04 文档管理员流程以 SQL 为准（DOC-01）｜证据：以 `supabase/setup.sql` 为事实源（`handle_new_user` 固定写 `role='user'`/`membership='none'`、`set_admin()` 已 drop、`admin_emails()` 仅人工核对且撤销执行权）。`README.md` 4 处改写：Cloudflare 变量备注、Supabase 准备第 3 步、后端准备段、管理员章节——删除「邮箱自动提权」与 `select public.set_admin(...)` 操作说明，统一为 Supabase Dashboard → Table Editor → `profiles.role='admin'`（改完重新登录刷新 JWT），并注明 `admin_emails()` 仅作人工核对、不参与注册触发器；`DESIGN.md` 管理员判定/管理员权限两处同步为 `profiles.role='admin'`。`supabase/README.md` 核对已与 SQL 一致（未改）。验证：`grep -n "set_admin\|自动提权" README.md DESIGN.md` 仅剩「已删除 `set_admin()`」「不按邮箱自动提权」的说明性文字、无操作指引；`node tests/models_consistency.mjs` 62/62、`node tests/architecture.mjs` 106/106 通过 ｜提交：768feb0
+- [x] E-05 修正 3D 入口与模型清单说明（DOC-02、DOC-03）｜证据：`README.md` 技术路线表重写为三列——`board.html`（自研 2D·JSXGraph）/`board3d.html`（自研 3D·Three.js，首页「立体画板」与工作台 `mode:'3d'` 路由入口）/`editor.html`（旧大角 SDK 编辑器，已无页面入口、待下线），纠正「editor.html 是 3D 入口」的误述；明确两块自研画板 AI 共用 `/api/ai/board`（3D 带 `mode:'3d'`），旧编辑器走 `/api/ai/run`；文件结构补 `board3d.html`/`js/board3d*.js`/`libs/three/` 并标注 `editor.html` 为旧页；删除「3D 画板需填 appId」两处（部署步骤与 FAQ），改为自研 3D 不需要 appId、旧编辑器才需要；模型表加「最后核验日期 2027-01-02」并标注上下文/额度为易变信息，与 `ai/models.catalog.json` 一致（6 对话 + 2 生成 = 8 款）；新增「离线与联网边界」小节区分离线能力（绘制/导出/离线 HTML/嵌入，JSXGraph+Three.js 本地 vendor）与必须联网的能力（AI 接口、Supabase 登录/同步/会员）；`supabase/README.md` 部署段只保留 `main` 生产分支、回退改为 Pages Rollback/`git revert`，删除 `supabase-migration` 与切回 D1 旧分支指引；`server/local-proxy.mjs` 顶部注释仅改模型清单行（7 款→6 款，删已下线 `glm-4-flash`）。验证：`node --check server/local-proxy.mjs` 通过、`node tests/models_consistency.mjs` 62/62、`node tests/architecture.mjs` 106/106 通过 ｜提交：9c172e9
 - [ ] E-06 历史规范归档，当前规则与历史分离（DOC-04）｜证据：— ｜提交：—
 - [ ] E-07 本地工程 ID 来源不再只靠 Math.random（PERF-05）｜证据：— ｜提交：—
 
